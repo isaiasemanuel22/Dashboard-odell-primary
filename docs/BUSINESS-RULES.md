@@ -2310,6 +2310,8 @@ son la sección Chats (v7). Tokens y llaves nunca en el repo: van en variables d
 - La cuenta de Meta Business (portfolio, app, número verificado, Instagram
   profesional vinculado a la página) la crea y la conecta Isaías. Mientras
   tanto se desarrolla contra el número de prueba de Meta.
+- (2026-11-18) La verificación del negocio ante Meta se hace a nombre de
+  Lorena, titular del monotributo.
 - (2026-11-19) El número de WhatsApp de Odell (+54 223 677-3255) pasa de la
   app WhatsApp Business del celular a Cloud API: se atiende solo desde Odell.
   Portfolio de Meta: ISA 3D. Los avisos a Isaías llegan a su celular personal
