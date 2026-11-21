@@ -30,12 +30,32 @@ const METADATA_ALLOW = new Set([
   'Metadata/slice_info.config',
   'Metadata/project_settings.config',
   'Metadata/model_settings.config',
-  'Metadata/plate_1.gcode',
 ]);
 
 function isAllowedMetadataPath(name: string): boolean {
   if (METADATA_ALLOW.has(name)) return true;
-  return /^Metadata\/plate_\d+\.json$/.test(name);
+  return /^Metadata\/plate_\d+\.(json|gcode)$/.test(name);
+}
+
+/** Una placa leída del .3mf, lista para aplicar a un producto. */
+export interface Bambu3mfPlate {
+  /** Índice de la placa en Bambu Studio (1, 2, …). */
+  plate: number;
+  /** Nombre que le puso el usuario en Bambu Studio, si tiene. */
+  name: string | null;
+  sliced: boolean;
+  printHours: number | null;
+  totalGrams: number | null;
+  filaments: Bambu3mfFilament[];
+  colorChanges: number | null;
+  purgeGrams: number | null;
+}
+
+export interface Bambu3mfPlatesResult {
+  slicer: 'bambu' | 'otro';
+  plateCount: number;
+  plates: Bambu3mfPlate[];
+  warnings: string[];
 }
 
 /**
@@ -51,16 +71,89 @@ export function mapUsedGrams(
 
 export async function parseBambu3mfFile(
   source: File | ArrayBuffer | Uint8Array,
+  plateIndex?: number,
 ): Promise<Bambu3mfParseResult> {
   const bytes = await toUint8(source);
-  return parseBambu3mfBytes(bytes);
+  return parseBambu3mfBytes(bytes, plateIndex);
 }
 
-export function parseBambu3mfBytes(bytes: Uint8Array): Bambu3mfParseResult {
+export async function parseBambu3mfPlatesFile(
+  source: File | ArrayBuffer | Uint8Array,
+): Promise<Bambu3mfPlatesResult> {
+  const bytes = await toUint8(source);
+  return parseBambu3mfPlatesBytes(bytes);
+}
+
+/** Lee todas las placas del archivo (cada una con su gcode). */
+export function parseBambu3mfPlatesBytes(
+  bytes: Uint8Array,
+): Bambu3mfPlatesResult {
+  return readPlates(bytes, null);
+}
+
+/**
+ * Compatible con la API anterior: devuelve una sola placa (la 1 si no se
+ * indica otra) con `plateCount` del archivo.
+ */
+export function parseBambu3mfBytes(
+  bytes: Uint8Array,
+  plateIndex = 1,
+): Bambu3mfParseResult {
+  const all = readPlates(bytes, plateIndex);
+  const plate =
+    all.plates.find((p) => p.plate === plateIndex) ?? all.plates[0] ?? null;
+  const warnings = [...all.warnings];
+  if (!plate) {
+    throw new Error(BAMBU_3MF_READ_ERROR);
+  }
+  if (!plate.sliced) warnings.push(BAMBU_3MF_NOT_SLICED_WARNING);
+  return {
+    slicer: all.slicer,
+    sliced: plate.sliced,
+    plate: plate.plate,
+    plateCount: all.plateCount,
+    printHours: plate.printHours,
+    totalGrams: plate.totalGrams,
+    filaments: plate.filaments,
+    colorChanges: plate.colorChanges,
+    purgeGrams: plate.purgeGrams,
+    warnings,
+  };
+}
+
+/** Pasa una placa del lector múltiple al formato de una sola placa. */
+export function plateToParseResult(
+  plates: Bambu3mfPlatesResult,
+  plate: Bambu3mfPlate,
+): Bambu3mfParseResult {
+  return {
+    slicer: plates.slicer,
+    sliced: plate.sliced,
+    plate: plate.plate,
+    plateCount: plates.plateCount,
+    printHours: plate.printHours,
+    totalGrams: plate.totalGrams,
+    filaments: plate.filaments,
+    colorChanges: plate.colorChanges,
+    purgeGrams: plate.purgeGrams,
+    warnings: plate.sliced ? [] : [BAMBU_3MF_NOT_SLICED_WARNING],
+  };
+}
+
+/** onlyPlate: si viene, solo se descomprime el gcode de esa placa. */
+function readPlates(
+  bytes: Uint8Array,
+  onlyPlate: number | null,
+): Bambu3mfPlatesResult {
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(bytes, {
-      filter: (file) => isAllowedMetadataPath(file.name),
+      filter: (file) => {
+        if (!isAllowedMetadataPath(file.name)) return false;
+        if (onlyPlate == null) return true;
+        const gcode = file.name.match(/^Metadata\/plate_(\d+)\.gcode$/);
+        return !gcode || Number(gcode[1]) === onlyPlate;
+      },
     });
   } catch {
     throw new Error(BAMBU_3MF_READ_ERROR);
@@ -72,78 +165,95 @@ export function parseBambu3mfBytes(bytes: Uint8Array): Bambu3mfParseResult {
 
   const sliceInfo = readText(files, 'Metadata/slice_info.config');
   const projectSettings = readText(files, 'Metadata/project_settings.config');
-  const gcode = readText(files, 'Metadata/plate_1.gcode');
-  const warnings: string[] = [];
+  const modelSettings = readText(files, 'Metadata/model_settings.config');
 
   const slicer = detectSlicer(sliceInfo, projectSettings, files);
-  const plates = parseSlicePlates(sliceInfo);
-  const plateCount = Math.max(1, plates.length || countPlateJson(files) || 1);
-
-  if (plates.length > 1) {
-    warnings.push(
-      `El archivo tiene ${plates.length} placas; usamos la placa 1`,
-    );
-  }
-
-  const plate = plates.find((p) => p.index === 1) ?? plates[0] ?? null;
+  const slicePlates = parseSlicePlates(sliceInfo);
+  const plateCount = Math.max(
+    1,
+    slicePlates.length || countPlateJson(files) || 1,
+  );
+  const names = parsePlateNames(modelSettings);
   const settings = parseProjectSettings(projectSettings);
 
-  if (!plate) {
-    const filaments = filamentsFromSettings(settings);
+  if (!slicePlates.length) {
     return {
       slicer,
-      sliced: false,
-      plate: 1,
       plateCount,
-      printHours: null,
-      totalGrams: null,
-      filaments,
-      colorChanges: null,
-      purgeGrams: null,
-      warnings: [...warnings, BAMBU_3MF_NOT_SLICED_WARNING],
+      plates: [
+        {
+          plate: 1,
+          name: names.get(1) ?? null,
+          sliced: false,
+          printHours: null,
+          totalGrams: null,
+          filaments: filamentsFromSettings(settings),
+          colorChanges: null,
+          purgeGrams: null,
+        },
+      ],
+      warnings: [],
     };
   }
 
-  const colorChanges = gcode ? countToolChanges(gcode) : null;
-  const purgeFromGcode = gcode ? parsePurgeGramsFromGcode(gcode) : null;
-  const purgeGrams =
-    purgeFromGcode != null
-      ? round1(purgeFromGcode)
-      : estimatePurgeGrams(settings, colorChanges, gcode);
+  const plates = slicePlates.map((plate): Bambu3mfPlate => {
+    const gcode = readText(files, `Metadata/plate_${plate.index}.gcode`);
+    const colorChanges = gcode ? countToolChanges(gcode) : null;
+    const purgeFromGcode = gcode ? parsePurgeGramsFromGcode(gcode) : null;
+    const purgeGrams =
+      purgeFromGcode != null
+        ? round1(purgeFromGcode)
+        : estimatePurgeGrams(settings, colorChanges, gcode);
 
-  const filaments = plate.filaments.map((f) => ({
-    index: f.index,
-    type: f.type,
-    color: normalizeHex(f.color),
-    grams: mapUsedGrams(f.usedG, purgeGrams),
-  }));
+    const filaments = plate.filaments.map((f) => ({
+      index: f.index,
+      type: f.type,
+      color: normalizeHex(f.color),
+      grams: mapUsedGrams(f.usedG, purgeGrams),
+    }));
 
-  const totalFromFilaments = filaments.reduce(
-    (sum, f) => sum + (Number(f.grams) || 0),
-    0,
-  );
-  const totalGrams =
-    plate.weight != null
-      ? round1(plate.weight)
-      : totalFromFilaments > 0
-        ? round1(totalFromFilaments)
-        : null;
+    const totalFromFilaments = filaments.reduce(
+      (sum, f) => sum + (Number(f.grams) || 0),
+      0,
+    );
+    const totalGrams =
+      plate.weight != null
+        ? round1(plate.weight)
+        : totalFromFilaments > 0
+          ? round1(totalFromFilaments)
+          : null;
 
-  return {
-    slicer,
-    sliced: true,
-    plate: plate.index,
-    plateCount,
-    printHours:
-      plate.predictionSeconds != null
-        ? roundHours(plate.predictionSeconds / 3600)
-        : null,
-    totalGrams,
-    filaments,
-    colorChanges,
-    purgeGrams,
-    warnings,
-  };
+    return {
+      plate: plate.index,
+      name: names.get(plate.index) ?? null,
+      sliced: true,
+      printHours:
+        plate.predictionSeconds != null
+          ? roundHours(plate.predictionSeconds / 3600)
+          : null,
+      totalGrams,
+      filaments,
+      colorChanges,
+      purgeGrams,
+    };
+  });
+
+  return { slicer, plateCount, plates, warnings: [] };
+}
+
+/** Nombres de placa de `model_settings.config` (plater_id + plater_name). */
+function parsePlateNames(xml: string | null): Map<number, string> {
+  const out = new Map<number, string>();
+  if (!xml) return out;
+  const plateRe = /<plate\b[^>]*>([\s\S]*?)<\/plate>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = plateRe.exec(xml))) {
+    const body = match[1] ?? '';
+    const id = Number(metaValue(body, 'plater_id'));
+    const name = (metaValue(body, 'plater_name') ?? '').trim();
+    if (id > 0 && name) out.set(id, name);
+  }
+  return out;
 }
 
 async function toUint8(
@@ -171,7 +281,10 @@ function detectSlicer(
 ): 'bambu' | 'otro' {
   const blob = `${sliceInfo ?? ''}\n${projectSettings ?? ''}`;
   if (/bambu|BambuStudio|BBL_/i.test(blob)) return 'bambu';
-  if (files['Metadata/plate_1.gcode'] || /flush_volumes_matrix/.test(blob)) {
+  if (
+    Object.keys(files).some((n) => /^Metadata\/plate_\d+\.gcode$/.test(n)) ||
+    /flush_volumes_matrix/.test(blob)
+  ) {
     return 'bambu';
   }
   return 'otro';
@@ -215,9 +328,7 @@ function parseSlicePlates(xml: string | null): SlicePlate[] {
       const color = attr(attrs, 'color') || '#000000';
       const usedGRaw = attr(attrs, 'used_g');
       const usedG =
-        usedGRaw != null && usedGRaw !== ''
-          ? Number(usedGRaw)
-          : null;
+        usedGRaw != null && usedGRaw !== '' ? Number(usedGRaw) : null;
       filaments.push({
         index: id,
         type,
@@ -340,11 +451,7 @@ export function countToolChanges(gcode: string): number {
     if (!trimmed || trimmed.startsWith(';')) continue;
     const m620 = trimmed.match(/^M620\b[^;]*\bS(\d+)/i);
     const tMatch = !m620 ? trimmed.match(/^T(\d+)\b/i) : null;
-    const tool = m620
-      ? Number(m620[1])
-      : tMatch
-        ? Number(tMatch[1])
-        : null;
+    const tool = m620 ? Number(m620[1]) : tMatch ? Number(tMatch[1]) : null;
     if (tool == null || !Number.isFinite(tool)) continue;
     if (previous == null) {
       previous = tool;
@@ -425,11 +532,7 @@ function listToolTransitions(
     if (!trimmed || trimmed.startsWith(';')) continue;
     const m620 = trimmed.match(/^M620\b[^;]*\bS(\d+)/i);
     const tMatch = !m620 ? trimmed.match(/^T(\d+)\b/i) : null;
-    const tool = m620
-      ? Number(m620[1])
-      : tMatch
-        ? Number(tMatch[1])
-        : null;
+    const tool = m620 ? Number(m620[1]) : tMatch ? Number(tMatch[1]) : null;
     if (tool == null || !Number.isFinite(tool)) continue;
     if (previous == null) {
       previous = tool;

@@ -61,7 +61,11 @@
                   [savedPrintHours]="facade.form.controls.printTimeHours.value"
                   [savedGrams]="facade.form.controls.grams.value"
                   [savedColorCount]="saved3mfColorCount"
+                  [productName]="currentProductName"
+                  [categoryIds]="currentProductCategoryIds"
+                  [allowGenerateAll]="!product"
                   (applied)="on3mfApplied($event)"
+                  (piecesGenerated)="onPiecesGenerated($event)"
                 />
               }
               <app-product-form-categories-section

@@ -1,5 +1,21 @@
-import { FdmFilamentLine } from '../../../core/models';
-import { totalFdmFilamentGrams } from '../../../shared/utils/fdm.helpers';
+import {
+  ColorConfig,
+  FdmFilamentLine,
+  FilamentType,
+  Product,
+  ProductType,
+} from '../../../core/models';
+import {
+  Bambu3mfFilament,
+  mapBambuFilamentType,
+} from '../../../shared/utils/bambu-3mf.parser';
+import { nearestCatalogColorId } from '../../../shared/utils/color.helpers';
+import {
+  createEmptyFdmFilamentLine,
+  createFdmFilamentLineId,
+  totalFdmFilamentGrams,
+} from '../../../shared/utils/fdm.helpers';
+import { ProductFormPreset } from './product-form.view-model';
 import { ProductFormGroup } from './services/product-form-state-manager.service';
 
 export interface Apply3mfToProductFormInput {
@@ -36,4 +52,35 @@ export function apply3mfResultToProductForm(
     purgeGrams: input.purgeGrams,
     colorChanges: input.colorChanges,
   });
+}
+
+/** Filamentos de una placa del .3mf como filas del formulario (color más cercano del catálogo). */
+export function bambuFilamentsToFdmLines(
+  filaments: Bambu3mfFilament[],
+  catalog: ColorConfig[],
+): FdmFilamentLine[] {
+  if (!filaments.length) {
+    return [createEmptyFdmFilamentLine(FilamentType.PLA)];
+  }
+  return filaments.map((f) => ({
+    id: createFdmFilamentLineId(),
+    filamentType: mapBambuFilamentType(f.type) as FilamentType,
+    grams: Math.max(0, Number(f.grams) || 0),
+    colorId: nearestCatalogColorId(f.color, catalog),
+    source: '3mf' as const,
+  }));
+}
+
+/** Combo precargado con una unidad de cada pieza creada (el usuario revisa y guarda). */
+export function buildComboPresetFromPieces(
+  pieces: Product[],
+  name: string,
+  categoryIds: string[],
+): ProductFormPreset {
+  return {
+    type: ProductType.COMBO,
+    name,
+    categoryIds,
+    components: pieces.map((piece) => ({ productId: piece.id, quantity: 1 })),
+  };
 }

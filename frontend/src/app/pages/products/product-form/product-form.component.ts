@@ -53,8 +53,13 @@ import { ProductFormPricingSectionComponent } from './sections/product-form-pric
 import {
   ProductForm3mfImportComponent,
   ProductForm3mfApplyPayload,
+  ProductForm3mfPiecesPayload,
 } from './sections/product-form-3mf-import/product-form-3mf-import.component';
-import { apply3mfResultToProductForm } from './product-form-3mf-apply';
+import {
+  apply3mfResultToProductForm,
+  buildComboPresetFromPieces,
+} from './product-form-3mf-apply';
+import { ProductFormPreset } from './product-form.view-model';
 
 const FIELDS = 'app-product-form-production-fields';
 
@@ -108,9 +113,13 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   };
   /** .3mf leído en esta sesión (aún no necesariamente persistido). */
   private sessionHas3mf = false;
+  /** Último .3mf ya agregado a adjuntos (elegir otra placa del mismo archivo no lo duplica). */
+  private attached3mfFile: File | null = null;
   private applying3mf = false;
 
   @Input() product: Product | null = null;
+  /** Valores iniciales al crear (combo armado desde un .3mf con varias placas). */
+  @Input() preset: ProductFormPreset | null = null;
   @Input() loading = false;
   @Input() error = '';
   /** En mobile el pie vive en `db-mobile-form-shell` / dock. */
@@ -120,6 +129,8 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   showMissingErrors = false;
   @Output() save = new EventEmitter<CreateProductPayload | UpdateProductPayload>();
   @Output() cancel = new EventEmitter<void>();
+  /** «Generar todas las placas» terminó: el diálogo reemplaza este form por el del combo. */
+  @Output() comboRequested = new EventEmitter<ProductFormPreset>();
 
   @ViewChild('mediaSection')
   private mediaSection?: ProductFormMediaSectionComponent;
@@ -452,6 +463,10 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         this.captureBaseline();
         this.cdr.markForCheck();
       });
+
+    if (this.preset && !this.product) {
+      this.applyPreset(this.preset);
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -599,9 +614,52 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     this.sessionHas3mf = true;
     this.applying3mf = false;
 
-    this.mediaSection?.addAttachmentFiles([payload.file]);
+    if (this.attached3mfFile !== payload.file) {
+      this.attached3mfFile = payload.file;
+      this.mediaSection?.addAttachmentFiles([payload.file]);
+    }
     this.userEdited = true;
     this.cdr.markForCheck();
+  }
+
+  /** Nombre que se ve en el formulario (puede estar más fresco que el del facade). */
+  get currentProductName(): string {
+    return this.basicFieldsSection?.readValue().name ?? this.facade.name;
+  }
+
+  /** Categorías cargadas hoy: las piezas generadas desde el .3mf las heredan. */
+  get currentProductCategoryIds(): string[] {
+    return this.currentCategoryIds();
+  }
+
+  onPiecesGenerated(payload: ProductForm3mfPiecesPayload): void {
+    this.comboRequested.emit(
+      buildComboPresetFromPieces(
+        payload.pieces,
+        payload.baseName,
+        payload.categoryIds,
+      ),
+    );
+  }
+
+  /** Carga el preset (combo de piezas) sobre el formulario vacío de «Nuevo producto». */
+  private applyPreset(preset: ProductFormPreset): void {
+    this.facade.patchBasicFields({
+      ...this.facade.basicFieldsValue,
+      type: preset.type,
+      name: preset.name,
+    });
+    this.facade.patchCategoryIds(preset.categoryIds);
+    this.facade.patchComponentsValue({
+      components: preset.components,
+      assemblyTimeHours: 0,
+    });
+    this.syncBasicFields();
+    this.syncCategoryIds();
+    this.syncComponentsValue();
+    this.accPiezas = true;
+    // El combo todavía no se guardó: cerrarlo con la X pregunta si descartar.
+    this.userEdited = true;
   }
 
   private syncBasicFields(): void {

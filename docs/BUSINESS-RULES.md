@@ -2446,3 +2446,18 @@ emisión por ARCA, una rama cada una.
   anual cargado en Integraciones.
 - «Exportar para el contador»: Excel (.xlsx) del mes elegido con fecha,
   venta, cliente, canal, total, medio de pago, comisión y factura.
+
+---
+
+## 30. Archivo .3mf con varias placas
+
+Decidido por Isaías el 2026-11-21.
+
+- Al cargar un `.gcode.3mf` con más de una placa en el formulario de producto,
+  se elige qué placa usar para el producto (gramos por filamento, horas, purga).
+- Botón **«Generar todas las placas»**: crea un producto por placa
+  («<Nombre> · placa N», FDM, **sin publicar**: no aparece en el catálogo ni
+  en la venta de mostrador; solo existe como pieza) y abre el formulario de un
+  **producto con piezas** (combo) con una unidad de cada placa, para revisar
+  nombre, categoría, armado y precio antes de guardar. El producto final es la
+  unión de todas las placas.

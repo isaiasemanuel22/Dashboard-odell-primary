@@ -66,6 +66,46 @@
     </div>
   }
 
+  @if (platesResult && platesResult.plates.length > 1) {
+    <div class="mf3-plates" role="radiogroup" aria-label="Placa del archivo">
+      <p class="mf3-plates__hint">
+        El archivo tiene {{ platesResult.plates.length }} placas. Elegí cuál cargar en este producto.
+      </p>
+      <ul class="mf3-plates__list">
+        @for (plate of platesResult.plates; track plate.plate) {
+          <li>
+            <button
+              type="button"
+              class="mf3-plate"
+              role="radio"
+              [class.mf3-plate--active]="selectedPlate === plate.plate"
+              [attr.aria-checked]="selectedPlate === plate.plate"
+              [disabled]="generating"
+              (click)="onSelectPlate(plate)"
+            >
+              <span class="mf3-plate__title">{{ plateTitle(plate) }}</span>
+              <span class="mf3-plate__detail">{{ plateDetail(plate) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (showGenerateAll) {
+        <div class="mf3-plates__all">
+          <db-button
+            [label]="generating ? progressText : 'Generar todas las placas'"
+            variant="secondary"
+            format="solid"
+            [disabled]="generating || reading"
+            (clicked)="onGenerateAll()"
+          />
+          <span class="mf3-plates__all-hint">
+            Crea una pieza sin publicar por placa y arma un combo con todas.
+          </span>
+        </div>
+      }
+    </div>
+  }
+
   @if (noteKind && noteText) {
     <div class="mf3-note" [class.mf3-note--ok]="noteKind === 'ok'" [class.mf3-note--warn]="noteKind === 'warn'" role="status">
       @if (noteKind === 'ok') {

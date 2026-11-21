@@ -131,3 +131,67 @@
   color: #8a1c1c;
   font-size: 0.8125rem;
 }
+
+.mf3-plates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.mf3-plates__hint,
+.mf3-plates__all-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: $color-text;
+}
+
+.mf3-plates__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+}
+
+.mf3-plate {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid #d5e3ec;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+.mf3-plate:hover:not(:disabled) {
+  border-color: $color-primary;
+}
+
+.mf3-plate--active {
+  border-color: $color-primary;
+  background: $color-primary-bg;
+}
+
+.mf3-plate__title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: $color-text;
+}
+
+.mf3-plate__detail {
+  font-size: 0.75rem;
+  color: #5b7083;
+}
+
+.mf3-plates__all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}

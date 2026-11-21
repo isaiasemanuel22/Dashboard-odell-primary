@@ -5,6 +5,8 @@ import {
   countToolChanges,
   mapUsedGrams,
   parseBambu3mfBytes,
+  parseBambu3mfPlatesBytes,
+  plateToParseResult,
   parsePurgeGramsFromGcode,
 } from './bambu-3mf.parser';
 
@@ -124,8 +126,8 @@ T0
     expect(result.warnings).toContain(BAMBU_3MF_NOT_SLICED_WARNING);
   });
 
-  it('varias placas: usa la 1 y avisa', () => {
-    const multi = `<?xml version="1.0"?>
+  describe('varias placas', () => {
+    const MULTI = `<?xml version="1.0"?>
 <config>
   <plate>
     <metadata key="index" value="1"/>
@@ -137,20 +139,90 @@ T0
     <metadata key="index" value="2"/>
     <metadata key="prediction" value="7200"/>
     <metadata key="weight" value="20"/>
-    <filament id="1" type="PLA" color="#FFFFFF" used_g="20" used_m="6"/>
+    <filament id="1" type="PLA" color="#FFFFFF" used_g="12" used_m="4"/>
+    <filament id="2" type="PETG" color="#B91C1C" used_g="8" used_m="2"/>
+  </plate>
+  <plate>
+    <metadata key="index" value="3"/>
+    <metadata key="prediction" value="1800"/>
+    <metadata key="weight" value="5"/>
+    <filament id="1" type="PLA" color="#00FF00" used_g="5" used_m="1"/>
   </plate>
 </config>`;
-    const bytes = zipFrom({
-      'Metadata/slice_info.config': multi,
-      'Metadata/project_settings.config': PROJECT_SETTINGS_2,
-      'Metadata/plate_1.json': '{}',
-      'Metadata/plate_2.json': '{}',
+    const MODEL_SETTINGS = `<?xml version="1.0"?>
+<config>
+  <plate>
+    <metadata key="plater_id" value="1"/>
+    <metadata key="plater_name" value=""/>
+  </plate>
+  <plate>
+    <metadata key="plater_id" value="2"/>
+    <metadata key="plater_name" value="Tapa"/>
+  </plate>
+</config>`;
+    const GCODE_PLATE_2 = `; total flush weight = 4.2 g
+M620 S0
+M620 S1
+M620 S0
+`;
+    function multiBytes(): Uint8Array {
+      return zipFrom({
+        'Metadata/slice_info.config': MULTI,
+        'Metadata/project_settings.config': PROJECT_SETTINGS_2,
+        'Metadata/model_settings.config': MODEL_SETTINGS,
+        'Metadata/plate_1.gcode': 'G28\nT0\n',
+        'Metadata/plate_2.gcode': GCODE_PLATE_2,
+        'Metadata/plate_3.gcode': 'G28\nT0\n',
+        'Metadata/plate_1.json': '{}',
+        'Metadata/plate_2.json': '{}',
+        'Metadata/plate_3.json': '{}',
+      });
+    }
+
+    it('devuelve todas las placas con gramos, horas y purga de cada una', () => {
+      const result = parseBambu3mfPlatesBytes(multiBytes());
+      expect(result.plateCount).toBe(3);
+      expect(result.plates.map((p) => p.plate)).toEqual([1, 2, 3]);
+      expect(result.plates.map((p) => p.totalGrams)).toEqual([10, 20, 5]);
+      expect(result.plates.map((p) => p.printHours)).toEqual([1, 2, 0.5]);
+      const second = result.plates[1];
+      expect(second.filaments.map((f) => f.grams)).toEqual([12, 8]);
+      expect(second.purgeGrams).toBe(4.2);
+      expect(second.colorChanges).toBe(2);
+      expect(result.plates[0].purgeGrams).not.toBe(4.2);
+      expect(result.warnings).toEqual([]);
     });
-    const result = parseBambu3mfBytes(bytes);
-    expect(result.plate).toBe(1);
-    expect(result.plateCount).toBe(2);
-    expect(result.totalGrams).toBe(10);
-    expect(result.warnings.some((w) => w.includes('2 placas'))).toBe(true);
+
+    it('lee el nombre de la placa si lo tiene', () => {
+      const result = parseBambu3mfPlatesBytes(multiBytes());
+      expect(result.plates.map((p) => p.name)).toEqual([null, 'Tapa', null]);
+    });
+
+    it('la API de una placa usa la 1 por defecto y ya no avisa', () => {
+      const result = parseBambu3mfBytes(multiBytes());
+      expect(result.plate).toBe(1);
+      expect(result.plateCount).toBe(3);
+      expect(result.totalGrams).toBe(10);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it('la API de una placa permite elegir otra', () => {
+      const result = parseBambu3mfBytes(multiBytes(), 2);
+      expect(result.plate).toBe(2);
+      expect(result.totalGrams).toBe(20);
+      expect(result.printHours).toBe(2);
+      expect(result.purgeGrams).toBe(4.2);
+      expect(result.colorChanges).toBe(2);
+      expect(result.filaments.length).toBe(2);
+    });
+
+    it('plateToParseResult arma el resultado de una placa elegida', () => {
+      const all = parseBambu3mfPlatesBytes(multiBytes());
+      const result = plateToParseResult(all, all.plates[2]);
+      expect(result.plate).toBe(3);
+      expect(result.plateCount).toBe(3);
+      expect(result.totalGrams).toBe(5);
+    });
   });
 
   it('archivo inválido lanza el mensaje de lectura', () => {

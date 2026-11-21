@@ -170,3 +170,11 @@ export function hasEstampadoPricingInput(form: ProductFormGroup): boolean {
     Number(workTimeHours) > 0
   );
 }
+
+/** Datos para abrir el formulario ya cargado (p. ej. combo armado desde un .3mf con varias placas). */
+export interface ProductFormPreset {
+  type: ProductType;
+  name: string;
+  categoryIds: string[];
+  components: ProductComponent[];
+}

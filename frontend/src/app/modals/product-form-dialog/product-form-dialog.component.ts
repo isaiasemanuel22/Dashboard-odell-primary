@@ -25,12 +25,16 @@ import { confirmMobileFormDiscard } from '../../components/mobile-form-shell/con
 import type { MobileDockAction } from '../../components/mobile-dock/mobile-dock.component';
 import { extractApiErrorMessage } from '../../shared/utils/api-error';
 import { ProductFormComponent } from '../../pages/products/product-form/product-form.component';
+import type { ProductFormPreset } from '../../pages/products/product-form/product-form.view-model';
 import { ProductFormMissingSummaryComponent } from '../../pages/products/product-form/product-form-missing-summary.component';
 import { ProductFormPricingFacade } from '../../pages/products/product-form/store/product-form-pricing/product-form-pricing.facade';
+import { CatalogFacade } from '../../store/catalog/catalog.facade';
 import { FormDialogService } from '../form-dialog.service';
 
 export interface ProductFormDialogData {
   product: Product | null;
+  /** Valores iniciales al crear (combo armado desde un .3mf con varias placas). */
+  preset?: ProductFormPreset | null;
 }
 
 @Component({
@@ -61,10 +65,12 @@ export interface ProductFormDialogData {
         >
           <app-product-form
             [product]="product"
+            [preset]="preset"
             [loading]="loading"
             [error]="error"
             [hideFooter]="true"
             (save)="save($event)"
+            (comboRequested)="openCombo($event)"
             (cancel)="cancel()"
           />
           @let priceHint = dockPriceHint;
@@ -102,9 +108,11 @@ export interface ProductFormDialogData {
       } @else {
         <app-product-form
           [product]="product"
+          [preset]="preset"
           [loading]="loading"
           [error]="error"
           (save)="save($event)"
+          (comboRequested)="openCombo($event)"
           (cancel)="cancel()"
         />
       }
@@ -141,6 +149,7 @@ export class ProductFormDialogComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly unsavedRegistry = inject(UnsavedDialogRegistry);
   private readonly pricingStore = inject(ProductFormPricingFacade);
+  private readonly catalog = inject(CatalogFacade);
 
   @ViewChild(ProductFormComponent) form?: ProductFormComponent;
   @ViewChild(MobileFormShellComponent)
@@ -149,6 +158,7 @@ export class ProductFormDialogComponent implements OnInit {
   readonly isMobile = this.breakpoint.isMobile;
 
   product: Product | null = null;
+  preset: ProductFormPreset | null = null;
   loading = false;
   error = '';
   private closing = false;
@@ -227,6 +237,7 @@ export class ProductFormDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.product = this.data.product;
+    this.preset = this.data.preset ?? null;
     this.resetState();
     this.pricingStore.vm$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -279,6 +290,20 @@ export class ProductFormDialogComponent implements OnInit {
         this.error = extractApiErrorMessage(err, 'Error al guardar el producto');
         this.cdr.markForCheck();
       },
+    });
+  }
+
+  /**
+   * «Generar todas las placas»: las piezas ya están creadas; este formulario se
+   * cierra y se abre el del combo precargado (no se guarda solo).
+   */
+  openCombo(preset: ProductFormPreset): void {
+    this.forceClose();
+    this.formDialogs.openProduct(null, preset).subscribe((saved) => {
+      if (saved) {
+        this.catalog.upsertProduct(saved);
+        this.catalog.productCreated();
+      }
     });
   }
 

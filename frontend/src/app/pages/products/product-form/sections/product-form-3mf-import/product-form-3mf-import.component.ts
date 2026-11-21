@@ -15,24 +15,30 @@ import { firstValueFrom } from 'rxjs';
 import {
   ColorConfig,
   FdmFilamentLine,
-  FilamentType,
+  Product,
   ProductAttachment,
 } from '../../../../../core/models';
 import { FormDialogService } from '../../../../../modals/form-dialog.service';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
-import { nearestCatalogColorId } from '../../../../../shared/utils/color.helpers';
 import {
-  createEmptyFdmFilamentLine,
-  createFdmFilamentLineId,
   hasValidFdmFilamentInput,
   normalizePurgeGrams,
 } from '../../../../../shared/utils/fdm.helpers';
 import {
   BAMBU_3MF_READ_ERROR,
   Bambu3mfParseResult,
-  mapBambuFilamentType,
-  parseBambu3mfFile,
+  Bambu3mfPlate,
+  Bambu3mfPlatesResult,
+  parseBambu3mfPlatesFile,
+  plateToParseResult,
 } from '../../../../../shared/utils/bambu-3mf.parser';
+import { extractApiErrorMessage } from '../../../../../shared/utils/api-error';
+import { bambuFilamentsToFdmLines } from '../../product-form-3mf-apply';
+import {
+  Plate3mfGenerateResult,
+  Product3mfPlatesService,
+  plate3mfBaseName,
+} from '../../services/product-3mf-plates.service';
 import { DbButtonComponent } from '../../../../../components/db-button/db-button.component';
 
 export interface ProductForm3mfApplyPayload {
@@ -42,6 +48,13 @@ export interface ProductForm3mfApplyPayload {
   printTimeHours: number | null;
   purgeGrams: number | null;
   colorChanges: number | null;
+}
+
+/** Piezas creadas con «Generar todas las placas», listas para armar el combo. */
+export interface ProductForm3mfPiecesPayload {
+  pieces: Product[];
+  baseName: string;
+  categoryIds: string[];
 }
 
 @Component({
@@ -56,6 +69,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly dialogs = inject(FormDialogService);
   private readonly settingsFacade = inject(SettingsFacade);
+  private readonly platesService = inject(Product3mfPlatesService);
 
   @Input() existingFilaments: FdmFilamentLine[] = [];
   @Input() existingPrintHours = 0;
@@ -65,7 +79,15 @@ export class ProductForm3mfImportComponent implements OnChanges {
   @Input() savedPrintHours = 0;
   @Input() savedGrams = 0;
   @Input() savedColorCount = 0;
+  /** Nombre cargado en el formulario (base del nombre de cada pieza). */
+  @Input() productName = '';
+  /** Categorías del formulario: las piezas generadas las heredan. */
+  @Input() categoryIds: string[] = [];
+  /** Solo al crear un producto: editar uno existente no genera piezas. */
+  @Input() allowGenerateAll = false;
   @Output() readonly applied = new EventEmitter<ProductForm3mfApplyPayload>();
+  @Output() readonly piecesGenerated =
+    new EventEmitter<ProductForm3mfPiecesPayload>();
 
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
 
@@ -80,7 +102,13 @@ export class ProductForm3mfImportComponent implements OnChanges {
   reading = false;
   dragOver = false;
   error = '';
+  /** Placas del archivo cuando trae más de una (hay que elegir cuál usar). */
+  platesResult: Bambu3mfPlatesResult | null = null;
+  selectedPlate: number | null = null;
+  generating = false;
+  progressText = '';
 
+  private currentFile: File | null = null;
   private seededFromAttachment = false;
   private sessionRead = false;
 
@@ -227,40 +255,32 @@ export class ProductForm3mfImportComponent implements OnChanges {
     this.cdr.markForCheck();
 
     try {
-      const result = await parseBambu3mfFile(file);
-      const settings = this.settingsFacade.peekGeneralSettings();
-      const catalog: ColorConfig[] = settings?.colors ?? [];
-      const filaments = this.toFilamentLines(result, catalog);
-
+      const plates = await parseBambu3mfPlatesFile(file);
       this.sessionRead = true;
+      this.currentFile = file;
       this.fileName = file.name;
-      this.fromBambu = result.slicer === 'bambu';
-      this.cardSummary = this.buildSummary(result);
-      if (result.warnings.length) {
-        this.noteKind = 'warn';
-        this.noteText = result.warnings.join(' ');
-      } else if (result.sliced) {
-        this.noteKind = 'ok';
-        this.noteText =
-          'Completamos gramos, tiempo, colores y purga desde el archivo. Podés corregir cualquier valor.';
-      } else {
-        this.noteKind = 'warn';
-        this.noteText = result.warnings[0] ?? '';
-      }
+      this.fromBambu = plates.slicer === 'bambu';
 
-      this.applied.emit({
-        file,
-        result,
-        filaments,
-        printTimeHours: result.printHours,
-        purgeGrams: normalizePurgeGrams(result.purgeGrams),
-        colorChanges: result.colorChanges,
-      });
+      if (plates.plates.length > 1) {
+        // Varias placas: se elige cuál usar; recién ahí se aplica al producto.
+        this.platesResult = plates;
+        this.selectedPlate = null;
+        this.cardSummary = `${plates.plates.length} placas · elegí cuál usar`;
+        this.noteKind = null;
+        this.noteText = '';
+      } else {
+        this.platesResult = null;
+        this.selectedPlate = null;
+        this.applyPlate(file, plates, plates.plates[0]!);
+      }
     } catch (err: unknown) {
       this.fileName = this.existingAttachment?.name ?? null;
       this.cardSummary = null;
       this.fromBambu = false;
       this.sessionRead = false;
+      this.platesResult = null;
+      this.selectedPlate = null;
+      this.currentFile = null;
       this.noteKind = null;
       this.noteText = '';
       this.error =
@@ -274,20 +294,177 @@ export class ProductForm3mfImportComponent implements OnChanges {
     }
   }
 
-  private toFilamentLines(
-    result: Bambu3mfParseResult,
-    catalog: ColorConfig[],
-  ): FdmFilamentLine[] {
-    if (!result.filaments.length) {
-      return [createEmptyFdmFilamentLine(FilamentType.PLA)];
+  /** Elegir una placa de la lista: se aplica al producto como un import común. */
+  onSelectPlate(plate: Bambu3mfPlate): void {
+    const plates = this.platesResult;
+    const file = this.currentFile;
+    if (!plates || !file || this.generating) return;
+    this.selectedPlate = plate.plate;
+    this.applyPlate(file, plates, plate);
+    this.cdr.markForCheck();
+  }
+
+  get showGenerateAll(): boolean {
+    return (
+      this.allowGenerateAll &&
+      !!this.platesResult &&
+      this.platesResult.plates.length > 1 &&
+      this.platesResult.plates.some((p) => p.sliced)
+    );
+  }
+
+  plateTitle(plate: Bambu3mfPlate): string {
+    return plate.name
+      ? `Placa ${plate.plate} · ${plate.name}`
+      : `Placa ${plate.plate}`;
+  }
+
+  plateDetail(plate: Bambu3mfPlate): string {
+    const parts: string[] = [];
+    if (plate.totalGrams != null)
+      parts.push(`${formatNumber(plate.totalGrams)} g`);
+    if (plate.printHours != null)
+      parts.push(formatHoursLabel(plate.printHours));
+    return parts.join(' · ') || 'Sin sliceo';
+  }
+
+  async onGenerateAll(): Promise<void> {
+    const plates = this.platesResult;
+    const file = this.currentFile;
+    if (!plates || !file || this.generating) return;
+
+    const sliced = plates.plates.filter((p) => p.sliced);
+    if (!sliced.length) return;
+    if (!this.categoryIds.length) {
+      this.error =
+        'Elegí al menos una categoría arriba: las piezas generadas la usan.';
+      this.cdr.markForCheck();
+      return;
     }
-    return result.filaments.map((f) => ({
-      id: createFdmFilamentLineId(),
-      filamentType: mapBambuFilamentType(f.type) as FilamentType,
-      grams: Math.max(0, Number(f.grams) || 0),
-      colorId: nearestCatalogColorId(f.color, catalog),
-      source: '3mf' as const,
-    }));
+
+    const baseName = plate3mfBaseName(this.productName, file.name);
+    const confirmed = await firstValueFrom(
+      this.dialogs.openConfirm({
+        title: 'Generar todas las placas',
+        message:
+          `Se van a crear ${sliced.length} piezas sin publicar («${baseName} · placa N») ` +
+          'y se va a abrir un combo con una unidad de cada una para que lo revises y lo guardes. ' +
+          'Este formulario se reemplaza por el del combo: lo que cargaste acá no se guarda.',
+        confirmLabel: 'Crear piezas',
+        cancelLabel: 'Cancelar',
+      }),
+    );
+    if (!confirmed) return;
+
+    this.generating = true;
+    this.error = '';
+    this.progressText = `Creando pieza 0 de ${sliced.length}…`;
+    this.cdr.markForCheck();
+
+    try {
+      const catalog: ColorConfig[] =
+        this.settingsFacade.peekGeneralSettings()?.colors ?? [];
+      const result = await this.platesService.generate(
+        sliced.map((plate) => ({
+          plate: plate.plate,
+          filaments: bambuFilamentsToFdmLines(plate.filaments, catalog),
+          printTimeHours: plate.printHours,
+          purgeGrams: normalizePurgeGrams(plate.purgeGrams),
+          colorChanges: plate.colorChanges,
+        })),
+        baseName,
+        this.categoryIds,
+        (done, total) => {
+          this.progressText = `Creando pieza ${Math.min(done + 1, total)} de ${total}…`;
+          this.cdr.markForCheck();
+        },
+      );
+      await this.finishGenerate(result, sliced.length, baseName);
+    } catch (err: unknown) {
+      this.error = extractApiErrorMessage(
+        err as { error?: { message?: string | string[] } },
+        'No se pudieron crear las piezas',
+      );
+    } finally {
+      this.generating = false;
+      this.progressText = '';
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async finishGenerate(
+    result: Plate3mfGenerateResult,
+    total: number,
+    baseName: string,
+  ): Promise<void> {
+    const pieces = result.created.map((c) => c.product);
+    if (!pieces.length) {
+      this.error = `No se creó ninguna pieza. ${result.failed
+        .map((f) => `${f.name}: ${f.message}`)
+        .join(' · ')}`;
+      return;
+    }
+
+    if (result.failed.length) {
+      const ok = result.created.map((c) => c.product.name).join(', ');
+      const bad = result.failed
+        .map((f) => `${f.name} (${f.message})`)
+        .join('; ');
+      const proceed = await firstValueFrom(
+        this.dialogs.openConfirm({
+          title: 'Se crearon solo algunas piezas',
+          message:
+            `Se crearon ${pieces.length} de ${total}: ${ok}. ` +
+            `No se pudieron crear: ${bad}. ` +
+            'Las creadas quedan en el catálogo sin publicar. ¿Abrimos el combo con esas piezas?',
+          confirmLabel: 'Abrir el combo',
+          cancelLabel: 'Quedarme acá',
+        }),
+      );
+      if (!proceed) {
+        this.error = `Se crearon: ${ok}. Fallaron: ${bad}.`;
+        return;
+      }
+    }
+
+    this.piecesGenerated.emit({
+      pieces,
+      baseName,
+      categoryIds: [...this.categoryIds],
+    });
+  }
+
+  private applyPlate(
+    file: File,
+    plates: Bambu3mfPlatesResult,
+    plate: Bambu3mfPlate,
+  ): void {
+    const result = plateToParseResult(plates, plate);
+    const catalog: ColorConfig[] =
+      this.settingsFacade.peekGeneralSettings()?.colors ?? [];
+    const filaments = bambuFilamentsToFdmLines(result.filaments, catalog);
+
+    this.cardSummary = this.buildSummary(result);
+    if (result.warnings.length) {
+      this.noteKind = 'warn';
+      this.noteText = result.warnings.join(' ');
+    } else if (result.sliced) {
+      this.noteKind = 'ok';
+      this.noteText =
+        'Completamos gramos, tiempo, colores y purga desde el archivo. Podés corregir cualquier valor.';
+    } else {
+      this.noteKind = 'warn';
+      this.noteText = '';
+    }
+
+    this.applied.emit({
+      file,
+      result,
+      filaments,
+      printTimeHours: result.printHours,
+      purgeGrams: normalizePurgeGrams(result.purgeGrams),
+      colorChanges: result.colorChanges,
+    });
   }
 
   private buildSummary(result: Bambu3mfParseResult): string {

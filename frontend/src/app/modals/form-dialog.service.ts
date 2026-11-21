@@ -27,6 +27,7 @@ import { formDialogConfig } from './form-dialog.config';
 import { ModalSize } from './modal-size';
 import type { ConfirmDialogData } from './confirm-dialog.component';
 import type { ChatLinkCustomerDialogData } from './chat-link-customer-dialog.component';
+import type { ProductFormPreset } from '../pages/products/product-form/product-form.view-model';
 import type { WhatsAppTemplateDialogData } from './whatsapp-template-dialog.component';
 import type {
   FairAmountDialogData,
@@ -237,13 +238,16 @@ export class FormDialogService {
     );
   }
 
-  openProduct(product: Product | null = null): Observable<Product | undefined> {
+  openProduct(
+    product: Product | null = null,
+    preset: ProductFormPreset | null = null,
+  ): Observable<Product | undefined> {
     return from(
       import('./product-form-dialog/product-form-dialog.component'),
     ).pipe(
       switchMap(
         ({ ProductFormDialogComponent }): Observable<Product | undefined> =>
-          this.open(ProductFormDialogComponent, { product }, 'xl', {
+          this.open(ProductFormDialogComponent, { product, preset }, 'xl', {
             ariaLabel: product ? 'Editar producto' : 'Nuevo producto',
             // Mobile: pantalla completa como pedido.
             panelClass: ['form-dialog-panel--order-fullscreen'],
