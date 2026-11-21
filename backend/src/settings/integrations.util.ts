@@ -40,7 +40,15 @@ export function normalizeIntegrations(raw: unknown): IntegrationsSettings {
   const mp = asRecord(rec.mercadoPago);
   const arca = asRecord(rec.arca);
   return {
-    mercadoPago: { feePercent: normalizeFeePercent(mp.feePercent) },
+    mercadoPago: {
+      feePercent: normalizeFeePercent(mp.feePercent),
+      ...(typeof mp.qrPosExternalId === 'string' && mp.qrPosExternalId
+        ? { qrPosExternalId: mp.qrPosExternalId }
+        : {}),
+      ...(typeof mp.qrStoreId === 'string' && mp.qrStoreId
+        ? { qrStoreId: mp.qrStoreId }
+        : {}),
+    },
     arca: {
       pointOfSale: normalizePointOfSale(arca.pointOfSale),
       annualCap: normalizeAnnualCap(arca.annualCap),

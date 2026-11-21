@@ -17,6 +17,7 @@ import {
   RetailSaleRepository,
   TreasuryExpenseRepository,
 } from '../store/repositories';
+import { PrismaService } from '../prisma/prisma.service';
 import { FairsService } from './fairs.service';
 
 describe('FairsService', () => {
@@ -102,6 +103,43 @@ describe('FairsService', () => {
     const expense = service.addExpense(fair.id, { name: 'Nafta', amount: 80 });
     expense.voidedAt = new Date().toISOString();
     expect(service.detail(fair.id).expenses).toBe(0);
+  });
+
+  it('no deja cerrar con un cobro con QR esperando pago', async () => {
+    const fair = openFair();
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([
+        { payload: { fairId: 'otra-feria' } },
+        { payload: { fairId: fair.id } },
+      ]);
+    const withDb = new FairsService(
+      new FairRepository(store),
+      new RetailSaleRepository(store),
+      new TreasuryExpenseRepository(store),
+      new ProductRepository(store),
+      sales,
+      store,
+      {
+        isConfigured: () => true,
+        prisma: { paymentLink: { findMany } },
+      } as unknown as PrismaService,
+    );
+    await expect(withDb.assertNoPendingQr(fair.id)).rejects.toThrow(
+      'Hay un cobro con QR esperando pago',
+    );
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          kind: 'fair_sale',
+          status: 'pending',
+        }) as unknown,
+      }),
+    );
+    findMany.mockResolvedValue([{ payload: { fairId: 'otra-feria' } }]);
+    await expect(withDb.assertNoPendingQr(fair.id)).resolves.toBeUndefined();
+    // Sin base configurada (tests, local sin DB) no bloquea.
+    await expect(service.assertNoPendingQr(fair.id)).resolves.toBeUndefined();
   });
 
   it('cierre sin diferencia no crea movimientos', () => {

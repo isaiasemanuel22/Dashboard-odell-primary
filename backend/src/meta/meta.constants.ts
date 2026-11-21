@@ -9,6 +9,8 @@ export interface MetaTemplateContext {
   name: string;
   reference: string;
   amount: string;
+  /** Link de pago vigente (plantilla link_de_pago). */
+  url?: string;
 }
 
 export interface MetaTemplate {
@@ -20,7 +22,7 @@ export interface MetaTemplate {
   body: string;
   example: string[];
   /** De dónde salen los datos: un presupuesto o un pedido. */
-  source: 'quote' | 'order' | null;
+  source: 'quote' | 'order' | 'order_or_quote' | null;
   /** Arma los parámetros de una plantilla de cliente. */
   params?: (context: MetaTemplateContext) => string[];
 }
@@ -67,6 +69,16 @@ export const META_TEMPLATES = {
     source: 'order',
     params: (c) => [c.name, c.reference, c.amount],
   },
+  link_de_pago: {
+    key: 'link_de_pago',
+    label: 'Link de pago',
+    name: 'link_de_pago',
+    category: 'UTILITY',
+    body: 'Hola {{1}}, podés pagar {{2}} de {{3}} acá: {{4}}',
+    example: ['Martina', '$ 72.500', 'ord-12', 'https://mpago.la/1a2b3c'],
+    source: 'order_or_quote',
+    params: (c) => [c.name, c.amount, c.reference, c.url ?? ''],
+  },
   aviso_odell: {
     key: 'aviso_odell',
     label: 'Aviso de Odell',
@@ -86,6 +98,7 @@ export const CUSTOMER_TEMPLATE_KEYS = [
   'diseno_para_aprobar',
   'pedido_listo',
   'recordatorio_saldo',
+  'link_de_pago',
 ] as const;
 export type CustomerTemplateKey = (typeof CUSTOMER_TEMPLATE_KEYS)[number];
 

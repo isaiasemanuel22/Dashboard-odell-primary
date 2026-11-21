@@ -150,6 +150,19 @@
         [rows]="mobileTotalRows"
       />
 
+      @if (canShowPaymentLink) {
+        <h2 class="m-sec-t">Link de pago</h2>
+        <section class="m-card">
+          <app-payment-link-panel
+            kind="quote"
+            [refId]="quote.id"
+            [suggestedAmount]="depositAmount"
+            [maxAmount]="quote.total"
+            (paid)="onPaymentLinkPaid()"
+          />
+        </section>
+      }
+
       <h2 class="m-sec-t">Avisar por WhatsApp</h2>
       <section class="m-card">
         <app-whatsapp-notify
@@ -401,6 +414,18 @@
             [defaultTemplateKey]="quoteTemplateKey"
           />
         </section>
+
+        @if (canShowPaymentLink) {
+          <section class="panel">
+            <app-payment-link-panel
+              kind="quote"
+              [refId]="quote.id"
+              [suggestedAmount]="depositAmount"
+              [maxAmount]="quote.total"
+              (paid)="onPaymentLinkPaid()"
+            />
+          </section>
+        }
 
         @if (editable || quote.status !== 'aceptado') {
           <section class="panel quote-actions">

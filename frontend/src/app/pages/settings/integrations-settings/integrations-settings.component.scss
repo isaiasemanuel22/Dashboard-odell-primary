@@ -177,3 +177,30 @@
     min-width: 0;
   }
 }
+
+.int-url {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid #c9d8e3;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  background: #fff;
+}
+
+.int-btn--inline {
+  padding: 0 14px;
+}
+
+.int-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  .int-btn {
+    padding: 0 14px;
+  }
+}

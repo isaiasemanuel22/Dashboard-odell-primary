@@ -199,6 +199,46 @@ describe('OrdersService.getOverview', () => {
     expect(order.payments).toHaveLength(2);
   });
 
+  it('cobro de Mercado Pago: idempotente por mpPaymentId y deja aviso en el historial', () => {
+    const order = store.orders[0];
+    order.total = 100;
+    const mp = {
+      amount: 100,
+      method: PaymentMethod.MERCADO_PAGO,
+      account: TreasuryAccount.MERCADO_PAGO,
+      fee: 6.5,
+      mpPaymentId: 'pay-9',
+      paymentLinkId: 'pl-1',
+    };
+    service.addPayment(order.id, mp);
+    service.addPayment(order.id, mp);
+    expect(order.payments).toHaveLength(1);
+    expect(order.payments![0]).toMatchObject({
+      mpPaymentId: 'pay-9',
+      paymentLinkId: 'pl-1',
+      fee: 6.5,
+    });
+    expect(order.activityHistory).toHaveLength(1);
+    expect(order.activityHistory![0].kind).toBe('payment');
+  });
+
+  it('allowOverpayment registra lo que excede el saldo y lo avisa', () => {
+    const order = store.orders[0];
+    order.total = 100;
+    expect(() => service.addPayment(order.id, { amount: 150 })).toThrow(
+      /supera el saldo/,
+    );
+    service.addPayment(order.id, {
+      amount: 150,
+      allowOverpayment: true,
+      mpPaymentId: 'pay-10',
+    });
+    expect(order.payments).toHaveLength(1);
+    expect(order.activityHistory!.map((a) => a.detail).join('|')).toContain(
+      'excede el saldo por',
+    );
+  });
+
   it('anula un pago con motivo y libera el saldo (U-16)', () => {
     const order = store.orders[0];
     order.total = 100;

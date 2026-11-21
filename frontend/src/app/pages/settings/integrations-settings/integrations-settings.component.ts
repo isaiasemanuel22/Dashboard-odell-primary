@@ -17,9 +17,11 @@ import {
 } from '@general-components';
 import {
   IntegrationsSettings,
+  MercadoPagoStatus,
   UpdateIntegrationsPayload,
 } from '../../../core/models';
 import { BreakpointService } from '../../../core/services/breakpoint.service';
+import { MercadoPagoService } from '../../../core/services/mercado-pago.service';
 import { MetaService, MetaStatus } from '../../../core/services/meta.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { MobileDockAction } from '../../../components/mobile-dock/mobile-dock.component';
@@ -80,6 +82,7 @@ export class IntegrationsSettingsComponent
 {
   private readonly settingsService = inject(SettingsService);
   private readonly metaService = inject(MetaService);
+  private readonly mpService = inject(MercadoPagoService);
   private readonly breakpoint = inject(BreakpointService);
   private readonly cdr = inject(ChangeDetectorRef);
   private settingsSub?: Subscription;
@@ -92,6 +95,12 @@ export class IntegrationsSettingsComponent
   draft: IntegrationsDraft | null = null;
   metaStatus: MetaStatus | null = null;
   channels: ChannelCard[] = [];
+  mpStatus: MercadoPagoStatus | null = null;
+  mpLoading = true;
+  mpError = '';
+  mpSettingUpQr = false;
+  mpQrMessage = '';
+  mpQrMessageIsError = false;
   metaLoading = true;
   metaError = '';
   copyNotice = '';
@@ -110,6 +119,7 @@ export class IntegrationsSettingsComponent
       });
     this.settingsService.getGeneralSettings(false).subscribe();
     this.loadMeta();
+    this.loadMercadoPago();
   }
 
   ngOnDestroy(): void {
@@ -163,6 +173,63 @@ export class IntegrationsSettingsComponent
     } catch {
       this.flashCopy('No se pudo copiar');
     }
+  }
+
+  get mpMissing(): string[] {
+    const s = this.mpStatus;
+    if (!s) return [];
+    const missing: string[] = [];
+    if (!s.accessTokenConfigured) missing.push('MP_ACCESS_TOKEN');
+    if (!s.webhookSecretConfigured) missing.push('MP_WEBHOOK_SECRET');
+    if (!s.databaseConfigured) missing.push('la base de datos');
+    return missing;
+  }
+
+  get mpDetail(): string {
+    if (this.mpLoading) return 'Cobros con link y QR';
+    if (this.mpStatus?.connected) return 'Cobros con link y QR';
+    return this.mpMissing.length
+      ? `Falta ${this.mpMissing.join(', ')}`
+      : 'Cobros con link y QR';
+  }
+
+  copyMpWebhookUrl(): void {
+    if (!this.mpStatus) return;
+    try {
+      void navigator.clipboard.writeText(this.mpStatus.webhookUrl).then(
+        () => this.flashCopy('URL copiada'),
+        () => this.flashCopy('No se pudo copiar'),
+      );
+    } catch {
+      this.flashCopy('No se pudo copiar');
+    }
+  }
+
+  setupQr(): void {
+    if (this.mpSettingUpQr) return;
+    this.mpSettingUpQr = true;
+    this.mpQrMessage = '';
+    this.mpService.setupQr().subscribe({
+      next: (status) => {
+        this.mpSettingUpQr = false;
+        this.mpStatus = status;
+        this.mpQrMessageIsError = false;
+        this.mpQrMessage = status.qrReady
+          ? 'Cobro con QR listo'
+          : 'No quedó lista la caja del QR';
+        this.mpService.refreshStatus();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.mpSettingUpQr = false;
+        this.mpQrMessageIsError = true;
+        this.mpQrMessage = extractApiErrorMessage(
+          err,
+          'No se pudo preparar el cobro con QR',
+        );
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   save(): void {
@@ -234,6 +301,24 @@ export class IntegrationsSettingsComponent
     this.message = text;
     this.messageIsError = isError;
     this.cdr.markForCheck();
+  }
+
+  private loadMercadoPago(): void {
+    this.mpService.status().subscribe({
+      next: (status) => {
+        this.mpStatus = status;
+        this.mpLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.mpError = extractApiErrorMessage(
+          err,
+          'No se pudo leer la conexión con Mercado Pago',
+        );
+        this.mpLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   private loadMeta(): void {

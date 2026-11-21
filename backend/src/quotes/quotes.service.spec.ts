@@ -798,3 +798,57 @@ describe('QuotesService.previewPricing', () => {
     expect(preview.items[0].unitPrice).toBe(quote.items[0].unitPrice);
   });
 });
+
+describe('QuotesService presupuesto vencido', () => {
+  function expiredQuoteStore(): StoreService {
+    const store = new StoreService();
+    const state = createEmptyState();
+    state.customers.push({
+      id: 'cust-1',
+      name: 'Cliente',
+      email: 'a@test.com',
+      phone: '123',
+      type: CustomerType.PARTICULAR,
+      createdAt: '2026-01-01T12:00:00.000Z',
+    });
+    state.quotes.push({
+      id: 'qte-old',
+      customerId: 'cust-1',
+      customerName: 'Cliente',
+      services: [ServiceType.IMPRESION_3D],
+      items: [
+        {
+          serviceType: ServiceType.IMPRESION_3D,
+          productName: 'Mate',
+          quantity: 1,
+          unitPrice: 2500,
+          grams: 40,
+          printTimeHours: 2,
+          filamentType: FilamentType.PLA,
+        },
+      ],
+      status: QuoteStatus.ENVIADO,
+      total: 2500,
+      quotedAt: '2026-01-01T12:00:00.000Z',
+      createdAt: '2026-01-01T12:00:00.000Z',
+    });
+    store.applyState(state);
+    return store;
+  }
+
+  it('vencido no se acepta, salvo con allowExpired (seña pagada por Mercado Pago)', () => {
+    const service = buildQuotesService(expiredQuoteStore());
+    expect(() =>
+      service.updateStatus('qte-old', QuoteStatus.ACEPTADO, 'uid-1'),
+    ).toThrow(/vencido/);
+    const accepted = service.updateStatus(
+      'qte-old',
+      QuoteStatus.ACEPTADO,
+      'uid-1',
+      undefined,
+      { allowExpired: true },
+    );
+    expect(accepted.status).toBe(QuoteStatus.ACEPTADO);
+    expect(accepted.orderId).toBeTruthy();
+  });
+});

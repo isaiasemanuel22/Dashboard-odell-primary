@@ -459,7 +459,7 @@ export type MarkInvoicePayload = {
   issuedAt?: string;
 };
 
-export type OrderActivityKind = 'whatsapp' | 'invoice';
+export type OrderActivityKind = 'whatsapp' | 'invoice' | 'payment';
 
 export interface OrderActivityEntry {
   id: string;
@@ -1119,6 +1119,10 @@ export interface OrderPayment {
   /** Pago anulado: no cuenta en saldo ni cobrado. */
   voidedAt?: string;
   voidReason?: string;
+  /** Id del pago en Mercado Pago (cobro automático). */
+  mpPaymentId?: string;
+  /** Link de pago que originó el cobro. */
+  paymentLinkId?: string;
 }
 
 export type CreateOrderPaymentPayload = {
@@ -2079,3 +2083,4 @@ export type CurrentUserResponse = CurrentUserProfile | { authenticated: false };
 
 export * from './fair.model';
 export * from './chat.model';
+export * from './mercado-pago.model';

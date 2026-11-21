@@ -15,6 +15,8 @@ import {
 } from '../common/interfaces';
 import { outstandingCents } from '../common/utils/money.util';
 import { OrdersService } from '../orders/orders.service';
+import { PaymentLinkView } from '../mercadopago/mercadopago.types';
+import { MercadoPagoService } from '../mercadopago/mercadopago.service';
 import { QuotesService } from '../quotes/quotes.service';
 import { ChatRepository, CustomerRepository } from '../store/repositories';
 import {
@@ -41,6 +43,8 @@ interface ResolvedTarget {
   conversation: ChatConversation | null;
   order: Order | null;
   quote: Quote | null;
+  /** Link de pago vigente del pedido o presupuesto (plantilla link_de_pago). */
+  link: PaymentLinkView | null;
 }
 
 interface SendTarget extends ResolvedTarget {
@@ -56,13 +60,14 @@ export class MetaTemplatesService {
     private readonly customers: CustomerRepository,
     private readonly orders: OrdersService,
     private readonly quotes: QuotesService,
+    private readonly mercadoPago: MercadoPagoService,
   ) {}
 
   async sendTemplate(
     data: SendTemplateDto,
     userId?: string,
   ): Promise<ChatMessage> {
-    const target = this.resolve(data);
+    const target = await this.resolve(data);
     const template = META_TEMPLATES[data.templateKey];
     const params = this.params(data.templateKey, target);
     return this.chatsService.sendTemplate(
@@ -84,9 +89,10 @@ export class MetaTemplatesService {
    * no depende del chat ni de la conexión: si falta el chat, `canSend` es
    * false y `blockedReason` dice por qué (el envío sigue validando igual).
    */
-  preview(data: TemplateTargetDto): TemplatePreview[] {
+  async preview(data: TemplateTargetDto): Promise<TemplatePreview[]> {
     const order = data.orderId ? this.orders.findOne(data.orderId) : null;
     const quote = data.quoteId ? this.quotes.findOne(data.quoteId) : null;
+    const link = await this.findLink(order, quote);
     let conversation: ChatConversation | null = null;
     let blockedReason: string | null = null;
     try {
@@ -103,7 +109,7 @@ export class MetaTemplatesService {
     return CUSTOMER_TEMPLATE_KEYS.map((key) => {
       const template = META_TEMPLATES[key];
       try {
-        const params = this.params(key, { conversation, order, quote });
+        const params = this.params(key, { conversation, order, quote, link });
         return {
           key,
           label: template.label,
@@ -126,11 +132,21 @@ export class MetaTemplatesService {
     });
   }
 
-  private resolve(data: TemplateTargetDto): SendTarget {
+  private async resolve(data: TemplateTargetDto): Promise<SendTarget> {
     const order = data.orderId ? this.orders.findOne(data.orderId) : null;
     const quote = data.quoteId ? this.quotes.findOne(data.quoteId) : null;
     const conversation = this.findConversation(data, order, quote);
-    return { conversation, order, quote };
+    const link = await this.findLink(order, quote);
+    return { conversation, order, quote, link };
+  }
+
+  private findLink(
+    order: Order | null,
+    quote: Quote | null,
+  ): Promise<PaymentLinkView | null> {
+    if (order) return this.mercadoPago.findActiveLink('order', order.id);
+    if (quote) return this.mercadoPago.findActiveLink('quote', quote.id);
+    return Promise.resolve(null);
   }
 
   private findConversation(
@@ -167,7 +183,29 @@ export class MetaTemplatesService {
 
   private params(key: CustomerTemplateKey, target: ResolvedTarget): string[] {
     const template = META_TEMPLATES[key];
-    const { conversation, order, quote } = target;
+    const { conversation, order, quote, link } = target;
+    if (template.source === 'order_or_quote') {
+      const linked = order ?? quote;
+      if (!linked) {
+        throw new BadRequestException(
+          'Esta plantilla necesita un pedido o un presupuesto',
+        );
+      }
+      if (!link?.url) {
+        throw new BadRequestException('Generá un link de pago primero');
+      }
+      const customerId = conversation?.customerId ?? linked.customerId;
+      const name =
+        (customerId ? this.customers.findById(customerId)?.name : undefined) ??
+        conversation?.displayName ??
+        linked.customerName;
+      return template.params({
+        name,
+        reference: linked.id,
+        amount: formatMoney(link.amount),
+        url: link.url,
+      });
+    }
     const source = template.source === 'quote' ? quote : order;
     if (!source) {
       throw new BadRequestException(

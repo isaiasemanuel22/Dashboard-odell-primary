@@ -708,3 +708,31 @@ model AgentRun {
   @@index([createdAt])
   @@map("agent_runs")
 }
+
+/// Cobros con Mercado Pago (§29.6): links de pedido/presupuesto y QR de feria.
+model PaymentLink {
+  id              String    @id @db.VarChar(64)
+  kind            String    @db.VarChar(16)
+  refId           String    @map("ref_id") @db.VarChar(64)
+  amount          Float
+  deposit         Boolean   @default(false)
+  status          String    @default("pending") @db.VarChar(16)
+  mpPreferenceId  String?   @map("mp_preference_id") @db.VarChar(128)
+  mpOrderId       String?   @map("mp_order_id") @db.VarChar(128)
+  url             String?   @db.Text
+  qrData          String?   @map("qr_data") @db.Text
+  payload         Json?
+  expiresAt       DateTime  @map("expires_at")
+  paidAt          DateTime? @map("paid_at")
+  mpPaymentId     String?   @unique @map("mp_payment_id") @db.VarChar(64)
+  fee             Float?
+  resultRefId     String?   @map("result_ref_id") @db.VarChar(64)
+  error           String?   @db.Text
+  createdByUserId String?   @map("created_by_user_id") @db.VarChar(128)
+  createdAt       DateTime  @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([kind, refId])
+  @@index([status])
+  @@map("payment_links")
+}

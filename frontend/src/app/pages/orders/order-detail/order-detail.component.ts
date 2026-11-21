@@ -103,6 +103,7 @@ import {
 } from '../../../shared/utils/v1-labels.util';
 import { OrderDetailHistoryComponent } from './order-detail-history/order-detail-history.component';
 import { OrderDetailInvoiceComponent } from './order-detail-invoice/order-detail-invoice.component';
+import { PaymentLinkPanelComponent } from '../../../components/payment-link-panel/payment-link-panel.component';
 import { OrderDetailPaymentsComponent } from './order-detail-payments/order-detail-payments.component';
 import { OrderDetailDeliveriesComponent } from './order-detail-deliveries/order-detail-deliveries.component';
 import {
@@ -117,6 +118,7 @@ import { shortId, sortAndDisambiguateOptions } from '../../../shared/utils/searc
 
 type MobileAccordionKey =
   | 'payments'
+  | 'paylink'
   | 'tasks'
   | 'deliveries'
   | 'whatsapp'
@@ -132,6 +134,7 @@ type MobileAccordionKey =
     DocumentAttachmentsViewComponent,
     WhatsAppNotifyComponent,
     OrderDetailInvoiceComponent,
+    PaymentLinkPanelComponent,
     FormsModule,
     RouterLink,
     DateShortPipe,
@@ -1176,6 +1179,24 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  /** Hay un link de pago de Mercado Pago para este pedido. */
+  get canShowPaymentLink(): boolean {
+    return !!this.order && this.order.status !== OrderStatus.CANCELADO;
+  }
+
+  /** Pagos que superan el total del pedido (cobro MP que excedió el saldo). */
+  get overpaidAmount(): number {
+    if (!this.order) return 0;
+    return (
+      Math.round((this.paidAmount - Number(this.order.total)) * 100) / 100
+    );
+  }
+
+  /** El link se pagó: se vuelve a leer el pedido para ver el cobro. */
+  onPaymentLinkPaid(): void {
+    if (this.order) this.loadOrder(this.order.id);
   }
 
   onPaymentRegistered(order: Order): void {

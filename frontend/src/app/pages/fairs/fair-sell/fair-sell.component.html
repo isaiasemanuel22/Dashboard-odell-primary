@@ -124,6 +124,10 @@
         </button>
       }
     </div>
+    @if (qrNotice()) {
+      <p class="fsell__state" role="status">{{ qrNotice() }}</p>
+    }
+    @if (!qrMode()) {
     <label class="fsell__fee">
       <span>Comisión</span>
       <input
@@ -136,13 +140,28 @@
         (ngModelChange)="onFee($event)"
       />
     </label>
+    }
     <button
       type="button"
       class="fsell__cta"
       [disabled]="!canSell() || units() === 0 || paying()"
       (click)="charge()"
     >
-      {{ paying() ? 'Cobrando...' : payLabel() }}
+      {{ paying() ? (qrMode() ? 'Generando QR...' : 'Cobrando...') : payLabel() }}
     </button>
   </div>
+
+  @if (qr(); as q) {
+    <div class="fsell__qr-back">
+      <div class="fsell__qr" role="dialog" aria-modal="true" aria-label="Cobro con QR de Mercado Pago">
+        <h2>Cobrar con QR</h2>
+        <div class="fsell__qr-amount">{{ q.total | currencyArs }}</div>
+        <img class="fsell__qr-img" [src]="q.image" alt="QR de Mercado Pago para pagar" width="260" height="260" />
+        <p class="fsell__qr-wait" role="status">Esperando pago…</p>
+        <button type="button" class="fsell__qr-cancel" [disabled]="qrBusy()" (click)="cancelQr()">
+          {{ qrBusy() ? 'Cancelando...' : 'Cancelar' }}
+        </button>
+      </div>
+    </div>
+  }
 </div>

@@ -62,6 +62,7 @@ import {
   isDesignService,
 } from '../../../shared/utils/order.helpers';
 import { resolveLinePrintUnitPrice } from '../../../shared/utils/design-print.util';
+import { PaymentLinkPanelComponent } from '../../../components/payment-link-panel/payment-link-panel.component';
 import { DEPOSIT_FACTOR } from '../../../shared/utils/quote-document.util';
 import { salesChannelLabel } from '../../../shared/utils/v1-labels.util';
 import { QUOTE_STATUS_LABELS, serviceTypeLabel } from '../../../shared/constants/labels';
@@ -81,6 +82,7 @@ import { DocumentAttachmentsViewComponent } from '../../../components/document-a
     LossSaleNoticeComponent,
     DocumentAttachmentsViewComponent,
     WhatsAppNotifyComponent,
+    PaymentLinkPanelComponent,
     RouterLink,
     DateShortPipe,
     RichTextPipe,
@@ -332,6 +334,24 @@ export class QuoteDetailComponent implements OnInit {
       return `Descuento ${formatted}%`;
     }
     return 'Descuento';
+  }
+
+  /** Link de pago solo mientras el presupuesto está abierto, tiene cliente y líneas, y no venció. */
+  get canShowPaymentLink(): boolean {
+    const q = this.quote;
+    return (
+      !!q &&
+      this.editable &&
+      !this.expired &&
+      !this.hasNoLines &&
+      !!q.customerId &&
+      q.total > 0
+    );
+  }
+
+  /** El link se pagó: el presupuesto pasó a aceptado, se vuelve a leer. */
+  onPaymentLinkPaid(): void {
+    if (this.quote) this.loadQuote(this.quote.id);
   }
 
   get depositAmount(): number {

@@ -27,6 +27,7 @@ import {
   assertInvoiceNumberFree,
   buildSaleInvoice,
 } from '../settings/integrations.util';
+import { formatMoney } from '../alerts/alerts.util';
 import { appendActivity } from './order-activity.util';
 import { isAreaService, isSupplyOrderLine } from '../common/service-type.util';
 import { applyStockChange } from '../supplies/apply-stock-change.util';
@@ -599,9 +600,21 @@ export class OrdersService {
       method?: PaymentMethod;
       account?: TreasuryAccount;
       fee?: number;
+      /** Cobro automático de Mercado Pago: idempotente por este id (§29.6). */
+      mpPaymentId?: string;
+      paymentLinkId?: string;
+      /** Registra el pago aunque supere el saldo (queda saldo a favor y un aviso). */
+      allowOverpayment?: boolean;
     },
   ): Order {
     const order = this.findOne(id);
+    if (data.mpPaymentId) {
+      // Un aviso repetido de Mercado Pago no duplica el cobro.
+      const existing = (order.payments ?? []).find(
+        (payment) => payment.mpPaymentId === data.mpPaymentId,
+      );
+      if (existing) return order;
+    }
     if (order.status === OrderStatus.CANCELADO) {
       throw new BadRequestException('No se puede cobrar un pedido cancelado');
     }
@@ -610,7 +623,9 @@ export class OrdersService {
     if (amountCents <= 0) {
       throw new BadRequestException('El monto debe ser mayor a cero');
     }
-    if (amountCents > outstandingCents(order)) {
+    const outstanding = outstandingCents(order);
+    const overpaidCents = Math.max(0, amountCents - outstanding);
+    if (overpaidCents > 0 && data.allowOverpayment !== true) {
       throw new BadRequestException('El monto supera el saldo pendiente');
     }
 
@@ -636,7 +651,21 @@ export class OrdersService {
       method,
       account,
       fee: feeCents / 100,
+      ...(data.mpPaymentId ? { mpPaymentId: data.mpPaymentId } : {}),
+      ...(data.paymentLinkId ? { paymentLinkId: data.paymentLinkId } : {}),
     });
+    if (data.mpPaymentId) {
+      appendActivity(order, {
+        kind: 'payment',
+        detail: `Cobro por Mercado Pago ${formatMoney(amountCents / 100)} (comisión ${formatMoney(feeCents / 100)})`,
+      });
+      if (overpaidCents > 0) {
+        appendActivity(order, {
+          kind: 'payment',
+          detail: `Cobro por Mercado Pago excede el saldo por ${formatMoney(overpaidCents / 100)}: revisar`,
+        });
+      }
+    }
     return this.orders.save(order);
   }
 

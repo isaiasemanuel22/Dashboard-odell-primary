@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   CloseFairDto,
@@ -27,6 +28,7 @@ import {
   RetailSale,
   TreasuryExpense,
 } from '../common/interfaces';
+import { PrismaService } from '../prisma/prisma.service';
 import { fairOriginLabel, SalesService } from '../sales/sales.service';
 import {
   FairRepository,
@@ -59,6 +61,7 @@ export class FairsService {
     private readonly products: ProductRepository,
     private readonly sales: SalesService,
     private readonly store: StoreService,
+    @Optional() private readonly prismaService?: PrismaService,
   ) {}
 
   list(month?: string): FairsOverview {
@@ -249,6 +252,29 @@ export class FairsService {
       occurredAt: now,
       createdAt: now,
     });
+  }
+
+  /**
+   * No se puede cerrar con un cobro con QR esperando pago (§29.6). Va aparte de
+   * `close` porque consulta la base (los links de Mercado Pago).
+   */
+  async assertNoPendingQr(fairId: string): Promise<void> {
+    if (!this.prismaService?.isConfigured()) return;
+    const rows = await this.prismaService.prisma.paymentLink.findMany({
+      where: {
+        kind: 'fair_sale',
+        status: 'pending',
+        expiresAt: { gt: new Date() },
+      },
+      select: { payload: true },
+    });
+    const waiting = rows.some((row) => {
+      const payload = row.payload as { fairId?: string } | null;
+      return payload?.fairId === fairId;
+    });
+    if (waiting) {
+      throw new BadRequestException('Hay un cobro con QR esperando pago');
+    }
   }
 
   close(id: string, data: CloseFairDto): Fair {

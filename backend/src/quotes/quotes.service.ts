@@ -54,6 +54,11 @@ export interface QuoteOrderOptions {
   createdByAgent?: boolean;
 }
 
+export interface QuoteStatusOptions {
+  /** Acepta aunque esté vencido: la seña pagada por Mercado Pago (§29.6). */
+  allowExpired?: boolean;
+}
+
 @Injectable()
 export class QuotesService {
   constructor(
@@ -265,6 +270,7 @@ export class QuotesService {
     status: QuoteStatus,
     actorUserId?: string,
     orderOptions?: QuoteOrderOptions,
+    statusOptions?: QuoteStatusOptions,
   ): Quote {
     const quote = this.findOne(id);
     if (quote.status === status) {
@@ -281,7 +287,11 @@ export class QuotesService {
       );
     }
 
-    if (status === QuoteStatus.ACEPTADO && isQuoteExpired(quote)) {
+    if (
+      status === QuoteStatus.ACEPTADO &&
+      !statusOptions?.allowExpired &&
+      isQuoteExpired(quote)
+    ) {
       throw new BadRequestException(
         'El presupuesto está vencido: renovalo para extender la validez antes de aceptarlo',
       );

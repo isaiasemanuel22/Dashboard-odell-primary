@@ -247,11 +247,16 @@ export interface SaleInvoice {
 }
 
 export interface IntegrationsSettings {
-  mercadoPago: { feePercent: number };
+  mercadoPago: {
+    feePercent: number;
+    /** Caja (POS) creada para cobrar con QR en feria (§29.6). */
+    qrPosExternalId?: string;
+    qrStoreId?: string;
+  };
   arca: { pointOfSale: number | null; annualCap: number | null };
 }
 
-export type OrderActivityKind = 'whatsapp' | 'invoice';
+export type OrderActivityKind = 'whatsapp' | 'invoice' | 'payment';
 
 export interface OrderActivityEntry {
   id: string;
@@ -786,6 +791,10 @@ export interface OrderPayment {
   /** Si está anulado deja de contar en saldo, cobrado y caja. */
   voidedAt?: string;
   voidReason?: string;
+  /** Id del pago en Mercado Pago (cobro automático, §29.6). */
+  mpPaymentId?: string;
+  /** Link de pago que originó el cobro. */
+  paymentLinkId?: string;
 }
 
 export type QuoteItem = Omit<

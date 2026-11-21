@@ -1,3 +1,49 @@
+<ng-template #mpBody>
+  <div class="int-head">
+    <span class="int-logo int-logo--mp" aria-hidden="true">MP</span>
+    <div class="int-head__text"><b>Mercado Pago</b><span>{{ mpDetail }}</span></div>
+    @if (mpStatus) {
+      <span [class]="'int-pill int-pill--' + (mpStatus.connected ? 'ok' : 'warn')">{{
+        mpStatus.connected ? 'Conectada' : 'Sin conectar'
+      }}</span>
+    }
+  </div>
+  @if (mpError) {
+    <span class="int-hint">{{ mpError }}</span>
+  } @else if (mpStatus) {
+    @let status = mpStatus;
+    <span class="int-sub">URL del webhook (se carga en el panel de Mercado Pago)</span>
+    <div class="webhook-url">
+      <input class="int-url" type="text" readonly aria-label="URL del webhook de Mercado Pago" [value]="status.webhookUrl" />
+      <button type="button" class="int-btn int-btn--inline" (click)="copyMpWebhookUrl()">Copiar</button>
+    </div>
+    <span class="int-hint">
+      Token de acceso: {{ status.accessTokenConfigured ? 'cargado' : 'falta MP_ACCESS_TOKEN' }}
+      · Clave del webhook: {{ status.webhookSecretConfigured ? 'cargada' : 'falta MP_WEBHOOK_SECRET' }}
+    </span>
+    <div class="int-qr">
+      <span class="int-sub">Cobro con QR en ferias</span>
+      @if (status.qrReady) {
+        <span class="int-pill int-pill--ok">QR listo</span>
+      } @else {
+        <button
+          type="button"
+          class="int-btn"
+          [disabled]="!status.connected || mpSettingUpQr"
+          (click)="setupQr()"
+        >
+          {{ mpSettingUpQr ? 'Preparando…' : 'Preparar cobro con QR' }}
+        </button>
+      }
+      @if (mpQrMessage) {
+        <span class="int-hint" [class.int-msg--error]="mpQrMessageIsError" role="status">{{ mpQrMessage }}</span>
+      }
+    </div>
+  } @else {
+    <span class="int-hint">Cargando…</span>
+  }
+</ng-template>
+
 <ng-template #webhookBody>
   @if (metaStatus; as status) {
     <span class="int-sub">URL del webhook de Meta</span>
@@ -66,11 +112,7 @@
 
       <h2 class="m-sec-t">Mercado Pago</h2>
       <div class="m-card">
-        <div class="int-head">
-          <span class="int-logo int-logo--mp" aria-hidden="true">MP</span>
-          <div class="int-head__text"><b>Mercado Pago</b><span>Cobros con link y QR</span></div>
-          <span class="int-pill int-pill--warn">Sin conectar</span>
-        </div>
+        <ng-container *ngTemplateOutlet="mpBody" />
         <db-mobile-field-group
           label="Comisión que te descuenta (%)"
           labelFor="m-mp-fee"
@@ -90,7 +132,6 @@
             name="mMpFee"
           />
         </db-mobile-field-group>
-        <button type="button" class="int-btn" disabled>Conectar: próximamente</button>
       </div>
 
       <h2 class="m-sec-t">Meta · WhatsApp, Instagram y Messenger</h2>
@@ -181,11 +222,7 @@
       </section>
 
       <section class="settings-card int-card" aria-labelledby="int-mp">
-        <div class="int-head">
-          <span class="int-logo int-logo--mp" aria-hidden="true">MP</span>
-          <div class="int-head__text"><h3 id="int-mp">Mercado Pago</h3><span>Cobros con link y QR</span></div>
-          <span class="int-pill int-pill--warn">Sin conectar</span>
-        </div>
+        <ng-container *ngTemplateOutlet="mpBody" />
         <db-input
           label="Comisión que te descuenta (%)"
           type="number"
@@ -197,9 +234,6 @@
           [ngModel]="draft.feePercent"
           (ngModelChange)="setNumber('feePercent', $event)"
         />
-        <div class="int-actions">
-          <db-button label="Próximamente" variant="secondary" format="solid" [disabled]="true" />
-        </div>
       </section>
 
       <section class="settings-card int-card" aria-labelledby="int-ar">

@@ -30,6 +30,11 @@ export interface AppEnv {
   /** Agente de atención (§28.3): API de Claude. */
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_MODEL?: string;
+  /** Cobro con Mercado Pago (§29.6). */
+  MP_ACCESS_TOKEN?: string;
+  MP_WEBHOOK_SECRET?: string;
+  /** URL pública del backend (túnel en local); si falta se arma con el host del pedido. */
+  PUBLIC_BASE_URL?: string;
 }
 
 export function validateEnv(
@@ -94,6 +99,9 @@ export function validateEnv(
     INSTAGRAM_ACCOUNT_ID: optionalString(config.INSTAGRAM_ACCOUNT_ID),
     ANTHROPIC_API_KEY: optionalString(config.ANTHROPIC_API_KEY),
     ANTHROPIC_MODEL: optionalString(config.ANTHROPIC_MODEL),
+    MP_ACCESS_TOKEN: optionalString(config.MP_ACCESS_TOKEN),
+    MP_WEBHOOK_SECRET: optionalString(config.MP_WEBHOOK_SECRET),
+    PUBLIC_BASE_URL: optionalString(config.PUBLIC_BASE_URL),
   };
 }
 

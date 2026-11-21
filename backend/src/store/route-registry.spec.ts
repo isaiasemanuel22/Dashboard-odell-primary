@@ -65,6 +65,15 @@ describe('route-registry', () => {
     expect(shouldTrackHttpMutation('/api/mcp', 'POST')).toBe(false);
   });
 
+  it('no rastrea los cobros de Mercado Pago (se registran al aplicarlos)', () => {
+    expect(shouldTrackHttpMutation('/api/mercadopago/webhook', 'POST')).toBe(
+      false,
+    );
+    expect(shouldTrackHttpMutation('/api/mercadopago/links', 'POST')).toBe(
+      false,
+    );
+  });
+
   it('no rastrea el webhook de Meta ni el agente de atención', () => {
     expect(shouldTrackHttpMutation('/api/meta/webhook', 'POST')).toBe(false);
     expect(shouldTrackHttpMutation('/api/meta/templates/send', 'POST')).toBe(

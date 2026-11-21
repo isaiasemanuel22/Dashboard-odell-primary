@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Logger, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { SendTemplateDto, TemplateTargetDto } from '../common/dto';
+import { publicBaseUrl } from '../common/utils/public-base-url.util';
 import { AppConfigService } from '../config/app-config.service';
 import { MetaGraphClient } from './meta-graph.client';
 import type { MetaTemplateStatus } from './meta-graph.client';
@@ -36,10 +37,8 @@ export class MetaController {
         );
       }
     }
-    const proto =
-      request.get('x-forwarded-proto')?.split(',')[0] ?? request.protocol;
     return {
-      webhookUrl: `${proto}://${request.get('host')}/api/meta/webhook`,
+      webhookUrl: `${publicBaseUrl(request, config.publicBaseUrl)}/api/meta/webhook`,
       verifyTokenConfigured: !!config.metaVerifyToken,
       appSecretConfigured: !!config.metaAppSecret,
       whatsapp: {

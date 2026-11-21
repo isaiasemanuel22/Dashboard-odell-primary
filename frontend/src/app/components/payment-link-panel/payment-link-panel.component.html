@@ -1,0 +1,115 @@
+<div class="pl">
+  @if (loading && !status && !statusFailed) {
+    <span class="pl__hint">Cargando…</span>
+  } @else {
+    @if (!connected) {
+      <div class="pl__off" role="status">
+        <span class="pl__pill pl__pill--warn">Sin conectar</span>
+        <span class="pl__hint">{{ offHint }}</span>
+      </div>
+    }
+
+    @if (active; as link) {
+      <div class="pl__active">
+        <div class="pl__row">
+          <b class="pl__amount">{{ money(link.amount) }}</b>
+          <span class="pl__pill pl__pill--warn">Pendiente</span>
+        </div>
+        <span class="pl__hint">
+          {{ link.deposit ? 'Seña · ' : '' }}Vence el {{ dateLabel(link.expiresAt) }}
+        </span>
+        <div class="pl__row pl__row--link">
+          <input
+            class="pl__url"
+            type="text"
+            readonly
+            aria-label="Link de pago"
+            [value]="link.url ?? ''"
+          />
+          <button type="button" class="pl__btn" (click)="copy(link)">Copiar</button>
+          <button type="button" class="pl__btn pl__btn--danger" [disabled]="busy" (click)="cancel(link)">
+            Cancelar
+          </button>
+        </div>
+        <span class="pl__hint">
+          Cuando el cliente paga, el cobro se registra solo en la cuenta Mercado Pago.
+        </span>
+      </div>
+    } @else if (maxAmount() > 0) {
+      <div class="pl__form">
+        <label class="pl__lbl" [for]="'pl-amount-' + refId()">Monto a cobrar</label>
+        <div class="pl__amount-wrap">
+          <span aria-hidden="true">$</span>
+          <input
+            dbKeepTyping
+            class="pl__input"
+            type="number"
+            inputmode="decimal"
+            min="1"
+            step="0.01"
+            [id]="'pl-amount-' + refId()"
+            name="plAmount"
+            [disabled]="!connected"
+            [ngModel]="amount"
+            (ngModelChange)="onAmountChange($event)"
+          />
+        </div>
+        @if (amount !== null && !amountValid) {
+          <span class="pl__err">
+            El monto va de $1 a {{ money(maxAmount()) }}.
+          </span>
+        }
+        @if (showDeposit()) {
+          <label class="pl__check">
+            <input
+              type="checkbox"
+              name="plDeposit"
+              [disabled]="!connected"
+              [ngModel]="deposit"
+              (ngModelChange)="deposit = $event"
+            />
+            Es una seña
+          </label>
+        }
+        <button type="button" class="pl__btn pl__btn--primary" [disabled]="!canGenerate" (click)="generate()">
+          {{ busy ? 'Generando…' : 'Generar link de pago' }}
+        </button>
+      </div>
+    } @else {
+      <span class="pl__hint">No hay saldo para cobrar.</span>
+    }
+
+    @if (error) {
+      <span class="pl__err" role="alert">{{ error }}</span>
+    }
+    @if (copyNotice) {
+      <span class="pl__hint" role="status">{{ copyNotice }}</span>
+    }
+
+    @if (history.length) {
+      <div class="pl__history">
+        <span class="pl__lbl">Links anteriores</span>
+        @for (link of history; track link.id) {
+          <div class="pl__hrow">
+            <div class="pl__hrow-main">
+              <span>{{ money(link.amount) }} · {{ dateLabel(link.paidAt ?? link.createdAt) }}</span>
+              @if (view(link) === 'paid' && link.fee !== null) {
+                <span class="pl__hint">Comisión {{ money(link.fee) }}</span>
+              }
+              @if (link.error) {
+                <span class="pl__err">{{ link.error }}</span>
+              }
+            </div>
+            <span
+              class="pl__pill"
+              [class.pl__pill--ok]="view(link) === 'paid'"
+              [class.pl__pill--warn]="view(link) === 'expired'"
+              [class.pl__pill--neutral]="view(link) === 'cancelled'"
+              >{{ viewLabel(link) }}</span
+            >
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

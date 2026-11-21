@@ -2446,3 +2446,32 @@ emisión por ARCA, una rama cada una.
   anual cargado en Integraciones.
 - «Exportar para el contador»: Excel (.xlsx) del mes elegido con fecha,
   venta, cliente, canal, total, medio de pago, comisión y factura.
+
+### 29.6 Cobro con Mercado Pago (fase 2)
+Decidido por Isaías el 2026-11-21.
+- **Link de pago en pedidos:** por defecto por el saldo pendiente; el monto se
+  puede cambiar antes de generarlo (ej. una seña). Se copia o se manda por
+  WhatsApp. Vence a los 7 días; después se genera otro.
+- **Link de pago en presupuestos:** para cobrar la seña. Cuando el cliente
+  paga, el presupuesto pasa a **Aceptado**, se crea el pedido y la seña queda
+  cargada como pago del pedido.
+- **Al pagar** (aviso de Mercado Pago a Odell): el pago se registra solo en el
+  pedido, con medio y cuenta Mercado Pago y la **comisión real** que cobró
+  Mercado Pago, y queda en el historial del pedido.
+- **QR en feria:** al elegir Mercado Pago en una venta de feria, Odell muestra
+  un QR con el monto exacto; cuando el cliente paga, la venta se registra sola
+  con la comisión real.
+- Credenciales en variables de entorno (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`);
+  primero las de prueba en local, después las reales en Heroku. Las carga
+  Isaías; nunca en el repo ni en el chat.
+- (2026-11-21) Si el cliente paga la seña de un **presupuesto vencido**, el
+  pago igual lo acepta y crea el pedido.
+- Si el pago de Mercado Pago **supera el saldo** (se cobró por otro lado o
+  cambió el pedido), se registra completo, el pedido queda con saldo a favor
+  del cliente y se avisa en el pedido para resolverlo a mano.
+- Un solo link vigente por pedido o presupuesto: generar otro anula el
+  anterior. Un pago que llega después del vencimiento se registra igual.
+- Para mandar el link por WhatsApp desde Odell se usa la plantilla de Meta
+  «link_de_pago» (la da de alta Isaías); mientras no esté aprobada, se copia.
+- Feria: no se puede cerrar con un QR esperando pago. Si Mercado Pago no está
+  conectado, se puede seguir cargando «Mercado Pago» a mano como antes.

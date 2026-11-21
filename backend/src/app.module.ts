@@ -30,6 +30,7 @@ import { ApiKeysModule } from './api-keys/api-keys.module';
 import { AlertsModule } from './alerts/alerts.module';
 import { AgentApprovalsModule } from './agent-approvals/agent-approvals.module';
 import { McpModule } from './mcp/mcp.module';
+import { MercadoPagoModule } from './mercadopago/mercadopago.module';
 import { MetaModule } from './meta/meta.module';
 import { AttendantModule } from './attendant/attendant.module';
 
@@ -66,6 +67,7 @@ import { AttendantModule } from './attendant/attendant.module';
     AlertsModule,
     AgentApprovalsModule,
     McpModule,
+    MercadoPagoModule,
     MetaModule,
     AttendantModule,
   ],

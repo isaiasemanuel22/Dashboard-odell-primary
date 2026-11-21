@@ -58,7 +58,8 @@ export class FairsController {
   }
 
   @Post(':id/close')
-  close(@Param('id') id: string, @Body() data: CloseFairDto) {
+  async close(@Param('id') id: string, @Body() data: CloseFairDto) {
+    await this.fairsService.assertNoPendingQr(id);
     return this.fairsService.close(id, data);
   }
 

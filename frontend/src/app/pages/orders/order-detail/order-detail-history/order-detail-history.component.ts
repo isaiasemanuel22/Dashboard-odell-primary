@@ -41,6 +41,7 @@ export class OrderDetailHistoryComponent {
   readonly activityKindLabels: Record<OrderActivityEntry['kind'], string> = {
     whatsapp: 'WhatsApp',
     invoice: 'Factura',
+    payment: 'Cobro MP',
   };
 
   /** Más reciente primero, como los otros historiales. */

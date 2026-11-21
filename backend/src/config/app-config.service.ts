@@ -123,6 +123,21 @@ export class AppConfigService {
     );
   }
 
+  get mpAccessToken(): string | undefined {
+    return this.config.get('MP_ACCESS_TOKEN', { infer: true });
+  }
+
+  get mpWebhookSecret(): string | undefined {
+    return this.config.get('MP_WEBHOOK_SECRET', { infer: true });
+  }
+
+  /** URL pública fija del backend (túnel local); sin barra final. */
+  get publicBaseUrl(): string | undefined {
+    return this.config
+      .get('PUBLIC_BASE_URL', { infer: true })
+      ?.replace(/\/+$/, '');
+  }
+
   get whatsappConfigured(): boolean {
     return !!this.metaAccessToken && !!this.whatsappPhoneNumberId;
   }

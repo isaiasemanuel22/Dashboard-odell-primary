@@ -293,6 +293,11 @@
         [open]="isAccordionOpen('payments')"
         (toggled)="setAccordionOpen('payments', $event)"
       >
+        @if (overpaidAmount > 0) {
+          <p class="order-overpaid" role="status">
+            Saldo a favor del cliente: {{ overpaidAmount | currencyArs }}. Cobró de más: revisá si hay que devolverlo.
+          </p>
+        }
         @if (isMobile()) {
           <app-order-detail-payments
             presentation="summary"
@@ -301,6 +306,27 @@
           />
         }
       </db-mobile-collapsible>
+
+      @if (canShowPaymentLink) {
+        <db-mobile-collapsible
+          panelId="od-m-acc-paylink"
+          title="Link de pago"
+          summary="Mercado Pago"
+          [open]="isAccordionOpen('paylink')"
+          (toggled)="setAccordionOpen('paylink', $event)"
+        >
+          @if (isMobile() && isAccordionOpen('paylink')) {
+            <app-payment-link-panel
+              kind="order"
+              [refId]="order.id"
+              [suggestedAmount]="balanceAmount"
+              [maxAmount]="balanceAmount"
+              [showDeposit]="true"
+              (paid)="onPaymentLinkPaid()"
+            />
+          }
+        </db-mobile-collapsible>
+      }
 
       <db-mobile-collapsible
         panelId="od-m-acc-tasks"
@@ -703,11 +729,31 @@
           </dl>
         </section>
 
+        @if (overpaidAmount > 0) {
+          <p class="order-overpaid" role="status">
+            Saldo a favor del cliente: {{ overpaidAmount | currencyArs }}. Cobró de más: revisá si hay que devolverlo.
+          </p>
+        }
+
         @if (!isMobile()) {
           <app-order-detail-payments
             [order]="order"
             (orderChange)="onPaymentRegistered($event)"
           />
+        }
+
+        @if (!isMobile() && canShowPaymentLink) {
+          <section class="panel">
+            <h3>Link de pago</h3>
+            <app-payment-link-panel
+              kind="order"
+              [refId]="order.id"
+              [suggestedAmount]="balanceAmount"
+              [maxAmount]="balanceAmount"
+              [showDeposit]="true"
+              (paid)="onPaymentLinkPaid()"
+            />
+          </section>
         }
 
         <section class="panel panel--order-lines">

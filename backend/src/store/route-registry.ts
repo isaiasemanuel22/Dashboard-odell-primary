@@ -241,6 +241,7 @@ export function shouldTrackHttpMutation(path: string, method: string): boolean {
     path.includes('/agent-approvals') ||
     path.includes('/mcp') ||
     path.includes('/api/meta') ||
+    path.includes('/api/mercadopago') ||
     path.includes('/attendant')
   ) {
     return false;

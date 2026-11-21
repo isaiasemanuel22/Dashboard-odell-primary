@@ -152,6 +152,18 @@ export class SalesService {
     return this.retailSales.create(sale);
   }
 
+  /**
+   * Arma la venta sin guardarla ni tocar el stock: el total lo calcula el
+   * servidor (también para el QR de feria, §29.6).
+   */
+  previewRetail(data: CreateRetailSaleDto): {
+    total: number;
+    items: RetailSaleItem[];
+  } {
+    const sale = this.buildRetailSale(data, 'preview');
+    return { total: sale.total, items: sale.items };
+  }
+
   updateRetail(id: string, data: UpdateRetailSaleDto): RetailSale {
     const current = this.retailSales.findById(id);
     if (!current) {

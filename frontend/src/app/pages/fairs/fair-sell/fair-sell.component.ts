@@ -8,15 +8,19 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import QRCode from 'qrcode';
+import { Subscription, catchError, of, switchMap, timer } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { LayoutUiService } from '../../../layout/layout-ui.service';
 import {
   CreateRetailSalePayload,
   FairDetail,
+  PaymentLink,
   PaymentMethod,
   Product,
 } from '../../../core/models';
+import { MercadoPagoService } from '../../../core/services/mercado-pago.service';
 import { FairsService } from '../../../core/services/fairs.service';
 import { ProductsService } from '../../../core/services/products.service';
 import { SettingsService } from '../../../core/services/settings.service';
@@ -33,6 +37,12 @@ import { productSalePrice } from '../../../shared/utils/product-discount.util';
 import { matchesSearchText } from '../../../shared/utils/search-text.util';
 import { productStockOverview } from '../../../shared/utils/stock.helpers';
 import { defaultAccountForMethod } from '../../../shared/utils/treasury-account.util';
+
+interface SoldItem {
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+}
 
 interface PayOption {
   value: PaymentMethod;
@@ -53,6 +63,7 @@ export class FairSellComponent implements OnInit {
   private readonly productsService = inject(ProductsService);
   private readonly salesService = inject(SalesService);
   private readonly settingsService = inject(SettingsService);
+  private readonly mercadoPago = inject(MercadoPagoService);
   private readonly layoutUi = inject(LayoutUiService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -122,13 +133,43 @@ export class FairSellComponent implements OnInit {
     return fee > 0 ? fee : null;
   });
 
-  readonly payLabel = computed(
-    () => `Cobrar ${formatCurrencyArs(this.total())}`,
+  private readonly mpStatus = toSignal(
+    this.mercadoPago.status().pipe(catchError(() => of(null))),
+    { initialValue: null },
+  );
+  /** Con Mercado Pago conectado y la caja QR lista, se cobra con QR (§29.6). */
+  readonly qrMode = computed(() => {
+    const status = this.mpStatus();
+    return (
+      this.method() === PaymentMethod.MERCADO_PAGO &&
+      !!status?.connected &&
+      !!status.qrReady
+    );
+  });
+
+  /** Cobro con QR en curso: link, imagen del QR y monto. */
+  readonly qr = signal<{
+    link: PaymentLink;
+    image: string;
+    total: number;
+    items: SoldItem[];
+  } | null>(null);
+  readonly qrNotice = signal('');
+  readonly qrBusy = signal(false);
+  private pollSub: Subscription | null = null;
+
+  readonly payLabel = computed(() =>
+    this.qrMode()
+      ? `Mostrar QR ${formatCurrencyArs(this.total())}`
+      : `Cobrar ${formatCurrencyArs(this.total())}`,
   );
 
   ngOnInit(): void {
     this.layoutUi.registerPageBar();
-    this.destroyRef.onDestroy(() => this.layoutUi.unregisterPageBar());
+    this.destroyRef.onDestroy(() => {
+      this.stopPolling();
+      this.layoutUi.unregisterPageBar();
+    });
     this.loadFair(true);
     this.loadProducts();
   }
@@ -218,16 +259,51 @@ export class FairSellComponent implements OnInit {
     this.search.set(value);
   }
 
-  charge(): void {
-    if (!this.canSell() || this.paying() || this.units() === 0) return;
+  private cartItems(): SoldItem[] {
     const cart = this.cart();
-    const items = this.products()
+    return this.products()
       .filter((p) => (cart[p.id] ?? 0) > 0)
       .map((p) => ({
         productId: p.id,
         quantity: cart[p.id],
         unitPrice: productSalePrice(p),
       }));
+  }
+
+  /** Refleja una venta ya cobrada, vacía el carrito y recarga del servidor. */
+  private afterSold(items: SoldItem[], total: number): void {
+    // Se refleja ya mismo lo cobrado; después se pisa con lo que diga el servidor.
+    this.soldLocally.update((sold) => {
+      const next = { ...sold };
+      for (const item of items) {
+        next[item.productId] = (next[item.productId] ?? 0) + item.quantity;
+      }
+      return next;
+    });
+    this.fair.update((f) =>
+      f
+        ? {
+            ...f,
+            sold: Math.round((f.sold + total) * 100) / 100,
+            salesCount: f.salesCount + 1,
+          }
+        : f,
+    );
+    this.cart.set({});
+    this.feeInput.set(null);
+    this.feeTouched.set(false);
+    this.message.set(`Venta cobrada: ${formatCurrencyArs(total)}`);
+    this.loadFair();
+    this.loadProducts();
+  }
+
+  charge(): void {
+    if (!this.canSell() || this.paying() || this.units() === 0) return;
+    if (this.qrMode()) {
+      this.showQr();
+      return;
+    }
+    const items = this.cartItems();
     const method = this.method();
     const payload: CreateRetailSalePayload = {
       items,
@@ -245,34 +321,110 @@ export class FairSellComponent implements OnInit {
     this.salesService.createRetailSale(payload).subscribe({
       next: () => {
         this.paying.set(false);
-        // Se refleja ya mismo lo cobrado; después se pisa con lo que diga el servidor.
-        this.soldLocally.update((sold) => {
-          const next = { ...sold };
-          for (const item of items) {
-            next[item.productId] = (next[item.productId] ?? 0) + item.quantity;
-          }
-          return next;
-        });
-        this.fair.update((f) =>
-          f
-            ? {
-                ...f,
-                sold: Math.round((f.sold + total) * 100) / 100,
-                salesCount: f.salesCount + 1,
-              }
-            : f,
-        );
-        this.cart.set({});
-        this.feeInput.set(null);
-        this.feeTouched.set(false);
-        this.message.set(`Venta cobrada: ${formatCurrencyArs(total)}`);
-        this.loadFair();
-        this.loadProducts();
+        this.afterSold(items, total);
       },
       error: (err) => {
         this.paying.set(false);
         this.error.set(
           extractApiErrorMessage(err, 'No se pudo cobrar la venta.'),
+        );
+      },
+    });
+  }
+
+  /** «Mostrar QR»: el servidor calcula el monto y arma la orden de cobro. */
+  private showQr(): void {
+    const items = this.cartItems();
+    const total = this.total();
+    this.paying.set(true);
+    this.error.set('');
+    this.message.set('');
+    this.mercadoPago
+      .createFairQr({ items, fairId: this.fairId })
+      .pipe(
+        switchMap(async (link) => {
+          if (!link.qrData) throw new Error('sin-qr');
+          const image = await QRCode.toDataURL(link.qrData, {
+            width: 320,
+            margin: 1,
+          });
+          return { link, image };
+        }),
+      )
+      .subscribe({
+        next: ({ link, image }) => {
+          this.paying.set(false);
+          this.qrNotice.set('');
+          this.qr.set({ link, image, total: link.amount ?? total, items });
+          this.startPolling(link.id);
+        },
+        error: (err) => {
+          this.paying.set(false);
+          this.error.set(
+            err?.message === 'sin-qr'
+              ? 'Mercado Pago no devolvió el QR. Probá de nuevo o cobrá a mano.'
+              : extractApiErrorMessage(err, 'No se pudo generar el QR.'),
+          );
+        },
+      });
+  }
+
+  private startPolling(linkId: string): void {
+    this.stopPolling();
+    this.pollSub = timer(3000, 3000)
+      .pipe(
+        switchMap(() =>
+          this.mercadoPago.getLink(linkId).pipe(catchError(() => of(null))),
+        ),
+      )
+      .subscribe((link) => {
+        if (link) this.onLinkUpdate(link);
+      });
+  }
+
+  private stopPolling(): void {
+    this.pollSub?.unsubscribe();
+    this.pollSub = null;
+  }
+
+  private onLinkUpdate(link: PaymentLink): void {
+    const current = this.qr();
+    if (!current || link.id !== current.link.id) return;
+    if (link.status === 'paid') {
+      this.stopPolling();
+      this.qr.set(null);
+      this.afterSold(current.items, current.total);
+    } else if (link.status === 'expired' || link.status === 'cancelled') {
+      this.stopPolling();
+      this.qr.set(null);
+      this.error.set(
+        link.status === 'expired'
+          ? 'El QR venció sin pago. Volvé a mostrarlo para cobrar.'
+          : 'El cobro con QR se canceló.',
+      );
+    }
+  }
+
+  /** «Cancelar» en la hoja del QR: anula la orden y vuelve a la venta. */
+  cancelQr(): void {
+    const current = this.qr();
+    if (!current || this.qrBusy()) return;
+    this.qrBusy.set(true);
+    this.mercadoPago.cancelLink(current.link.id).subscribe({
+      next: (link) => {
+        this.qrBusy.set(false);
+        if (link.status === 'paid') {
+          this.onLinkUpdate(link);
+          return;
+        }
+        this.stopPolling();
+        this.qr.set(null);
+        this.qrNotice.set('Cobro con QR cancelado.');
+      },
+      error: (err) => {
+        this.qrBusy.set(false);
+        this.error.set(
+          extractApiErrorMessage(err, 'No se pudo cancelar el cobro con QR.'),
         );
       },
     });
