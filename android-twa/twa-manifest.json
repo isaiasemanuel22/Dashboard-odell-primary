@@ -1,6 +1,6 @@
 {
   "packageId": "com.odell.dashboard",
-  "host": "odell-dashboard-v2.netlify.app",
+  "host": "odell-dashboard-api-bf200c02a0c9.herokuapp.com",
   "name": "Odell",
   "launcherName": "Odell",
   "display": "standalone",
@@ -14,19 +14,19 @@
   "backgroundColor": "#EDF5F9",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://odell-dashboard-v2.netlify.app/icon-512.png",
-  "maskableIconUrl": "https://odell-dashboard-v2.netlify.app/icon-maskable-512.png",
+  "iconUrl": "https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/icon-512.png",
+  "maskableIconUrl": "https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "/home/icalfin/.odell-android/odell-release.keystore",
     "alias": "odell"
   },
-  "appVersionName": "1.0.0",
-  "appVersionCode": 1,
-  "appVersion": "1.0.0",
+  "appVersionName": "1.0.1",
+  "appVersionCode": 2,
+  "appVersion": "1.0.1",
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://odell-dashboard-v2.netlify.app/manifest.webmanifest",
+  "webManifestUrl": "https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -35,7 +35,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://odell-dashboard-v2.netlify.app/",
+  "fullScopeUrl": "https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/",
   "minSdkVersion": 24,
   "retainedBundles": []
 }

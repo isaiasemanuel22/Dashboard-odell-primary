@@ -7,8 +7,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   logo en el login mobile; regla de Meta §28.1). Heroku v59 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku** (decisión 2026-12-03). Netlify falla
-  intermitente («Site not found») y queda solo porque la APK abre su URL: regenerar la APK hacia
-  Heroku (`android-twa/twa-manifest.json`) y después darlo de baja (con OK). Google acepta el dominio
+  intermitente («Site not found»). APK 1.0.1 ya regenerada hacia Heroku (`~/Escritorio/Odell.apk`,
+  2026-12-03): cuando Isaías la instale y ande, dar de baja Netlify (con OK). Google acepta el dominio
   de Heroku; falta que Isaías inicie sesión ahí. Netlify: 15 créditos por deploy, quedaban 134/300.
 - En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
   volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
@@ -40,7 +40,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - `feat/ferias` ya unida a `main` (publicada 2026-11-18). Falta probar
   Ferias en producción con sesión iniciada; sin UI para editar feria, fondo o gastos.
 - Producción con sesión iniciada sin revisar (el agente solo vio el login).
-- APK en `~/Escritorio/Odell.apk`; falta probarla en un teléfono. Para regenerar:
+- APK 1.0.1 (abre Heroku) en `~/Escritorio/Odell.apk`; falta probarla en un teléfono. Para regenerar:
   `android-twa/` + Bubblewrap; JDK, SDK y clave de firma en `~/.odell-android`
   (perder la clave = no se puede actualizar la app).
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +

@@ -28,7 +28,9 @@ la cuenta (entretiempoapp) responde siempre 200: la falla es de Netlify con este
 servidores. Heroku v59 anda bien y sirve la app completa.
 Decisiones: de Isaías: usar solo Heroku. Netlify queda publicando hasta regenerar la APK (abre su URL).
 Heroku sirve assetlinks, manifest y rutas; Google acepta su dominio (se llegó a la pantalla de Google).
-Pendiente: regenerar la APK hacia Heroku y después dar de baja Netlify (con OK); probar la recarga
+APK 1.0.1 (versionCode 2) regenerada hacia Heroku con la misma clave (huella 90:A4…D7:83, igual a la de
+`assetlinks.json` de Heroku; la API de Digital Asset Links de Google lo confirma). En `~/Escritorio/Odell.apk`.
+Pendiente: instalarla en el teléfono (actualiza la vieja) y después dar de baja Netlify (con OK); probar la recarga
 con una pestaña vieja tras un deploy. No cubre chunks del preloading fuera de una navegación.
 
 ## 2026-12-03 · Meta: datos del negocio y app «Odell» (en curso)
