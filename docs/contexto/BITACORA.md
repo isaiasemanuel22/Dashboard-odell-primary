@@ -16,6 +16,12 @@ Pendiente: …
 
 ---
 
+## 2026-12-03 · Limpieza de carpetas y ramas; logo en el login mobile
+Rama: feat/front-en-heroku · Commits: e54ad0c, 1582493 (sin publicar)
+Hecho: login mobile con el lobo (`logo.png` sobre cuadro blanco) en vez de la «O»; probado en local. Quitados los worktrees dashboard-sync, dashboard-rediseno, dashboard-v6, dashboard-3mf y los de `.claude/worktrees/`. Unida la regla de Meta de `claude/happy-volhard` (titular Lorena, §28.1; conflicto resuelto dejando las dos reglas). Borradas 24 ramas ya unidas (13 también en GitHub). `feat/v6-mercadopago` y `feat/3mf-placas` no estaban en GitHub: subidas.
+Decisiones: de Isaías: una sola carpeta; Mercado Pago y placas .3mf siguen en sus ramas porque todavía no funcionan.
+Pendiente: OK de Isaías para publicar el logo y la regla de Meta; terminar Mercado Pago y placas.
+
 ## 2026-12-03 · El frontend también se sirve desde Heroku (sin cartel de Netlify)
 Rama: feat/front-en-heroku → main · Commits: e7027f2
 Hecho: Netlify empezó a mostrar «Powered by Netlify» (plan gratis, no se puede apagar). La app de Heroku ahora construye el frontend en `heroku-postbuild` y lo sirve (`backend/src/common/static-frontend.ts`): fallback a index.html, cache como `netlify.toml`, `.well-known/assetlinks.json`; helmet con COOP desactivado para el popup de Google. Dominio de Heroku agregado a los dominios autorizados de Firebase Auth. Heroku v55 (dyno Basic, slug 191,7 MB): `/`, `/dashboard`, assetlinks, manifest y `/api` responden bien; sin cartel. Cuenta de Heroku: odellprint3d@gmail.com (credenciales del CLI renovadas con `heroku login`).

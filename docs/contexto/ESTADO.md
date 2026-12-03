@@ -15,22 +15,21 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   El npm local (11.x) y el registry configurado (almundo) rompen `npm ci` en Heroku.
 - Orden de deploy: push a origin → push a heroku → recién después
   `npm run db:push:heroku` si hubo cambios de esquema. Nunca ACCEPT_DATA_LOSS.
-- El worktree `../dashboard-rediseno` tiene `main` tomado: pushear con
+- Una sola carpeta (`dashboard`) desde 2026-12-03; para publicar desde una rama:
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (worktree `../dashboard-v6`, dev
-  `odell-v6-4500`, usa la base local `odell_dashboard`), sin publicar. Espera que Isaías cargue
+- v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (en GitHub; carpeta propia
+  quitada el 2026-12-03, usa la base local `odell_dashboard`), sin publicar; todavía no funciona. Espera que Isaías cargue
   `MP_ACCESS_TOKEN` (cuenta vendedor de prueba) en `backend/.env`; después túnel cloudflared,
   URL del webhook → `MP_WEBHOOK_SECRET`, probar link/seña/QR. Al publicar: aplicar
   `payment_links` (`db:push:heroku`) y plantilla Meta `link_de_pago`. Siguen fase 3 Tiendanube y
   fase 4 ARCA. Falta: avisar por Meta a un cliente sin chat, botón wa.me viejo en presupuesto,
   paridad mobile (Productos sin Carrito/Actualizar precios/+Categoría; escritorio sin «Con saldo»).
-- `feat/3mf-placas` en `7baf2cb` (worktree `../dashboard-3mf`, §30): elegir placa del .3mf y
+- `feat/3mf-placas` en `7baf2cb` (en GitHub, §30; todavía no funciona): elegir placa del .3mf y
   «Generar todas las placas» + combo. Sin publicar; falta probar con un .gcode.3mf real de Isaías.
 - Sync instantánea publicada; falta: token vencido con stream abierto sigue hasta cortarse;
   con más de un dyno haría falta Redis.
-- `feat/chats` y `claude/meta-agentes-3d0324` ya unidas a `main` y publicadas (2026-11-20).
 - Pendiente de `feat/margen-total-listado`: «productos afectados» de un insumo sin packaging;
   `product-detail`, `product-pricing` y márgenes por canal del Dashboard con otras fórmulas.
 - `feat/ferias` ya unida a `main` (publicada 2026-11-18). Falta probar
@@ -43,9 +42,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
 - Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
-- Ramas viejas ya unidas (borrables con OK): feat/3mf-purga,
-  feat/bobinas-reposicion, feat/cola-por-impresora, feat/rediseno-faltantes,
-  fix/errores-tanda-1, docs/deploy-netlify.
+- `feat/front-en-heroku` (sobre `main`): logo del lobo en el login mobile y regla de Meta
+  (titular Lorena, §28.1); sin publicar, espera OK de Isaías.
+- 2026-12-03: borradas las ramas ya unidas (local y GitHub) y los worktrees; quedan `main`,
+  `feat/front-en-heroku`, `feat/v6-mercadopago` y `feat/3mf-placas`.
 
 ## Pendientes
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
@@ -89,8 +89,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Entorno local
 - Dev server: launch `odell-dev-4300` (el 4200 lo usa otro proyecto).
-- Los worktrees usan la base local `odell_dashboard` (pedido de Isaías, 2026-11-21): lo que se carga
-  en uno aparece en los otros. Dev de la sync: `odell-sync-4600` (`../dashboard-sync`).
+- Base local `odell_dashboard` (compartida por todas las ramas; si se vuelve a usar un worktree
+  con backend propio, ojo que comparten datos).
 - Datos de QA en la base local: ferias fair-1 a fair-4 «Feria Plaza España» (cerradas)
   y fair-5 «Mercado de Diseño Güemes» (abierta, 2026-11-17); cust-2 «QA Revendedor», pedidos ord-13 a
   ord-29, presupuesto quo-18, productos prod-45 «QA taza ×2» (con packaging) y prod-53 «QA sin mano de obra»;
