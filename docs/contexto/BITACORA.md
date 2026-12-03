@@ -16,6 +16,12 @@ Pendiente: …
 
 ---
 
+## 2026-12-03 · El frontend también se sirve desde Heroku (sin cartel de Netlify)
+Rama: feat/front-en-heroku → main · Commits: e7027f2
+Hecho: Netlify empezó a mostrar «Powered by Netlify» (plan gratis, no se puede apagar). La app de Heroku ahora construye el frontend en `heroku-postbuild` y lo sirve (`backend/src/common/static-frontend.ts`): fallback a index.html, cache como `netlify.toml`, `.well-known/assetlinks.json`; helmet con COOP desactivado para el popup de Google. Dominio de Heroku agregado a los dominios autorizados de Firebase Auth. Heroku v55 (dyno Basic, slug 191,7 MB): `/`, `/dashboard`, assetlinks, manifest y `/api` responden bien; sin cartel. Cuenta de Heroku: odellprint3d@gmail.com (credenciales del CLI renovadas con `heroku login`).
+Decisiones: de Isaías: mudar el frontend a Heroku; no borrar Netlify por ahora.
+Pendiente: que Isaías pruebe el login (Google y email) en la URL de Heroku; regenerar la APK apuntando a Heroku; después decidir si se da de baja Netlify.
+
 ## 2026-11-22 · Sincronización instantánea entre pantallas (SSE) publicada
 Rama: feat/sync-instantanea → main · Commits: 131594c
 Hecho: `GET /api/events/stream` (SSE, ping cada 25 s); el frontend lo lee con fetch + token, no pollea mientras está abierto, se reconecta solo (1, 2, 5, 15 s) y recupera lo perdido con `/events/poll`. Activada por defecto; el interruptor de Más la apaga por dispositivo. El log HTTP no registra cada mensaje del stream. Probado en local con la base de Odell: un cliente creado desde afuera aparece en 0,3 s; reconecta tras reiniciar el backend. Jest 709, Angular 224. Heroku v54 sin cambios de esquema; Netlify con el bundle nuevo; en producción el stream responde 401 sin token.

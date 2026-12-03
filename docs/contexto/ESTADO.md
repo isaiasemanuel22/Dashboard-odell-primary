@@ -1,12 +1,13 @@
-# Estado de Odell — al 2026-11-22
+# Estado de Odell — al 2026-12-03
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` = `feat/sync-instantanea` en `131594c` (2026-11-22: cambios al instante entre
-  pantallas con SSE, activada por defecto, §25.11; antes v6 fase 1 §29 y Chats/Meta §28).
-  Heroku v54 = `131594c`, sin cambios de esquema desde v53. Netlify publica el frontend solo
-  al pushear `main`.
+- GitHub `main` en `e7027f2` (2026-12-03: Heroku sirve también el frontend). Heroku v55 =
+  `e7027f2` (dyno Basic, cuenta odellprint3d@gmail.com), sin cambios de esquema desde v53.
+  App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/ (sin el cartel
+  «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica solo al pushear
+  `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
 - En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
   volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
