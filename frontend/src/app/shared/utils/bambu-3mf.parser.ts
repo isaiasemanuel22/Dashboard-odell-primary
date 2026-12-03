@@ -353,12 +353,36 @@ function metaValue(body: string, key: string): string | null {
     'i',
   );
   const m = body.match(re);
-  if (m?.[1] != null) return m[1];
+  if (m?.[1] != null) return decodeXmlEntities(m[1]);
   const re2 = new RegExp(
     `<metadata\\b[^>]*\\bvalue=["']([^"']*)["'][^>]*\\bkey=["']${key}["']`,
     'i',
   );
-  return body.match(re2)?.[1] ?? null;
+  const m2 = body.match(re2)?.[1];
+  return m2 != null ? decodeXmlEntities(m2) : null;
+}
+
+/** Decodifica entidades XML nombradas y numéricas (&#NN; / &#xHH;). */
+function decodeXmlEntities(value: string): string {
+  const named: Record<string, string> = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+  };
+  return value.replace(
+    /&(?:#x([0-9a-fA-F]+)|#(\d+)|(amp|lt|gt|quot|apos));/g,
+    (whole, hex?: string, dec?: string, name?: string) => {
+      if (name) return named[name];
+      const code = hex ? parseInt(hex, 16) : Number(dec);
+      try {
+        return String.fromCodePoint(code);
+      } catch {
+        return whole;
+      }
+    },
+  );
 }
 
 function attr(source: string, name: string): string | null {
@@ -441,6 +465,9 @@ function countPlateJson(files: Record<string, Uint8Array>): number {
   ).length;
 }
 
+/** T1000, S255, T255 y similares son comandos especiales de Bambu, no filamentos. */
+const SPECIAL_TOOL_MIN = 255;
+
 /** Cuenta cambios de herramienta: M620 S<n> o T<n>, sin la carga inicial. */
 export function countToolChanges(gcode: string): number {
   const lines = gcode.split(/\r?\n/);
@@ -452,7 +479,9 @@ export function countToolChanges(gcode: string): number {
     const m620 = trimmed.match(/^M620\b[^;]*\bS(\d+)/i);
     const tMatch = !m620 ? trimmed.match(/^T(\d+)\b/i) : null;
     const tool = m620 ? Number(m620[1]) : tMatch ? Number(tMatch[1]) : null;
-    if (tool == null || !Number.isFinite(tool)) continue;
+    if (tool == null || !Number.isFinite(tool) || tool >= SPECIAL_TOOL_MIN) {
+      continue;
+    }
     if (previous == null) {
       previous = tool;
       continue;
@@ -533,7 +562,9 @@ function listToolTransitions(
     const m620 = trimmed.match(/^M620\b[^;]*\bS(\d+)/i);
     const tMatch = !m620 ? trimmed.match(/^T(\d+)\b/i) : null;
     const tool = m620 ? Number(m620[1]) : tMatch ? Number(tMatch[1]) : null;
-    if (tool == null || !Number.isFinite(tool)) continue;
+    if (tool == null || !Number.isFinite(tool) || tool >= SPECIAL_TOOL_MIN) {
+      continue;
+    }
     if (previous == null) {
       previous = tool;
       continue;

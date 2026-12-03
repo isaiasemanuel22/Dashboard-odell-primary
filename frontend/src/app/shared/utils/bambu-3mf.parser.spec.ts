@@ -236,6 +236,34 @@ M620 S0
     expect(countToolChanges('M620 S0\nM620 S1\nM620 S1\nM620 S2\n')).toBe(2);
   });
 
+  it('ignora herramientas especiales (S255, T255, T1000)', () => {
+    const oneColor =
+      'M620 S0A\nT0\nG1 X1\nT1000\nG1 X2\nT1000\nM620 S255\nT255\n';
+    expect(countToolChanges(oneColor)).toBe(0);
+    expect(
+      countToolChanges(
+        'M620 S0A\nT0\nM620 S1A\nT1\nT1000\nM620 S0A\nT0\nM620 S255\nT255\n',
+      ),
+    ).toBe(2);
+  });
+
+  it('decodifica entidades XML en el nombre de la placa', () => {
+    const modelSettings = `<config>
+  <plate>
+    <metadata key="plater_id" value="1"/>
+    <metadata key="plater_name" value="Body &amp; Hat (Red) &lt;1&gt; &quot;a&quot; &apos;b&apos; &#65;&#x42;"/>
+  </plate>
+</config>`;
+    const bytes = zipFrom({
+      'Metadata/slice_info.config': `<config><plate><metadata key="index" value="1"/><metadata key="weight" value="5"/><filament id="1" type="PLA" color="#000000" used_g="5"/></plate></config>`,
+      'Metadata/model_settings.config': modelSettings,
+      'Metadata/plate_1.gcode': 'T0\n',
+    });
+    expect(parseBambu3mfPlatesBytes(bytes).plates[0].name).toBe(
+      'Body & Hat (Red) <1> "a" \'b\' AB',
+    );
+  });
+
   it('lee purga en gramos desde comentarios del gcode', () => {
     expect(
       parsePurgeGramsFromGcode('; total flush weight = 12.5 g\nG28\n'),
