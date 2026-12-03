@@ -3,11 +3,11 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `e7027f2` (2026-12-03: Heroku sirve también el frontend). Heroku v55 =
-  `e7027f2` (dyno Basic, cuenta odellprint3d@gmail.com), sin cambios de esquema desde v53.
-  App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/ (sin el cartel
-  «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica solo al pushear
-  `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
+- GitHub `main` en `dd509b8` (2026-12-03: Heroku sirve también el frontend; logo en el login
+  mobile; regla de Meta §28.1). Heroku v56 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+  cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
+  (sin el cartel «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica
+  solo al pushear `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
 - En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
   volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
@@ -42,8 +42,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
 - Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
-- `feat/front-en-heroku` (sobre `main`): logo del lobo en el login mobile y regla de Meta
-  (titular Lorena, §28.1); sin publicar, espera OK de Isaías.
+- `feat/front-en-heroku` publicada (Heroku v56); se puede borrar.
 - 2026-12-03: borradas las ramas ya unidas (local y GitHub) y los worktrees; quedan `main`,
   `feat/front-en-heroku`, `feat/v6-mercadopago` y `feat/3mf-placas`.
 
