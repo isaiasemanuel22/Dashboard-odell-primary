@@ -16,6 +16,24 @@ Pendiente: …
 
 ---
 
+## 2026-12-03 · Limpieza de carpetas y ramas; logo en el login mobile
+Rama: feat/front-en-heroku → main · Commits: e54ad0c, 1582493 · Heroku v56
+Hecho: login mobile con el lobo (`logo.png` sobre cuadro blanco) en vez de la «O»; probado en local. Quitados los worktrees dashboard-sync, dashboard-rediseno, dashboard-v6, dashboard-3mf y los de `.claude/worktrees/`. Unida la regla de Meta de `claude/happy-volhard` (titular Lorena, §28.1; conflicto resuelto dejando las dos reglas). Borradas 24 ramas ya unidas (13 también en GitHub). `feat/v6-mercadopago` y `feat/3mf-placas` no estaban en GitHub: subidas.
+Decisiones: de Isaías: una sola carpeta; Mercado Pago y placas .3mf siguen en sus ramas porque todavía no funcionan.
+Pendiente: terminar Mercado Pago y placas. Publicado con OK de Isaías: Heroku v56, lobo visible en el login mobile de producción.
+
+## 2026-12-03 · El frontend también se sirve desde Heroku (sin cartel de Netlify)
+Rama: feat/front-en-heroku → main · Commits: e7027f2
+Hecho: Netlify empezó a mostrar «Powered by Netlify» (plan gratis, no se puede apagar). La app de Heroku ahora construye el frontend en `heroku-postbuild` y lo sirve (`backend/src/common/static-frontend.ts`): fallback a index.html, cache como `netlify.toml`, `.well-known/assetlinks.json`; helmet con COOP desactivado para el popup de Google. Dominio de Heroku agregado a los dominios autorizados de Firebase Auth. Heroku v55 (dyno Basic, slug 191,7 MB): `/`, `/dashboard`, assetlinks, manifest y `/api` responden bien; sin cartel. Cuenta de Heroku: odellprint3d@gmail.com (credenciales del CLI renovadas con `heroku login`).
+Decisiones: de Isaías: mudar el frontend a Heroku; no borrar Netlify por ahora.
+Pendiente: que Isaías pruebe el login (Google y email) en la URL de Heroku; regenerar la APK apuntando a Heroku; después decidir si se da de baja Netlify.
+
+## 2026-11-22 · Sincronización instantánea entre pantallas (SSE) publicada
+Rama: feat/sync-instantanea → main · Commits: 131594c
+Hecho: `GET /api/events/stream` (SSE, ping cada 25 s); el frontend lo lee con fetch + token, no pollea mientras está abierto, se reconecta solo (1, 2, 5, 15 s) y recupera lo perdido con `/events/poll`. Activada por defecto; el interruptor de Más la apaga por dispositivo. El log HTTP no registra cada mensaje del stream. Probado en local con la base de Odell: un cliente creado desde afuera aparece en 0,3 s; reconecta tras reiniciar el backend. Jest 709, Angular 224. Heroku v54 sin cambios de esquema; Netlify con el bundle nuevo; en producción el stream responde 401 sin token.
+Decisiones: de Isaías: Odell abierto en 3 lugares, los cambios se tienen que ver al instante; SSE (no WebSocket ni servicios externos); activada por defecto (§25.11).
+Pendiente: si el token vence con el stream abierto, sigue hasta que se corte; con más de un dyno los eventos no cruzan entre dynos (haría falta Redis). Base local `odell_dashboard` actualizada a mano con lo del v6, Meta y `payment_links` (backup previo en el scratchpad de la sesión); la app de `../dashboard-v6` ahora usa esa base. Rama `feat/3mf-placas` (7baf2cb, elegir placa y «Generar todas las placas», §30) sin publicar: falta un .gcode.3mf real. Fase 2 MP (`feat/v6-mercadopago`, 4727d47) espera credenciales de prueba de Isaías.
+
 ## 2026-11-21 · Diseño v6 fase 1 publicado (Integraciones, factura C, Ventas) + unión con Meta
 Rama: feat/v6-integraciones → main · Commits: ed04afb, bb2d4eb (merge de main con Chats/Meta), c333d5d
 Hecho: Ajustes → Integraciones única (Meta: webhook, canales y plantillas; Mercado Pago con comisión %; ARCA con punto de venta y tope; Tiendanube «Próximamente»). Comisión por defecto MP en pagos, seña, mostrador y feria (`retail_sales.fee`). «Avisar por WhatsApp» en pedido y presupuesto: envía plantilla por Meta desde el número de Odell, «Copiar mensaje» siempre; queda en el historial del pedido (`activity_history`). Factura C manual en pedidos y ventas (número único). Ventas: canal, costo, ganancia neta, factura, chips por canal y «Sin facturar», KPIs Facturado y últimos 12 meses contra el tope, export .xlsx (`write-excel-file`); mobile con canal, neto y factura por fila. `whatsAppDigitsAr` normaliza a 549 sin 15. Jest 706, Angular 216. Heroku v53 + `db:push:heroku` sin pérdida de datos. Ronda completa escritorio/mobile en local: todo opera igual; fallos E139–E146.

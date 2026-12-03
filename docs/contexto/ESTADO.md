@@ -1,12 +1,13 @@
-# Estado de Odell — al 2026-11-21
+# Estado de Odell — al 2026-12-03
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` = `feat/v6-integraciones` en `c333d5d` (2026-11-21: diseño v6 fase 1 §29 —
-  Integraciones, factura C manual, comisión MP, Ventas con canal/neto/export — más Chats, Meta y
-  agentes §28 que ya estaban en `07f5475`). Heroku v53 = `c333d5d`, esquema aplicado
-  (`db:push:heroku` in sync). Netlify publica el frontend solo al pushear `main`.
+- GitHub `main` en `dd509b8` (2026-12-03: Heroku sirve también el frontend; logo en el login
+  mobile; regla de Meta §28.1). Heroku v56 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+  cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
+  (sin el cartel «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica
+  solo al pushear `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
 - En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
   volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
@@ -14,16 +15,21 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   El npm local (11.x) y el registry configurado (almundo) rompen `npm ci` en Heroku.
 - Orden de deploy: push a origin → push a heroku → recién después
   `npm run db:push:heroku` si hubo cambios de esquema. Nunca ACCEPT_DATA_LOSS.
-- El worktree `../dashboard-rediseno` tiene `main` tomado: pushear con
+- Una sola carpeta (`dashboard`) desde 2026-12-03; para publicar desde una rama:
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- Rama actual del v6: `feat/v6-integraciones` (worktree `../dashboard-v6`, dev `odell-v6-4500`,
-  backend en memoria), igual a `main`. Siguen: fase 2 links de pago MP, fase 3 Tiendanube,
-  fase 4 ARCA (Isaías tiene las tres cuentas; claves en `.env`, nunca en el chat). Falta: avisar
-  por Meta a un cliente sin chat (hoy solo copiar), botón wa.me viejo en presupuesto, paridad
-  mobile (Productos sin Carrito/Actualizar precios/+Categoría; escritorio sin «Con saldo»).
-- `feat/chats` y `claude/meta-agentes-3d0324` ya unidas a `main` y publicadas (2026-11-20).
+- v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (en GitHub; carpeta propia
+  quitada el 2026-12-03, usa la base local `odell_dashboard`), sin publicar; todavía no funciona. Espera que Isaías cargue
+  `MP_ACCESS_TOKEN` (cuenta vendedor de prueba) en `backend/.env`; después túnel cloudflared,
+  URL del webhook → `MP_WEBHOOK_SECRET`, probar link/seña/QR. Al publicar: aplicar
+  `payment_links` (`db:push:heroku`) y plantilla Meta `link_de_pago`. Siguen fase 3 Tiendanube y
+  fase 4 ARCA. Falta: avisar por Meta a un cliente sin chat, botón wa.me viejo en presupuesto,
+  paridad mobile (Productos sin Carrito/Actualizar precios/+Categoría; escritorio sin «Con saldo»).
+- `feat/3mf-placas` en `7baf2cb` (en GitHub, §30; todavía no funciona): elegir placa del .3mf y
+  «Generar todas las placas» + combo. Sin publicar; falta probar con un .gcode.3mf real de Isaías.
+- Sync instantánea publicada; falta: token vencido con stream abierto sigue hasta cortarse;
+  con más de un dyno haría falta Redis.
 - Pendiente de `feat/margen-total-listado`: «productos afectados» de un insumo sin packaging;
   `product-detail`, `product-pricing` y márgenes por canal del Dashboard con otras fórmulas.
 - `feat/ferias` ya unida a `main` (publicada 2026-11-18). Falta probar
@@ -36,9 +42,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
 - Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
-- Ramas viejas ya unidas (borrables con OK): feat/3mf-purga,
-  feat/bobinas-reposicion, feat/cola-por-impresora, feat/rediseno-faltantes,
-  fix/errores-tanda-1, docs/deploy-netlify.
+- `feat/front-en-heroku` publicada (Heroku v56); se puede borrar.
+- 2026-12-03: borradas las ramas ya unidas (local y GitHub) y los worktrees; quedan `main`,
+  `feat/front-en-heroku`, `feat/v6-mercadopago` y `feat/3mf-placas`.
 
 ## Pendientes
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
@@ -82,12 +88,12 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Entorno local
 - Dev server: launch `odell-dev-4300` (el 4200 lo usa otro proyecto).
-- Cada worktree con backend propio necesita base aparte: si comparten la
-  base local, se pisan los datos.
+- Base local `odell_dashboard` (compartida por todas las ramas; si se vuelve a usar un worktree
+  con backend propio, ojo que comparten datos).
 - Datos de QA en la base local: ferias fair-1 a fair-4 «Feria Plaza España» (cerradas)
   y fair-5 «Mercado de Diseño Güemes» (abierta, 2026-11-17); cust-2 «QA Revendedor», pedidos ord-13 a
   ord-29, presupuesto quo-18, productos prod-45 «QA taza ×2» (con packaging) y prod-53 «QA sin mano de obra»;
   packaging: insumo sup-5 «QA Caja kraft», combo prod-54, pedidos ord-66/ord-67, presupuesto qpe-37.
-- La base local NO tiene las columnas del v6 ni las de Chats/Meta: script `backend/scripts/sql/v6-integraciones.sql`.
-- La base local ya tiene las columnas de packaging (agregadas a mano: `prisma db push`
-  borraría las tablas de Chats, que no están en esta rama).
+- La base local está al día con el esquema de `feat/v6-mercadopago` (v6, Chats/Meta, packaging,
+  `payment_links`), aplicado con SQL aditivo el 2026-11-21. Clientes QA «QA Sync SSE» y
+  «QA Sync reconexion».

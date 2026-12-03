@@ -10,6 +10,7 @@ import { EtagInterceptor } from './common/interceptors/etag.interceptor';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { AppConfigService } from './config/app-config.service';
 import { ensureUploadsDir } from './upload/upload.paths';
+import { serveFrontend } from './common/static-frontend';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -19,11 +20,13 @@ async function bootstrap() {
   const config = app.get(AppConfigService);
 
   app.setGlobalPrefix('api');
-  // API JSON consumida desde otro origen (Netlify): se deja pasar el recurso
-  // entre orígenes y se desactiva la CSP, que no aplica a respuestas JSON.
+  // La app también sirve el frontend (Angular + login de Google con popup):
+  // se desactivan la CSP y la política de apertura de ventanas (COOP), y se
+  // deja pasar el recurso entre orígenes (la API se consume desde Netlify).
   app.use(
     helmet({
       contentSecurityPolicy: false,
+      crossOriginOpenerPolicy: false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
@@ -52,6 +55,7 @@ async function bootstrap() {
     exposedHeaders: ['X-Request-Id', 'ETag'],
   });
   ensureUploadsDir();
+  serveFrontend(app);
   app.enableShutdownHooks();
 
   await app.listen(config.port);

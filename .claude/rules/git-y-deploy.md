@@ -20,8 +20,8 @@ Se carga siempre. Estado del momento (versión en producción, rama actual):
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
   `npx npm@10.9.9 install --package-lock-only --registry=https://registry.npmjs.org`.
   El npm local (11.x) y el registry configurado rompen `npm ci` en Heroku.
-- Si el worktree `../dashboard-rediseno` tiene `main` tomado:
-  `git push origin HEAD:main` y `git push heroku HEAD:main`.
+- Para publicar desde una rama: `git push origin HEAD:main` y
+  `git push heroku HEAD:main`.
 
 ## Comandos
 
