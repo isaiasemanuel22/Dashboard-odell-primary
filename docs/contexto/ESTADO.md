@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `2f7dad0` (2026-12-03: placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v57 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+- GitHub `main` en `4da625e` (2026-12-03: arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v58 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica
   solo al pushear `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
@@ -26,8 +26,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `payment_links` (`db:push:heroku`) y plantilla Meta `link_de_pago`. Siguen fase 3 Tiendanube y
   fase 4 ARCA. Falta: avisar por Meta a un cliente sin chat, botón wa.me viejo en presupuesto,
   paridad mobile (Productos sin Carrito/Actualizar precios/+Categoría; escritorio sin «Con saldo»).
-- `feat/3mf-placas` unida a `main` y publicada (Heroku v57, 2026-12-03) con OK de Isaías aunque
-  nunca se probó con un .gcode.3mf real: probarla con un archivo de Bambu Studio en producción.
+- Placas del .3mf publicadas (v57) y lector corregido (v58, `fix/3mf-lector`): probado con
+  SantaSplit4.gcode.3mf (5 placas de un color), gramos y horas iguales a Bambu Studio. Falta probar
+  un .3mf multicolor real (purga estimada) y la pantalla de productos con el archivo cargado.
 - Sync instantánea publicada; falta: token vencido con stream abierto sigue hasta cortarse;
   con más de un dyno haría falta Redis.
 - Pendiente de `feat/margen-total-listado`: «productos afectados» de un insumo sin packaging;
@@ -44,14 +45,14 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
 - `feat/front-en-heroku` publicada (Heroku v56); se puede borrar.
 - 2026-12-03: borradas las ramas ya unidas (local y GitHub) y los worktrees; quedan `main`,
-  `feat/v6-mercadopago` y las ya publicadas `feat/front-en-heroku` y `feat/3mf-placas` (borrables con OK).
+  `feat/v6-mercadopago` y las ya publicadas `feat/front-en-heroku`, `feat/3mf-placas` y `fix/3mf-lector` (borrables con OK).
 
 ## Pendientes
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
   en `.claude/skills/` (2026-11-17): probar en una sesión nueva (`/memory`, y
   que las skills aparezcan).
-- Validar el lector .3mf con un archivo real de Bambu Studio (sobre todo si
-  `used_g` ya incluye la purga, función `mapUsedGrams`).
+- Validar el lector .3mf con un archivo multicolor real (si `used_g` ya incluye la purga,
+  función `mapUsedGrams`); el de un color por placa ya se validó (2026-12-03).
 - Hallazgos de severidad baja del reporte de verificación y dependencias con
   vulnerabilidades: https://claude.ai/artifact/QfUJqDSWi6QttTkSU4512S
 - Después: quitar enums `FilamentType`, `ResinType`, `PaperType` y

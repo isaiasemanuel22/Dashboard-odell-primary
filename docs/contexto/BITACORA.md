@@ -16,6 +16,12 @@ Pendiente: …
 
 ---
 
+## 2026-12-03 · Lector .3mf probado con un archivo real y corregido (Heroku v58)
+Rama: fix/3mf-lector → main · Commits: 4da625e
+Hecho: SantaSplit4.gcode.3mf de Isaías (5 placas, un color cada una): gramos (6,35 · 13,98 · 1,79 · 2,13 · 5,21) y horas iguales a `slice_info.config`. Dos fallas corregidas en `bambu-3mf.parser.ts`: entidades XML sin decodificar en los nombres de placa («&amp;») y `T1000`/`T255`/`M620 S255` contados como cambios de color (ahora se ignoran herramientas ≥ 255, también en `listToolTransitions` de la purga). Karma 235/235, build prod OK. Heroku v58.
+Decisiones: ninguna nueva.
+Pendiente: probar un .3mf multicolor real (purga estimada) y la pantalla de productos con el archivo cargado.
+
 ## 2026-12-03 · Placas del .3mf publicadas (Heroku v57)
 Rama: feat/3mf-placas → main · Commits: 7baf2cb, 2f7dad0 (merge de main)
 Hecho: elegir placa del .3mf y «Generar todas las placas» como combo (§30), solo frontend, sin cambios de esquema. Build prod OK y Karma 233/233. Heroku v57; Netlify se publica con el push a `main`.
