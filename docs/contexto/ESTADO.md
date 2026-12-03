@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `dd509b8` (2026-12-03: Heroku sirve también el frontend; logo en el login
-  mobile; regla de Meta §28.1). Heroku v56 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+- GitHub `main` en `2f7dad0` (2026-12-03: placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v57 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica
   solo al pushear `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
@@ -26,8 +26,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `payment_links` (`db:push:heroku`) y plantilla Meta `link_de_pago`. Siguen fase 3 Tiendanube y
   fase 4 ARCA. Falta: avisar por Meta a un cliente sin chat, botón wa.me viejo en presupuesto,
   paridad mobile (Productos sin Carrito/Actualizar precios/+Categoría; escritorio sin «Con saldo»).
-- `feat/3mf-placas` en `7baf2cb` (en GitHub, §30; todavía no funciona): elegir placa del .3mf y
-  «Generar todas las placas» + combo. Sin publicar; falta probar con un .gcode.3mf real de Isaías.
+- `feat/3mf-placas` unida a `main` y publicada (Heroku v57, 2026-12-03) con OK de Isaías aunque
+  nunca se probó con un .gcode.3mf real: probarla con un archivo de Bambu Studio en producción.
 - Sync instantánea publicada; falta: token vencido con stream abierto sigue hasta cortarse;
   con más de un dyno haría falta Redis.
 - Pendiente de `feat/margen-total-listado`: «productos afectados» de un insumo sin packaging;
@@ -44,7 +44,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
 - `feat/front-en-heroku` publicada (Heroku v56); se puede borrar.
 - 2026-12-03: borradas las ramas ya unidas (local y GitHub) y los worktrees; quedan `main`,
-  `feat/front-en-heroku`, `feat/v6-mercadopago` y `feat/3mf-placas`.
+  `feat/v6-mercadopago` y las ya publicadas `feat/front-en-heroku` y `feat/3mf-placas` (borrables con OK).
 
 ## Pendientes
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`

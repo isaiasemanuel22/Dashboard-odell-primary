@@ -16,6 +16,12 @@ Pendiente: …
 
 ---
 
+## 2026-12-03 · Placas del .3mf publicadas (Heroku v57)
+Rama: feat/3mf-placas → main · Commits: 7baf2cb, 2f7dad0 (merge de main)
+Hecho: elegir placa del .3mf y «Generar todas las placas» como combo (§30), solo frontend, sin cambios de esquema. Build prod OK y Karma 233/233. Heroku v57; Netlify se publica con el push a `main`.
+Decisiones: de Isaías: publicarla igual, aunque todavía no se había probado con un .gcode.3mf real (avisado antes).
+Pendiente: probar con un .gcode.3mf real de Bambu Studio en producción; si falla, corregir en rama nueva.
+
 ## 2026-12-03 · Limpieza de carpetas y ramas; logo en el login mobile
 Rama: feat/front-en-heroku → main · Commits: e54ad0c, 1582493 · Heroku v56
 Hecho: login mobile con el lobo (`logo.png` sobre cuadro blanco) en vez de la «O»; probado en local. Quitados los worktrees dashboard-sync, dashboard-rediseno, dashboard-v6, dashboard-3mf y los de `.claude/worktrees/`. Unida la regla de Meta de `claude/happy-volhard` (titular Lorena, §28.1; conflicto resuelto dejando las dos reglas). Borradas 24 ramas ya unidas (13 también en GitHub). `feat/v6-mercadopago` y `feat/3mf-placas` no estaban en GitHub: subidas.
