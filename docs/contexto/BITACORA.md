@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-03 · Insumos titilaba en bucle (Heroku)
+Rama: `fix/bucle-insumos` · Commits: ver la rama (sin publicar)
+Hecho: Isaías vio Insumos titilar al guardar un insumo. Bucle confirmado en producción (cientos de pedidos):
+al cargar insumos el front hace POST `/print-jobs/reconcile-missing-supplies`; el interceptor de realtime
+avisaba siempre un cambio en `print-jobs` (y guardaba colecciones), Insumos escucha ese scope y recargaba.
+Ahora esa ruta no se rastrea (`route-registry.ts`); el servicio ya avisa solo si bloqueó algo. Jest OK.
+Pendiente: publicar con OK y mirar en producción que Insumos haga un solo POST.
+
 ## 2026-12-03 · Pantalla en blanco tras un deploy: recarga automática (Heroku v59)
 Rama: `fix/recarga-version-nueva` · Commits: `4280fa7` (publicado en main, Netlify y Heroku v59)
 Hecho: Isaías reportó Netlify en blanco. El sitio y la API andaban; la causa probable es una pestaña

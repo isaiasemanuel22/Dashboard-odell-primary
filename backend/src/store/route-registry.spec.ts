@@ -57,6 +57,15 @@ describe('route-registry', () => {
     expect(shouldTrackHttpMutation('/api/products', 'GET')).toBe(false);
   });
 
+  it('no rastrea el bloqueo por insumos faltantes (avisa solo si cambió algo)', () => {
+    expect(
+      shouldTrackHttpMutation(
+        '/api/print-jobs/reconcile-missing-supplies',
+        'POST',
+      ),
+    ).toBe(false);
+  });
+
   it('no rastrea llaves, aprobaciones ni MCP', () => {
     expect(shouldTrackHttpMutation('/api/api-keys', 'POST')).toBe(false);
     expect(

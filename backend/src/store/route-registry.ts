@@ -241,7 +241,9 @@ export function shouldTrackHttpMutation(path: string, method: string): boolean {
     path.includes('/agent-approvals') ||
     path.includes('/mcp') ||
     path.includes('/api/meta') ||
-    path.includes('/attendant')
+    path.includes('/attendant') ||
+    // Avisa por su cuenta solo si bloqueó algo; si no, Insumos recarga en bucle.
+    path.includes('/reconcile-missing-supplies')
   ) {
     return false;
   }
