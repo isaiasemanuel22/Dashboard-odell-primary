@@ -26,7 +26,9 @@ statuspage de Netlify sin incidentes. Panel revisado: deploy `4280fa7` publicado
 gratis con 134/300 créditos (cada deploy de producción cuesta 15; van 11 en diciembre). Otro sitio de
 la cuenta (entretiempoapp) responde siempre 200: la falla es de Netlify con este sitio, en sus dos
 servidores. Heroku v59 anda bien y sirve la app completa.
-Pendiente: decidir si se deja Netlify (soporte/foro) o se usa solo Heroku; probar la recarga
+Decisiones: de Isaías: usar solo Heroku. Netlify queda publicando hasta regenerar la APK (abre su URL).
+Heroku sirve assetlinks, manifest y rutas; Google acepta su dominio (se llegó a la pantalla de Google).
+Pendiente: regenerar la APK hacia Heroku y después dar de baja Netlify (con OK); probar la recarga
 con una pestaña vieja tras un deploy. No cubre chunks del preloading fuera de una navegación.
 
 ## 2026-12-03 · Meta: datos del negocio y app «Odell» (en curso)

@@ -6,8 +6,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - GitHub `main` en `4280fa7` (2026-12-03: recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
   logo en el login mobile; regla de Meta §28.1). Heroku v59 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
-  (sin el cartel «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica
-  solo al pushear `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
+  (sin el cartel «Powered by Netlify»). **Se usa solo Heroku** (decisión 2026-12-03). Netlify falla
+  intermitente («Site not found») y queda solo porque la APK abre su URL: regenerar la APK hacia
+  Heroku (`android-twa/twa-manifest.json`) y después darlo de baja (con OK). Google acepta el dominio
+  de Heroku; falta que Isaías inicie sesión ahí. Netlify: 15 créditos por deploy, quedaban 134/300.
 - En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
   volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
@@ -20,8 +22,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2026-12-03: publicado `4280fa7` (Heroku v59, `fix/recarga-version-nueva`): la app recarga sola si
-  una pantalla no carga tras un deploy. Netlify da «Site not found» intermitente desde entonces
-  (no son créditos: quedan 134/300, 15 por deploy): usar la URL de Heroku. ¿Dejar Netlify?
+  una pantalla no carga tras un deploy.
 - v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (en GitHub; carpeta propia
   quitada el 2026-12-03, usa la base local `odell_dashboard`), sin publicar; todavía no funciona. Espera que Isaías cargue
   `MP_ACCESS_TOKEN` (cuenta vendedor de prueba) en `backend/.env`; después túnel cloudflared,
