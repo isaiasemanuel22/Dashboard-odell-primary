@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `4da625e` (2026-12-03: arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v58 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+- GitHub `main` en `4280fa7` (2026-12-03: recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v59 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). Netlify sigue en paralelo (no borrar sin OK) y publica
   solo al pushear `main`. Falta: que Isaías pruebe el login en Heroku y regenerar la APK hacia Heroku.
@@ -19,6 +19,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-03: publicado `4280fa7` (Heroku v59, `fix/recarga-version-nueva`): la app recarga sola si
+  una pantalla no carga tras un deploy. Netlify da «Site not found» intermitente desde entonces
+  (no son créditos: quedan 134/300, 15 por deploy): usar la URL de Heroku. ¿Dejar Netlify?
 - v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (en GitHub; carpeta propia
   quitada el 2026-12-03, usa la base local `odell_dashboard`), sin publicar; todavía no funciona. Espera que Isaías cargue
   `MP_ACCESS_TOKEN` (cuenta vendedor de prueba) en `backend/.env`; después túnel cloudflared,
@@ -48,6 +51,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `feat/v6-mercadopago` y las ya publicadas `feat/front-en-heroku`, `feat/3mf-placas` y `fix/3mf-lector` (borrables con OK).
 
 ## Pendientes
+- Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
+  permanente y variables META_* en Heroku (detalle en la bitácora).
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
   en `.claude/skills/` (2026-11-17): probar en una sesión nueva (`/memory`, y
   que las skills aparezcan).

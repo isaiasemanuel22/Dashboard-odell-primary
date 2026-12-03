@@ -14,6 +14,34 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-03 · Pantalla en blanco tras un deploy: recarga automática (Heroku v59)
+Rama: `fix/recarga-version-nueva` · Commits: `4280fa7` (publicado en main, Netlify y Heroku v59)
+Hecho: Isaías reportó Netlify en blanco. El sitio y la API andaban; la causa probable es una pestaña
+abierta desde antes del deploy: pide chunks que ya no existen, Netlify devuelve index.html (rewrite
+`/*`) y el import falla. Ahora `core/routing/chunk-error.handler.ts` (enganchado con
+`withNavigationErrorHandler`) recarga la página en la URL destino, como máximo una vez cada 10 s
+(marca en sessionStorage). Build y 5 tests OK.
+Después del deploy, Netlify responde intermitente «Site not found» (404) para el sitio y sus archivos;
+statuspage de Netlify sin incidentes. Panel revisado: deploy `4280fa7` publicado, sitio activo, plan
+gratis con 134/300 créditos (cada deploy de producción cuesta 15; van 11 en diciembre). Otro sitio de
+la cuenta (entretiempoapp) responde siempre 200: la falla es de Netlify con este sitio, en sus dos
+servidores. Heroku v59 anda bien y sirve la app completa.
+Pendiente: decidir si se deja Netlify (soporte/foro) o se usa solo Heroku; probar la recarga
+con una pestaña vieja tras un deploy. No cubre chunks del preloading fuera de una navegación.
+
+## 2026-12-03 · Meta: datos del negocio y app «Odell» (en curso)
+Rama: — · Commits: sin commit (solo configuración en Meta)
+Hecho: en el portfolio ISA 3D se cargó «Información del negocio» con los datos de la constancia de
+ARCA de la titular del monotributo, el teléfono de Odell y la tienda de Tiendanube como sitio web.
+Isaías se registró como desarrollador; se creó la app «Odell» (Meta for Developers, portfolio ISA 3D)
+con casos de uso Messenger, Instagram y WhatsApp.
+Decisiones: nombre legal = titular del monotributo (no «Odell»); verificación del negocio para después
+(Meta dice que hoy no es obligatoria).
+Pendiente: Paso 2 de WhatsApp en la app: webhook (URL de Heroku `/api/meta/webhook` + `META_VERIFY_TOKEN`,
+que antes hay que cargar en Heroku), registrar el número de Odell (deja de andar en la app del celular),
+usuario del sistema con token permanente y variables META_* en Heroku. Marcar la página de Odell como
+principal del portfolio. El CUIT en Meta lo carga Isaías.
+
 ---
 
 ## 2026-12-03 · Lector .3mf probado con un archivo real y corregido (Heroku v58)
