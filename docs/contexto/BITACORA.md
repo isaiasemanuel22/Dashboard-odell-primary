@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-04 · Deploy del login con Google (Heroku v61)
+Rama: `fix/login-google-dominio` · Commits: `847be6e` (main y Heroku v61, sin cambios de esquema)
+Hecho: Isaías cargó la URI `/__/auth/handler` de Heroku en el cliente OAuth y dio el OK. Push a origin y heroku;
+en producción `/__/auth/iframe` y `/__/auth/handler` responden 200 con las páginas de Firebase.
+Pendiente: que Isaías pruebe «Continuar con Google» en compu y en la APK.
+
 ## 2026-12-04 · Login con Google no pasaba en Heroku
 Rama: `fix/login-google-dominio` · Commits: este (sin publicar, sin cambios de esquema)
 Hecho: en Heroku el popup de Google fallaba con `auth/network-request-failed` (iframe.js); los avisos COOP

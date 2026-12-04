@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `25e6ca7` (2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v60 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+- GitHub `main` en `847be6e` (2026-12-04: login con Google por el dominio de Heroku, falta probarlo con sesión; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v61 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku** (decisión 2026-12-03). Netlify falla
   intermitente («Site not found»). APK 1.0.1 ya regenerada hacia Heroku (`~/Escritorio/Odell.apk`,
@@ -21,8 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-04: `fix/login-google-dominio` (sin publicar): el login con Google pasa por el mismo dominio de
-  Heroku (proxy `/__/auth/*`). Antes de probar: URI de redirección nueva en el cliente OAuth de Google Cloud.
+- 2026-12-04: publicado `847be6e` (Heroku v61, `fix/login-google-dominio`): el login con Google pasa por el
+  mismo dominio de Heroku (proxy `/__/auth/*`); URI de redirección ya cargada en Google Cloud. Falta que Isaías lo pruebe.
 - 2026-12-03: publicado `4280fa7` (Heroku v59, `fix/recarga-version-nueva`): la app recarga sola si
   una pantalla no carga tras un deploy.
 - v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (en GitHub; carpeta propia
