@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-04 · Login con Google no pasaba en Heroku
+Rama: `fix/login-google-dominio` · Commits: este (sin publicar, sin cambios de esquema)
+Hecho: en Heroku el popup de Google fallaba con `auth/network-request-failed` (iframe.js); los avisos COOP
+de `window.closed` son ruido. Causa: `authDomain` en `dashboard-odell-2.firebaseapp.com` y Chrome bloquea el
+almacenamiento entre dominios. El backend ahora reenvía `/__/auth/*` y `/__/firebase/*` a Firebase
+(`backend/src/common/firebase-auth-proxy.ts`) y en `*.herokuapp.com` el front usa su propio host como `authDomain`.
+Probado con curl en local (`/__/auth/iframe` 200); build, lint y 712 tests OK.
+Decisiones: Isaías pidió el arreglo de fondo (2026-12-04).
+Pendiente: Isaías agrega `https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/__/auth/handler` como URI de
+redirección del cliente OAuth web en Google Cloud; publicar (con OK) y probar el login.
+
 ## 2026-12-03 · Insumos titilaba en bucle (Heroku v60)
 Rama: `fix/bucle-insumos` · Commits: `25e6ca7` (main y Heroku v60, sin cambios de esquema)
 Hecho: Isaías vio Insumos titilar al guardar un insumo. Bucle confirmado en producción (cientos de pedidos):

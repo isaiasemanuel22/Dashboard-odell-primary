@@ -20,7 +20,12 @@ export class FirebaseAppService {
       return;
     }
 
-    this.app = initializeApp(environment.firebase);
+    // En Heroku el backend reenvía /__/auth/* a Firebase: con el authDomain en
+    // el mismo dominio, Chrome no bloquea el almacenamiento del login con popup.
+    const authDomain = window.location.hostname.endsWith('.herokuapp.com')
+      ? window.location.host
+      : environment.firebase.authDomain;
+    this.app = initializeApp({ ...environment.firebase, authDomain });
     this.auth = getAuth(this.app);
     this.storage = getStorage(this.app);
   }

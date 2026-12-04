@@ -11,6 +11,7 @@ import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { AppConfigService } from './config/app-config.service';
 import { ensureUploadsDir } from './upload/upload.paths';
 import { serveFrontend } from './common/static-frontend';
+import { proxyFirebaseAuth } from './common/firebase-auth-proxy';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -55,6 +56,7 @@ async function bootstrap() {
     exposedHeaders: ['X-Request-Id', 'ETag'],
   });
   ensureUploadsDir();
+  proxyFirebaseAuth(app);
   serveFrontend(app);
   app.enableShutdownHooks();
 

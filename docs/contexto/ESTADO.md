@@ -21,6 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-04: `fix/login-google-dominio` (sin publicar): el login con Google pasa por el mismo dominio de
+  Heroku (proxy `/__/auth/*`). Antes de probar: URI de redirección nueva en el cliente OAuth de Google Cloud.
 - 2026-12-03: publicado `4280fa7` (Heroku v59, `fix/recarga-version-nueva`): la app recarga sola si
   una pantalla no carga tras un deploy.
 - v6 fase 2 Mercado Pago: `feat/v6-mercadopago` en `4727d47` (en GitHub; carpeta propia
