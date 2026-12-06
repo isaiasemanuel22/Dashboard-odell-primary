@@ -5,7 +5,7 @@
 # Uso:
 #   npm run heroku:setup
 #   APP=mi-app npm run heroku:setup
-#   CORS_ORIGINS=https://mi-sitio.netlify.app,http://localhost:4200 npm run heroku:setup
+#   CORS_ORIGINS=https://mi-dominio.com,http://localhost:4200 npm run heroku:setup
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

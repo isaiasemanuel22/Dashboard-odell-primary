@@ -23,7 +23,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   // La app también sirve el frontend (Angular + login de Google con popup):
   // se desactivan la CSP y la política de apertura de ventanas (COOP), y se
-  // deja pasar el recurso entre orígenes (la API se consume desde Netlify).
+  // deja pasar el recurso entre orígenes.
   app.use(
     helmet({
       contentSecurityPolicy: false,

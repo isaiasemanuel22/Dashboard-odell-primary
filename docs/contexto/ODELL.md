@@ -68,9 +68,7 @@ Monorepo: `backend/` (NestJS + Prisma) y `frontend/` (Angular + NgRx).
 ## Entornos
 - Backend y frontend: Heroku, app `odell-dashboard-api` (`Procfile`; el frontend se construye en
   `heroku-postbuild`). URL única: https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
-- Netlify (`netlify.toml`): ya no se usa desde 2026-12-03 (daba «Site not found» intermitente).
-  Sigue publicando al pushear `main` (15 créditos por deploy, 300/mes) solo porque la APK
-  todavía abre la URL de Netlify; darlo de baja después de regenerar la APK, con OK.
+- Netlify: dado de baja el 2026-12-06 (se usa solo Heroku; la APK 1.0.1 abre Heroku).
   `firebase.json` es un hosting alternativo que no se usa.
 - Archivos subidos: Firebase Storage.
 

@@ -14,6 +14,16 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-06 · Baja de Netlify y login con Google en Heroku
+Rama: `chore/baja-netlify` · Commits: este (sin publicar, sin cambios de esquema)
+Hecho: el login con Google fallaba en Netlify (authDomain de Firebase, Chrome bloquea) y en Heroku daba
+`redirect_uri_mismatch`: la URI del 2026-12-04 nunca se había guardado en el cliente OAuth. Se agregaron
+el origen y `/__/auth/handler` de Heroku; Isaías entró bien y se recorrieron 14 pantallas con sesión, sin
+errores. Borrado el sitio `odell-dashboard-v2` de Netlify. Quitados `netlify.toml`, `frontend/.netlify/`,
+scripts `deploy` y docs de Netlify (DEPLOY-FRONTEND.md reescrito para Heroku).
+Decisiones: Isaías pidió usar solo Heroku y dar de baja Netlify (2026-12-06).
+Pendiente: sacar Netlify de `CORS_ORIGINS` en Heroku (con OK); publicar la rama cuando haya otro deploy.
+
 ## 2026-12-04 · Deploy del login con Google (Heroku v61)
 Rama: `fix/login-google-dominio` · Commits: `847be6e` (main y Heroku v61, sin cambios de esquema)
 Hecho: Isaías cargó la URI `/__/auth/handler` de Heroku en el cliente OAuth y dio el OK. Push a origin y heroku;

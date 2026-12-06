@@ -41,7 +41,7 @@ const defaultFirebase = {
   appId: '1:890028004561:web:de45b15d33cb851f0261f0',
 };
 
-/** API de producción (Heroku). Evita que Netlify bakee `/api` o un host viejo. */
+/** API de producción (Heroku). Evita que el build bakee `/api` o un host viejo. */
 const PROD_API_DEFAULT =
   'https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/api';
 
