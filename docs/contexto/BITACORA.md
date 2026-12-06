@@ -22,7 +22,8 @@ el origen y `/__/auth/handler` de Heroku; Isaías entró bien y se recorrieron 1
 errores. Borrado el sitio `odell-dashboard-v2` de Netlify. Quitados `netlify.toml`, `frontend/.netlify/`,
 scripts `deploy` y docs de Netlify (DEPLOY-FRONTEND.md reescrito para Heroku).
 Decisiones: Isaías pidió usar solo Heroku y dar de baja Netlify (2026-12-06).
-Pendiente: sacar Netlify de `CORS_ORIGINS` en Heroku (con OK); publicar la rama cuando haya otro deploy.
+Con OK de Isaías, Netlify salió de `CORS_ORIGINS` en Heroku (v62; app y `/api/health` responden 200).
+Pendiente: publicar la rama cuando haya otro deploy.
 
 ## 2026-12-04 · Deploy del login con Google (Heroku v61)
 Rama: `fix/login-google-dominio` · Commits: `847be6e` (main y Heroku v61, sin cambios de esquema)

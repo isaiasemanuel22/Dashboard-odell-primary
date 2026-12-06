@@ -4,14 +4,14 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Producción
 - GitHub `main` en `847be6e` (2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v61 (dyno Basic, cuenta odellprint3d@gmail.com), sin
+  logo en el login mobile; regla de Meta §28.1). Heroku v62 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
   Login con Google probado con sesión en Heroku el 2026-12-06 (14 pantallas OK). El cliente OAuth web
   de Google Cloud tiene el origen y `/__/auth/handler` de Heroku (cargados el 2026-12-06).
 - `chore/baja-netlify` (sin publicar): quita `netlify.toml`, scripts y docs de Netlify. Al publicar no hay
-  cambios de esquema. Falta sacar `odell-dashboard-v2.netlify.app` de `CORS_ORIGINS` en Heroku (con OK).
+  cambios de esquema. Heroku v62 (2026-12-06): Netlify fuera de `CORS_ORIGINS`.
 - En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
   volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
