@@ -52,9 +52,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
 - Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
-- `feat/front-en-heroku` publicada (Heroku v56); se puede borrar.
-- 2026-12-03: borradas las ramas ya unidas (local y GitHub) y los worktrees; quedan `main`,
-  `feat/v6-mercadopago` y las ya publicadas `feat/front-en-heroku`, `feat/3mf-placas` y `fix/3mf-lector` (borrables con OK).
+- 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
