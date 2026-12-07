@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-07 · Publicada la baja de Netlify (Heroku v67)
+Rama: `chore/publicar-baja-netlify` (merge de `chore/baja-netlify` sobre main) · Commits: `f316ad1` en main y Heroku v67
+Hecho: con OK de Isaías se publicó la baja de Netlify (sin `netlify.toml`, scripts ni docs de Netlify; sin cambios de esquema). Conflictos
+solo en ESTADO y BITÁCORA (se dejó la versión de main, que ya tenía el texto). Builds OK; `/api/health` y la app 200.
+Pendiente: borrar ramas ya publicadas (`chore/baja-netlify`, `feat/costo-ganancia-por-item`, `fix/costo-ganancia-ajustes`,
+`chore/publicar-baja-netlify` y las anteriores) con OK.
+
 ## 2026-12-07 · Criterio único de «Precio fijo»
 Rama: `fix/costo-ganancia-ajustes` · Commits: este (publicado con OK de Isaías, sin cambios de esquema)
 Hecho: fijo = solo si se guardó marcado (`suggestedPrice > 0`), con `isFixedPriceProduct` en listado, tarjetas, filtro, detalle y
