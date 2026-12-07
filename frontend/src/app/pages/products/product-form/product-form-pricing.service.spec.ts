@@ -72,37 +72,12 @@ describe('E134: precio cargado distinto del calculado pasa a «Precio fijo»', (
     });
   }
 
-  it('pasa a fijo si el precio cargado difiere en $1 o más', () => {
+  it('precio guardado distinto del calculado sin suggestedPrice abre en «Calculado»', () => {
     load(5000, 4000);
-    service.adoptFixedModeFromStoredPrice();
-    expect(service.fixedPriceMode).toBeTrue();
-    expect(service.manualUnitPrice).toBe(5000);
-  });
-
-  it('el pase automático a fijo pasa por automaticChangeGuard', () => {
-    load(5000, 4000);
-    let guarded = 0;
-    service.automaticChangeGuard = (apply) => {
-      guarded++;
-      expect(service.fixedPriceMode).toBeFalse();
-      apply();
-    };
-    service.adoptFixedModeFromStoredPrice();
-    expect(guarded).toBe(1);
-    expect(service.fixedPriceMode).toBeTrue();
-  });
-
-  it('queda calculado si coincide con el calculado', () => {
-    load(4000, 4000.4);
-    service.adoptFixedModeFromStoredPrice();
     expect(service.fixedPriceMode).toBeFalse();
-  });
-
-  it('no pisa el modo que el usuario eligió a mano después de cargar', () => {
-    load(5000, 4000);
-    service.fixedPriceMode = false;
-    service.adoptFixedModeFromStoredPrice();
-    expect(service.fixedPriceMode).toBeFalse();
+    expect(service.manualUnitPrice).toBeNull();
+    // El precio guardado se conserva hasta elegir «Usar precio calculado».
+    expect(service.heldCatalogPrice()).toBe(5000);
   });
 
   it('con sugerido cargado arranca en fijo al cargar', () => {
@@ -262,7 +237,7 @@ describe('§16.6: costo, % y total por ítem en el formulario', () => {
     expect(pricingStore.setPriceAdjustments.calls.mostRecent().args[0].processMarginPercent).toBe(100);
   });
 
-  it('un producto reabierto con ajustes no pasa solo a «Precio fijo»', () => {
+  it('un producto reabierto con ajustes sigue en «Calculado»', () => {
     const row = service.priceItems().rows.find((r) => r.kind === 'supply')!;
     service.setItemPercent(row, 10);
     service.bind({
@@ -276,7 +251,6 @@ describe('§16.6: costo, % y total por ítem en el formulario', () => {
       computedPrice: 100,
       appliedMarginPercent: null,
     });
-    service.adoptFixedModeFromStoredPrice();
     expect(service.fixedPriceMode).toBeFalse();
   });
 });

@@ -14,6 +14,16 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-07 · Criterio único de «Precio fijo»
+Rama: `fix/costo-ganancia-ajustes` · Commits: este (publicado con OK de Isaías, sin cambios de esquema)
+Hecho: fijo = solo si se guardó marcado (`suggestedPrice > 0`), con `isFixedPriceProduct` en listado, tarjetas, filtro, detalle y
+formulario. Un precio guardado distinto del calculado sin la marca es «desactualizado»: el formulario abre en «Calculado» con «Usar
+precio calculado», el detalle muestra «Precio calculado» y «Precio guardado (desactualizado)», y sigue en «Actualizar precios». Se quitó
+el pase automático a Fijo (E134) y su guard. Arreglo: las filas extra del detalle no se proyectaban (`ng-content select="tr"` con `@if`).
+Probado en local con prod-6 (calculado $8.684 = backend, guardado $3.934). Tests frontend 295, backend 732.
+Decisiones: Isaías, 2026-12-07: precio fijo solo si se marcó (reemplaza la regla general de E134).
+Pendiente: los productos de producción que son fijos de verdad hay que volver a marcarlos «Precio fijo» y guardarlos (ya estaba pendiente).
+
 ## 2026-12-07 · Ajustes de costo, % y total por ítem tras probar en producción
 Rama: `fix/costo-ganancia-ajustes` · Commits: este (publicado con OK de Isaías, sin cambios de esquema)
 Hecho: un agente probó §16.6 en producción con Chrome (sin guardar nada): las cuentas cierran en producto, presupuesto y pedidos.

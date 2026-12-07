@@ -70,7 +70,7 @@ import { FormDialogService } from '../../../modals/public-api';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
 import { resolveColorLabel } from '../../../shared/utils/color.helpers';
 import {
-  hasFixedCatalogPrice,
+  isFixedPriceProduct,
   productProcessMarginRounded,
   totalMarginPercentRounded,
 } from '../../../shared/utils/product-margin.util';
@@ -541,11 +541,14 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     return Math.round(table.total) !== Math.round(this.listPrice);
   }
 
+  /** Es fijo solo si se guardó marcado como «Precio fijo» (suggestedPrice > 0). */
+  get isFixedPrice(): boolean {
+    return isFixedPriceProduct(this.product);
+  }
+
   /** Rótulo del precio guardado cuando difiere del calculado. */
   get storedPriceLabel(): string {
-    return hasFixedCatalogPrice(this.product)
-      ? 'Precio de lista (fijo)'
-      : 'Precio guardado';
+    return this.isFixedPrice ? 'Precio fijo' : 'Precio guardado (desactualizado)';
   }
 
   /** Desglose del proceso: material, purga, luz, máquina y error del proceso. */

@@ -70,7 +70,7 @@
         </td>
         <td [class.pit__neg]="profitTone() === 'neg'">{{ profit() | currencyArs }}</td>
       </tr>
-      <ng-content select="tr" />
+      <ng-content />
       <tr class="pit__grand">
         <td>{{ saleLabel() }}</td>
         <td></td>

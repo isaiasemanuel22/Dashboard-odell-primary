@@ -91,12 +91,6 @@ export class ProductFormPricingService {
   private settingsSubscription: Subscription | null = null;
 
   readonly stateChanged$ = new Subject<void>();
-  /**
-   * Envuelve los cambios que hace el servicio solo (no el usuario), para que el
-   * formulario los tome como estado inicial y no como «cambios sin guardar».
-   */
-  automaticChangeGuard: ((apply: () => void) => void) | null = null;
-
   cost = 0;
   costBreakdown: CostBreakdown | null = null;
   calculatingCost = false;
@@ -154,9 +148,6 @@ export class ProductFormPricingService {
     this.keepCatalogPrice = false;
     this.costInvalidated = false;
     this.useCalculatedPrice = false;
-    // Estado recién cargado: el usuario todavía no eligió modo (E134).
-    this.fixedModeChosenByUser = false;
-    this.storedPriceChecked = false;
     this.manualUnitPrice = null;
     this.fixedModeValue = false;
     const suggested = this.context
@@ -165,46 +156,6 @@ export class ProductFormPricingService {
     if (suggested > 0) {
       this.adoptStoredManualPrice();
     }
-  }
-
-  /**
-   * E134: un producto con precio cargado distinto del calculado (≥ $1) pasa
-   * solo a «Precio fijo». Corre una vez por carga, cuando el cálculo terminó,
-   * y no pisa lo que el usuario eligió a mano.
-   */
-  adoptFixedModeFromStoredPrice(): void {
-    if (this.storedPriceChecked || !this.context) return;
-    if (this.fixedModeChosenByUser || this.fixedModeValue) {
-      this.storedPriceChecked = true;
-      return;
-    }
-    const product = this.context.product;
-    if (!product || product.type !== formType(this.context.form)) return;
-    if (this.calculatingCost || this.useCalculatedPrice) return;
-    // Un producto con % guardados por ítem (§16.6) sigue en «Calculado».
-    if (this.hasPriceAdjustments) {
-      this.storedPriceChecked = true;
-      return;
-    }
-    const stored = Math.round(Number(product.price) || 0);
-    const calculated = Number(this.finalPrice) || 0;
-    if (stored <= 0 || calculated <= 0) return;
-    this.storedPriceChecked = true;
-    if (Math.abs(stored - calculated) < 1) return;
-    const context = this.context;
-    const apply = () => {
-      this.fixedModeValue = true;
-      this.manualUnitPrice = stored;
-      const supply = this.fixedPriceSupplyAddon();
-      const process = Math.round(stored - supply);
-      context.form.controls.suggestedPrice.setValue(
-        process > 0 ? process : null,
-        { emitEvent: false },
-      );
-      this.pricingStore.setSuggestedPrice(stored);
-    };
-    if (this.automaticChangeGuard) this.automaticChangeGuard(apply);
-    else apply();
   }
 
   /**
@@ -791,7 +742,6 @@ export class ProductFormPricingService {
   }
 
   private emitChange(): void {
-    this.adoptFixedModeFromStoredPrice();
     this.syncToStore();
     this.stateChanged$.next();
   }
@@ -892,15 +842,12 @@ export class ProductFormPricingService {
    * en 0: ahí cuenta como faltante, el modo no vuelve solo a «Calculado».
    */
   private fixedModeValue = false;
-  private fixedModeChosenByUser = false;
-  private storedPriceChecked = false;
 
   get fixedPriceMode(): boolean {
     return this.fixedModeValue;
   }
 
   set fixedPriceMode(value: boolean) {
-    this.fixedModeChosenByUser = true;
     this.fixedModeValue = value;
   }
 

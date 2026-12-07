@@ -57,7 +57,7 @@ import {
   buildBelowCalculatedSummary,
   BelowCalculatedSummary,
 } from './products-alert-summary';
-import { hasFixedCatalogPrice } from '../../shared/utils/product-margin.util';
+import { isFixedPriceProduct } from '../../shared/utils/product-margin.util';
 import { formatCurrencyArs } from '../../shared/utils/currency-ars.util';
 import {
   DEFAULT_PROFIT_MARGINS,
@@ -354,7 +354,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
       {
         id: 'fixed_price',
         label: 'Precio fijo',
-        count: base.filter((p) => hasFixedCatalogPrice(p)).length,
+        count: base.filter((p) => isFixedPriceProduct(p)).length,
       },
       {
         id: 'in_stock',
@@ -380,7 +380,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
   }
 
   get fixedPriceCount(): number {
-    return this.products.filter((product) => hasFixedCatalogPrice(product))
+    return this.products.filter((product) => isFixedPriceProduct(product))
       .length;
   }
 
@@ -883,7 +883,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
       case 'below_margin':
         return this.belowMarginIds.has(product.id);
       case 'fixed_price':
-        return hasFixedCatalogPrice(product);
+        return isFixedPriceProduct(product);
       case 'in_stock':
         return productListStock(product) > 0;
       case 'internal':

@@ -21,7 +21,7 @@ import {
   resolveCategoryNamesText,
 } from '../../shared/utils/product.helpers';
 import {
-  hasFixedCatalogPrice,
+  isFixedPriceProduct,
   totalMarginPercentRounded,
 } from '../../shared/utils/product-margin.util';
 import { resolveProfitArea } from '../../shared/utils/profit-area.util';
@@ -71,7 +71,7 @@ export class ProductMobileCardComponent {
   });
 
   protected readonly hasFixedPrice = computed(() =>
-    hasFixedCatalogPrice(this.product()),
+    isFixedPriceProduct(this.product()),
   );
 
   protected readonly subtitle = computed(() => {

@@ -31,7 +31,7 @@ import {
   resolveProductUnitPrice,
 } from '../../shared/utils/product.helpers';
 import {
-  hasFixedCatalogPrice,
+  isFixedPriceProduct,
   totalMarginPercentRounded,
 } from '../../shared/utils/product-margin.util';
 import { resolveProfitArea } from '../../shared/utils/profit-area.util';
@@ -105,7 +105,7 @@ export class ProductCardComponent {
   }
 
   get hasFixedPrice(): boolean {
-    return hasFixedCatalogPrice(this.product);
+    return isFixedPriceProduct(this.product);
   }
 
   get piecesSum(): number | null {

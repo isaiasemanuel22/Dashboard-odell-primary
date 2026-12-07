@@ -38,9 +38,19 @@ export function markupPercentOnCostRounded(
 export function hasFixedCatalogPrice(
   product: { suggestedPrice?: number | null } | null | undefined,
 ): boolean {
-  return (
-    product?.suggestedPrice != null && Number(product.suggestedPrice) > 0
-  );
+  return product?.suggestedPrice != null && Number(product.suggestedPrice) > 0;
+}
+
+/**
+ * Criterio único de «Precio fijo» (decisión 2026-12-07, §16): el producto es
+ * fijo solo si se guardó marcado como «Precio fijo» (`suggestedPrice` > 0).
+ * Un precio guardado distinto del calculado, sin la marca, es un precio
+ * desactualizado, no un fijo. Listado, detalle y formulario usan este helper.
+ */
+export function isFixedPriceProduct(
+  product: { suggestedPrice?: number | null } | null | undefined,
+): boolean {
+  return hasFixedCatalogPrice(product);
 }
 
 /**

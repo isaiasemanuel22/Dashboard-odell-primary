@@ -447,12 +447,6 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         this.cdr.markForCheck();
       });
     this.baseline = this.snapshot();
-    // Pasar solo a «Precio fijo» al abrir (E134) no es un cambio del usuario.
-    this.facade.automaticChangeGuard = (apply) => {
-      const clean = this.snapshot() === this.baseline;
-      apply();
-      if (clean) this.baseline = this.snapshot();
-    };
     this.facade.basicFieldsSync$
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {

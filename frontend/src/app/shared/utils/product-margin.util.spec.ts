@@ -1,4 +1,5 @@
 import {
+  isFixedPriceProduct,
   processMarginPercentRounded,
   productProcessMarginRounded,
   totalMarginPercentRounded,
@@ -45,5 +46,20 @@ describe('márgenes que se muestran (§16.1.1)', () => {
 
   it('producto sin esos datos: cae al margen sin mano de obra', () => {
     expect(productProcessMarginRounded({ cost: 1000 }, 1400)).toBe(40);
+  });
+});
+
+describe('isFixedPriceProduct', () => {
+  it('es fijo solo con suggestedPrice > 0', () => {
+    expect(isFixedPriceProduct({ suggestedPrice: 1000 })).toBeTrue();
+    expect(isFixedPriceProduct({ suggestedPrice: 0 })).toBeFalse();
+    expect(isFixedPriceProduct({ suggestedPrice: null })).toBeFalse();
+    expect(isFixedPriceProduct({})).toBeFalse();
+    expect(isFixedPriceProduct(null)).toBeFalse();
+  });
+
+  it('un precio guardado distinto del calculado sin suggestedPrice no es fijo', () => {
+    const product = { suggestedPrice: null, price: 1500, calculatedPrice: 1000 };
+    expect(isFixedPriceProduct(product)).toBeFalse();
   });
 });

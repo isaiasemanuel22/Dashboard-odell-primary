@@ -1082,6 +1082,14 @@ es el precio de lista final**. No se le suma nada encima: ni insumos, ni
 packaging (§27), ni mano de obra o armado. El costo sigue incluyendo todo,
 así que la ganancia y el margen real lo reflejan.
 
+Qué es precio fijo (confirmado por Isaías el 2026-12-07; reemplaza la regla
+general de E134): un producto tiene precio fijo **solo si se guardó marcado
+como «Precio fijo»**. Si su precio guardado difiere del calculado sin estar
+marcado, no es fijo: es un precio desactualizado, el formulario abre en
+«Calculado» con el aviso de precio desactualizado y entra en «Actualizar
+precios». Listado, detalle y formulario usan el mismo criterio. Al duplicar
+un producto con precio fijo, la copia lo conserva.
+
 **Márgenes que se muestran** (confirmado por Isaías el 2026-11-19; solo para
 mostrar, no cambia cómo se arma el precio):
 

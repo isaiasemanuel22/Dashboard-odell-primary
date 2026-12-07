@@ -163,20 +163,28 @@
             [readonly]="true"
           >
             @if (priceTableShowsFixed) {
+              @if (isFixedPrice) {
+                <tr class="pd-extra">
+                  <td>{{ storedPriceLabel }}</td>
+                  <td></td>
+                  <td></td>
+                  <td>{{ listPrice | currencyArs }}</td>
+                </tr>
+              }
               <tr class="pd-extra">
                 <td>Precio calculado</td>
                 <td></td>
                 <td></td>
                 <td>{{ mobileTable.total | currencyArs }}</td>
               </tr>
-            }
-            @if (priceTableShowsFixed) {
-              <tr class="pd-extra">
-                <td>{{ storedPriceLabel }}</td>
-                <td></td>
-                <td></td>
-                <td>{{ listPrice | currencyArs }}</td>
-              </tr>
+              @if (!isFixedPrice) {
+                <tr class="pd-extra">
+                  <td>{{ storedPriceLabel }}</td>
+                  <td></td>
+                  <td></td>
+                  <td>{{ listPrice | currencyArs }}</td>
+                </tr>
+              }
             }
             @if (priceTableShowsFixed && hasDiscount) {
               <tr class="pd-extra">
@@ -333,20 +341,28 @@
               [readonly]="true"
             >
               @if (priceTableShowsFixed) {
+                @if (isFixedPrice) {
+                  <tr class="pd-extra">
+                    <td>{{ storedPriceLabel }}</td>
+                    <td></td>
+                    <td></td>
+                    <td>{{ listPrice | currencyArs }}</td>
+                  </tr>
+                }
                 <tr class="pd-extra">
                   <td>Precio calculado</td>
                   <td></td>
                   <td></td>
                   <td>{{ deskTable.total | currencyArs }}</td>
                 </tr>
-              }
-              @if (priceTableShowsFixed) {
-                <tr class="pd-extra">
-                  <td>{{ storedPriceLabel }}</td>
-                  <td></td>
-                  <td></td>
-                  <td>{{ listPrice | currencyArs }}</td>
-                </tr>
+                @if (!isFixedPrice) {
+                  <tr class="pd-extra">
+                    <td>{{ storedPriceLabel }}</td>
+                    <td></td>
+                    <td></td>
+                    <td>{{ listPrice | currencyArs }}</td>
+                  </tr>
+                }
               }
               @if (priceTableShowsFixed && hasDiscount) {
                 <tr class="pd-extra">

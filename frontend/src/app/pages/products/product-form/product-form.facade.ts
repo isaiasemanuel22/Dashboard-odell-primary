@@ -329,11 +329,6 @@ export class ProductFormFacade {
     return missing;
   }
 
-  /** Cambios automáticos del precio (p. ej. pasar a «Precio fijo» al abrir). */
-  set automaticChangeGuard(guard: ((apply: () => void) => void) | null) {
-    this.pricing.automaticChangeGuard = guard;
-  }
-
   get usesCalculatedPrice(): boolean {
     return this.pricing.isUsingCalculatedPrice;
   }
