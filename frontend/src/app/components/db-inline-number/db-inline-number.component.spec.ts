@@ -44,6 +44,20 @@ describe('DbInlineNumberComponent', () => {
     expect(input().value).toBe('10');
   });
 
+  it('Esc y Enter no se propagan (no cierran el modal)', () => {
+    const seen: string[] = [];
+    fixture.nativeElement.addEventListener('keydown', (e: KeyboardEvent) =>
+      seen.push(e.key),
+    );
+    input().focus();
+    for (const k of ['Escape', 'Enter']) {
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, bubbles: true }),
+      );
+    }
+    expect(seen).toEqual([]);
+  });
+
   it('sin cambios no emite', () => {
     input().focus();
     key('Enter');

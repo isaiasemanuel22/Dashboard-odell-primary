@@ -172,7 +172,10 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     void categoryPicker;
     void componentPicker;
     void componentQty;
-    return JSON.stringify([rest, this.facade.usesCalculatedPrice]);
+    // `marginPercent: null` (lo que emiten las listas) es igual a no tenerlo.
+    return JSON.stringify([rest, this.facade.usesCalculatedPrice], (key, value) =>
+      key === 'marginPercent' && value == null ? undefined : value,
+    );
   }
 
   private captureBaseline(): void {
@@ -444,6 +447,12 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         this.cdr.markForCheck();
       });
     this.baseline = this.snapshot();
+    // Pasar solo a «Precio fijo» al abrir (E134) no es un cambio del usuario.
+    this.facade.automaticChangeGuard = (apply) => {
+      const clean = this.snapshot() === this.baseline;
+      apply();
+      if (clean) this.baseline = this.snapshot();
+    };
     this.facade.basicFieldsSync$
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {

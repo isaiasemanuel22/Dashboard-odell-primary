@@ -91,6 +91,11 @@ export class ProductFormPricingService {
   private settingsSubscription: Subscription | null = null;
 
   readonly stateChanged$ = new Subject<void>();
+  /**
+   * Envuelve los cambios que hace el servicio solo (no el usuario), para que el
+   * formulario los tome como estado inicial y no como «cambios sin guardar».
+   */
+  automaticChangeGuard: ((apply: () => void) => void) | null = null;
 
   cost = 0;
   costBreakdown: CostBreakdown | null = null;
@@ -186,15 +191,20 @@ export class ProductFormPricingService {
     if (stored <= 0 || calculated <= 0) return;
     this.storedPriceChecked = true;
     if (Math.abs(stored - calculated) < 1) return;
-    this.fixedModeValue = true;
-    this.manualUnitPrice = stored;
-    const supply = this.fixedPriceSupplyAddon();
-    const process = Math.round(stored - supply);
-    this.context.form.controls.suggestedPrice.setValue(
-      process > 0 ? process : null,
-      { emitEvent: false },
-    );
-    this.pricingStore.setSuggestedPrice(stored);
+    const context = this.context;
+    const apply = () => {
+      this.fixedModeValue = true;
+      this.manualUnitPrice = stored;
+      const supply = this.fixedPriceSupplyAddon();
+      const process = Math.round(stored - supply);
+      context.form.controls.suggestedPrice.setValue(
+        process > 0 ? process : null,
+        { emitEvent: false },
+      );
+      this.pricingStore.setSuggestedPrice(stored);
+    };
+    if (this.automaticChangeGuard) this.automaticChangeGuard(apply);
+    else apply();
   }
 
   /**

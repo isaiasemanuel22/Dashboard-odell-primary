@@ -155,7 +155,20 @@ export class ProductFormDialogComponent implements OnInit {
   @ViewChild(MobileFormShellComponent)
   private mobileShell?: MobileFormShellComponent;
 
-  readonly isMobile = this.breakpoint.isMobile;
+  private layoutMobile = this.breakpoint.isMobile();
+
+  /**
+   * Cambiar de layout (mobile/escritorio) destruye y recrea el formulario: se
+   * pierden los cambios y vuelve a «Precio fijo». Con cambios sin guardar el
+   * layout se queda como estaba hasta cerrar.
+   */
+  readonly isMobile = (): boolean => {
+    const now = this.breakpoint.isMobile();
+    if (now !== this.layoutMobile && !this.form?.hasUnsavedChanges()) {
+      this.layoutMobile = now;
+    }
+    return this.layoutMobile;
+  };
 
   product: Product | null = null;
   preset: ProductFormPreset | null = null;

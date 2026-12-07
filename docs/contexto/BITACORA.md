@@ -14,6 +14,18 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-07 · Ajustes de costo, % y total por ítem tras probar en producción
+Rama: `fix/costo-ganancia-ajustes` · Commits: este (publicado con OK de Isaías, sin cambios de esquema)
+Hecho: un agente probó §16.6 en producción con Chrome (sin guardar nada): las cuentas cierran en producto, presupuesto y pedidos.
+Se corrigió: Esc en un campo de %/total ya no abre «Descartar cambios»; el resumen del presupuesto/pedido (aside 390 px) y la tabla de
+precio en mobile (filas apiladas ≤480 px) ya no se cortan; el detalle de producto muestra «Precio calculado» y el guardado cuando
+difieren; abrir y cancelar un producto ya no pregunta por cambios (re-baseline tras el pase automático a «Precio fijo», E134); el
+diálogo de producto no cambia de layout con cambios pendientes (causa probable de la vuelta a «Precio fijo»). Probado en local
+(1366 y 375 px). Tests frontend 296, build OK.
+Pendiente: decidir con Isaías si unificar el criterio de «Precio fijo» entre listado (`suggestedPrice`) y formulario (E134); la vuelta
+a «Precio fijo» es hipótesis (no se reprodujo). Raros de antes: «Saldo antes del despacho» ignora la seña; «A precio de lista ganarías»
+igual a la ganancia final; valores en $0 un instante al abrir Editar producto.
+
 ## 2026-12-06 · Deploy de costo, % y total por ítem (Heroku v64)
 Rama: `feat/costo-ganancia-por-item` · Commits: `5497bcc` en `main` y Heroku v64
 Hecho: con OK de Isaías, push a origin y a Heroku, y `db:push:heroku` sin pérdida de datos (agregó `process_margin_percent`).

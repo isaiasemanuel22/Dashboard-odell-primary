@@ -79,6 +79,19 @@ describe('E134: precio cargado distinto del calculado pasa a «Precio fijo»', (
     expect(service.manualUnitPrice).toBe(5000);
   });
 
+  it('el pase automático a fijo pasa por automaticChangeGuard', () => {
+    load(5000, 4000);
+    let guarded = 0;
+    service.automaticChangeGuard = (apply) => {
+      guarded++;
+      expect(service.fixedPriceMode).toBeFalse();
+      apply();
+    };
+    service.adoptFixedModeFromStoredPrice();
+    expect(guarded).toBe(1);
+    expect(service.fixedPriceMode).toBeTrue();
+  });
+
   it('queda calculado si coincide con el calculado', () => {
     load(4000, 4000.4);
     service.adoptFixedModeFromStoredPrice();

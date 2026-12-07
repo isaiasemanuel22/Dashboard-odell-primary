@@ -71,11 +71,15 @@ export class DbInlineNumberComponent {
 
   onKeydown(event: KeyboardEvent): void {
     const el = event.target as HTMLInputElement;
+    // stopPropagation: el overlay del modal escucha keydown en el body y, si
+    // le llega, pregunta «¿descartar cambios?».
     if (event.key === 'Enter') {
       event.preventDefault();
+      event.stopPropagation();
       el.blur();
     } else if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       this.typed.set(null);
       el.value = this.formatted();
       el.blur();

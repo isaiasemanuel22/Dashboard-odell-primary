@@ -70,6 +70,7 @@ import { FormDialogService } from '../../../modals/public-api';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
 import { resolveColorLabel } from '../../../shared/utils/color.helpers';
 import {
+  hasFixedCatalogPrice,
   productProcessMarginRounded,
   totalMarginPercentRounded,
 } from '../../../shared/utils/product-margin.util';
@@ -529,16 +530,22 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Con precio fijo la tabla muestra el calculado; el fijo va en la última fila. */
+  /**
+   * La tabla muestra el precio calculado (suma de totales). Si el precio
+   * guardado difiere (precio fijo o guardado antes de §16.6), se explica en
+   * filas aparte con el calculado y el guardado.
+   */
   get priceTableShowsFixed(): boolean {
-    const product = this.product;
     const table = this.priceTable;
-    return (
-      !!product &&
-      !!table &&
-      Number(product.suggestedPrice) > 0 &&
-      table.total !== this.listPrice
-    );
+    if (!this.product || !table) return false;
+    return Math.round(table.total) !== Math.round(this.listPrice);
+  }
+
+  /** Rótulo del precio guardado cuando difiere del calculado. */
+  get storedPriceLabel(): string {
+    return hasFixedCatalogPrice(this.product)
+      ? 'Precio de lista (fijo)'
+      : 'Precio guardado';
   }
 
   /** Desglose del proceso: material, purga, luz, máquina y error del proceso. */

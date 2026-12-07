@@ -172,13 +172,13 @@
             }
             @if (priceTableShowsFixed) {
               <tr class="pd-extra">
-                <td>Precio de lista</td>
+                <td>{{ storedPriceLabel }}</td>
                 <td></td>
                 <td></td>
                 <td>{{ listPrice | currencyArs }}</td>
               </tr>
             }
-            @if (priceTableShowsFixed) {
+            @if (priceTableShowsFixed && hasDiscount) {
               <tr class="pd-extra">
                 <td>Descuento del producto</td>
                 <td></td>
@@ -342,13 +342,13 @@
               }
               @if (priceTableShowsFixed) {
                 <tr class="pd-extra">
-                  <td>Precio de lista</td>
+                  <td>{{ storedPriceLabel }}</td>
                   <td></td>
                   <td></td>
                   <td>{{ listPrice | currencyArs }}</td>
                 </tr>
               }
-              @if (priceTableShowsFixed) {
+              @if (priceTableShowsFixed && hasDiscount) {
                 <tr class="pd-extra">
                   <td>Descuento del producto</td>
                   <td></td>

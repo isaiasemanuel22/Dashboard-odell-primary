@@ -22,8 +22,8 @@
               </button>
             }
           </td>
-          <td class="pit__cost">{{ row.cost | currencyArs }}</td>
-          <td>
+          <td class="pit__cost" data-label="Costo">{{ row.cost | currencyArs }}</td>
+          <td data-label="% gan.">
             <db-inline-number
               kind="percent"
               [value]="row.percent"
@@ -33,7 +33,7 @@
               (committed)="percentChange.emit({ row, percent: $event })"
             />
           </td>
-          <td>
+          <td data-label="Total">
             <db-inline-number
               kind="money"
               [value]="row.total"
