@@ -14,6 +14,40 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-06 · Costo, % de ganancia y total por ítem (§16.6)
+Rama: `feat/costo-ganancia-por-item` (desde `main` 847be6e) · Commits: `814251d` (backend), `943f9a6` (frontend), este (docs). Sin publicar; **hay cambio de esquema** (`products.process_margin_percent`, nullable).
+Hecho: en la caja de precio de producto, presupuesto y pedido (formulario y detalle, escritorio y mobile) cada ítem muestra
+costo, % y total; el % y el total se editan con `db-inline-number` (parece texto hasta que se toca). Producto: tabla
+Ítem | Costo | % | Total (insumos, packaging, piezas, «Impresión / proceso» con desglose, mano de obra); el % se guarda en
+`marginPercent` de cada línea/pieza (JSON) y `processMarginPercent`; sin ajuste los precios no cambian (specs de paridad).
+Presupuesto/pedido: caja de línea y resumen sincronizados, descuento en fila aparte; detalles editables y guardan por PATCH.
+Diseño/modelado: costo una vez por línea e impresión por unidad (frontend y backend). Maqueta `docs/maquetas/costo-ganancia-por-item.html`;
+diseño en el lienzo, página «Costo y ganancia por ítem» (12 artboards). Probado en local: producto (guardar, reabrir, «Por defecto»),
+pedido ord-14 (editar y volver a $260), presupuesto nuevo, mobile del detalle de pedido. Tests: backend 732, frontend 294; builds OK.
+Decisiones (Isaías, 2026-12-06): sigue Calculado con % guardado por ítem; mano de obra 0 % fija; descuento en fila aparte; detalle de
+pedido editable salvo Entregado/Cancelado; diseño una vez por línea; insumo suelto editable; por ahora cualquier usuario cambia el %.
+Supuestos: detalle de presupuesto editable en borrador/enviado; total de línea redondea el precio unitario a pesos (puede dar 50,2 %).
+Pendiente: publicar con OK (push origin → heroku → `db:push:heroku`; entre el push y el db push los productos no cargan, conviene
+correrlo enseguida). e2e de productos actualizado pero sin correr. cursor-agent con sesión vencida (`agent login`). Getters sin uso en
+`order-form-line` y `quote-detail` (`lineSubtotal`); scss de `order-detail` pasa el presupuesto de 12 kB (warning).
+
+## 2026-12-06 · Baja de Netlify y login con Google en Heroku
+Rama: `chore/baja-netlify` · Commits: este (sin publicar, sin cambios de esquema)
+Hecho: el login con Google fallaba en Netlify (authDomain de Firebase, Chrome bloquea) y en Heroku daba
+`redirect_uri_mismatch`: la URI del 2026-12-04 nunca se había guardado en el cliente OAuth. Se agregaron
+el origen y `/__/auth/handler` de Heroku; Isaías entró bien y se recorrieron 14 pantallas con sesión, sin
+errores. Borrado el sitio `odell-dashboard-v2` de Netlify. Quitados `netlify.toml`, `frontend/.netlify/`,
+scripts `deploy` y docs de Netlify (DEPLOY-FRONTEND.md reescrito para Heroku).
+Decisiones: Isaías pidió usar solo Heroku y dar de baja Netlify (2026-12-06).
+Con OK de Isaías, Netlify salió de `CORS_ORIGINS` en Heroku (v62; app y `/api/health` responden 200).
+Pendiente: publicar la rama cuando haya otro deploy.
+
+## 2026-12-04 · Deploy del login con Google (Heroku v61)
+Rama: `fix/login-google-dominio` · Commits: `847be6e` (main y Heroku v61, sin cambios de esquema)
+Hecho: Isaías cargó la URI `/__/auth/handler` de Heroku en el cliente OAuth y dio el OK. Push a origin y heroku;
+en producción `/__/auth/iframe` y `/__/auth/handler` responden 200 con las páginas de Firebase.
+Pendiente: que Isaías pruebe «Continuar con Google» en compu y en la APK.
+
 ## 2026-12-04 · Login con Google no pasaba en Heroku
 Rama: `fix/login-google-dominio` · Commits: este (sin publicar, sin cambios de esquema)
 Hecho: en Heroku el popup de Google fallaba con `auth/network-request-failed` (iframe.js); los avisos COOP
