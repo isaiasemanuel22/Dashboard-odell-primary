@@ -99,6 +99,7 @@ export function computeAreaProfitBalances(
   entries: SaleEntry[],
   resolveUnitCost: (item: SaleEntryItem) => number,
   resolveProduct: (productId: string) => Pick<Product, 'type'> | null,
+  resolveLineCost?: (item: SaleEntryItem) => number,
 ): AreaProfitBalance[] {
   const totals = new Map<AreaProfitBalance['area'], AreaProfitBalance>(
     emptyAreaProfitBalances().map((balance) => [balance.area, { ...balance }]),
@@ -130,7 +131,9 @@ export function computeAreaProfitBalances(
         normalizedService && isDesignService(normalizedService)
           ? 1
           : item.quantity;
-      const lineCost = resolveUnitCost(item) * quantityMultiplier;
+      const lineCost = resolveLineCost
+        ? resolveLineCost(item)
+        : resolveUnitCost(item) * quantityMultiplier;
       const lineRevenue =
         subtotal > 0 ? (item.lineTotal / subtotal) * entry.total : 0;
       if (!area) {

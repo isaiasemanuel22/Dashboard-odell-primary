@@ -60,6 +60,12 @@ export class ProductComponentDto {
   @IsString()
   @MaxLength(64)
   colorId?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(999)
+  marginPercent?: number | null;
 }
 
 export class FdmFilamentLineDto {
@@ -317,6 +323,13 @@ export class CreateProductDto {
   @IsOptional()
   @IsNumber()
   suggestedPrice?: number | null;
+
+  /** % de ganancia guardado del proceso (§16.6); null = margen del área. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(999)
+  processMarginPercent?: number | null;
 
   /** Descuento propio del producto en % (0–99). */
   @IsOptional()

@@ -345,10 +345,10 @@ export class SalesService {
     items: SaleEntryItem[],
     total: number,
   ): { cost: number; profit: number } {
-    const cost = items.reduce((sum, item) => {
-      const unitCost = this.costCalculator.resolveOrderItemUnitCost(item);
-      return sum + unitCost * item.quantity;
-    }, 0);
+    const cost = items.reduce(
+      (sum, item) => sum + this.costCalculator.resolveOrderItemLineCost(item),
+      0,
+    );
 
     return {
       cost,
@@ -407,6 +407,7 @@ export class SalesService {
       entries,
       (item) => this.costCalculator.resolveOrderItemUnitCost(item),
       (productId) => this.products.findById(productId) ?? null,
+      (item) => this.costCalculator.resolveOrderItemLineCost(item),
     );
 
     return {
@@ -459,8 +460,11 @@ export class SalesService {
     const method = data.method ?? PaymentMethod.EFECTIVO;
     const account = data.account ?? defaultAccountForMethod(method);
     // Venta a pérdida: exige motivo; sin pérdida se limpia (§16).
-    const loss = detectLossSale(items, total, (item) =>
-      this.costCalculator.resolveOrderItemUnitCost(item),
+    const loss = detectLossSale(
+      items,
+      total,
+      (item) => this.costCalculator.resolveOrderItemUnitCost(item),
+      (item) => this.costCalculator.resolveOrderItemLineCost(item),
     );
     const lossFields = resolveLossReason(loss, data);
     const feeCents = toCents(data.fee ?? 0);

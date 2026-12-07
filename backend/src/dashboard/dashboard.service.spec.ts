@@ -38,6 +38,8 @@ describe('DashboardService', () => {
         resolveCatalogUnitPrice: () => 100,
         resolveDesignUnitCost: () => 0,
         resolveOrderItemUnitCost: () => 400,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          400 * item.quantity,
       } as unknown as CostCalculatorService,
       new FairRepository(store),
     );

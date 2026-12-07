@@ -141,3 +141,32 @@ describe('resolveLossReason', () => {
     expect(resolveLossReason(loss, {}, { allowMissing: true })).toEqual({});
   });
 });
+
+describe('detectLossSale: diseño una vez por línea (§16.6)', () => {
+  it('modelado ×2, precio 9000, costo 3456 -> ganancia 5544', () => {
+    const item = line({
+      serviceType: ServiceType.MODELADO,
+      quantity: 2,
+      unitPrice: 9000,
+      designUnitPrice: 9000,
+      unitCost: 3456,
+    });
+    const r = detectLossSale([item], 9000, cost);
+    expect(r.profit).toBe(5544);
+    expect(r.isLoss).toBe(false);
+  });
+
+  it('con impresión, la impresión va por unidad', () => {
+    const item = line({
+      serviceType: ServiceType.DISENO_GRAFICO,
+      quantity: 3,
+      unitPrice: 1000,
+      designUnitPrice: 400,
+      includesPrint: true,
+      unitCost: 200,
+    });
+    // Venta: 400 + 3 × 600 = 2200; costo: 200 + 3 × 100 = 500.
+    const r = detectLossSale([item], 2200, cost, () => 500);
+    expect(r.profit).toBe(1700);
+  });
+});

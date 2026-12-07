@@ -3,6 +3,7 @@ import {
   formatPrintDimensionsCm,
   hasValidPrintSize,
   normalizeEstampadoPrints,
+  normalizeEstampadoSupplies,
   resolvePrintAreaSecondCm,
   totalEstampadoPressMinutes,
 } from './estampado-product.util';
@@ -43,5 +44,23 @@ describe('estampado-product.util', () => {
     expect(hasValidPrintSize(10, undefined, 5)).toBe(true);
     expect(hasValidPrintSize(10, 20, undefined)).toBe(true);
     expect(hasValidPrintSize(0, 20, 5)).toBe(false);
+  });
+});
+
+describe('marginPercent de la línea de insumo (§16.6)', () => {
+  it('conserva un número finito 0–999 y descarta el resto', () => {
+    const lines = normalizeEstampadoSupplies([
+      { id: '1', supplyId: 'a', quantity: 1, marginPercent: 25 },
+      { id: '2', supplyId: 'b', quantity: 1, marginPercent: -1 },
+      { id: '3', supplyId: 'c', quantity: 1, marginPercent: null },
+      { id: '4', supplyId: 'd', quantity: 1 },
+    ]);
+    expect(lines.map((line) => line.marginPercent)).toEqual([
+      25,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect('marginPercent' in lines[3]).toBe(false);
   });
 });

@@ -1,7 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { ServiceType } from '../enums';
 import { isDesignService } from '../service-type.util';
-import { calculateOrderLineSubtotal } from '../../orders/order-pricing.util';
+import {
+  calculateOrderLineSubtotal,
+  orderLineCost,
+} from '../../orders/order-pricing.util';
 import {
   LOSS_REASON_CODES,
   LOSS_REASON_NOTE_MAX,
@@ -38,12 +41,15 @@ export interface LossSaleResult {
 /**
  * Detecta venta a pérdida: alguna línea con precio < costo, o ganancia total
  * negativa. Mismo cálculo que quoteEstimatedProfit / SalesService.
- * `resolveUnitCost` devuelve el costo unitario de la línea.
+ * `resolveUnitCost` devuelve el costo unitario de la línea. En diseño/modelado
+ * el costo se cuenta una vez por línea; `resolveLineCost` (opcional) devuelve el
+ * costo de la línea completa, con la impresión por unidad.
  */
 export function detectLossSale<T extends LossSaleItemInput>(
   items: T[],
   total: number,
   resolveUnitCost: (item: T) => number,
+  resolveLineCost?: (item: T) => number,
 ): LossSaleResult {
   const lines: LossSaleLine[] = [];
   let cost = 0;
@@ -52,7 +58,9 @@ export function detectLossSale<T extends LossSaleItemInput>(
     const quantity = Math.max(Math.trunc(Number(item.quantity) || 0), 0);
     const revenue = calculateOrderLineSubtotal(item);
     const unitCost = Math.max(Number(resolveUnitCost(item)) || 0, 0);
-    const lineCost = unitCost * (Number(item.quantity) || 0);
+    const lineCost = resolveLineCost
+      ? Math.max(Number(resolveLineCost(item)) || 0, 0)
+      : orderLineCost(item, unitCost);
     cost += lineCost;
     if (quantity <= 0) return;
 
@@ -67,7 +75,7 @@ export function detectLossSale<T extends LossSaleItemInput>(
         index,
         productName: item.productName,
         unitPrice: Math.round(effective),
-        unitCost: Math.round(unitCost),
+        unitCost: Math.round(isDesign ? lineCost / quantity : unitCost),
         loss: Math.round(lineCost - comparedRevenue),
       });
     }

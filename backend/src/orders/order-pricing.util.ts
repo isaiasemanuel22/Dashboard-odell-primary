@@ -47,6 +47,29 @@ export function calculateOrderLineSubtotal(
   return quantity * unitPrice;
 }
 
+/**
+ * Costo de la línea completa. Diseño/modelado: el costo del diseño se cuenta
+ * una vez por línea (como se cobra, §16.2) y, si lleva impresión, la impresión
+ * se cuenta por unidad. Resto de las líneas: costo unitario × cantidad.
+ */
+export function orderLineCost(
+  line: Pick<OrderItem, 'quantity' | 'includesPrint'> & {
+    serviceType?: OrderItem['serviceType'];
+  },
+  unitCost: number,
+  printUnitCost = 0,
+): number {
+  const quantity = Math.max(Number(line.quantity) || 0, 0);
+  const cost = Math.max(Number(unitCost) || 0, 0);
+  if (line.serviceType && isDesignService(line.serviceType)) {
+    const print = line.includesPrint
+      ? quantity * Math.max(Number(printUnitCost) || 0, 0)
+      : 0;
+    return cost + print;
+  }
+  return cost * quantity;
+}
+
 export function calculateOrderItemsSubtotal(
   items: OrderLinePricingInput[],
 ): number {

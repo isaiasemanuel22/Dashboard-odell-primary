@@ -61,3 +61,22 @@ describe('normalizeProductComponents', () => {
     ).toEqual([{ productId: 'prod-7', quantity: 2, colorId: 'indistinto' }]);
   });
 });
+
+describe('marginPercent de la pieza (§16.6)', () => {
+  it('conserva un número finito 0–999 y descarta el resto', () => {
+    const result = normalizeProductComponents([
+      { productId: 'a', quantity: 1, marginPercent: 40 },
+      { productId: 'b', quantity: 1, marginPercent: 0 },
+      { productId: 'c', quantity: 1, marginPercent: 1500 },
+      { productId: 'd', quantity: 1, marginPercent: '30' },
+      { productId: 'e', quantity: 1, marginPercent: null },
+    ]);
+    expect(result.map((item) => item.marginPercent)).toEqual([
+      40,
+      0,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+});

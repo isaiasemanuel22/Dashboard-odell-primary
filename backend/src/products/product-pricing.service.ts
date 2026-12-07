@@ -62,6 +62,7 @@ export class ProductPricingService {
       components: merged.components,
       assemblyTimeHours: merged.assemblyTimeHours,
       suggestedPrice: merged.suggestedPrice,
+      processMarginPercent: merged.processMarginPercent ?? null,
       price: merged.price,
       cost: merged.cost,
       grams: product3d?.grams,

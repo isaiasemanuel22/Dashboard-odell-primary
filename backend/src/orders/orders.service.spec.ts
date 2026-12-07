@@ -96,6 +96,8 @@ describe('OrdersService.getOverview', () => {
         resolveOrderUnitPrice: (_s: unknown, _p: unknown, price: number) =>
           price,
         resolveOrderItemUnitCost: () => 0,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          0 * item.quantity,
       } as unknown as CostCalculatorService,
       store,
     );
@@ -1140,6 +1142,8 @@ describe('OrdersService.update conserva el cumplimiento', () => {
         resolveOrderUnitPrice: (_s: unknown, _p: unknown, price: number) =>
           price,
         resolveOrderItemUnitCost: () => 0,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          0 * item.quantity,
       } as unknown as CostCalculatorService,
       store,
     );

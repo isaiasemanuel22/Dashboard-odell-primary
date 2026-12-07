@@ -49,6 +49,7 @@ import {
   normalizeEstampadoPressCycles,
   normalizeEstampadoPrints,
   normalizeEstampadoSupplies,
+  normalizeMarginPercent,
 } from './estampado-product.util';
 import {
   normalizeColorChanges,
@@ -275,6 +276,10 @@ export class ProductsService {
       cost: pricing.cost,
       profit: clientPrice.profit,
       suggestedPrice,
+      processMarginPercent:
+        data.type === ProductType.COMBO
+          ? null
+          : (normalizeMarginPercent(data.processMarginPercent) ?? null),
       discountPercent: discount.discountPercent,
       discountAmount: discount.discountAmount,
       categoryIds: data.categoryIds ?? [],
@@ -411,6 +416,12 @@ export class ProductsService {
         ? this.normalizeSuggestedPrice(data.suggestedPrice)
         : this.normalizeSuggestedPrice(existing.suggestedPrice);
 
+    // El % del proceso se conserva si la edición no lo manda (§16.6).
+    const mergedProcessMargin =
+      data.processMarginPercent !== undefined
+        ? (normalizeMarginPercent(data.processMarginPercent) ?? null)
+        : (existing.processMarginPercent ?? null);
+
     const mergedPackaging = normalizeEstampadoSupplies(
       data.packagingSupplies !== undefined
         ? data.packagingSupplies
@@ -437,6 +448,7 @@ export class ProductsService {
       components: mergedComponents,
       assemblyTimeHours: mergedAssembly,
       suggestedPrice: mergedSuggestedPrice,
+      processMarginPercent: mergedProcessMargin,
       packagingSupplies: mergedPackaging,
       sumPiecesPackaging: mergedSumPiecesPackaging,
       ...(mergedType !== ProductType.ESTAMPADO
@@ -584,6 +596,7 @@ export class ProductsService {
       cost: pricing.cost,
       profit: clientPrice.profit,
       suggestedPrice: mergedSuggestedPrice,
+      processMarginPercent: mergedProcessMargin,
       updatedAt: new Date().toISOString(),
       categoryIds: data.categoryIds ?? existing.categoryIds,
       images: normalizeProductImages(data.images ?? existing.images),

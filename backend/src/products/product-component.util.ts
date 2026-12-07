@@ -4,6 +4,7 @@ import {
   normalizeProductColorId,
 } from '../common/color.util';
 import { ProductType } from '../common/enums';
+import { normalizeMarginPercent } from './estampado-product.util';
 
 export interface ProductComponentCatalogEntry {
   id: string;
@@ -82,7 +83,10 @@ function normalizeOneProductComponent(
       typeof record.colorId === 'string' ? record.colorId : undefined,
     ) ?? INDISTINTO_COLOR_ID;
 
-  return { productId, quantity, colorId };
+  const marginPercent = normalizeMarginPercent(record.marginPercent);
+  return marginPercent === undefined
+    ? { productId, quantity, colorId }
+    : { productId, quantity, colorId, marginPercent };
 }
 
 function resolveProductId(

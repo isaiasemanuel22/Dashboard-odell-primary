@@ -120,6 +120,8 @@ model Product {
   discountAmount        Float?  @map("discount_amount")
   /** Precio fijo de catálogo (null = precio calculado). */
   suggestedPrice        Float?  @map("suggested_price")
+  /** % de ganancia guardado del proceso (§16.6); null = margen del área en Ajustes. */
+  processMarginPercent  Float?  @map("process_margin_percent")
 
   @@map("products")
 }

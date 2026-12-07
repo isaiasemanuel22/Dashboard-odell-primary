@@ -1190,6 +1190,7 @@ alcohol de lavado de la resina no lo lleva (sigue en el proceso).
 
 En una línea propia de insumo (insumo suelto) no cambia: el precio y el costo
 son la cantidad por el precio unitario y la ganancia de esa línea es cero.
+Desde el 2026-12-06 su % y total se pueden cambiar (§16.6).
 
 Servicio de un tercero (confirmado el 2026-11-15, reemplaza la regla
 anterior de «solo precio»): la línea tiene precio y costo. Al cargar el
@@ -1230,6 +1231,52 @@ que trae más trabajo, canje o colaboración, igualar a la competencia, costo
 mal cargado u otro (con texto obligatorio). El motivo queda en el documento,
 se ve en su detalle y en el historial del pedido, y pasa del presupuesto al
 pedido. Sin motivo, el servidor no guarda.
+
+### 16.6 Costo, % de ganancia y total por ítem
+
+Confirmado por Isaías el 2026-12-06. En la caja de precio del producto, del
+presupuesto y del pedido (formulario y detalle, escritorio y celular) cada
+ítem muestra su **costo**, su **% de ganancia** y su **total**:
+
+```text
+total = costo × (1 + % ÷ 100)
+```
+
+El % y el total se pueden cambiar: cambiar uno recalcula el otro y los
+totales de abajo. En reposo se ven como texto; al tocarlos aparece el campo.
+
+**Producto.** Los ítems son cada insumo, cada packaging, cada pieza del
+combo, «Impresión / proceso» (material, purga, luz, máquina y margen de
+error) y la mano de obra. El precio de venta es la suma de los totales. Por
+defecto cada ítem sigue su regla: insumo §16.3 (costo = valor + error, total
+= valor × 2 + error), packaging §27.2 (25 %), proceso el margen del área en
+Ajustes, pieza su precio de lista sin packaging (§16.1.3). La mano de obra va
+siempre al 0 % y no se edita (§16.1.1).
+
+Si se cambia el % o el total de un ítem, el producto **sigue en precio
+Calculado**: se guarda el % de ese ítem y su total se recalcula con ese %
+sobre el costo vigente (si sube el costo del insumo, sube el precio
+calculado). Ese ítem puede volver al % por defecto. Con precio fijo los %
+guardados no se usan. Por ahora cualquier usuario puede cambiarlos (los
+permisos se definen aparte, ver §16.2 y §22).
+
+**Presupuesto y pedido.** Cada línea muestra costo (costo unitario ×
+cantidad), % y total, en todos los tipos de línea: Impresión 3D, Estampado,
+Diseño gráfico, Modelado, insumo suelto y servicio de un tercero. Cambiar el
+% o el total fija el precio unitario de la línea como precio manual (no
+recibe mayorista, §16.4). La línea de insumo suelto también se puede editar:
+reemplaza la ganancia cero de §16.3. El % de cada línea es su ganancia antes
+del descuento general; el descuento va en una fila aparte y abajo se ven
+Subtotal, Descuento, Ganancia final y Total a cobrar. Si una línea o el total
+quedan a pérdida, aplica §16.5.
+
+**Diseño y modelado con cantidad mayor a 1.** El costo del diseño se cuenta
+una sola vez por línea, igual que su precio; si la línea lleva impresión, la
+impresión se cuenta por unidad.
+
+**Detalle.** En el detalle del pedido el % y el total se editan mientras el
+pedido no esté Entregado ni Cancelado; si lo está, solo se muestran. En el
+detalle del presupuesto se editan mientras sea borrador o enviado (§25.4).
 
 ---
 

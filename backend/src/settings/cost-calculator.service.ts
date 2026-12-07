@@ -51,15 +51,19 @@ import {
 import {
   supplyCostFromValue,
   supplyErrorFromValue,
-  packagingPriceFromValue,
   supplyLinesValue,
-  supplyPriceFromValue,
 } from '../products/supply-line-value.util';
 import {
   hasValidFdmFilamentInput,
   resolveFdmFilaments,
 } from '../products/fdm-product.util';
 import { normalizeProductComponents } from '../products/product-component.util';
+import { orderLineCost } from '../orders/order-pricing.util';
+import {
+  packagingPriceItems,
+  pieceTotal,
+  supplyPriceItems,
+} from '../products/price-items.util';
 import { productToPricingInput } from '../products/product-pricing-input.util';
 import { productSalePrice } from '../common/utils/product-discount.util';
 import {
@@ -314,6 +318,17 @@ export class CostCalculatorService {
     });
   }
 
+  /** Precio del packaging del producto (propio con ajustes + el de las piezas si se suma). */
+  private productPackagingPrice(
+    product: Pick<Product, 'packagingSupplies' | 'sumPiecesPackaging'> & {
+      components?: ProductComponent[];
+    },
+  ): number {
+    const own = this.supplyValue(product.packagingSupplies);
+    const total = this.productPackagingValue(product);
+    return this.packagingPriceOf(product.packagingSupplies, total - own);
+  }
+
   private packagingValueOf(input: {
     packagingSupplies?: ProductPricingInput['packagingSupplies'];
     sumPiecesPackaging?: boolean;
@@ -334,7 +349,16 @@ export class CostCalculatorService {
   /** Suma de precios de LISTA de las piezas × cantidad (sin descuentos de pieza). */
   sumComponentsPrice(components: ProductComponent[]): number {
     return components.reduce((sum, item) => {
-      const unitPrice = this.resolveProductUnitPrice(item.productId);
+      const listPrice = this.resolveProductUnitPrice(item.productId);
+      // % guardado de la pieza (§16.6): sobre su costo vigente sin packaging.
+      const unitPrice =
+        typeof item.marginPercent === 'number'
+          ? pieceTotal(
+              this.resolveProductUnitCost(item.productId),
+              listPrice,
+              item.marginPercent,
+            )
+          : listPrice;
       return sum + unitPrice * Number(item.quantity);
     }, 0);
   }
@@ -369,7 +393,7 @@ export class CostCalculatorService {
     const ownPackagingPrice =
       includePackaging || Number(product.suggestedPrice) > 0
         ? 0
-        : packagingPriceFromValue(this.supplyValue(product.packagingSupplies));
+        : this.packagingPriceOf(product.packagingSupplies);
 
     if (!usesPieceAssembly || components.length === 0) {
       return Math.max(0, (product.price ?? 0) - ownPackagingPrice);
@@ -392,13 +416,8 @@ export class CostCalculatorService {
 
     return (
       partsPrice +
-      supplyPriceFromValue(
-        this.supplyValue(this.productSupplies(product)),
-        this.store.generalSettings.errorMarginPercent,
-      ) +
-      (includePackaging
-        ? packagingPriceFromValue(this.productPackagingValue(product))
-        : 0)
+      this.supplyPriceOf(this.productSupplies(product)) +
+      (includePackaging ? this.productPackagingPrice(product) : 0)
     );
   }
 
@@ -545,6 +564,11 @@ export class CostCalculatorService {
     // + armado sin margen (§16.1.3). Con precio fijo manda el fijo.
     const partsPrice =
       hasComponents && !fixedPrice ? this.sumComponentsPrice(components) : 0;
+    const supplyPrice = this.supplyPriceOf(input.estampadoSupplies);
+    const packagingPrice = this.packagingPriceOf(
+      input.packagingSupplies,
+      packagingValue - this.supplyValue(input.packagingSupplies),
+    );
     const processPrice =
       partsPrice > 0
         ? partsPrice + laborCost
@@ -560,9 +584,7 @@ export class CostCalculatorService {
     // Packaging: costo × 1,25, sin margen de error ni × 2 (§27.2).
     const price = fixedPrice
       ? processPrice
-      : processPrice +
-        supplyPriceFromValue(supplyValue, errorMarginPercent) +
-        packagingPriceFromValue(packagingValue);
+      : processPrice + supplyPrice + packagingPrice;
     const profit = price - cost;
     const configuredMarginPercent = this.getMarginForProductType(input.type);
 
@@ -579,10 +601,7 @@ export class CostCalculatorService {
       configuredMarginPercent,
       breakdown,
       processCost: Math.max(0, processCost - laborCost),
-      nonProcessPrice:
-        laborCost +
-        supplyPriceFromValue(supplyValue, errorMarginPercent) +
-        packagingPriceFromValue(packagingValue),
+      nonProcessPrice: laborCost + supplyPrice + packagingPrice,
     };
   }
 
@@ -605,7 +624,12 @@ export class CostCalculatorService {
       return Number(input.suggestedPrice);
     }
 
-    const margin = this.getMarginForProductType(input.type);
+    // % de ganancia guardado del proceso (§16.6); sin él, el margen del área.
+    const savedMargin = input.processMarginPercent;
+    const margin =
+      typeof savedMargin === 'number' && Number.isFinite(savedMargin)
+        ? savedMargin
+        : this.getMarginForProductType(input.type);
     if (cost > 0) {
       return this.priceFromCostAndMargin(cost, margin, laborCost);
     }
@@ -793,6 +817,54 @@ export class CostCalculatorService {
       ).paperCost;
     }
     return Math.round(cost);
+  }
+
+  /** Costo de impresión por unidad de una línea de diseño (0 si no lleva impresión). */
+  resolveDesignPrintUnitCost(item: {
+    includesPrint?: boolean;
+    printPaperType?: PaperType;
+    printWidthCm?: number;
+    printLengthCm?: number;
+  }): number {
+    if (
+      item.includesPrint &&
+      item.printPaperType &&
+      Number(item.printWidthCm) > 0 &&
+      Number(item.printLengthCm) > 0
+    ) {
+      return this.calculateImpresoPaperCost(
+        item.printPaperType,
+        Number(item.printWidthCm),
+        Number(item.printLengthCm),
+      ).paperCost;
+    }
+    return 0;
+  }
+
+  /**
+   * Costo de la línea completa. Diseño/modelado: el costo del diseño una vez
+   * por línea + la impresión por unidad. Resto: costo unitario × cantidad.
+   */
+  resolveOrderItemLineCost(
+    item: Parameters<CostCalculatorService['resolveOrderItemUnitCost']>[0] & {
+      quantity: number;
+      designUnitPrice?: number;
+    },
+  ): number {
+    if (!item.serviceType || !isDesignService(item.serviceType)) {
+      return orderLineCost(item, this.resolveOrderItemUnitCost(item));
+    }
+    const designCost =
+      item.unitCost != null && Number.isFinite(Number(item.unitCost))
+        ? Math.max(0, Number(item.unitCost))
+        : this.resolveDesignUnitCost(
+            item.designUnitPrice ?? item.unitPrice,
+            item.serviceType,
+            item.budgetedHours,
+          );
+    return Math.round(
+      orderLineCost(item, designCost, this.resolveDesignPrintUnitCost(item)),
+    );
   }
 
   resolveOrderUnitPrice(
@@ -1000,6 +1072,28 @@ export class CostCalculatorService {
     }
 
     return paperCost;
+  }
+
+  private supplyUnitPrice = (supplyId: string): number => {
+    const supply = this.store.getSupplyById(supplyId);
+    return supply ? Number(supply.unitPrice) || 0 : 0;
+  };
+
+  /** Precio de insumos con el % guardado por línea (§16.6); sin ajustes, la fórmula de siempre. */
+  private supplyPriceOf(lines: CalculateCostDto['estampadoSupplies']): number {
+    return supplyPriceItems(
+      lines,
+      this.supplyUnitPrice,
+      this.store.generalSettings.errorMarginPercent,
+    ).total;
+  }
+
+  /** Precio del packaging propio con el % guardado por línea + el de las piezas (sin ajuste). */
+  private packagingPriceOf(
+    lines: CalculateCostDto['estampadoSupplies'],
+    extraValue = 0,
+  ): number {
+    return packagingPriceItems(lines, this.supplyUnitPrice, extraValue).total;
   }
 
   private supplyValue(lines: CalculateCostDto['estampadoSupplies']): number {

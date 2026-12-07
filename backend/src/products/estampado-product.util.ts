@@ -114,6 +114,18 @@ export function normalizeEstampadoPrints(
   return [];
 }
 
+/** % de ganancia guardado (§16.6): número finito 0–999; si no, se descarta. */
+export function normalizeMarginPercent(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  if (value < 0 || value > 999) return undefined;
+  return value;
+}
+
+function marginPercentField(value: unknown): { marginPercent?: number } {
+  const percent = normalizeMarginPercent(value);
+  return percent === undefined ? {} : { marginPercent: percent };
+}
+
 export function normalizeEstampadoSupplies(
   supplies: EstampadoSupplyLine[] | undefined,
 ): EstampadoSupplyLine[] {
@@ -127,6 +139,7 @@ export function normalizeEstampadoSupplies(
       quantity: Math.max(Number(line.quantity) || 0, 0),
       label: line.label?.trim() || undefined,
       colorId: normalizeProductColorId(line.colorId) ?? INDISTINTO_COLOR_ID,
+      ...marginPercentField(line.marginPercent),
     }))
     .filter((line) => line.supplyId && line.quantity > 0);
 }

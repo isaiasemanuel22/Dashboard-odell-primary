@@ -44,6 +44,8 @@ describe('FairsService', () => {
         resolveCatalogUnitPrice: () => 100,
         resolveDesignUnitCost: () => 0,
         resolveOrderItemUnitCost: () => 40,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          40 * item.quantity,
       } as unknown as CostCalculatorService,
       fairs,
     );

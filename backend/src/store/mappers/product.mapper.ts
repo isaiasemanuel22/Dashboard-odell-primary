@@ -12,6 +12,7 @@ import {
   normalizeEstampadoPressCycles,
   normalizeEstampadoPrints,
   normalizeEstampadoSupplies,
+  normalizeMarginPercent,
 } from '../../products/estampado-product.util';
 import {
   normalizeFdmFilaments,
@@ -65,6 +66,7 @@ export function mapProductFromDb(row: {
   discountPercent?: number | null;
   discountAmount?: number | null;
   suggestedPrice?: number | null;
+  processMarginPercent?: number | null;
 }): Product {
   const components = normalizeProductComponents(fromJson(row.components));
   const base = {
@@ -98,6 +100,7 @@ export function mapProductFromDb(row: {
       row.suggestedPrice != null && row.suggestedPrice > 0
         ? row.suggestedPrice
         : null,
+    processMarginPercent: row.processMarginPercent ?? null,
   };
 
   if (row.type === (ProductType.COMBO as string)) {
@@ -259,6 +262,9 @@ export function mapProductToDb(product: Product) {
       product.suggestedPrice != null && Number(product.suggestedPrice) > 0
         ? Number(product.suggestedPrice)
         : null,
+    processMarginPercent: isCombo
+      ? null
+      : (normalizeMarginPercent(product.processMarginPercent) ?? null),
     colorId:
       product3d?.type === ProductType.RESINA
         ? (product3d.colorId ?? null)

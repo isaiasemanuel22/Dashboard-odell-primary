@@ -35,6 +35,8 @@ describe('SalesService order revenue', () => {
         resolveCatalogUnitPrice: () => 100,
         resolveDesignUnitCost: () => 0,
         resolveOrderItemUnitCost: () => 0,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          0 * item.quantity,
       } as unknown as CostCalculatorService,
       new FairRepository(store),
     );
@@ -111,6 +113,8 @@ describe('SalesService order revenue', () => {
         resolveCatalogUnitPrice: () => 100,
         resolveDesignUnitCost: () => 0,
         resolveOrderItemUnitCost: () => 500,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          500 * item.quantity,
       } as unknown as CostCalculatorService,
       new FairRepository(store),
     );
@@ -138,6 +142,8 @@ describe('SalesService order revenue', () => {
         resolveCatalogUnitPrice: () => 100,
         resolveDesignUnitCost: () => 0,
         resolveOrderItemUnitCost,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          resolveOrderItemUnitCost(item) * item.quantity,
       } as unknown as CostCalculatorService,
       new FairRepository(store),
     );
@@ -401,6 +407,8 @@ describe('SalesService §29: comisiones, canal, factura', () => {
         resolveCatalogUnitPrice: () => 100,
         resolveDesignUnitCost: () => 0,
         resolveOrderItemUnitCost: () => 400,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          400 * item.quantity,
       } as unknown as CostCalculatorService,
       new FairRepository(store),
       store,

@@ -972,8 +972,11 @@ export class OrdersService {
     fields: LossReasonFields,
     options: { allowMissing?: boolean } = {},
   ): { lossReason?: string; lossReasonNote?: string; loss: LossSaleResult } {
-    const loss = detectLossSale(items, total, (item) =>
-      this.resolveItemUnitCost(item),
+    const loss = detectLossSale(
+      items,
+      total,
+      (item) => this.resolveItemUnitCost(item),
+      (item) => this.costCalculator.resolveOrderItemLineCost(item),
     );
     return { ...resolveLossReason(loss, fields, options), loss };
   }

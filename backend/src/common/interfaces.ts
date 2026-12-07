@@ -418,6 +418,8 @@ export interface ProductPricingInput {
   components?: ProductComponent[];
   assemblyTimeHours?: number;
   suggestedPrice?: number | null;
+  /** % de ganancia guardado del proceso (§16.6). */
+  processMarginPercent?: number | null;
   price?: number;
   cost?: number;
   grams?: number;
@@ -477,6 +479,8 @@ export interface ProductComponent {
   productId: string;
   quantity: number;
   colorId?: string;
+  /** % de ganancia guardado de la pieza (§16.6); null/ausente = su precio de lista sin packaging. */
+  marginPercent?: number | null;
 }
 
 export interface ProductBase {
@@ -496,6 +500,8 @@ export interface ProductBase {
   nonProcessPrice?: number;
   /** Precio manual del catálogo; si está seteado, no se pisa al recalcular. */
   suggestedPrice?: number | null;
+  /** % de ganancia guardado del proceso (§16.6); null = margen del área. */
+  processMarginPercent?: number | null;
   /** Descuento propio: `price` es la lista; venta = lista − descuento. Uno solo. */
   discountPercent?: number | null;
   discountAmount?: number | null;
@@ -575,6 +581,8 @@ export interface EstampadoSupplyLine {
   quantity: number;
   label?: string;
   colorId?: string;
+  /** % de ganancia guardado del ítem (§16.6); null/ausente = el por defecto. */
+  marginPercent?: number | null;
 }
 
 export interface FdmFilamentLine {
@@ -1435,6 +1443,8 @@ export type CreateProductDto = {
   assemblyTimeHours?: number;
   /** Precio manual que reemplaza la suma de componentes. */
   suggestedPrice?: number | null;
+  /** % de ganancia guardado del proceso (§16.6). */
+  processMarginPercent?: number | null;
   discountPercent?: number | null;
   discountAmount?: number | null;
   components?: ProductComponent[];
