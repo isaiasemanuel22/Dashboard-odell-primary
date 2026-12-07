@@ -3,7 +3,7 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `847be6e` (2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+- GitHub `main` en `5497bcc` (2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
   logo en el login mobile; regla de Meta §28.1). Heroku v62 (dyno Basic, cuenta odellprint3d@gmail.com), sin
   cambios de esquema desde v53. App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
@@ -23,8 +23,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-06: `feat/costo-ganancia-por-item` (sin publicar): costo, % y total editables por ítem (§16.6). Al publicar:
-  **cambio de esquema** (`process_margin_percent`) → `db:push:heroku` enseguida después del push. Probado en local.
+- 2026-12-06: publicado `5497bcc` (Heroku v64, `feat/costo-ganancia-por-item`): costo, % y total editables por ítem
+  (§16.6), con `db:push:heroku` (columna `process_margin_percent`). Falta probarlo en producción con sesión iniciada.
 - 2026-12-04: publicado `847be6e` (Heroku v61, `fix/login-google-dominio`): login con Google por el mismo
   dominio de Heroku (proxy `/__/auth/*`). Funciona desde el 2026-12-06.
 - 2026-12-03: publicado `4280fa7` (Heroku v59, `fix/recarga-version-nueva`): la app recarga sola si

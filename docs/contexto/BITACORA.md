@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-06 · Deploy de costo, % y total por ítem (Heroku v64)
+Rama: `feat/costo-ganancia-por-item` · Commits: `5497bcc` en `main` y Heroku v64
+Hecho: con OK de Isaías, push a origin y a Heroku, y `db:push:heroku` sin pérdida de datos (agregó `process_margin_percent`).
+Verificado: `/api/health` y la app 200, `/api/products` pide sesión (401) y sin errores en los logs.
+Pendiente: probar en producción con sesión iniciada. `chore/baja-netlify` sigue sin publicar (sus docs ya están en `main`).
+
 ## 2026-12-06 · Costo, % de ganancia y total por ítem (§16.6)
 Rama: `feat/costo-ganancia-por-item` (desde `main` 847be6e) · Commits: `814251d` (backend), `943f9a6` (frontend), este (docs). Sin publicar; **hay cambio de esquema** (`products.process_margin_percent`, nullable).
 Hecho: en la caja de precio de producto, presupuesto y pedido (formulario y detalle, escritorio y mobile) cada ítem muestra
