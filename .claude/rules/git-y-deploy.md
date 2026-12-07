@@ -16,8 +16,7 @@ Se carga siempre. Estado del momento (versión en producción, rama actual):
 ## Deploy (solo con OK de Isaías)
 - Orden: push a origin → push a heroku → recién después
   `npm run db:push:heroku` si hubo cambios de esquema. Nunca ACCEPT_DATA_LOSS.
-- El frontend se publica en Heroku junto con el backend. Netlify ya no se usa (publica solo al
-  pushear `main` mientras la APK siga apuntando ahí).
+- El frontend se publica en Heroku junto con el backend. Netlify se dio de baja el 2026-12-06.
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
   `npx npm@10.9.9 install --package-lock-only --registry=https://registry.npmjs.org`.
   El npm local (11.x) y el registry configurado rompen `npm ci` en Heroku.

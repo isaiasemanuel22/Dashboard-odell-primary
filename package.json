@@ -19,9 +19,7 @@
     "e2e:report": "playwright show-report",
     "heroku-postbuild": "npm ci --prefix backend --include=dev && npm run build --prefix backend && npm prune --prefix backend --omit=dev && npm ci --prefix frontend --include=dev --registry=https://registry.npmjs.org && npm run build:prod --prefix frontend && rm -rf frontend/node_modules",
     "start": "node backend/dist/main.js",
-    "frontend:build": "npm run build:prod --prefix frontend",
-    "frontend:deploy": "npm run frontend:build && npx netlify-cli deploy --prod --dir=frontend/dist/frontend/browser",
-    "frontend:deploy:preview": "npm run frontend:build && npx netlify-cli deploy --dir=frontend/dist/frontend/browser"
+    "frontend:build": "npm run build:prod --prefix frontend"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

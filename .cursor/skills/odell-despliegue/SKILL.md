@@ -18,7 +18,7 @@ Orden fijo. No invertir pasos. No saltear el push a Git.
 | GitHub | remote `origin`, rama **`main`** |
 | Heroku | remote `heroku` → app `odell-dashboard-api`, rama **`main`** |
 | API prod | confirmar con `heroku apps:info -a odell-dashboard-api` |
-| Front Netlify | suele redeployar solo al pushear `main` a `origin` |
+| Front | se publica en Heroku junto con el backend (Netlify dado de baja el 2026-12-06) |
 
 Si falta el remote `heroku`:
 
@@ -105,7 +105,6 @@ Esperar `200`. Opcional: `heroku releases -a odell-dashboard-api -n 3`.
 
 - No pushear a Heroku si falló el push a `origin`.
 - No incluir secrets en el commit.
-- No deployar Netlify a mano salvo pedido (el push a Git suele alcanzar).
 - No `heroku config:set` ni reset de DB salvo pedido explícito.
 - No `ACCEPT_DATA_LOSS=1` / `--accept-data-loss` salvo pedido explícito.
 - No matar `npm run dev` local.
