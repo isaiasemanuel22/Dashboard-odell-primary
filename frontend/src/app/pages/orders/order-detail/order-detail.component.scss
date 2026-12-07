@@ -105,25 +105,6 @@
   }
 }
 
-.order-item__margin {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-
-  &--ok {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  &--w {
-    background: #fef3c7;
-    color: #92400e;
-  }
-}
-
 .order-item__unit {
   display: block;
   white-space: nowrap;
@@ -453,6 +434,14 @@
     color: $color-error;
   }
 
+  &__profit {
+    color: $color-text-muted;
+
+    &--neg {
+      color: $color-error;
+    }
+  }
+
   &__total {
     padding-top: 0.5rem;
     border-top: 1px solid $color-divider;
@@ -753,6 +742,35 @@
     &--neg {
       color: #b91c1c;
     }
+  }
+
+  .od-m__line--summary {
+    border-top: 1px solid mobile.$m-border;
+  }
+
+  .od-m__line-profit {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .od-m__profit-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .od-m__profit-label {
+    font-size: 11px;
+    color: mobile.$m-text-secondary;
+  }
+
+  .od-m__profit-value {
+    font-weight: 600;
+    color: mobile.$m-text;
   }
 
   .od-m__line-qty {

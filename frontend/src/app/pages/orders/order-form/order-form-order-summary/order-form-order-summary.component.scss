@@ -46,6 +46,56 @@
     background: $color-surface;
   }
 
+  &__lines {
+    padding: 0.5rem 0.75rem;
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    color: $color-text-label;
+
+    th,
+    td {
+      padding: 0.35rem 0.3rem;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid $color-divider;
+    }
+
+    th {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: $color-text-muted;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    db-inline-number {
+      --db-inline-number-w: 6.5ch;
+    }
+
+    tfoot td {
+      border-bottom: 0;
+      font-weight: 700;
+      color: $color-text;
+    }
+  }
+
+  &__line-name {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: $color-text;
+  }
+
   &__row {
     display: flex;
     justify-content: space-between;

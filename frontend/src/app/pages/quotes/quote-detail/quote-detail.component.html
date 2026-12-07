@@ -140,7 +140,37 @@
                 <span>{{ wholesaleFloorNote }}</span>
               }
             </div>
-            <div class="qd-m__line-end">{{ lineSubtotal(item) | currencyArs }}</div>
+            <div class="qd-m__line-profit">
+              <div class="qd-m__profit-cell">
+                <span class="qd-m__profit-label">Costo</span>
+                <span class="qd-m__profit-value">{{ lineCostOf(item) | currencyArs }}</span>
+              </div>
+              <div class="qd-m__profit-cell">
+                <span class="qd-m__profit-label">% ganancia</span>
+                @if (linePercentEditable(item)) {
+                  <db-inline-number
+                    kind="percent"
+                    ariaLabel="Porcentaje de ganancia de la línea"
+                    [value]="lineProfitOf(item).percent"
+                    [readonly]="!editable || lineSaving"
+                    [tone]="(lineProfitOf(item).percent ?? 0) < 0 ? 'neg' : null"
+                    (committed)="onLinePercent(item, $event)"
+                  />
+                } @else {
+                  <span class="qd-m__profit-value">—</span>
+                }
+              </div>
+              <div class="qd-m__profit-cell">
+                <span class="qd-m__profit-label">Total</span>
+                <db-inline-number
+                  kind="money"
+                  ariaLabel="Total de la línea"
+                  [value]="lineProfitOf(item).total"
+                  [readonly]="!editable || lineSaving"
+                  (committed)="onLineTotal(item, $event)"
+                />
+              </div>
+            </div>
           </div>
         }
       </section>
@@ -390,7 +420,11 @@
           </section>
         }
 
-        <app-quote-detail-lines [quote]="quote" />
+        <app-quote-detail-lines
+          [quote]="quote"
+          [editable]="editable && !lineSaving"
+          (lineChange)="saveLineChange($event)"
+        />
 
         <section class="panel">
           <app-whatsapp-notify

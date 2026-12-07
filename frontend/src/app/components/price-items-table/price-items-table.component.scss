@@ -1,0 +1,112 @@
+@use '../../shared/styles/variables' as *;
+
+:host {
+  display: block;
+}
+
+.pit-scroll {
+  overflow-x: auto;
+}
+
+.pit {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  th {
+    padding: 0 0.4rem 0.4rem;
+    text-align: right;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $color-text-muted;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  td {
+    padding: 0.25rem 0.4rem;
+    text-align: right;
+    vertical-align: middle;
+    border-top: 1px solid $color-border-soft;
+  }
+}
+
+.pit__name {
+  min-width: 7rem;
+}
+
+.pit__detail {
+  margin-left: 0.25rem;
+  color: $color-text-muted;
+}
+
+.pit__cost {
+  color: $color-text-muted;
+  white-space: nowrap;
+}
+
+.pit__reset {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: $color-brand-deep;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pit__child td {
+  padding-top: 0.05rem;
+  padding-bottom: 0.05rem;
+  border-top: 0;
+  font-size: 0.75rem;
+  color: $color-text-muted;
+}
+
+.pit__child .pit__name {
+  padding-left: 0.9rem;
+}
+
+tfoot td {
+  font-weight: 600;
+}
+
+tfoot tr:first-child td {
+  padding-top: 0.55rem;
+  border-top: 1px solid $color-border-soft;
+}
+
+.pit__minor td {
+  padding-top: 0.1rem;
+  border-top: 0;
+  font-weight: 500;
+  color: $color-text-muted;
+}
+
+.pit__neg {
+  color: $color-error;
+}
+
+.pit__grand td {
+  border-top: 0;
+  font-size: 1.05rem;
+  color: $color-brand-deep;
+}
+
+@media (max-width: 560px) {
+  .pit th,
+  .pit td {
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+}

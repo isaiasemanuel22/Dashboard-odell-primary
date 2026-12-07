@@ -15,7 +15,10 @@ import {
   inject,
 } from '@angular/core';
 import { scrollToField } from '../../../shared/utils/form-missing.util';
-import { isSupplyOrderLine } from '../../../shared/utils/service-type.util';
+import {
+  isSupplyOrderLine,
+  isThirdPartyService,
+} from '../../../shared/utils/service-type.util';
 import { defaultPaymentFee } from '../../../shared/utils/payment-fee.util';
 import {
   MissingSummaryComponent,
@@ -105,6 +108,19 @@ import {
 } from '../../../shared/utils/order.helpers';
 import { formatCurrencyArs } from '../../../shared/utils/currency-ars.util';
 import {
+  applyLinePercent,
+  applyLineTotal,
+  DocumentProfitSummary,
+  documentProfitSummary,
+  isLinePercentEditable,
+  LineProfitInput,
+} from '../../../shared/utils/line-profit.util';
+import {
+  toLineProfitInput,
+  writeLineProfitToLine,
+} from './order-form-line-profit.util';
+import type { OrderSummaryRow } from './order-form-order-summary/order-form-order-summary.component';
+import {
   calculateOrderLinesCost,
   resolveProductUnitCost,
 } from '../../../shared/utils/product.helpers';
@@ -147,6 +163,7 @@ import {
   DbSelectOption,
 } from '@general-components';
 import {
+  resolveLinePrintUnitPrice,
   syncDesignPrintPricing,
 } from '../../../shared/utils/design-print.util';
 import {
@@ -162,6 +179,7 @@ import {
   lineListSubtotal,
   lineListUnitPrice,
   linePreviewSubtotal,
+  linePreviewUnitPrice,
   meetsWholesaleMinimum,
   wholesaleAppliesToService,
   wholesaleMarginPercentOnCost,
@@ -964,29 +982,121 @@ export class OrderFormComponent implements OnChanges, OnInit {
     return Math.max(0, Number(this.depositFeeInput) || 0);
   }
 
-  /**
-   * Ganancia del panel: el mismo cálculo del aviso de venta a pérdida
-   * (detectLossSale), así el panel y el diálogo muestran el mismo número.
-   * El servicio de un tercero se descuenta prorrateado (§16.3).
-   */
-  get profit(): number {
-    const items = buildOrderItems(
-      this.billableLines,
-      this.products,
-      isLineBillable,
+  /** Línea facturable en el formato de §16.6, con el precio que se cobra. */
+  private profitInputFor(line: OrderLineDraft): LineProfitInput {
+    const design = isDesignService(line.serviceType);
+    let unitCost: number;
+    if (design) {
+      unitCost = Math.max(Number(line.unitCost) || 0, 0);
+    } else if (isThirdPartyService(line.serviceType)) {
+      unitCost = Math.max(Number(line.unitCost) || 0, 0);
+    } else if (isSupplyOrderLine(line.serviceType)) {
+      unitCost =
+        line.unitCost != null && Number(line.unitCost) >= 0
+          ? Number(line.unitCost)
+          : Number(line.unitPrice) || 0;
+    } else {
+      unitCost = this.lineUnitCost(line);
+    }
+    const price = linePreviewUnitPrice(
+      line,
+      this.wholesaleAppliedPreview,
+      this.wholesaleDiscount,
+      this.lineUnitCost(line),
     );
-    return (
-      detectLossSale(items, this.total).profit - this.paymentFeePreview
+    return toLineProfitInput(line, unitCost, price);
+  }
+
+  private summaryCache?: {
+    key: string;
+    summary: DocumentProfitSummary;
+    rows: OrderSummaryRow[];
+  };
+
+  /**
+   * Costo, % y total por línea más el cierre del documento (§16.6). Se
+   * memoriza por firma para no armar arrays nuevos en cada ciclo de detección.
+   */
+  private get profitSummaryData(): {
+    summary: DocumentProfitSummary;
+    rows: OrderSummaryRow[];
+  } {
+    const lines = this.billableLines;
+    const inputs = lines.map((line) => this.profitInputFor(line));
+    const options = {
+      discount: this.discountApplied,
+      commission: this.paymentFeePreview,
+    };
+    const titles = lines.map((line) =>
+      this.lineTitle(line, this.lines.indexOf(line)),
+    );
+    const key = JSON.stringify([inputs, options, titles]);
+    if (this.summaryCache?.key === key) return this.summaryCache;
+    const summary = documentProfitSummary(inputs, options);
+    const rows: OrderSummaryRow[] = summary.lines.map((entry, index) => ({
+      label: titles[index],
+      cost: entry.cost,
+      percent: entry.percent,
+      total: entry.total,
+      percentEditable: isLinePercentEditable(inputs[index]),
+      negative: entry.profit < 0,
+    }));
+    this.summaryCache = { key, summary, rows };
+    return this.summaryCache;
+  }
+
+  get summaryRows(): OrderSummaryRow[] {
+    return this.profitSummaryData.rows;
+  }
+
+  get summarySubtotal(): number {
+    return this.profitSummaryData.summary.subtotal;
+  }
+
+  get summaryCost(): number {
+    return this.profitSummaryData.summary.cost;
+  }
+
+  get summarySubtotalPercent(): number | null {
+    const { subtotal, cost } = this.profitSummaryData.summary;
+    return cost > 0 ? (subtotal / cost - 1) * 100 : null;
+  }
+
+  /** Ganancia final: total − comisión del medio de pago − costo (§16.6). */
+  get profit(): number {
+    return this.profitSummaryData.summary.finalProfit;
+  }
+
+  get profitPercentOnCost(): number | null {
+    return this.profitSummaryData.summary.finalPercent;
+  }
+
+  onSummaryLinePercent(event: { index: number; value: number | null }): void {
+    const line = this.billableLines[event.index];
+    if (!line || event.value === null) return;
+    const input = this.profitInputFor(line);
+    if (!isLinePercentEditable(input)) return;
+    this.commitSummaryLine(line, applyLinePercent(input, event.value));
+  }
+
+  onSummaryLineTotal(event: { index: number; value: number | null }): void {
+    const line = this.billableLines[event.index];
+    if (!line || event.value === null) return;
+    this.commitSummaryLine(
+      line,
+      applyLineTotal(this.profitInputFor(line), event.value),
     );
   }
 
-  get profitPercentOnCost(): number {
-    if (!(this.totalCost > 0)) return 0;
-    return Math.round((this.profit / this.totalCost) * 100);
+  /** Misma línea que la caja de precio: se avisa a su componente (OnPush). */
+  private commitSummaryLine(line: OrderLineDraft, next: LineProfitInput): void {
+    writeLineProfitToLine(line, next);
+    this.lineComponents?.forEach((component) => component.refresh());
+    this.onLineChanged();
   }
 
   get listProfit(): number {
-    return this.listSubtotal - this.discountApplied - this.totalCost;
+    return this.listSubtotal - this.discountApplied - this.summaryCost;
   }
 
   /**
@@ -1787,10 +1897,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
 
     // Venta a pérdida: el vendedor confirma y da un motivo (§16).
     // Mismas líneas que total/totalCost (E135).
-    const loss = detectLossSale(
-      buildOrderItems(this.billableLines, this.products, isLineBillable),
-      this.total,
-    );
+    const loss = detectLossSale(this.lossSaleItems(), this.total);
     if (!loss.isLoss) {
       this.emitSave(shared, asDraft);
       return;
@@ -1798,7 +1905,12 @@ export class OrderFormComponent implements OnChanges, OnInit {
     const existing = this.existingLossDocument();
     const sameLossSet =
       !!existing?.lossReason &&
-      lossSaleSignature(detectLossSale(existing.items, existing.total)) ===
+      lossSaleSignature(
+        detectLossSale(
+          existing.items.map((item) => this.persistedLossItem(item)),
+          existing.total,
+        ),
+      ) ===
         lossSaleSignature(loss);
     if (sameLossSet && existing) {
       this.emitSave(shared, asDraft, {
@@ -1820,6 +1932,33 @@ export class OrderFormComponent implements OnChanges, OnInit {
         if (!result) return;
         this.emitSave(shared, asDraft, result);
       });
+  }
+
+  /** Ítems de las líneas facturables para el aviso de venta a pérdida. */
+  private lossSaleItems(): LossSaleItemInput[] {
+    const lines = this.billableLines;
+    return buildOrderItems(lines, this.products, isLineBillable).map(
+      (item, index) => ({
+        ...item,
+        // El payload no lleva el costo de la impresión de diseño/modelado.
+        printUnitCost: lines[index]?.includesPrint
+          ? lines[index].printUnitCost
+          : undefined,
+      }),
+    );
+  }
+
+  /**
+   * Ítem ya guardado en el formato del aviso. Su impresión (diseño/modelado)
+   * se guarda a precio de costo, así que su costo es el precio de impresión.
+   */
+  private persistedLossItem(item: LossSaleItemInput): LossSaleItemInput {
+    return {
+      ...item,
+      printUnitCost: item.includesPrint
+        ? resolveLinePrintUnitPrice(item)
+        : undefined,
+    };
   }
 
   /** Documento original (pedido, presupuesto o presupuesto de origen) con su motivo. */

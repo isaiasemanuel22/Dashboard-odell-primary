@@ -412,6 +412,7 @@ export class ProductFormFacade {
       finalPrice: pricing.finalPrice,
       effectiveCost: pricing.effectiveCost,
       suggestedPrice: v.suggestedPrice,
+      processMarginPercent: v.processMarginPercent,
       discountPercent: v.discountPercent,
       discountAmount: v.discountAmount,
       categoryIds: v.categoryIds,

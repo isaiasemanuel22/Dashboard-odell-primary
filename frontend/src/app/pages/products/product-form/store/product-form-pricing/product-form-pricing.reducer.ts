@@ -17,6 +17,11 @@ export interface ProductFormPricingState {
   calculating: boolean;
   costBreakdown: CostBreakdown | null;
   appliedMarginPercent: number | null;
+  /** Precio de insumos con ajustes por línea (§16.6); null = fórmula de siempre. */
+  supplyPriceOverride: number | null;
+  packagingPriceOverride: number | null;
+  /** % guardado del proceso; null = margen del área. */
+  processMarginPercent: number | null;
 }
 
 const calculator = new ProductFormPricingCalculationService();
@@ -35,6 +40,9 @@ export const initialProductFormPricingState: ProductFormPricingState = {
   calculating: false,
   costBreakdown: null,
   appliedMarginPercent: null,
+  supplyPriceOverride: null,
+  packagingPriceOverride: null,
+  processMarginPercent: null,
 };
 
 function withTotalCost(
@@ -66,6 +74,9 @@ export const productFormPricingReducer = createReducer(
       price: keepCatalog ? Number(state.catalogPrice) : 0,
       profit: keepCatalog ? Number(state.catalogPrice) - state.totalCost : 0,
       costBreakdown: keepCatalog ? state.costBreakdown : null,
+      supplyPriceOverride: state.supplyPriceOverride,
+      packagingPriceOverride: state.packagingPriceOverride,
+      processMarginPercent: state.processMarginPercent,
     };
   }),
   on(ProductFormPricingActions.setCostContribution, (state, { source, cost }) =>
@@ -104,6 +115,12 @@ export const productFormPricingReducer = createReducer(
       catalogPrice != null && Number(catalogPrice) > 0
         ? Number(catalogPrice)
         : null,
+  })),
+  on(ProductFormPricingActions.setPriceAdjustments, (state, action) => ({
+    ...state,
+    supplyPriceOverride: action.supplyPrice,
+    packagingPriceOverride: action.packagingPrice,
+    processMarginPercent: action.processMarginPercent,
   })),
   on(ProductFormPricingActions.setAppliedMargin, (state, { appliedMarginPercent }) => ({
     ...state,

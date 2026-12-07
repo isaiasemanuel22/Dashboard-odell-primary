@@ -49,6 +49,7 @@ import {
   MobileContactCardComponent,
   MobileDockComponent,
   MobileSheetComponent,
+  DbInlineNumberComponent,
   MobileTotalsComponent,
   OdlColumn,
   type MobileDockAction,
@@ -67,6 +68,7 @@ import {
   isDesignService,
   orderBalanceAmount,
   orderDepositAmount,
+  orderItemsToPayload,
   orderIsOverdue,
   orderOverdueDays,
   orderPaidAmount,
@@ -86,7 +88,20 @@ import {
   PlainTextLengthPipe,
 } from '../../../shared/pipes/labels.pipe';
 import { priorityTierClass } from '../../../shared/utils/priority.helpers';
-import { totalMarginPercentRounded } from '../../../shared/utils/product-margin.util';
+import {
+  applyLinePercent,
+  applyLineTotal,
+  documentProfitSummary,
+  isLinePercentEditable,
+  lineCost,
+  lineProfit,
+  type DocumentProfitSummary,
+  type LineProfit,
+} from '../../../shared/utils/line-profit.util';
+import {
+  detectLossSale,
+  lossSaleSignature,
+} from '../../../shared/utils/loss-sale.util';
 import {
   DEFAULT_PROFIT_MARGINS,
   normalizeProfitMargins,
@@ -141,6 +156,7 @@ type MobileAccordionKey =
     RichTextPipe,
     PlainTextLengthPipe,
     DbSelectComponent,
+    DbInlineNumberComponent,
     DbButtonComponent,
     DbSkeletonComponent,
     DbStateMessageComponent,
@@ -242,19 +258,9 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       value: (item) => this.itemPending(item),
     },
     { key: 'unitPrice', header: 'P. unit.', align: 'end', width: '6.5rem' },
-    {
-      key: 'margin',
-      header: 'Margen total',
-      align: 'end',
-      width: '6rem',
-    },
-    {
-      key: 'subtotal',
-      header: 'Subtotal',
-      type: 'money',
-      width: '5.5rem',
-      value: (item) => this.lineSubtotal(item),
-    },
+    { key: 'cost', header: 'Costo', align: 'end', width: '6rem' },
+    { key: 'percent', header: '%', align: 'end', width: '5.5rem' },
+    { key: 'total', header: 'Total', align: 'end', width: '7rem' },
   ];
 
   readonly wholesaleFloorNote = WHOLESALE_FLOOR_NOTE;
@@ -897,32 +903,135 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  lineAppliedUnitPrice(item: OrderItem): number {
-    if (isDesignService(item.serviceType)) {
-      const design = Number(item.designUnitPrice ?? item.unitPrice) || 0;
-      if (item.includesPrint) return design + this.printUnitPrice(item);
-      return design;
-    }
-    return Number(item.unitPrice) || 0;
-  }
-
   lineHasListPrice(item: OrderItem): boolean {
     return this.hasWholesalePrice(item);
   }
 
-  lineMarginPercent(item: OrderItem): number | null {
-    const cost = Number(item.unitCost);
-    if (!Number.isFinite(cost) || cost <= 0) return null;
-    // Margen total (§16.1.1): (precio − costo con todo) ÷ costo.
-    return totalMarginPercentRounded(this.lineAppliedUnitPrice(item), cost);
+  /** Costo, % y total de la línea (§16.6). */
+  lineProfitOf(item: OrderItem): LineProfit {
+    return lineProfit(item);
   }
 
-  lineMarginOk(item: OrderItem): boolean {
-    const margin = this.lineMarginPercent(item);
-    if (margin == null) return true;
-    // El margen total incluye mano de obra e insumos: no se compara con el
-    // objetivo del proceso, solo se avisa si la línea da pérdida.
-    return margin >= 0;
+  lineCostOf(item: OrderItem): number {
+    return lineCost(item);
+  }
+
+  linePercentEditable(item: OrderItem): boolean {
+    return isLinePercentEditable(item);
+  }
+
+  /** % y total se editan mientras el pedido no esté entregado ni cancelado. */
+  get canEditLines(): boolean {
+    return !!this.order && !this.isOrderSettled(this.order);
+  }
+
+  private profitSummaryOrder: Order | null = null;
+  private profitSummaryCache: DocumentProfitSummary | null = null;
+
+  get profitSummary(): DocumentProfitSummary {
+    if (!this.profitSummaryCache || this.profitSummaryOrder !== this.order) {
+      this.profitSummaryOrder = this.order;
+      this.profitSummaryCache = documentProfitSummary(this.order?.items ?? [], {
+        discount: this.orderDiscount,
+      });
+    }
+    return this.profitSummaryCache;
+  }
+
+  formatPercent(value: number): string {
+    return value.toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  }
+
+  onLinePercentCommitted(item: OrderItem, percent: number | null): void {
+    if (percent === null) return;
+    this.saveLineChange(item, applyLinePercent(item, percent));
+  }
+
+  onLineTotalCommitted(item: OrderItem, total: number | null): void {
+    if (total === null) return;
+    this.saveLineChange(item, applyLineTotal(item, total));
+  }
+
+  lineSaving = false;
+
+  private saveLineChange(item: OrderItem, next: OrderItem): void {
+    const order = this.order;
+    if (!order || this.lineSaving || !this.canEditLines) return;
+    const index = order.items.indexOf(item);
+    if (index < 0 || lineProfit(next).total === lineProfit(item).total) return;
+
+    const merged = order.items.map((row, i) => (i === index ? next : row));
+    const discount = calculateOrderDiscount(
+      merged,
+      order.discountPercent ?? 0,
+      order.discountAmount ?? 0,
+    );
+    const total = documentProfitSummary(merged, { discount }).total;
+    const payload = orderItemsToPayload(merged);
+
+    // Venta a pérdida (§16.5): confirma y da un motivo; mismo patrón del formulario.
+    const loss = detectLossSale(merged, total);
+    if (!loss.isLoss) {
+      this.persistLines(order.id, payload);
+      return;
+    }
+    const sameLossSet =
+      !!order.lossReason &&
+      lossSaleSignature(detectLossSale(order.items, order.total)) ===
+        lossSaleSignature(loss);
+    if (sameLossSet) {
+      this.persistLines(order.id, payload, {
+        lossReason: order.lossReason!,
+        lossReasonNote: order.lossReasonNote,
+      });
+      return;
+    }
+    this.formDialogs
+      .openLossSale({
+        lines: loss.lines,
+        profit: loss.profit,
+        profitNegative: loss.profitNegative,
+        lossReason: order.lossReason,
+        lossReasonNote: order.lossReasonNote,
+        confirmLabel: 'Guardar igual',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result) this.persistLines(order.id, payload, result);
+      });
+  }
+
+  private persistLines(
+    orderId: string,
+    items: ReturnType<typeof orderItemsToPayload>,
+    lossFields?: { lossReason: string; lossReasonNote?: string },
+  ): void {
+    this.lineSaving = true;
+    this.cdr.markForCheck();
+    this.ordersService
+      .updateOrder(orderId, {
+        items,
+        ...(lossFields
+          ? {
+              lossReason: lossFields.lossReason,
+              ...(lossFields.lossReasonNote
+                ? { lossReasonNote: lossFields.lossReasonNote }
+                : {}),
+            }
+          : {}),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.lineSaving = false;
+          this.loadOrder(orderId);
+        },
+        error: (err) => {
+          this.lineSaving = false;
+          this.cdr.markForCheck();
+          alert(extractApiErrorMessage(err, 'No se pudo guardar la línea'));
+        },
+      });
   }
 
   lineProgressLabel(item: OrderItem): string {

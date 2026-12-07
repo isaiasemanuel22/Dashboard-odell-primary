@@ -1,5 +1,7 @@
 <div class="order-line__money-field">
-  <span class="order-line__money-label">Costo unitario</span>
+  <span class="order-line__money-label">
+    @if (unitCostEditable) { Costo unitario } @else { Costo }
+  </span>
   @if (unitCostEditable) {
     <div
       class="order-line__money-value order-line__money-value--editable order-line__money-value--with-prefix"
@@ -27,36 +29,33 @@
     {{ unitCostHint }}
   </p>
 </div>
-<div class="order-line__money-field">
-  <span class="order-line__money-label">
-    @if (showWholesaleColumns) {
-      Precio de lista
-    } @else {
-      Precio unitario
-    }
-  </span>
-  <div
-    class="order-line__money-value order-line__money-value--editable order-line__money-value--with-prefix"
-  >
-    @if (priceLocked) {
-      <span class="order-line__money-control" aria-label="Precio unitario">
-        {{ unitPriceDisplay }}
-      </span>
-    } @else {
-      <input dbKeepTyping
-        class="order-line__money-control"
-        type="text"
-        inputmode="decimal"
-        [ngModel]="unitPriceDisplay"
-        (ngModelChange)="onUnitPriceDisplayChange($event)"
-        (blur)="unitPriceBlur.emit()"
-        data-field="price"
-        [name]="'price-' + lineIndex"
-        autocomplete="off"
-        [attr.aria-label]="showWholesaleColumns ? 'Precio de lista' : 'Precio unitario'"
-        [attr.aria-invalid]="unitPriceError ? true : null"
-      />
-    }
+<div class="order-line__money-field order-line__money-field--percent">
+  <span class="order-line__money-label">% ganancia</span>
+  <div class="order-line__money-value order-line__money-value--inline">
+    <db-inline-number
+      kind="percent"
+      [value]="percent"
+      [readonly]="!percentEditable"
+      [tone]="profitNegative ? 'neg' : percent === null ? 'zero' : null"
+      ariaLabel="% de ganancia"
+      (committed)="percentCommit.emit($event)"
+    />
+  </div>
+  <p class="order-line__money-hint" [class.order-line__money-hint--warn]="profitNegative">
+    {{ profitHint }}
+  </p>
+</div>
+
+<div class="order-line__money-field order-line__money-field--total">
+  <span class="order-line__money-label">Total</span>
+  <div class="order-line__money-value order-line__money-value--inline" data-field="price">
+    <db-inline-number
+      kind="money"
+      [value]="total"
+      [tone]="profitNegative ? 'neg' : null"
+      ariaLabel="Total de la línea"
+      (committed)="totalCommit.emit($event)"
+    />
   </div>
   @if (unitPriceError) {
     <p class="order-line__money-hint order-line__money-hint--warn">{{ unitPriceError }}</p>
@@ -102,16 +101,3 @@
     }
   </div>
 }
-
-<div class="order-line__subtotal">
-  <span class="order-line__subtotal-label">
-    @if (quoteVariant) {
-      Subtotal · {{ quantity }} u
-    } @else {
-      Subtotal de línea
-    }
-  </span>
-  <strong class="order-line__subtotal-value">
-    {{ lineTotal | currencyArs }}
-  </strong>
-</div>

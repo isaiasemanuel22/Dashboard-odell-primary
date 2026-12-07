@@ -112,6 +112,8 @@ export class SupplyLineListComponent
           optionsFn: (item, items) => this.getSupplyOptionsFor(item, items),
           changeFn: (item) => {
             item.colorId = INDISTINTO_COLOR_ID;
+            // Otro insumo: el % de ganancia del anterior no vale (§16.6).
+            item.marginPercent = null;
           },
         },
         {
@@ -127,6 +129,13 @@ export class SupplyLineListComponent
           type: 'input',
           name: 'label',
           label: 'Etiqueta',
+          hidden: true,
+        },
+        {
+          // Lleva el % de ganancia guardado del ítem (§16.6); no se edita acá.
+          type: 'input',
+          name: 'marginPercent',
+          label: 'Ganancia',
           hidden: true,
         },
         {

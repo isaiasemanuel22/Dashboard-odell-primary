@@ -146,6 +146,16 @@
   color: $color-text;
   box-sizing: border-box;
 
+  // % y total editables (db-inline-number): se ven como texto hasta tocarlos.
+  &--inline {
+    border-color: transparent;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+    font-weight: 600;
+    --db-inline-number-w: 9ch;
+  }
+
   &--muted {
     background: $color-surface-inset;
     color: $color-text-muted;

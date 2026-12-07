@@ -1,0 +1,302 @@
+<title>Costo y ganancia por ítem</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: columna centrada con tres maquetas (producto, formulario de presupuesto/pedido, detalle) y notas abiertas al final. Colores de Odell. */
+:root {
+  --bg: #edf5f9;
+  --surface: #ffffff;
+  --inset: #f6fbfe;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --label: #334155;
+  --border: #cce5f0;
+  --divider: #e6eef3;
+  --brand: #00aae4;
+  --brand-deep: #0d7aaa;
+  --brand-bg: #e8f7fd;
+  --focus: rgba(0, 170, 228, 0.22);
+  --ok: #059669;
+  --bad: #dc2626;
+  --warn-bg: #fef3c7;
+  --warn-fg: #92400e;
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b141c; --surface: #111d27; --inset: #0f1a23; --fg: #e8f0f5; --muted: #8fa3b3; --label: #b9c8d3;
+    --border: #22384a; --divider: #1c2e3c; --brand: #2dbcef; --brand-deep: #6fd0f3; --brand-bg: #10303f;
+    --focus: rgba(45, 188, 239, 0.28); --ok: #34d399; --bad: #f87171; --warn-bg: #3a2c0c; --warn-fg: #f5d08a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b141c; --surface: #111d27; --inset: #0f1a23; --fg: #e8f0f5; --muted: #8fa3b3; --label: #b9c8d3;
+  --border: #22384a; --divider: #1c2e3c; --brand: #2dbcef; --brand-deep: #6fd0f3; --brand-bg: #10303f;
+  --focus: rgba(45, 188, 239, 0.28); --ok: #34d399; --bad: #f87171; --warn-bg: #3a2c0c; --warn-fg: #f5d08a;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 880px; margin: 0 auto;
+  padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+header h1 { font-size: 24px; margin: 0 0 6px; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 65ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--label); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chip { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--brand-deep); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.card h2 { font-size: 16px; margin: 0; }
+.card .sub { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
+
+/* Tabla de ítems */
+.items { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.items th { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 8px 8px; }
+.items th:first-child { text-align: left; padding-left: 0; }
+.items td { padding: 6px 8px; border-top: 1px solid var(--divider); text-align: right; vertical-align: middle; }
+.items td:first-child { text-align: left; padding-left: 0; }
+.items td.name { color: var(--label); }
+.items td.name small { display: block; color: var(--muted); font-size: 12px; }
+.items .cost { color: var(--muted); }
+.items tfoot td { border-top: 1px solid var(--border); font-weight: 600; padding-top: 10px; }
+.items tfoot tr.minor td { font-weight: 500; color: var(--muted); border-top: 0; padding-top: 2px; }
+.items tfoot tr.grand td { font-size: 16px; color: var(--fg); }
+.scroll { overflow-x: auto; }
+
+/* Valor editable que no parece input hasta que se toca */
+.inline {
+  display: inline-flex; align-items: center; justify-content: flex-end;
+  border: 1px solid transparent; border-radius: 8px; background: transparent;
+  padding: 3px 6px; transition: border-color .12s, background .12s, box-shadow .12s;
+  cursor: text;
+}
+.inline input {
+  font: inherit; color: inherit; background: transparent; border: 0; outline: 0; padding: 0;
+  text-align: right; width: var(--w, 7ch); font-variant-numeric: tabular-nums;
+}
+.inline .pre, .inline .suf { color: var(--muted); }
+.inline:focus-within { border-color: var(--brand); background: var(--surface); box-shadow: 0 0 0 3px var(--focus); }
+.inline.flash { background: var(--brand-bg); }
+.pct.neg input { color: var(--bad); }
+.pct.zero input { color: var(--muted); }
+
+.note { font-size: 13px; color: var(--muted); }
+.ok { color: var(--ok); }
+
+/* Líneas del presupuesto */
+.line { border: 1px solid var(--divider); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; background: var(--inset); }
+.line-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.line-head b { font-weight: 600; }
+.line-head span { color: var(--muted); font-size: 13px; }
+.money { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.money > div { display: grid; gap: 2px; min-width: 0; }
+.money label, .money .lbl { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.money .val { font-size: 15px; font-variant-numeric: tabular-nums; padding: 3px 0; }
+.money .inline { justify-content: flex-start; margin-left: -7px; font-size: 15px; }
+.money .inline input { text-align: left; }
+.money .hint { font-size: 12px; color: var(--muted); }
+
+.open { border-left: 0; }
+.open ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 70ch; }
+.open li b { font-weight: 600; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--warn-bg); color: var(--warn-fg); margin-left: 6px; vertical-align: 1px; }
+
+@media (max-width: 560px) {
+  .money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .items th, .items td { padding-left: 4px; padding-right: 4px; }
+  .items td.name small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .inline { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="chip">Maqueta para validar · 2026-12-06</span>
+    <h1>Costo, % de ganancia y total por ítem</h1>
+    <p>Cada ítem muestra su costo, su porcentaje de ganancia y su total. El porcentaje y el total se pueden cambiar: parecen texto común hasta que les hacés clic, y ahí se ve el recuadro del campo. Cambiar uno recalcula el otro y los totales de abajo.</p>
+    <div class="legend">
+      <span>Probá: hacé clic sobre un % o un total, cambialo y salí con Tab o Enter.</span>
+    </div>
+  </header>
+
+  <!-- 1. Producto -->
+  <section class="card" aria-labelledby="t-prod">
+    <h2 id="t-prod">1 · Producto: caja de precio</h2>
+    <p class="sub">Ejemplo: taza sublimada (los números del ejemplo de §16.3).</p>
+    <div class="scroll">
+      <table class="items" id="prod">
+        <thead><tr><th>Ítem</th><th>Costo</th><th>% ganancia</th><th>Total</th></tr></thead>
+        <tbody></tbody>
+        <tfoot>
+          <tr><td>Costo total</td><td class="cost" data-sum="cost"></td><td></td><td></td></tr>
+          <tr class="minor"><td>Ganancia</td><td></td><td data-sum="pct"></td><td data-sum="profit"></td></tr>
+          <tr class="grand"><td>Precio de venta</td><td></td><td></td><td data-sum="total"></td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. Formulario de presupuesto / pedido -->
+  <section class="card" aria-labelledby="t-form">
+    <h2 id="t-form">2 · Presupuesto o pedido: caja de cada línea</h2>
+    <p class="sub">El costo es el unitario × cantidad. Al cambiar el % o el total se recalcula el precio unitario.</p>
+    <div id="lines" style="display:grid;gap:10px"></div>
+  </section>
+
+  <!-- 3. Resumen / detalle -->
+  <section class="card" aria-labelledby="t-det">
+    <h2 id="t-det">3 · Resumen del formulario y detalle del pedido o presupuesto</h2>
+    <p class="sub">Las mismas líneas en la caja de precio, sincronizadas con las de arriba: editar acá o en la línea da lo mismo.</p>
+    <div class="scroll">
+      <table class="items" id="det">
+        <thead><tr><th>Línea</th><th>Costo</th><th>% ganancia</th><th>Total</th></tr></thead>
+        <tbody></tbody>
+        <tfoot>
+          <tr><td>Subtotal</td><td class="cost" data-sum="cost"></td><td data-sum="pct"></td><td data-sum="total"></td></tr>
+          <tr class="minor"><td>Descuento 10% <span class="badge">a definir</span></td><td></td><td></td><td data-sum="disc"></td></tr>
+          <tr class="minor"><td>Ganancia final</td><td></td><td data-sum="fpct"></td><td data-sum="fprofit"></td></tr>
+          <tr class="grand"><td>Total a cobrar</td><td></td><td></td><td data-sum="ftotal"></td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="card open" aria-labelledby="t-open">
+    <h2 id="t-open">Lo que todavía hay que definir</h2>
+    <ol>
+      <li><b>Producto:</b> si cambiás el total de un ítem, el precio de venta del producto cambia. ¿Queda como precio «Fijo» o sigue «Calculado» con ese % guardado por ítem?</li>
+      <li><b>Mano de obra:</b> hoy va sin ganancia (0%). ¿Se le puede poner %?</li>
+      <li><b>Descuento general:</b> en la maqueta va en una fila aparte, debajo del subtotal. ¿O preferís que se reparta entre las líneas?</li>
+      <li><b>Detalle de un pedido ya confirmado o entregado:</b> ¿también se puede editar el % y el total ahí, o solo se muestran?</li>
+      <li><b>Diseño o modelado con cantidad mayor a 1:</b> ¿el costo de diseño se cuenta una vez por línea o por cada unidad?</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+const fmt = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+const num = s => { const v = parseFloat(String(s).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')); return isFinite(v) ? v : 0; };
+const pctOf = (cost, total) => cost > 0 ? (total / cost - 1) * 100 : null;
+const pctTxt = p => p === null ? '—' : (Math.round(p * 10) / 10).toLocaleString('es-AR');
+
+const product = [
+  { name: 'Taza blanca 11 oz', note: 'insumo · valor + error', cost: 4550, total: 8050 },
+  { name: 'Impresión sublimación', note: 'papel, tinta, luz, máquina', cost: 324, total: 573 },
+  { name: 'Mano de obra', note: '15 min', cost: 300, total: 300 },
+];
+const lines = [
+  { name: 'Taza sublimada', qty: 6, unitCost: 5174, unit: 8923 },
+  { name: 'Llavero impreso 3D', qty: 20, unitCost: 410, unit: 900 },
+  { name: 'Caja kraft (insumo suelto)', qty: 6, unitCost: 350, unit: 450 },
+];
+
+function inlineField(kind, value, onCommit, extra = '') {
+  const wrap = document.createElement('label');
+  wrap.className = 'inline ' + kind + ' ' + extra;
+  const pre = kind === 'tot' ? '<span class="pre">$&nbsp;</span>' : '';
+  const suf = kind === 'pct' ? '<span class="suf">&nbsp;%</span>' : '';
+  wrap.innerHTML = pre + '<input type="text" inputmode="decimal">' + suf;
+  const input = wrap.querySelector('input');
+  input.style.setProperty('--w', kind === 'pct' ? '5ch' : '8ch');
+  input.setAttribute('aria-label', kind === 'pct' ? 'Porcentaje de ganancia' : 'Total del ítem');
+  input.value = value;
+  let start = value;
+  input.addEventListener('focus', () => { start = input.value; input.select(); });
+  const commit = () => { if (input.value !== start) onCommit(num(input.value)); };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') input.blur();
+    if (e.key === 'Escape') { input.value = start; input.blur(); }
+  });
+  return wrap;
+}
+function pctClass(p) { return p === null || Math.abs(p) < 0.05 ? 'zero' : p < 0 ? 'neg' : ''; }
+function flash(el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 450); }
+
+/* --- Producto --- */
+function renderProduct(changed) {
+  const body = document.querySelector('#prod tbody');
+  body.innerHTML = '';
+  product.forEach((it, i) => {
+    const p = pctOf(it.cost, it.total);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="name">${it.name}<small>${it.note}</small></td><td class="cost">${fmt(it.cost)}</td><td></td><td></td>`;
+    const fp = inlineField('pct', pctTxt(p), v => { it.total = Math.round(it.cost * (1 + v / 100)); renderProduct({ i, f: 'tot' }); }, pctClass(p));
+    const ft = inlineField('tot', Math.round(it.total).toLocaleString('es-AR'), v => { it.total = v; renderProduct({ i, f: 'pct' }); });
+    tr.children[2].append(fp); tr.children[3].append(ft);
+    body.append(tr);
+    if (changed && changed.i === i) flash(changed.f === 'tot' ? ft : fp);
+  });
+  const cost = product.reduce((a, x) => a + x.cost, 0), total = product.reduce((a, x) => a + x.total, 0);
+  const t = document.querySelector('#prod tfoot');
+  t.querySelector('[data-sum=cost]').textContent = fmt(cost);
+  t.querySelector('[data-sum=profit]').textContent = fmt(total - cost);
+  t.querySelector('[data-sum=pct]').textContent = pctTxt(pctOf(cost, total)) + ' %';
+  t.querySelector('[data-sum=total]').textContent = fmt(total);
+}
+
+/* --- Presupuesto / pedido --- */
+function setLinePct(l, v) { l.unit = Math.round(l.unitCost * (1 + v / 100)); }
+function setLineTotal(l, v) { l.unit = v / l.qty; }
+
+function renderLines(changed) {
+  const box = document.getElementById('lines');
+  box.innerHTML = '';
+  lines.forEach((l, i) => {
+    const cost = l.unitCost * l.qty, total = l.unit * l.qty, p = pctOf(cost, total);
+    const el = document.createElement('div');
+    el.className = 'line';
+    el.innerHTML = `
+      <div class="line-head"><b>${l.name}</b><span>${l.qty} u · ${fmt(l.unit)} c/u</span></div>
+      <div class="money">
+        <div><span class="lbl">Costo</span><span class="val">${fmt(cost)}</span><span class="hint">${fmt(l.unitCost)} × ${l.qty}</span></div>
+        <div><span class="lbl">% ganancia</span><span data-slot="pct"></span><span class="hint">gana ${fmt(total - cost)}</span></div>
+        <div><span class="lbl">Total</span><span data-slot="tot"></span><span class="hint">precio unitario ${fmt(l.unit)}</span></div>
+      </div>`;
+    const fp = inlineField('pct', pctTxt(p), v => { setLinePct(l, v); renderAll({ src: 'line', i, f: 'tot' }); }, pctClass(p));
+    const ft = inlineField('tot', Math.round(total).toLocaleString('es-AR'), v => { setLineTotal(l, v); renderAll({ src: 'line', i, f: 'pct' }); });
+    el.querySelector('[data-slot=pct]').append(fp);
+    el.querySelector('[data-slot=tot]').append(ft);
+    box.append(el);
+    if (changed && changed.i === i) flash(changed.f === 'tot' ? ft : fp);
+  });
+}
+
+function renderDetail(changed) {
+  const body = document.querySelector('#det tbody');
+  body.innerHTML = '';
+  let C = 0, T = 0;
+  lines.forEach((l, i) => {
+    const cost = l.unitCost * l.qty, total = l.unit * l.qty, p = pctOf(cost, total);
+    C += cost; T += total;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="name">${l.name}<small>${l.qty} u × ${fmt(l.unit)}</small></td><td class="cost">${fmt(cost)}</td><td></td><td></td>`;
+    const fp = inlineField('pct', pctTxt(p), v => { setLinePct(l, v); renderAll({ src: 'det', i, f: 'tot' }); }, pctClass(p));
+    const ft = inlineField('tot', Math.round(total).toLocaleString('es-AR'), v => { setLineTotal(l, v); renderAll({ src: 'det', i, f: 'pct' }); });
+    tr.children[2].append(fp); tr.children[3].append(ft);
+    body.append(tr);
+    if (changed && changed.i === i) flash(changed.f === 'tot' ? ft : fp);
+  });
+  const disc = Math.round(T * 0.10), FT = T - disc;
+  const t = document.querySelector('#det tfoot');
+  t.querySelector('[data-sum=cost]').textContent = fmt(C);
+  t.querySelector('[data-sum=pct]').textContent = pctTxt(pctOf(C, T)) + ' %';
+  t.querySelector('[data-sum=total]').textContent = fmt(T);
+  t.querySelector('[data-sum=disc]').textContent = '− ' + fmt(disc);
+  t.querySelector('[data-sum=fprofit]').textContent = fmt(FT - C);
+  t.querySelector('[data-sum=fpct]').textContent = pctTxt(pctOf(C, FT)) + ' %';
+  t.querySelector('[data-sum=ftotal]').textContent = fmt(FT);
+}
+
+function renderAll(changed) {
+  renderLines(changed && changed.src === 'line' ? changed : null);
+  renderDetail(changed && changed.src === 'det' ? changed : null);
+}
+renderProduct();
+renderAll();
+</script>

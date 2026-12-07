@@ -10,6 +10,7 @@ import {
   lineQuantityError,
   lineUnitPriceError,
   lineValidationMessage,
+  orderItemsToPayload,
   orderLineStockHint,
   pluralize,
   toDateInputValue,
@@ -254,5 +255,46 @@ describe('E135: ganancia con las mismas líneas que el total', () => {
     expect(items.length).toBe(1);
     // total 2000 - costo 800
     expect(detectLossSale(items, 2000).profit).toBe(1200);
+  });
+});
+
+describe('orderItemsToPayload', () => {
+  const stored = (extra: Record<string, unknown>) =>
+    ({
+      serviceType: ServiceType.IMPRESION_3D,
+      productName: 'Pieza',
+      quantity: 2,
+      unitPrice: 900,
+      unitCost: 400,
+      ...extra,
+    }) as unknown as Parameters<typeof orderItemsToPayload>[0][number];
+
+  it('saca los campos calculados de producción', () => {
+    const [payload] = orderItemsToPayload([
+      stored({ fromStock: 1, toProduce: 1, pending: 2, itemKind: 'x' }),
+    ]);
+    expect(payload).toEqual({
+      serviceType: ServiceType.IMPRESION_3D,
+      productName: 'Pieza',
+      quantity: 2,
+      unitPrice: 900,
+      unitCost: 400,
+    });
+  });
+
+  it('mayorista sin precio manual: manda el precio de lista', () => {
+    const [payload] = orderItemsToPayload([
+      stored({ unitPrice: 800, listUnitPrice: 1000 }),
+    ]);
+    expect(payload.unitPrice).toBe(1000);
+    expect(payload.listUnitPrice).toBeUndefined();
+  });
+
+  it('con precio manual manda el precio cobrado', () => {
+    const [payload] = orderItemsToPayload([
+      stored({ unitPrice: 800, listUnitPrice: 1000, unitPriceManual: true }),
+    ]);
+    expect(payload.unitPrice).toBe(800);
+    expect(payload.listUnitPrice).toBeUndefined();
   });
 });

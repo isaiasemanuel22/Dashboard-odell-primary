@@ -24,7 +24,6 @@ import {
   Category,
   ColorConfig,
   CostBreakdown,
-  FilamentType,
   GeneralSettings,
   Product,
   Product3D,
@@ -33,7 +32,6 @@ import {
   ProductEstampado,
   ProductType,
   ProductStockOverview,
-  ResinType,
   ServiceProfitMargins,
   WholesaleDiscountSettings,
   isProduct3D,
@@ -48,7 +46,6 @@ import { RealtimeCatalogSyncService } from '../../../core/services/realtime-cata
 import { RealtimeService } from '../../../core/services/realtime.service';
 import { SaleCartService } from '../../../core/services/sale-cart.service';
 import { SettingsService } from '../../../core/services/settings.service';
-import { formatDecimalEs } from '../../../shared/utils/decimal-es.util';
 import { productStockOverview } from '../../../shared/utils/stock.helpers';
 import { ProductDetailEstampadoComponent } from './product-detail-estampado/product-detail-estampado.component';
 import { ProductDetailProductionComponent } from './product-detail-production/product-detail-production.component';
@@ -80,6 +77,7 @@ import { resolveProductLaborCost } from '../../../shared/utils/product-labor.uti
 import {
   isProductPublished,
   normalizeProductComponents,
+  getComponentLinePrice,
   pieceCostWithoutPackaging,
   productPackagingValue,
   resolveCategoryNames,
@@ -106,43 +104,32 @@ import {
   DecimalEsPipe,
   ProductTypeLabelPipe,
 } from '../../../shared/pipes/labels.pipe';
-import {
-  FILAMENT_TYPE_LABELS,
-  PRODUCT_TYPE_LABELS,
-  RESIN_TYPE_LABELS,
-} from '../../../shared/constants/labels';
 import { Store } from '@ngrx/store';
 import { selectSupplies } from '../../../store/supplies/supplies.selectors';
 import { selectImpresos } from '../../../store/impresos/impresos.selectors';
 import { SuppliesFacade } from '../../../store/supplies/supplies.facade';
 import { ImpresosService } from '../../../core/services/impresos.service';
-import { calcWashSupplyCost } from '../../../shared/utils/machine-profile.util';
-import { formatSupplyQuantity } from '../../../shared/utils/supply-unit.util';
 import {
-  normalizeEstampadoPrints,
   normalizeEstampadoSupplies,
-  printQuantity,
-  resolvePrintDimensions,
-  totalEstampadoPressMinutes,
 } from '../../../shared/utils/estampado.helpers';
-import {
-  resolveFilamentPricePerKg,
-  resolveResinPricePerLiter,
-} from '../../../shared/utils/material-type-price.util';
 import { formatCurrencyArs } from '../../../shared/utils/currency-ars.util';
-import { supplyErrorFromValue } from '../../../shared/utils/supply-line-value.util';
+import {
+  supplyLinesCost,
+  supplyLinesValue,
+} from '../../../shared/utils/supply-line-value.util';
+import {
+  PriceRowChild,
+  PriceRowPiece,
+  PriceRowsInput,
+  PriceRowsResult,
+  buildPriceRows,
+} from '../../../shared/utils/product-price-rows.util';
+import { PriceItemsTableComponent } from '../../../components/price-items-table/price-items-table.component';
 import {
   hasProductDiscount,
   productDiscountLabel,
   productSalePrice,
 } from '../../../shared/utils/product-discount.util';
-import { resolveFdmFilaments } from '../../../shared/utils/fdm.helpers';
-
-export interface MobileCostCompositionRow {
-  title: string;
-  detail: string | null;
-  amount: number | null;
-}
 
 @Component({
   selector: 'app-product-detail',
@@ -165,6 +152,7 @@ export interface MobileCostCompositionRow {
     ProductBadgesComponent,
     ProductImageCarouselComponent,
     ProductPricingComponent,
+    PriceItemsTableComponent,
     ProductComponentsTableComponent,
     ProductDetailProductionComponent,
     ProductDetailEstampadoComponent,
@@ -451,394 +439,143 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     return warnings;
   }
 
-  /**
-   * Composición del costo (todos los tipos). Los bloques suman exactamente
-   * el costo del producto: insumos aparte y, si queda diferencia, "Otros costos".
-   */
-  get costCompositionRows(): MobileCostCompositionRow[] {
-    const product = this.product;
-    const settings = this.generalSettings;
-    if (!product || !settings) return [];
-
-    let rows: MobileCostCompositionRow[] = [];
-    if (this.hasComponents) {
-      rows = this.componentCostRows(settings);
-    } else if (this.product3d) {
-      rows = this.printedCostRows(this.product3d, settings);
-    } else if (this.productEstampado) {
-      rows = this.estampadoCostRows(this.productEstampado, settings);
-    }
-    rows = [...rows, ...this.supplyCostRows(), ...this.packagingCostRows()];
-    if (this.hasComponents) {
-      this.pushErrorMarginRow(rows, null, settings, this.catalogSupplyValue());
-    }
-    return this.reconcileCostRows(rows);
-  }
-
-  private reconcileCostRows(
-    rows: MobileCostCompositionRow[],
-  ): MobileCostCompositionRow[] {
-    if (!rows.length) return rows;
-    const total = Math.round(this.displayCost);
-    if (!(total > 0)) return rows;
-    const withAmount = rows.filter((row) => row.amount != null);
-    const sum = withAmount.reduce((acc, row) => acc + (row.amount ?? 0), 0);
-    const diff = total - sum;
-    if (diff === 0) return rows;
-    // Ruido de redondeo por línea: se absorbe en el bloque más grande.
-    if (withAmount.length && Math.abs(diff) <= withAmount.length) {
-      const biggest = withAmount.reduce((a, b) =>
-        (b.amount ?? 0) > (a.amount ?? 0) ? b : a,
-      );
-      return rows.map((row) =>
-        row === biggest ? { ...row, amount: (row.amount ?? 0) + diff } : row,
-      );
-    }
-    return [
-      ...rows,
-      {
-        title: 'Otros costos',
-        detail: 'Diferencia con el costo guardado del producto',
-        amount: diff,
-      },
-    ];
-  }
-
-  private componentCostRows(
-    settings: GeneralSettings,
-  ): MobileCostCompositionRow[] {
-    const rows: MobileCostCompositionRow[] = this.resolvedComponents.map(
-      (item) => {
-        const part = this.catalogProducts.find((p) => p.id === item.productId);
-        const quantity = Math.max(1, Number(item.quantity) || 1);
-        // El packaging de la pieza va aparte (§27.4): se separa de su costo.
-        const unitCost = part
-          ? pieceCostWithoutPackaging(
-              part,
-              Number(part.cost) || 0,
-              this.catalogProducts,
-              this.supplyUnitPrice,
-            )
-          : 0;
-        return {
-          title: `${part?.name ?? 'Pieza'} × ${quantity}`,
-          detail: part ? `${formatCurrencyArs(unitCost)} c/u` : null,
-          amount: part ? Math.round(unitCost * quantity) : null,
-        };
-      },
-    );
-    const assemblyHours = Number(this.product?.assemblyTimeHours) || 0;
-    if (assemblyHours > 0) {
-      const rate = Number(settings.laborCostPerHour) || 0;
-      rows.push({
-        title: `Armado · ${formatDecimalEs(assemblyHours)} h`,
-        detail: rate > 0 ? `${formatCurrencyArs(rate)} / h · sin margen` : null,
-        amount: rate > 0 ? this.laborCost : null,
-      });
-    }
-    return rows;
-  }
-
   private readonly supplyUnitPrice = (supplyId: string): number =>
     Number(this.suppliesSignal().find((item) => item.id === supplyId)?.unitPrice) ||
     0;
 
   /**
-   * Packaging (§27): líneas propias a costo = valor (sin margen de error) y,
-   * en un combo con «Sumar el packaging de las piezas», el de sus piezas.
+   * «Composición del costo» (§16.6): la misma tabla Ítem | Costo | % | Total de
+   * la caja de precio del formulario, en solo lectura. La suma de costos es el
+   * costo del producto y la de totales, el precio calculado de lista.
    */
-  private packagingCostRows(): MobileCostCompositionRow[] {
+  get priceTable(): PriceRowsResult | null {
     const product = this.product;
-    if (!product) return [];
-    const catalog = this.suppliesSignal();
-    const lines = normalizeEstampadoSupplies(product.packagingSupplies);
-    const rows: MobileCostCompositionRow[] = lines.map((line) => {
-      const supply = catalog.find((item) => item.id === line.supplyId);
-      const unitPrice = Number(supply?.unitPrice) || 0;
-      return {
-        title: `Packaging · ${supply?.name ?? 'Packaging'}`,
-        detail: supply
-          ? formatSupplyQuantity(line.quantity, supply.unit)
-          : String(line.quantity),
-        amount: unitPrice > 0 ? Math.round(unitPrice * line.quantity) : null,
-      };
-    });
-    const total = Math.round(
-      productPackagingValue(product, this.catalogProducts, this.supplyUnitPrice),
+    const settings = this.generalSettings;
+    if (!product || !settings) return null;
+    const unitPriceOf = this.supplyUnitPrice;
+    const errorPercent = Number(settings.errorMarginPercent) || 0;
+    const supplyLines = normalizeEstampadoSupplies(
+      (product as { supplies?: EstampadoSupplyLine[] }).supplies,
     );
-    const own = rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
-    if (total - own > 0) {
-      rows.push({
-        title: 'Packaging de las piezas',
-        detail: null,
-        amount: total - own,
-      });
-    }
-    return rows;
-  }
-
-  private supplyCostRows(): MobileCostCompositionRow[] {
-    const lines = normalizeEstampadoSupplies(
-      (this.product as { supplies?: EstampadoSupplyLine[] } | null)?.supplies,
+    const packagingLines = normalizeEstampadoSupplies(
+      product.packagingSupplies,
     );
     const catalog = this.suppliesSignal();
-    return lines.map((line) => {
-      const supply = catalog.find((item) => item.id === line.supplyId);
-      const unitPrice = Number(supply?.unitPrice) || 0;
-      return {
-        title: `Insumo · ${supply?.name ?? 'Insumo'}`,
-        detail: supply
-          ? formatSupplyQuantity(line.quantity, supply.unit)
-          : String(line.quantity),
-        amount: unitPrice > 0 ? Math.round(unitPrice * line.quantity) : null,
+    const labor = this.hasComponents
+      ? this.laborCost
+      : Math.min(this.laborCost, Math.max(0, this.displayCost));
+    const packagingValue = Math.round(
+      productPackagingValue(product, this.catalogProducts, unitPriceOf),
+    );
+    const packagingExtra = Math.max(
+      0,
+      packagingValue - supplyLinesValue(packagingLines, unitPriceOf),
+    );
+
+    let pieces: PriceRowPiece[] = [];
+    let process: PriceRowsInput['process'] = null;
+    if (this.hasComponents) {
+      pieces = this.resolvedComponents.map((item, index) => {
+        const part = this.catalogProducts.find((p) => p.id === item.productId);
+        return {
+          index,
+          name: part?.name ?? 'Pieza',
+          quantity: Math.max(1, Number(item.quantity) || 1),
+          // El packaging de la pieza va aparte (§27.4).
+          unitCost: part
+            ? pieceCostWithoutPackaging(
+                part,
+                Number(part.cost) || 0,
+                this.catalogProducts,
+                unitPriceOf,
+              )
+            : 0,
+          listUnitPrice: getComponentLinePrice(
+            this.catalogProducts,
+            item.productId,
+            1,
+            unitPriceOf,
+          ),
+          marginPercent: item.marginPercent,
+        };
+      });
+    } else {
+      const cost = Math.max(
+        0,
+        Math.round(this.displayCost) -
+          supplyLinesCost(supplyLines, unitPriceOf, errorPercent) -
+          packagingValue -
+          labor,
+      );
+      process = {
+        cost,
+        areaMarginPercent: this.targetMarginPercent,
+        adjustPercent: product.processMarginPercent,
+        children: this.processBreakdownRows(settings),
       };
+    }
+
+    return buildPriceRows({
+      supplyLines,
+      packagingLines,
+      packagingExtraValue: packagingExtra,
+      unitPriceOf,
+      supplyName: (id) => catalog.find((item) => item.id === id)?.name ?? 'Insumo',
+      errorMarginPercent: errorPercent,
+      pieces,
+      process,
+      laborCost: labor,
+      laborName: this.hasComponents ? 'Armado (mano de obra)' : 'Mano de obra',
     });
   }
 
-  private estampadoCostRows(
-    product: ProductEstampado,
-    settings: GeneralSettings,
-  ): MobileCostCompositionRow[] {
-    const impresos = this.impresosSignal();
-    const getImpreso = (id: string) => impresos.find((item) => item.id === id);
-    const rows: MobileCostCompositionRow[] = [];
+  /** Con precio fijo la tabla muestra el calculado; el fijo va en la última fila. */
+  get priceTableShowsFixed(): boolean {
+    const product = this.product;
+    const table = this.priceTable;
+    return (
+      !!product &&
+      !!table &&
+      Number(product.suggestedPrice) > 0 &&
+      table.total !== this.listPrice
+    );
+  }
 
-    for (const print of normalizeEstampadoPrints(product.prints)) {
-      const impreso = print.impresoId ? getImpreso(print.impresoId) : undefined;
-      const dims = resolvePrintDimensions(print, getImpreso);
-      const quantity = printQuantity(print);
-      rows.push({
-        title: `Impreso · ${impreso?.name ?? print.label?.trim() ?? 'Impreso'} × ${quantity}`,
-        detail: null,
-        amount: dims
-          ? Math.round(
-              this.costCalculation.calculateImpresoPaperCost(
-                settings,
-                dims.paperType,
-                dims.widthCm,
-                dims.heightCm,
-              ) * quantity,
-            )
-          : null,
-      });
-    }
+  /** Desglose del proceso: material, purga, luz, máquina y error del proceso. */
+  private processBreakdownRows(settings: GeneralSettings): PriceRowChild[] {
+    const breakdown = this.processCostBreakdown(settings);
+    if (!breakdown) return [];
+    const estampado = this.product?.type === ProductType.ESTAMPADO;
+    return [
+      { label: estampado ? 'Impresos' : 'Material', cost: breakdown.materialCost },
+      { label: 'Purga AMS', cost: breakdown.purgeCost ?? 0 },
+      { label: estampado ? 'Luz (plancha)' : 'Luz', cost: breakdown.energyCost },
+      { label: estampado ? 'Plancha' : 'Máquina', cost: breakdown.machineCost },
+      { label: 'Margen de error', cost: breakdown.errorMarginCost },
+    ]
+      .map((row) => ({ ...row, cost: Math.round(Number(row.cost) || 0) }))
+      .filter((row) => row.cost > 0);
+  }
 
-    const breakdown = this.costCalculation.calculateCost(
+  private processCostBreakdown(settings: GeneralSettings): CostBreakdown | null {
+    if (this.product3d) return this.printedCostBreakdown(this.product3d, settings);
+    const estampado = this.productEstampado;
+    if (!estampado) return null;
+    return this.costCalculation.calculateCost(
       {
         type: ProductType.ESTAMPADO,
-        workTimeHours: Number(product.workTimeHours) || 0,
-        estampadoPrints: product.prints,
-        estampadoPressCycles: product.pressCycles,
+        workTimeHours: Number(estampado.workTimeHours) || 0,
+        estampadoPrints: estampado.prints,
+        estampadoPressCycles: estampado.pressCycles,
       },
-      { settings, impresos },
-    );
-
-    const pressMinutes = totalEstampadoPressMinutes(product.pressCycles);
-    if (pressMinutes > 0) {
-      rows.push({
-        title: `Plancha · ${formatDecimalEs(pressMinutes)} min`,
-        detail: 'Luz y máquina',
-        amount: Math.round(breakdown.energyCost + breakdown.machineCost),
-      });
-    }
-    this.pushLaborRow(rows, Number(product.workTimeHours) || 0, settings);
-    this.pushErrorMarginRow(
-      rows,
-      breakdown,
-      settings,
-      this.catalogSupplyValue(),
-    );
-    return rows;
-  }
-
-  private pushLaborRow(
-    rows: MobileCostCompositionRow[],
-    hours: number,
-    settings: GeneralSettings,
-  ): void {
-    if (!(hours > 0)) return;
-    const rate = Number(settings.laborCostPerHour) || 0;
-    rows.push({
-      title: `Mano de obra · ${formatDecimalEs(hours)} h`,
-      detail: rate > 0 ? `${formatCurrencyArs(rate)} / h · sin margen` : null,
-      amount: rate > 0 ? Math.round(hours * rate) : null,
-    });
-  }
-
-  private catalogSupplyValue(): number {
-    const lines = normalizeEstampadoSupplies(
-      (this.product as { supplies?: EstampadoSupplyLine[] } | null)?.supplies,
-    );
-    const catalog = this.suppliesSignal();
-    return Math.round(
-      lines.reduce((sum, line) => {
-        const unit =
-          Number(catalog.find((item) => item.id === line.supplyId)?.unitPrice) ||
-          0;
-        return unit > 0 ? sum + unit * line.quantity : sum;
-      }, 0),
+      { settings, impresos: this.impresosSignal() },
     );
   }
 
-  private pushErrorMarginRow(
-    rows: MobileCostCompositionRow[],
-    breakdown: CostBreakdown | null,
-    settings: GeneralSettings,
-    supplyValue = 0,
-  ): void {
-    const errorPercent = Number(settings.errorMarginPercent) || 0;
-    const processError = breakdown?.errorMarginCost ?? 0;
-    const supplyError = supplyErrorFromValue(supplyValue, errorPercent);
-    const amount = processError + supplyError;
-    if (errorPercent <= 0 && amount <= 0) {
-      return;
-    }
-    const hasPurge = (breakdown?.purgeCost ?? 0) > 0;
-    const hasSupplies = supplyValue > 0;
-    let detail: string;
-    if (hasPurge && hasSupplies) {
-      detail = 'Sobre material, purga, luz, máquina e insumos';
-    } else if (hasPurge) {
-      detail = 'Sobre material, purga, luz y máquina';
-    } else if (hasSupplies && !breakdown) {
-      detail = 'Sobre insumos';
-    } else if (hasSupplies) {
-      detail = 'Sobre material, luz, máquina e insumos';
-    } else {
-      detail = 'Sobre material, luz y máquina';
-    }
-    rows.push({
-      title: `Margen de error · ${formatDecimalEs(errorPercent)} %`,
-      detail,
-      amount,
-    });
-  }
-
-  private printedCostRows(
-    printed: Product3D,
-    settings: GeneralSettings,
-  ): MobileCostCompositionRow[] {
-    const breakdown = this.printedCostBreakdown(printed, settings);
-    const rows: MobileCostCompositionRow[] = [];
-
-    const filaments = resolveFdmFilaments(printed);
-    if (filaments.length) {
-      for (const line of filaments) {
-        const grams = Number(line.grams) || 0;
-        const pricePerKg = resolveFilamentPricePerKg(
-          settings,
-          line.filamentType,
-          this.suppliesSignal(),
-        );
-        rows.push({
-          title: `Filamento ${FILAMENT_TYPE_LABELS[line.filamentType as FilamentType] ?? String(line.filamentType).toUpperCase()} · ${formatDecimalEs(grams)} g`,
-          detail:
-            pricePerKg == null
-              ? this.colorLabel(line.colorId)
-              : `${formatCurrencyArs(pricePerKg)} / kg`,
-          amount:
-            pricePerKg == null ? null : Math.round((grams / 1000) * pricePerKg),
-        });
-      }
-    } else if (this.grams > 0 || printed.filamentType || printed.resinType) {
-      if (printed.resinType) {
-        const pricePerL = resolveResinPricePerLiter(
-          settings,
-          printed.resinType,
-          this.suppliesSignal(),
-          printed.brand,
-        );
-        rows.push({
-          title: `Resina ${RESIN_TYPE_LABELS[printed.resinType as ResinType] ?? printed.resinType} · ${formatDecimalEs(this.grams)} ml`,
-          detail:
-            pricePerL == null
-              ? printed.brand || null
-              : `${formatCurrencyArs(pricePerL)} / L`,
-          amount:
-            pricePerL == null
-              ? null
-              : Math.round((this.grams / 1000) * pricePerL),
-        });
-      } else {
-        const pricePerKg = resolveFilamentPricePerKg(
-          settings,
-          printed.filamentType,
-          this.suppliesSignal(),
-        );
-        rows.push({
-          title: printed.filamentType
-            ? `Filamento ${FILAMENT_TYPE_LABELS[printed.filamentType as FilamentType] ?? String(printed.filamentType).toUpperCase()} · ${formatDecimalEs(this.grams)} g`
-            : `Material · ${formatDecimalEs(this.grams)} g`,
-          detail:
-            pricePerKg == null
-              ? printed.brand || null
-              : `${formatCurrencyArs(pricePerKg)} / kg`,
-          amount:
-            pricePerKg == null
-              ? null
-              : Math.round((this.grams / 1000) * pricePerKg),
-        });
-      }
-    }
-
-    const purgeGrams = Math.max(0, Number(printed.purgeGrams) || 0);
-    if (purgeGrams > 0) {
-      rows.push({
-        title: `Purga AMS · ${formatDecimalEs(purgeGrams)} g`,
-        detail:
-          printed.colorChanges != null
-            ? `${printed.colorChanges} cambios de color`
-            : null,
-        amount: breakdown?.purgeCost ?? null,
-      });
-    }
-
-    if (this.printHours > 0) {
-      rows.push({
-        title: `Impresión · ${formatDecimalEs(this.printHours)} h`,
-        detail: PRODUCT_TYPE_LABELS[printed.type] ?? printed.type,
-        amount: Math.round(
-          (breakdown?.energyCost ?? 0) + (breakdown?.machineCost ?? 0),
-        ),
-      });
-    }
-
-    if (printed.washMinutes) {
-      rows.push({
-        title: `Lavado · ${printed.washMinutes} min`,
-        detail: 'Incluido en luz y máquina',
-        amount: null,
-      });
-    }
-    if (printed.cureMinutes) {
-      rows.push({
-        title: `Curado · ${printed.cureMinutes} min`,
-        detail: 'Incluido en luz y máquina',
-        amount: null,
-      });
-    }
-
-    this.pushLaborRow(rows, this.workHours, settings);
-    this.pushErrorMarginRow(
-      rows,
-      breakdown,
-      settings,
-      this.catalogSupplyValue(),
-    );
-
-    if (printed.type === ProductType.RESINA) {
-      const washSupplyCost = Math.round(
-        calcWashSupplyCost(settings, this.suppliesSignal(), ProductType.RESINA),
-      );
-      if (washSupplyCost > 0) {
-        rows.push({
-          title: 'Insumo · Alcohol de lavado',
-          detail: 'Sin margen de error',
-          amount: washSupplyCost,
-        });
-      }
-    }
-    return rows;
+  /** Ganancia final (con el descuento del producto) en % sobre el costo. */
+  get priceTableProfitPercent(): number | null {
+    const cost = this.displayCost;
+    return cost > 0 ? (this.displayPrice / cost - 1) * 100 : null;
   }
 
   private printedCostBreakdown(

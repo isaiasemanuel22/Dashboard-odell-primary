@@ -20,6 +20,16 @@ export interface ProductFormPricingCalculationInput {
   errorMarginPercent?: number;
   /** Parte de totalCost que es mano de obra: se suma sin margen. */
   laborCost?: number;
+  /** Precio de los insumos con el % guardado por línea (§16.6); sin valor, valor × 2 + error. */
+  supplyPrice?: number | null;
+  /** Precio del packaging con el % guardado por línea (§16.6); sin valor, valor × 1,25. */
+  packagingPrice?: number | null;
+  /** % de ganancia guardado del proceso (§16.6); sin valor, `profitMarginPercent`. */
+  processMarginPercent?: number | null;
+}
+
+function finiteOrNull(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 export interface ProductFormPricingCalculationResult {
@@ -46,7 +56,12 @@ export class ProductFormPricingCalculationService {
     const errorMarginPercent = Number(input.errorMarginPercent) || 0;
     const supplyValue = Math.max(0, Number(input.supplyValue) || 0);
     const packagingValue = Math.max(0, Number(input.packagingValue) || 0);
-    const packagingPrice = packagingPriceFromValue(packagingValue);
+    const supplyOverride = finiteOrNull(input.supplyPrice);
+    const packagingOverride = finiteOrNull(input.packagingPrice);
+    const packagingPrice =
+      packagingOverride ?? packagingPriceFromValue(packagingValue);
+    const margin =
+      finiteOrNull(input.processMarginPercent) ?? input.profitMarginPercent;
 
     let price = 0;
 
@@ -57,7 +72,8 @@ export class ProductFormPricingCalculationService {
       price =
         componentsPrice +
         Math.max(0, Number(input.laborCost) || 0) +
-        supplyPriceFromValue(supplyValue, errorMarginPercent) +
+        (supplyOverride ??
+          supplyPriceFromValue(supplyValue, errorMarginPercent)) +
         packagingPrice;
     } else if (Number.isFinite(catalogPrice) && catalogPrice > 0) {
       price = catalogPrice;
@@ -74,11 +90,12 @@ export class ProductFormPricingCalculationService {
       price =
         priceFromCostAndMargin(
           Math.max(0, totalCost - supplyCost - cappedPackaging),
-          input.profitMarginPercent,
+          margin,
           input.laborCost,
         ) +
-        supplyPriceFromValue(cappedSupply, errorMarginPercent) +
-        packagingPriceFromValue(cappedPackaging);
+        (supplyOverride ??
+          supplyPriceFromValue(cappedSupply, errorMarginPercent)) +
+        (packagingOverride ?? packagingPriceFromValue(cappedPackaging));
     }
 
     return {

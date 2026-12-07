@@ -86,6 +86,17 @@ export class ProductFormPricingFacade {
     );
   }
 
+  /** Precios con % guardado por ítem (§16.6); null = la fórmula de siempre. */
+  setPriceAdjustments(adjustments: {
+    supplyPrice: number | null;
+    packagingPrice: number | null;
+    processMarginPercent: number | null;
+  }): void {
+    this.store.dispatch(
+      ProductFormPricingActions.setPriceAdjustments(adjustments),
+    );
+  }
+
   peekTotalCost(): number {
     return this.stateSignal().totalCost;
   }

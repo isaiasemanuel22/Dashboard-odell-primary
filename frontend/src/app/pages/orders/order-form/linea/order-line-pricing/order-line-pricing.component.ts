@@ -7,12 +7,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
+import { DbInlineNumberComponent } from '@general-components';
 import { KeepTypingDirective } from '../../../../../shared/directives/keep-typing.directive';
 
 @Component({
   selector: 'app-order-line-pricing',
   standalone: true,
-  imports: [KeepTypingDirective, FormsModule, CurrencyArsPipe],
+  imports: [KeepTypingDirective, FormsModule, CurrencyArsPipe, DbInlineNumberComponent],
   templateUrl: './order-line-pricing.component.html',
   styleUrl: './order-line-pricing.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,14 +34,20 @@ export class OrderLinePricingComponent {
   /** Servicio de un tercero / insumo: el costo se carga a mano. */
   @Input() unitCostEditable = false;
   @Input() unitCostValue: number | string = 0;
-  @Input() unitPrice: number | string = 0;
   @Input() unitPriceError = '';
+  @Input() manualPrice = false;
+
+  /** % de ganancia sobre el costo; null si el costo es 0. */
+  @Input() percent: number | null = null;
+  @Input() percentEditable = true;
+  /** Ayuda del %: «gana $X». */
+  @Input() profitHint = '';
+  @Input() profitNegative = false;
+  /** Total de la línea (con mayorista aplicado si corresponde). */
+  @Input() total = 0;
+  /** Ayuda del total: «precio unitario $X» o la que corresponda al tipo. */
   @Input() priceHint = '';
   @Input() priceHintWarn = false;
-  @Input() manualPrice = false;
-  /** Precio tomado del catálogo: no se edita (línea de insumo). */
-  @Input() priceLocked = false;
-  @Input() lineTotal = 0;
 
   /** Vista previa mayorista: columnas Lista (tachada) + Mayorista. */
   @Input() showWholesaleColumns = false;
@@ -51,16 +58,9 @@ export class OrderLinePricingComponent {
   @Input() closedPriceNote = '';
 
   @Output() unitCostChange = new EventEmitter<number | string>();
-  @Output() unitPriceChange = new EventEmitter<number | string>();
-  @Output() unitPriceBlur = new EventEmitter<void>();
+  @Output() percentCommit = new EventEmitter<number | null>();
+  @Output() totalCommit = new EventEmitter<number | null>();
   @Output() resetPrice = new EventEmitter<void>();
-
-  /** Miles con formato es-AR; el modelo emitido sigue siendo numérico. */
-  get unitPriceDisplay(): string {
-    if (this.unitPrice === '' || this.unitPrice == null) return '';
-    const amount = Math.round(Number(this.unitPrice) || 0);
-    return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(amount);
-  }
 
   get unitCostDisplay(): string {
     if (this.unitCostValue === '' || this.unitCostValue == null) return '';
@@ -71,14 +71,5 @@ export class OrderLinePricingComponent {
   onUnitCostDisplayChange(raw: string): void {
     const digits = String(raw ?? '').replace(/\D/g, '');
     this.unitCostChange.emit(digits ? Math.round(Number(digits)) : 0);
-  }
-
-  onUnitPriceDisplayChange(raw: string): void {
-    const digits = String(raw ?? '').replace(/\D/g, '');
-    if (!digits) {
-      this.unitPriceChange.emit('');
-      return;
-    }
-    this.unitPriceChange.emit(Math.round(Number(digits)));
   }
 }

@@ -31,6 +31,12 @@ import {
   supplyPriceFromValue,
 } from '../../shared/utils/supply-line-value.util';
 import { markupPercentOnCostRounded } from '../../shared/utils/product-margin.util';
+import { hasAdjustedLine } from '../../shared/utils/product-price-rows.util';
+import {
+  packagingPriceItems,
+  supplyPriceItems,
+} from '../../shared/utils/price-items.util';
+import { supplyLinesValue } from '../../shared/utils/supply-line-value.util';
 
 @Injectable({ providedIn: 'root' })
 export class ProductPricingService {
@@ -53,7 +59,14 @@ export class ProductPricingService {
   }
 
   applyMarginToCost(
-    input: Pick<ProductPricingInput, 'type' | 'components' | 'suggestedPrice' | 'price'>,
+    input: Pick<
+      ProductPricingInput,
+      | 'type'
+      | 'components'
+      | 'suggestedPrice'
+      | 'price'
+      | 'processMarginPercent'
+    >,
     cost: number,
     catalog: Product[],
     settings: GeneralSettings,
@@ -137,7 +150,13 @@ export class ProductPricingService {
   priceWithSupplies(
     input: Pick<
       ProductPricingInput,
-      'type' | 'components' | 'suggestedPrice' | 'price'
+      | 'type'
+      | 'components'
+      | 'suggestedPrice'
+      | 'price'
+      | 'processMarginPercent'
+      | 'estampadoSupplies'
+      | 'packagingSupplies'
     >,
     processCost: number,
     supplyValue: number,
@@ -178,11 +197,29 @@ export class ProductPricingService {
     const errorMarginPercent = Number(settings.errorMarginPercent) || 0;
     // Insumos: valor × 2 + error (el error no lleva el recargo) (§16.3).
     // Precio fijo (todos los tipos): el fijo es la lista final, sin sumar nada (§16.1.1).
+    // Con % guardado por línea (§16.6) manda el util; sin ajustes, la fórmula de siempre.
+    const unitPriceOf = (id: string) => this.costCalculation.supplyUnitPrice(id);
+    const supplyPrice = hasAdjustedLine(input.estampadoSupplies)
+      ? supplyPriceItems(
+          input.estampadoSupplies,
+          unitPriceOf,
+          errorMarginPercent,
+        ).total
+      : supplyPriceFromValue(supplyValue, errorMarginPercent);
+    const packagingPrice = hasAdjustedLine(input.packagingSupplies)
+      ? packagingPriceItems(
+          input.packagingSupplies,
+          unitPriceOf,
+          Math.max(
+            0,
+            packagingValue -
+              supplyLinesValue(input.packagingSupplies, unitPriceOf),
+          ),
+        ).total
+      : packagingPriceFromValue(packagingValue);
     const price = suggested
       ? processPrice
-      : processPrice +
-        supplyPriceFromValue(supplyValue, errorMarginPercent) +
-        packagingPriceFromValue(packagingValue);
+      : processPrice + supplyPrice + packagingPrice;
     const fullCost =
       processCost +
       supplyCostFromValue(supplyValue, errorMarginPercent) +

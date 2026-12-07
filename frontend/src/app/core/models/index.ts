@@ -723,6 +723,8 @@ export interface ProductPricingInput {
   components?: ProductComponent[];
   assemblyTimeHours?: number;
   suggestedPrice?: number | null;
+  /** % de ganancia guardado del proceso; sin valor, el margen del área (§16.6). */
+  processMarginPercent?: number | null;
   price?: number;
   cost?: number;
   grams?: number;
@@ -775,6 +777,8 @@ export interface ProductComponent {
   productId: string;
   quantity: number;
   colorId?: string;
+  /** % de ganancia guardado de la pieza; sin valor, el precio por defecto. */
+  marginPercent?: number | null;
 }
 
 export interface ProductAttachment {
@@ -794,6 +798,8 @@ export interface ProductBase {
   attachments: ProductAttachment[];
   updatedAt: string;
   price: number;
+  /** % de ganancia guardado del proceso; sin valor, el margen del área. */
+  processMarginPercent?: number | null;
   cost: number;
   profit: number;
   /** Costo del proceso (sin mano de obra, insumos ni packaging); lo manda el backend. */
@@ -885,6 +891,8 @@ export interface EstampadoSupplyLine {
   quantity: number;
   label?: string;
   colorId?: string;
+  /** % de ganancia guardado del ítem (insumo/packaging); sin valor, el de hoy. */
+  marginPercent?: number | null;
 }
 
 export interface FdmFilamentLine {

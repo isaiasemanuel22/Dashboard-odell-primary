@@ -82,3 +82,47 @@ describe('ProductFormPricingCalculationService', () => {
     ).toBe(4000);
   });
 });
+
+describe('ProductFormPricingCalculationService con ajustes por ítem (§16.6)', () => {
+  const service = new ProductFormPricingCalculationService();
+
+  it('sin ajustes da lo de siempre', () => {
+    const base = service.calculate({
+      totalCost: 5467,
+      profitMarginPercent: 100,
+      supplyValue: 3500,
+    });
+    const same = service.calculate({
+      totalCost: 5467,
+      profitMarginPercent: 100,
+      supplyValue: 3500,
+      supplyPrice: null,
+      packagingPrice: null,
+      processMarginPercent: null,
+    });
+    expect(same.price).toBe(base.price);
+  });
+
+  it('usa el precio de insumos con ajustes y el % del proceso', () => {
+    const result = service.calculate({
+      totalCost: 5467,
+      profitMarginPercent: 100,
+      supplyValue: 3500,
+      supplyPrice: 4000,
+      processMarginPercent: 50,
+    });
+    // proceso 1.967 × 1,5 + insumos 4.000
+    expect(result.price).toBe(Math.round(1967 * 1.5) + 4000);
+  });
+
+  it('combo: suma el packaging ajustado', () => {
+    const result = service.calculate({
+      totalCost: 3000,
+      profitMarginPercent: 200,
+      componentsPrice: 10000,
+      packagingValue: 400,
+      packagingPrice: 400,
+    });
+    expect(result.price).toBe(10000 + 400);
+  });
+});

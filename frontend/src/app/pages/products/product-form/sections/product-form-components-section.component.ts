@@ -363,7 +363,9 @@ export class ProductFormComponentsSectionComponent implements OnInit, OnDestroy 
         component.productId === b.components[index]?.productId &&
         component.quantity === b.components[index]?.quantity &&
         (component.colorId ?? INDISTINTO_COLOR_ID) ===
-          (b.components[index]?.colorId ?? INDISTINTO_COLOR_ID),
+          (b.components[index]?.colorId ?? INDISTINTO_COLOR_ID) &&
+        (component.marginPercent ?? null) ===
+          (b.components[index]?.marginPercent ?? null),
     );
   }
 }

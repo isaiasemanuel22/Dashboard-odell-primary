@@ -266,6 +266,33 @@
 
   .qd-m__line {
     align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .qd-m__line-profit {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .qd-m__profit-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .qd-m__profit-label {
+    font-size: 11px;
+    color: mobile.$m-text-secondary;
+  }
+
+  .qd-m__profit-value {
+    font-weight: 600;
+    color: mobile.$m-text;
   }
 
   .qd-m__line-end {

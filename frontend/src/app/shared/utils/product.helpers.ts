@@ -10,10 +10,14 @@ import {
   ServiceType,
 } from '../../core/models';
 import { isDesignService } from './service-type.util';
+import { LineProfitInput, lineCost } from './line-profit.util';
 import {
-  packagingPriceFromValue,
+  packagingPriceItems,
+  pieceTotal,
+  supplyPriceItems,
+} from './price-items.util';
+import {
   supplyLinesCost,
-  supplyLinesPrice,
   supplyLinesValue,
 } from './supply-line-value.util';
 
@@ -75,7 +79,18 @@ function normalizeOneProductComponent(
       ? colorIdRaw
       : INDISTINTO_COLOR_ID;
 
-  return { productId, quantity, colorId };
+  const marginRaw = record['marginPercent'];
+  const marginPercent =
+    typeof marginRaw === 'number' &&
+    Number.isFinite(marginRaw) &&
+    marginRaw >= 0 &&
+    marginRaw <= 999
+      ? marginRaw
+      : undefined;
+
+  return marginPercent === undefined
+    ? { productId, quantity, colorId }
+    : { productId, quantity, colorId, marginPercent };
 }
 
 function resolveComponentProductId(
@@ -225,6 +240,30 @@ export function productPackagingValue(
 }
 
 /**
+ * Precio del packaging de un producto: el de sus líneas (con el % guardado
+ * de cada una, §16.6; por defecto valor × 1,25) más el de las piezas del
+ * combo, que no se ajusta.
+ */
+export function productPackagingPrice(
+  product: {
+    type?: ProductType;
+    packagingSupplies?: EstampadoSupplyLine[];
+    sumPiecesPackaging?: boolean;
+    components?: ProductComponent[];
+  },
+  catalog: Product[],
+  unitPriceOf: (supplyId: string) => number,
+): number {
+  const own = supplyLinesValue(product.packagingSupplies, unitPriceOf);
+  const total = productPackagingValue(product, catalog, unitPriceOf);
+  return packagingPriceItems(
+    product.packagingSupplies,
+    unitPriceOf,
+    Math.max(0, total - own),
+  ).total;
+}
+
+/**
  * Costo de una pieza de combo sin su packaging (§27.4): el costo guardado de
  * la pieza lo incluye. Sin precios de insumo (`unitPriceOf`) no se puede
  * separar y queda el costo tal cual.
@@ -252,11 +291,7 @@ export function piecePriceWithoutPackaging(
   if (!part || !unitPriceOf) return price;
   // Con precio fijo el fijo no trae packaging encima (§16.1.1).
   if (Number(part.suggestedPrice) > 0) return price;
-  return Math.max(
-    0,
-    price -
-      packagingPriceFromValue(productPackagingValue(part, catalog, unitPriceOf)),
-  );
+  return Math.max(0, price - productPackagingPrice(part, catalog, unitPriceOf));
 }
 
 export function resolveProductUnitCost(
@@ -385,21 +420,19 @@ export function resolveProductUnitPrice(
       (Number(options.laborCostPerHour) || 0),
   );
   const ownSupplies = options.supplyUnitPrice
-    ? supplyLinesPrice(
+    ? supplyPriceItems(
         (product as { supplies?: EstampadoSupplyLine[] }).supplies ??
           (product as { estampadoSupplies?: EstampadoSupplyLine[] })
             .estampadoSupplies,
         options.supplyUnitPrice,
         options.errorMarginPercent,
-      )
+      ).total
     : 0;
   const packaging = options.supplyUnitPrice
-    ? packagingPriceFromValue(
-        productPackagingValue(
-          product as Product,
-          catalog,
-          options.supplyUnitPrice,
-        ),
+    ? productPackagingPrice(
+        product as Product,
+        catalog,
+        options.supplyUnitPrice,
       )
     : 0;
   return partsPrice + assembly + ownSupplies + packaging;
@@ -437,6 +470,8 @@ export function getComponentLinePrice(
   productId: string,
   quantity: number,
   unitPriceOf?: (supplyId: string) => number,
+  /** % de ganancia guardado de la pieza (§16.6); sin valor, su precio de lista. */
+  marginPercent?: number | null,
 ): number {
   const part = findProductById(catalog, productId);
   const qty = Math.max(1, Number(quantity) || 1);
@@ -445,7 +480,17 @@ export function getComponentLinePrice(
     part?.type === ProductType.COMBO && (part.price ?? 0) > 0
       ? part.price
       : resolveProductUnitPrice(part, catalog);
-  return piecePriceWithoutPackaging(part, unit, catalog, unitPriceOf) * qty;
+  const listUnit = piecePriceWithoutPackaging(part, unit, catalog, unitPriceOf);
+  if (typeof marginPercent !== 'number' || !Number.isFinite(marginPercent)) {
+    return listUnit * qty;
+  }
+  const unitCost = pieceCostWithoutPackaging(
+    part,
+    resolveProductUnitCost(part, catalog),
+    catalog,
+    unitPriceOf,
+  );
+  return pieceTotal(unitCost, listUnit, marginPercent) * qty;
 }
 
 export function sumComponentsCost(
@@ -491,14 +536,9 @@ export function calculateOrderLinesCost(
   return lines.reduce((sum, line) => {
     const qty = Math.max(0, Number(line.quantity) || 0);
 
-    // Servicio de un tercero: costo cargado × cantidad, como cualquier línea (§16.3).
-
-    // Diseño: costo = horas × tarifa del form (unitCost). No inventar desde precio.
+    // Servicio de un tercero y diseño: ver lineCost (§16.6; diseño una vez + impresión por unidad).
     if (line.serviceType && isDesignService(line.serviceType)) {
-      const designCost =
-        line.unitCost != null && line.unitCost >= 0 ? line.unitCost : 0;
-      const printCost = line.includesPrint ? (line.printUnitCost ?? 0) : 0;
-      return sum + designCost + printCost * qty;
+      return sum + lineCost(line as LineProfitInput);
     }
 
     // FDM / Estampado / etc.: usar el costo unitario del formulario (no el del catálogo).
@@ -523,7 +563,13 @@ export function sumComponentsPrice(
   return components.reduce(
     (sum, item) =>
       sum +
-      getComponentLinePrice(catalog, item.productId, item.quantity, unitPriceOf),
+      getComponentLinePrice(
+        catalog,
+        item.productId,
+        item.quantity,
+        unitPriceOf,
+        item.marginPercent,
+      ),
     0,
   );
 }

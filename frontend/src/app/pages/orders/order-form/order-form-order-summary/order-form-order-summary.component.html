@@ -3,13 +3,67 @@
     <h3 class="order-resumen__title desktop-only">Resumen</h3>
 
     <h2 class="m-sec-t mobile-only order-resumen__m-title order-resumen__m-title--totals">Resumen</h2>
-    <div class="order-resumen__card order-resumen__totals">
-      <p class="order-resumen__row">
-        <span>Subtotal a precio de lista</span>
-        <span class="order-resumen__amount">{{ listSubtotal | currencyArs }}</span>
-      </p>
 
+    @if (rows.length) {
+      <div class="order-resumen__card order-resumen__lines">
+        <table class="order-resumen__table">
+          <thead>
+            <tr>
+              <th scope="col">Línea</th>
+              <th scope="col" class="num">Costo</th>
+              <th scope="col" class="num">%</th>
+              <th scope="col" class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track $index) {
+              <tr>
+                <td class="order-resumen__line-name">{{ row.label }}</td>
+                <td class="num">{{ row.cost | currencyArs }}</td>
+                <td class="num">
+                  <db-inline-number
+                    kind="percent"
+                    [value]="row.percent"
+                    [readonly]="!row.percentEditable"
+                    [tone]="row.negative ? 'neg' : row.percent === null ? 'zero' : null"
+                    [ariaLabel]="'% de ganancia de ' + row.label"
+                    (committed)="linePercentChange.emit({ index: $index, value: $event })"
+                  />
+                </td>
+                <td class="num">
+                  <db-inline-number
+                    kind="money"
+                    [value]="row.total"
+                    [tone]="row.negative ? 'neg' : null"
+                    [ariaLabel]="'Total de ' + row.label"
+                    (committed)="lineTotalChange.emit({ index: $index, value: $event })"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Subtotal</td>
+              <td class="num">{{ totalCost | currencyArs }}</td>
+              <td class="num">
+                @if (subtotalPercent !== null) {
+                  {{ subtotalPercent.toLocaleString('es-AR', { maximumFractionDigits: 1 }) }} %
+                }
+              </td>
+              <td class="num">{{ subtotal | currencyArs }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+
+    <div class="order-resumen__card order-resumen__totals">
       @if (wholesaleApplied && wholesaleDiscountAmount > 0) {
+        <p class="order-resumen__row">
+          <span>Subtotal a precio de lista</span>
+          <span class="order-resumen__amount">{{ listSubtotal | currencyArs }}</span>
+        </p>
         <p class="order-resumen__row">
           <span class="order-resumen__stack">
             Descuento mayorista −{{ wholesalePercent }}%
@@ -35,15 +89,35 @@
         />
         @if (discountApplied > 0) {
           <p class="order-resumen__row">
-            <span>Descuento manual</span>
+            <span>Descuento</span>
             <span class="order-resumen__neg order-resumen__amount">−{{ discountApplied | currencyArs }}</span>
           </p>
         }
       }
 
-      <p class="order-resumen__row order-resumen__row--total">
-        <span>Total</span>
-        <strong class="order-resumen__total order-resumen__amount">{{ total | currencyArs }}</strong>
+      @if (showPaymentFee) {
+        <p class="order-resumen__row">
+          <span>Comisión del medio de pago</span>
+          <span class="order-resumen__amount">{{ paymentFee | currencyArs }}</span>
+        </p>
+      }
+
+      <p
+        class="order-resumen__row"
+        [class.order-resumen__row--loss]="profit < 0"
+      >
+        <span>Ganancia final</span>
+        <strong
+          class="order-resumen__pos order-resumen__amount"
+          [class.order-resumen__neg]="profit < 0"
+        >
+          {{ profit | currencyArs }}
+          @if (costIncomplete) {
+            · costo incompleto
+          } @else if (totalCost > 0) {
+            · {{ profitPercentLabel }}
+          }
+        </strong>
       </p>
 
       @if (resellerSavings > 0) {
@@ -53,63 +127,22 @@
         </p>
       }
 
-      <p
-        class="order-resumen__row mobile-only"
-        [class.order-resumen__row--loss]="profit < 0"
-      >
-        <span>Ganancia estimada</span>
-        <strong
-          class="order-resumen__pos order-resumen__amount"
-          [class.order-resumen__neg]="profit < 0"
-        >
-          {{ profit | currencyArs }}
-          @if (costIncomplete) {
-            · costo incompleto
-          } @else if (totalCost > 0) {
-            · {{ profitPercentOnCost }}%
-          }
-        </strong>
+      <p class="order-resumen__row desktop-only">
+        <span>A precio de lista ganarías</span>
+        <span class="order-resumen__amount">{{ listProfit | currencyArs }}</span>
       </p>
+
+      <p class="order-resumen__row order-resumen__row--total">
+        <span>Total a cobrar</span>
+        <strong class="order-resumen__total order-resumen__amount">{{ total | currencyArs }}</strong>
+      </p>
+
       @if (depositMode === 'editable' || depositMode === 'info') {
         <p class="order-resumen__row mobile-only">
           <span>Saldo al entregar</span>
           <strong class="order-resumen__amount">{{ balanceAfterDeposit | currencyArs }}</strong>
         </p>
       }
-    </div>
-
-    <div class="order-resumen__card order-resumen__profit desktop-only">
-      <p class="order-resumen__row">
-        <span>Costo estimado</span>
-        <span class="order-resumen__amount">{{ totalCost | currencyArs }}</span>
-      </p>
-      @if (showPaymentFee) {
-        <p class="order-resumen__row">
-          <span>Comisión del medio de pago</span>
-          <span class="order-resumen__amount">{{ paymentFee | currencyArs }}</span>
-        </p>
-      }
-      <p
-        class="order-resumen__row"
-        [class.order-resumen__row--loss]="profit < 0"
-      >
-        <span>Ganancia estimada</span>
-        <strong
-          class="order-resumen__pos order-resumen__amount"
-          [class.order-resumen__neg]="profit < 0"
-        >
-          {{ profit | currencyArs }}
-          @if (costIncomplete) {
-            · costo incompleto
-          } @else if (totalCost > 0) {
-            · {{ profitPercentOnCost }}%
-          }
-        </strong>
-      </p>
-      <p class="order-resumen__row">
-        <span>A precio de lista ganarías</span>
-        <span class="order-resumen__amount">{{ listProfit | currencyArs }}</span>
-      </p>
     </div>
 
     @if (depositMode === 'editable') {

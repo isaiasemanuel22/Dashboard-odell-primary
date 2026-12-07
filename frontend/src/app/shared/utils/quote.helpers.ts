@@ -3,6 +3,7 @@ import { ListFilterOption } from '../../components/db-list-toolbar/db-list-toolb
 import { QUOTE_STATUS_LABELS, SERVICE_TYPE_LABELS } from '../constants/labels';
 import { labelsToSelectOptions } from './select-options';
 import { lineFromOrderItem } from './order.helpers';
+import { lineCost } from './line-profit.util';
 import {
   QUOTE_EXPIRED_LABEL,
   isQuoteExpired,
@@ -216,11 +217,7 @@ export function quoteStatusPillClass(
 
 /** Ganancia estimada: total − costo. El servicio de un tercero cuenta su costo (§16.3). */
 export function quoteEstimatedProfit(quote: Quote): number {
-  const cost = quote.items.reduce((sum, item) => {
-    const unit = Number(item.unitCost) || 0;
-    const qty = Number(item.quantity) || 0;
-    return sum + unit * qty;
-  }, 0);
+  const cost = quote.items.reduce((sum, item) => sum + lineCost(item), 0);
   return Math.round(quote.total - cost);
 }
 

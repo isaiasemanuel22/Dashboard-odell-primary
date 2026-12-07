@@ -32,6 +32,8 @@ export interface ProductPayloadInput {
   finalPrice: number;
   effectiveCost: number;
   suggestedPrice: number | null;
+  /** % de ganancia guardado del proceso (§16.6); null = margen del área. */
+  processMarginPercent?: number | null;
   discountPercent?: number | null;
   discountAmount?: number | null;
   categoryIds: string[];
@@ -125,6 +127,7 @@ export class ProductPayloadBuilderService {
       price: input.finalPrice,
       cost: input.effectiveCost,
       suggestedPrice: input.suggestedPrice,
+      processMarginPercent: input.processMarginPercent ?? null,
       discountPercent:
         Number(input.discountPercent) > 0 ? Number(input.discountPercent) : null,
       // El monto queda como mucho un peso menos que la lista (§16.1).
@@ -228,6 +231,7 @@ export class ProductPayloadBuilderService {
   preferredPrinterId: string | null = null,
   packagingLines: EstampadoSupplyLine[] = [],
   sumPiecesPackaging = false,
+  processMarginPercent: number | null = null,
   ): any {
     const storedCost = Number(cost) || Number(productCost) || 0;
 
@@ -236,6 +240,7 @@ export class ProductPayloadBuilderService {
       components: usesPieceAssembly ? components : [],
       assemblyTimeHours: Number(assemblyTimeHours) || 0,
       suggestedPrice,
+      processMarginPercent,
       cost: usesPieceAssembly ? 0 : storedCost,
       packagingSupplies: packagingLines,
       sumPiecesPackaging: isCombo ? sumPiecesPackaging : false,

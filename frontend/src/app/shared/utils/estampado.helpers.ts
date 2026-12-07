@@ -213,6 +213,12 @@ export function normalizeEstampadoPrints(
   return [];
 }
 
+/** Conserva `marginPercent` solo si es un número finito entre 0 y 999. */
+function marginPercentField(value: unknown): { marginPercent?: number } {
+  const n = typeof value === 'number' ? value : NaN;
+  return Number.isFinite(n) && n >= 0 && n <= 999 ? { marginPercent: n } : {};
+}
+
 export function normalizeEstampadoSupplies(
   supplies: EstampadoSupplyLine[] | undefined,
 ): EstampadoSupplyLine[] {
@@ -226,6 +232,7 @@ export function normalizeEstampadoSupplies(
       quantity: Math.max(Number(line.quantity) || 0, 0),
       label: line.label?.trim() || undefined,
       colorId: normalizeColorId(line.colorId),
+      ...marginPercentField(line.marginPercent),
     }))
     .filter((line) => line.supplyId && line.quantity > 0);
 }

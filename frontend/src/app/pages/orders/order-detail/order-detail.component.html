@@ -242,7 +242,6 @@
           <div class="od-m__line">
             <div class="od-m__line-top">
               <strong class="od-m__line-name">{{ item.productName }}</strong>
-              <strong class="od-m__line-sub">{{ lineSubtotal(item) | currencyArs }}</strong>
             </div>
             <div class="od-m__line-mid">
               <span class="od-m__line-qty">
@@ -259,14 +258,37 @@
                   <strong>{{ item.unitPrice | currencyArs }}</strong>
                 }
               </span>
-              @if (lineMarginPercent(item); as margin) {
-                <span
-                  class="m-pill"
-                  [class.m-pill--ok]="lineMarginOk(item)"
-                  [class.m-pill--d]="!lineMarginOk(item)"
-                  >Margen total {{ margin }} %</span
-                >
-              }
+            </div>
+            <div class="od-m__line-profit">
+              <div class="od-m__profit-cell">
+                <span class="od-m__profit-label">Costo</span>
+                <span class="od-m__profit-value">{{ lineCostOf(item) | currencyArs }}</span>
+              </div>
+              <div class="od-m__profit-cell">
+                <span class="od-m__profit-label">% ganancia</span>
+                @if (linePercentEditable(item)) {
+                  <db-inline-number
+                    kind="percent"
+                    ariaLabel="Porcentaje de ganancia de la línea"
+                    [value]="lineProfitOf(item).percent"
+                    [readonly]="!canEditLines || lineSaving"
+                    [tone]="(lineProfitOf(item).percent ?? 0) < 0 ? 'neg' : null"
+                    (committed)="onLinePercentCommitted(item, $event)"
+                  />
+                } @else {
+                  <span class="od-m__profit-value">—</span>
+                }
+              </div>
+              <div class="od-m__profit-cell">
+                <span class="od-m__profit-label">Total</span>
+                <db-inline-number
+                  kind="money"
+                  ariaLabel="Total de la línea"
+                  [value]="lineProfitOf(item).total"
+                  [readonly]="!canEditLines || lineSaving"
+                  (committed)="onLineTotalCommitted(item, $event)"
+                />
+              </div>
             </div>
             @if (lineWholesaleFloored(item)) {
               <p class="od-m__line-progress">{{ wholesaleFloorNote }}</p>
@@ -284,6 +306,29 @@
             </div>
           </div>
         }
+        <div class="od-m__line od-m__line--summary">
+          <div class="od-m__line-top">
+            <span class="od-m__line-name">Subtotal</span>
+            <strong class="od-m__line-sub">{{ profitSummary.subtotal | currencyArs }}</strong>
+          </div>
+          <div class="od-m__line-top">
+            <span class="od-m__line-name">
+              Ganancia final
+              @if (profitSummary.finalPercent !== null) {
+                ({{ formatPercent(profitSummary.finalPercent) }} %)
+              }
+            </span>
+            <strong
+              class="od-m__line-sub"
+              [class.od-m__line-sub--neg]="profitSummary.finalProfit < 0"
+              >{{ profitSummary.finalProfit | currencyArs }}</strong
+            >
+          </div>
+          <div class="od-m__line-top">
+            <strong class="od-m__line-name">Total</strong>
+            <strong class="od-m__line-sub">{{ profitSummary.total | currencyArs }}</strong>
+          </div>
+        </div>
       </section>
 
       <db-mobile-collapsible
@@ -650,17 +695,31 @@
                 {{ item.productName }}
               }
             </ng-template>
-            <ng-template odlCell="margin" let-item>
-              @if (lineMarginPercent(item); as margin) {
-                <span
-                  class="order-item__margin"
-                  [class.order-item__margin--ok]="lineMarginOk(item)"
-                  [class.order-item__margin--w]="!lineMarginOk(item)"
-                  >{{ margin }} %</span
-                >
+            <ng-template odlCell="cost" let-item>
+              {{ lineCostOf(item) | currencyArs }}
+            </ng-template>
+            <ng-template odlCell="percent" let-item>
+              @if (linePercentEditable(item)) {
+                <db-inline-number
+                  kind="percent"
+                  ariaLabel="Porcentaje de ganancia de la línea"
+                  [value]="lineProfitOf(item).percent"
+                  [readonly]="!canEditLines || lineSaving"
+                  [tone]="(lineProfitOf(item).percent ?? 0) < 0 ? 'neg' : null"
+                  (committed)="onLinePercentCommitted(item, $event)"
+                />
               } @else {
                 —
               }
+            </ng-template>
+            <ng-template odlCell="total" let-item>
+              <db-inline-number
+                kind="money"
+                ariaLabel="Total de la línea"
+                [value]="lineProfitOf(item).total"
+                [readonly]="!canEditLines || lineSaving"
+                (committed)="onLineTotalCommitted(item, $event)"
+              />
             </ng-template>
             <ng-template odlCell="unitPrice" let-item>
               @if (isDesignService(item.serviceType)) {
@@ -688,7 +747,7 @@
           <dl class="order-totals">
             <div>
               <dt>Subtotal</dt>
-              <dd>{{ orderSubtotal | currencyArs }}</dd>
+              <dd>{{ profitSummary.subtotal | currencyArs }}</dd>
             </div>
             @if (orderDiscount > 0) {
               <div class="order-totals__discount">
@@ -696,6 +755,15 @@
                 <dd>-{{ orderDiscount | currencyArs }}</dd>
               </div>
             }
+            <div class="order-totals__profit" [class.order-totals__profit--neg]="profitSummary.finalProfit < 0">
+              <dt>
+                Ganancia final
+                @if (profitSummary.finalPercent !== null) {
+                  ({{ formatPercent(profitSummary.finalPercent) }} %)
+                }
+              </dt>
+              <dd>{{ profitSummary.finalProfit | currencyArs }}</dd>
+            </div>
             <div class="order-totals__total">
               <dt>Total</dt>
               <dd>{{ order.total | currencyArs }}</dd>

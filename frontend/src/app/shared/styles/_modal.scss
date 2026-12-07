@@ -81,6 +81,15 @@
   }
 }
 
+/* Producto: más ancho para la tabla de precio por ítem (§16.6). */
+.cdk-overlay-pane.form-dialog-panel.form-dialog-panel--product {
+  max-width: 1180px !important;
+
+  .modal--xl {
+    max-width: 1180px;
+  }
+}
+
 .cdk-overlay-pane.form-dialog-panel--lg {
   max-width: 640px;
 }

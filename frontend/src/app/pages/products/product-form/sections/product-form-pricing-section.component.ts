@@ -14,6 +14,11 @@ import {
   DbSegmentOption,
 } from '../../../../components/db-segmented-control/db-segmented-control.component';
 import { CurrencyArsPipe } from '../../../../shared/pipes/labels.pipe';
+import { PriceItemsTableComponent } from '../../../../components/price-items-table/price-items-table.component';
+import {
+  PriceRow,
+  PriceRowsResult,
+} from '../../../../shared/utils/product-price-rows.util';
 import {
   GeneralSettings,
   ProductType,
@@ -64,6 +69,7 @@ type PriceMode = 'calculated' | 'fixed';
     AsyncPipe,
     CurrencyArsPipe,
     DbSegmentedControlComponent,
+    PriceItemsTableComponent,
   ],
   templateUrl: './product-form-pricing-section.component.html',
   styleUrl: './product-form-pricing-section.component.scss',
@@ -124,6 +130,30 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
         this.settings = settings;
         this.cdr.markForCheck();
       });
+  }
+
+  /** Filas de la tabla Ítem | Costo | % | Total (§16.6). */
+  priceTable(): PriceRowsResult {
+    return this.pricing.priceItems();
+  }
+
+  profitPercentOf(price: number, cost: number): number | null {
+    return cost > 0 ? (price / cost - 1) * 100 : null;
+  }
+
+  onItemPercent(row: PriceRow, percent: number | null): void {
+    this.pricing.setItemPercent(row, percent);
+    this.cdr.markForCheck();
+  }
+
+  onItemTotal(row: PriceRow, total: number | null): void {
+    this.pricing.setItemTotal(row, total);
+    this.cdr.markForCheck();
+  }
+
+  onItemReset(row: PriceRow): void {
+    this.pricing.resetItem(row);
+    this.cdr.markForCheck();
   }
 
   get gramsLabel(): string | null {

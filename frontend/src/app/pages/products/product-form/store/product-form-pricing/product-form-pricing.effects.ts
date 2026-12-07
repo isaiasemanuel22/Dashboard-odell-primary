@@ -47,6 +47,7 @@ export class ProductFormPricingEffects {
         ProductFormPricingActions.setSuggestedPrice,
         ProductFormPricingActions.setCatalogPrice,
         ProductFormPricingActions.setAppliedMargin,
+        ProductFormPricingActions.setPriceAdjustments,
       ),
       withLatestFrom(
         this.store.select(selectProductFormPricingState),
@@ -65,6 +66,9 @@ export class ProductFormPricingEffects {
           packagingValue: state.contributions['packaging'],
           errorMarginPercent: Number(settings?.errorMarginPercent) || 0,
           laborCost: state.costBreakdown?.laborCost,
+          supplyPrice: state.supplyPriceOverride,
+          packagingPrice: state.packagingPriceOverride,
+          processMarginPercent: state.processMarginPercent,
         });
 
         return ProductFormPricingActions.setPricingResult({

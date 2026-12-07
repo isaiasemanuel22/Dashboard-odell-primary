@@ -67,6 +67,7 @@ export type {
 export * from './dynamic-lists/public-api';
 
 // Listados y UI compartida
+export * from './db-inline-number/db-inline-number.component';
 export * from './db-state-message/db-state-message.component';
 export * from './db-skeleton/db-skeleton.component';
 export * from './db-pill-group/db-pill-group.component';

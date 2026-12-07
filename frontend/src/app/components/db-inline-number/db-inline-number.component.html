@@ -1,0 +1,23 @@
+@if (readonly()) {
+  <span class="inline readonly" [class.neg]="tone() === 'neg'" [class.zero]="tone() === 'zero'">
+    @if (kind() === 'money') { <span class="pre">$&nbsp;</span> }{{ formatted() }}@if (kind() === 'percent') { <span class="suf">&nbsp;%</span> }
+  </span>
+} @else {
+  <span class="inline" [class.neg]="tone() === 'neg'" [class.zero]="tone() === 'zero'">
+    @if (kind() === 'money') { <span class="pre">$&nbsp;</span> }
+    <input
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      [attr.aria-label]="ariaLabel() || null"
+      [value]="shown()"
+      [style.width.ch]="widthCh()"
+      (focus)="onFocus($event)"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (mouseup)="onMouseup($event)"
+      (blur)="onBlur()"
+    />
+    @if (kind() === 'percent') { <span class="suf">&nbsp;%</span> }
+  </span>
+}

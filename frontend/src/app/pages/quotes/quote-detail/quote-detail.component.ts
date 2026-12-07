@@ -24,6 +24,7 @@ import { RealtimeService } from '../../../core/services/realtime.service';
 import { FormDialogService } from '../../../modals/public-api';
 import {
   DbButtonComponent,
+  DbInlineNumberComponent,
   DbServiceBadgesComponent,
   DbSkeletonComponent,
   DbStateMessageComponent,
@@ -37,11 +38,25 @@ import {
 } from '@general-components';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
 import {
+  applyLinePercent,
+  applyLineTotal,
+  documentProfitSummary,
+  isLinePercentEditable,
+  lineCost,
+  lineProfit,
+  type DocumentProfitSummary,
+  type LineProfit,
+} from '../../../shared/utils/line-profit.util';
+import {
+  detectLossSale,
+  lossSaleSignature,
+} from '../../../shared/utils/loss-sale.util';
+import type { QuoteLineEdit } from './quote-detail-lines/quote-detail-lines.component';
+import {
   QUOTE_EXPIRED_HINT,
   canGenerateOrderFromQuote,
   formatQuoteValidityLabel,
   isQuoteEditable,
-  quoteEstimatedProfit,
   quoteStatusLabelFor,
   quoteStatusPillClass,
 } from '../../../shared/utils/quote.helpers';
@@ -58,6 +73,7 @@ import { WhatsAppNotifyComponent } from '../../../components/whatsapp-notify/wha
 import {
   calculateLinePriceTotal,
   calculateOrderDiscount,
+  orderItemsToPayload,
   calculateOrderSubtotal,
   isDesignService,
 } from '../../../shared/utils/order.helpers';
@@ -88,6 +104,7 @@ import { DocumentAttachmentsViewComponent } from '../../../components/document-a
     DbSkeletonComponent,
     DbStateMessageComponent,
     DbButtonComponent,
+    DbInlineNumberComponent,
     DbStatusBadgeComponent,
     DbServiceBadgesComponent,
     MobileBarComponent,
@@ -338,15 +355,127 @@ export class QuoteDetailComponent implements OnInit {
     return this.quote ? Math.round(this.quote.total * DEPOSIT_FACTOR) : 0;
   }
 
+  /** Subtotal, descuento, ganancia final y total (§16.6). */
+  get profitSummary(): DocumentProfitSummary {
+    return documentProfitSummary(this.quote?.items ?? [], {
+      discount: this.quoteDiscount,
+    });
+  }
+
   get estimatedProfit(): number {
-    return this.quote ? quoteEstimatedProfit(this.quote) : 0;
+    return this.profitSummary.finalProfit;
+  }
+
+  lineProfitOf(item: QuoteItem): LineProfit {
+    return lineProfit(item);
+  }
+
+  lineCostOf(item: QuoteItem): number {
+    return lineCost(item);
+  }
+
+  linePercentEditable(item: QuoteItem): boolean {
+    return isLinePercentEditable(item);
+  }
+
+  lineSaving = false;
+
+  onLinePercent(item: QuoteItem, percent: number | null): void {
+    if (percent === null) return;
+    this.saveLineChange({ item, next: applyLinePercent(item, percent) });
+  }
+
+  onLineTotal(item: QuoteItem, total: number | null): void {
+    if (total === null) return;
+    this.saveLineChange({ item, next: applyLineTotal(item, total) });
+  }
+
+  saveLineChange(change: QuoteLineEdit): void {
+    const quote = this.quote;
+    if (!quote || this.lineSaving || !this.editable) return;
+    const { item, next } = change;
+    const index = quote.items.indexOf(item);
+    if (index < 0 || lineProfit(next).total === lineProfit(item).total) return;
+
+    const merged = quote.items.map((row, i) => (i === index ? next : row));
+    const discount = calculateOrderDiscount(
+      merged,
+      quote.discountPercent,
+      quote.discountAmount,
+    );
+    const total = documentProfitSummary(merged, { discount }).total;
+    const payload = orderItemsToPayload(merged);
+
+    // Venta a pérdida (§16.5): confirma y da un motivo; mismo patrón del formulario.
+    const loss = detectLossSale(merged, total);
+    if (!loss.isLoss) {
+      this.persistLines(quote.id, payload);
+      return;
+    }
+    const sameLossSet =
+      !!quote.lossReason &&
+      lossSaleSignature(detectLossSale(quote.items, quote.total)) ===
+        lossSaleSignature(loss);
+    if (sameLossSet) {
+      this.persistLines(quote.id, payload, {
+        lossReason: quote.lossReason!,
+        lossReasonNote: quote.lossReasonNote,
+      });
+      return;
+    }
+    this.formDialogs
+      .openLossSale({
+        lines: loss.lines,
+        profit: loss.profit,
+        profitNegative: loss.profitNegative,
+        lossReason: quote.lossReason,
+        lossReasonNote: quote.lossReasonNote,
+        confirmLabel: 'Guardar igual',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result) this.persistLines(quote.id, payload, result);
+      });
+  }
+
+  private persistLines(
+    quoteId: string,
+    items: ReturnType<typeof orderItemsToPayload>,
+    lossFields?: { lossReason: string; lossReasonNote?: string },
+  ): void {
+    this.lineSaving = true;
+    this.cdr.markForCheck();
+    this.quotesService
+      .updateQuote(quoteId, {
+        items,
+        ...(lossFields
+          ? {
+              lossReason: lossFields.lossReason,
+              ...(lossFields.lossReasonNote
+                ? { lossReasonNote: lossFields.lossReasonNote }
+                : {}),
+            }
+          : {}),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.lineSaving = false;
+          this.loadQuote(quoteId);
+        },
+        error: (err) => {
+          this.lineSaving = false;
+          this.cdr.markForCheck();
+          alert(extractApiErrorMessage(err, 'No se pudo guardar la línea'));
+        },
+      });
   }
 
   get mobileTotalRows(): MobileTotalRow[] {
     if (!this.quote) return [];
     const rows: MobileTotalRow[] = [
       {
-        label: 'Subtotal a lista',
+        label: 'Subtotal',
         value: this.currencyArs.transform(this.quoteSubtotal),
       },
     ];
@@ -357,7 +486,23 @@ export class QuoteDetailComponent implements OnInit {
         tone: 'danger',
       });
     }
+    const summary = this.profitSummary;
+    const percentLabel =
+      summary.finalPercent !== null
+        ? ` (${summary.finalPercent.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %)`
+        : '';
     rows.push(
+      {
+        label: `Ganancia final${percentLabel}`,
+        value: this.quoteHasLoadedCost
+          ? this.currencyArs.transform(summary.finalProfit)
+          : 'Sin costo cargado',
+        tone: this.quoteHasLoadedCost
+          ? summary.finalProfit >= 0
+            ? 'success'
+            : 'danger'
+          : 'default',
+      },
       {
         label: 'Total',
         value: this.currencyArs.transform(this.quote.total),
@@ -368,18 +513,6 @@ export class QuoteDetailComponent implements OnInit {
         label: `Seña sugerida ${this.depositPercent} %`,
         value: this.currencyArs.transform(this.depositAmount),
         labelHint: true,
-      },
-      {
-        label: 'Ganancia estimada',
-        value: this.quoteHasLoadedCost
-          ? this.currencyArs.transform(this.estimatedProfit)
-          : 'Sin costo cargado',
-        labelHint: true,
-        tone: this.quoteHasLoadedCost
-          ? this.estimatedProfit >= 0
-            ? 'success'
-            : 'danger'
-          : 'default',
       },
     );
     return rows;

@@ -178,6 +178,8 @@ export function resolveProductPrice(
     type: ProductType;
     components?: { productId: string; quantity: number }[];
     suggestedPrice?: number | null;
+    /** % de ganancia guardado del proceso; sin valor, el margen del área (§16.6). */
+    processMarginPercent?: number | null;
     price?: number;
   },
   cost: number,
@@ -191,7 +193,11 @@ export function resolveProductPrice(
     return Number(input.suggestedPrice);
   }
 
-  const margin = getMarginForProductType(input.type, margins);
+  const saved = input.processMarginPercent;
+  const margin =
+    typeof saved === 'number' && Number.isFinite(saved)
+      ? saved
+      : getMarginForProductType(input.type, margins);
   if (cost > 0) {
     return priceFromCostAndMargin(cost, margin, laborCost);
   }

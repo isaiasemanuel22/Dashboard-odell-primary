@@ -1209,3 +1209,47 @@ function endOfLocalWeekSunday(reference: Date): Date {
   end.setDate(start.getDate() + 6);
   return end;
 }
+
+/** Campos que el backend calcula y no acepta en el payload de ítems. */
+const ORDER_ITEM_READ_ONLY_KEYS = [
+  'itemKind',
+  'fromStock',
+  'toProduce',
+  'reserved',
+  'produced',
+  'delivered',
+  'pending',
+  'reservedQuantity',
+  'productionRequiredQuantity',
+  'producedQuantity',
+  'deliveredQuantity',
+  'deliveredFromProductionQuantity',
+  'printUnitCost',
+  'printUnitPrice',
+] as const;
+
+/**
+ * Ítems guardados (pedido o presupuesto) → payload para PATCH. Saca los campos
+ * calculados; una línea con mayorista y sin precio manual se manda con su
+ * precio de lista, porque el backend vuelve a aplicar el mayorista (igual que
+ * el formulario). Las líneas con precio manual se mandan tal cual.
+ */
+export function orderItemsToPayload(
+  items: ReadonlyArray<OrderItemPayload>,
+): OrderItemPayload[] {
+  return items.map((item) => {
+    const payload = { ...item } as Record<string, unknown>;
+    for (const key of ORDER_ITEM_READ_ONLY_KEYS) delete payload[key];
+    if (item.unitPriceManual) {
+      delete payload['listUnitPrice'];
+    } else if (
+      !isDesignService(item.serviceType) &&
+      item.listUnitPrice != null &&
+      Number(item.listUnitPrice) > 0
+    ) {
+      payload['unitPrice'] = Number(item.listUnitPrice);
+      delete payload['listUnitPrice'];
+    }
+    return payload as unknown as OrderItemPayload;
+  });
+}

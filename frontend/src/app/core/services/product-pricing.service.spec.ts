@@ -266,3 +266,99 @@ describe('ProductPricingService.priceWithSupplies', () => {
     });
   });
 });
+
+describe('ProductPricingService con % de ganancia por ítem (§16.6)', () => {
+  const settings = {
+    profitMargins: { impresion_3d: 100, estampado: 100 },
+    errorMarginPercent: 10,
+  } as unknown as GeneralSettings;
+  let service: ProductPricingService;
+  const unitPrices: Record<string, number> = { tinta: 100, caja: 400 };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SettingsFacade, useValue: {} },
+        {
+          provide: ProductCostCalculationService,
+          useValue: { supplyUnitPrice: (id: string) => unitPrices[id] ?? 0 },
+        },
+      ],
+    });
+    service = TestBed.inject(ProductPricingService);
+  });
+
+  it('sin ajustes da exactamente lo de siempre', () => {
+    const plain = service.priceWithSupplies(
+      { type: ProductType.ESTAMPADO },
+      1000,
+      1000,
+      [],
+      settings,
+      0,
+      400,
+    );
+    const withLines = service.priceWithSupplies(
+      {
+        type: ProductType.ESTAMPADO,
+        estampadoSupplies: [{ id: 'a', supplyId: 'tinta', quantity: 10 }],
+        packagingSupplies: [{ id: 'b', supplyId: 'caja', quantity: 1 }],
+      },
+      1000,
+      1000,
+      [],
+      settings,
+      0,
+      400,
+    );
+    expect(withLines.price).toBe(plain.price);
+    // proceso 1.000 × 2 + insumos 1.000 × 2 + 100 de error + packaging 400 × 1,25
+    expect(plain.price).toBe(2000 + 2100 + 500);
+  });
+
+  it('el % de un insumo reemplaza el × 2 sobre su costo (valor + error)', () => {
+    const result = service.priceWithSupplies(
+      {
+        type: ProductType.ESTAMPADO,
+        estampadoSupplies: [
+          { id: 'a', supplyId: 'tinta', quantity: 10, marginPercent: 50 },
+        ],
+      },
+      1000,
+      1000,
+      [],
+      settings,
+    );
+    // costo del insumo 1.100 × 1,5 = 1.650
+    expect(result.price).toBe(2000 + 1650);
+  });
+
+  it('el % del packaging reemplaza el 25 %', () => {
+    const result = service.priceWithSupplies(
+      {
+        type: ProductType.ESTAMPADO,
+        packagingSupplies: [
+          { id: 'b', supplyId: 'caja', quantity: 1, marginPercent: 0 },
+        ],
+      },
+      1000,
+      0,
+      [],
+      settings,
+      0,
+      400,
+    );
+    expect(result.price).toBe(2000 + 400);
+  });
+
+  it('el % del proceso reemplaza el margen del área', () => {
+    const result = service.priceWithSupplies(
+      { type: ProductType.ESTAMPADO, processMarginPercent: 30 },
+      1000,
+      0,
+      [],
+      settings,
+    );
+    expect(result.price).toBe(1300);
+  });
+});

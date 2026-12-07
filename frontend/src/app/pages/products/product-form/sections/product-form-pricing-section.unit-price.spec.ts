@@ -16,6 +16,13 @@ describe('ProductFormPricingSection: precio unitario según el modo', () => {
       fixedPriceMissing: false,
       computedPrice: 7822,
       supplyValue: () => 0,
+      priceItems: () => ({
+        rows: [],
+        cost: 0,
+        total: 0,
+        profit: 0,
+        profitPercent: null,
+      }),
       supplyPrice: () => 0,
       supplyCostWithError: () => 0,
       packagingValue: () => 0,

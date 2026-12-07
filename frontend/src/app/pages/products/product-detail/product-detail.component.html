@@ -150,24 +150,43 @@
         </div>
       </div>
 
-      @if (costCompositionRows.length) {
+      @let mobileTable = priceTable;
+      @if (mobileTable && mobileTable.rows.length) {
         <h2 class="m-sec-t">Composición del costo</h2>
-        <div class="m-card m-card--flush">
-          @for (row of costCompositionRows; track $index) {
-            <div class="m-row pd-m__cost-row">
-              <div class="m-row__text">
-                <b>{{ row.title }}</b>
-                @if (row.detail) {
-                  <span>{{ row.detail }}</span>
-                }
-              </div>
-              @if (row.amount != null) {
-                <span class="pd-m__cost-end">{{
-                  row.amount | currencyArs
-                }}</span>
-              }
-            </div>
-          }
+        <div class="m-card pd-m__table">
+          <app-price-items-table
+            [rows]="mobileTable.rows"
+            [cost]="displayCost"
+            [profit]="displayProfit"
+            [profitPercent]="priceTableProfitPercent"
+            [salePrice]="displayPrice"
+            [readonly]="true"
+          >
+            @if (priceTableShowsFixed) {
+              <tr class="pd-extra">
+                <td>Precio calculado</td>
+                <td></td>
+                <td></td>
+                <td>{{ mobileTable.total | currencyArs }}</td>
+              </tr>
+            }
+            @if (priceTableShowsFixed) {
+              <tr class="pd-extra">
+                <td>Precio de lista</td>
+                <td></td>
+                <td></td>
+                <td>{{ listPrice | currencyArs }}</td>
+              </tr>
+            }
+            @if (priceTableShowsFixed) {
+              <tr class="pd-extra">
+                <td>Descuento del producto</td>
+                <td></td>
+                <td></td>
+                <td>{{ discountTag }}</td>
+              </tr>
+            }
+          </app-price-items-table>
         </div>
       }
 
@@ -301,24 +320,43 @@
           }
         </section>
 
-        @if (costCompositionRows.length) {
+        @let deskTable = priceTable;
+        @if (deskTable && deskTable.rows.length) {
           <section class="panel">
             <h3>Composición del costo</h3>
-            <dl class="detail-list">
-              @for (row of costCompositionRows; track $index) {
-                <div>
-                  <dt>
-                    {{ row.title }}
-                    @if (row.detail) {
-                      <small class="pd-cost-detail">{{ row.detail }}</small>
-                    }
-                  </dt>
-                  <dd>
-                    {{ row.amount != null ? (row.amount | currencyArs) : "" }}
-                  </dd>
-                </div>
+            <app-price-items-table
+              [rows]="deskTable.rows"
+              [cost]="displayCost"
+              [profit]="displayProfit"
+              [profitPercent]="priceTableProfitPercent"
+              [salePrice]="displayPrice"
+              [readonly]="true"
+            >
+              @if (priceTableShowsFixed) {
+                <tr class="pd-extra">
+                  <td>Precio calculado</td>
+                  <td></td>
+                  <td></td>
+                  <td>{{ deskTable.total | currencyArs }}</td>
+                </tr>
               }
-            </dl>
+              @if (priceTableShowsFixed) {
+                <tr class="pd-extra">
+                  <td>Precio de lista</td>
+                  <td></td>
+                  <td></td>
+                  <td>{{ listPrice | currencyArs }}</td>
+                </tr>
+              }
+              @if (priceTableShowsFixed) {
+                <tr class="pd-extra">
+                  <td>Descuento del producto</td>
+                  <td></td>
+                  <td></td>
+                  <td>{{ discountTag }}</td>
+                </tr>
+              }
+            </app-price-items-table>
           </section>
         }
 

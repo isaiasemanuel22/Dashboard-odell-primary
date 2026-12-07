@@ -178,6 +178,9 @@
         </div>
 
         <app-order-form-order-summary
+          [rows]="summaryRows"
+          [subtotal]="summarySubtotal"
+          [subtotalPercent]="summarySubtotalPercent"
           [listSubtotal]="listSubtotal"
           [wholesalePercent]="wholesaleDiscount.percent"
           [wholesaleDiscountAmount]="wholesaleDiscountAmount"
@@ -192,7 +195,7 @@
           [discountHint]="discountClampHint"
           [discountApplied]="discountApplied"
           [total]="total"
-          [totalCost]="totalCost"
+          [totalCost]="summaryCost"
           [paymentFee]="paymentFeePreview"
           [showPaymentFee]="showDepositBlock"
           [profit]="profit"
@@ -209,6 +212,8 @@
           [depositAccountOptions]="depositAccountOptions"
           [depositFee]="depositFeeInput"
           [balanceAfterDeposit]="balanceAfterDeposit"
+          (linePercentChange)="onSummaryLinePercent($event)"
+          (lineTotalChange)="onSummaryLineTotal($event)"
           (modeChange)="setDiscountMode($event)"
           (percentChange)="onDiscountPercentChange($event)"
           (amountChange)="onDiscountAmountChange($event)"
@@ -363,6 +368,9 @@
         </div>
 
         <app-order-form-order-summary
+          [rows]="summaryRows"
+          [subtotal]="summarySubtotal"
+          [subtotalPercent]="summarySubtotalPercent"
           [listSubtotal]="listSubtotal"
           [wholesalePercent]="wholesaleDiscount.percent"
           [wholesaleDiscountAmount]="wholesaleDiscountAmount"
@@ -377,7 +385,7 @@
           [discountHint]="discountClampHint"
           [discountApplied]="discountApplied"
           [total]="total"
-          [totalCost]="totalCost"
+          [totalCost]="summaryCost"
           [paymentFee]="0"
           [showPaymentFee]="false"
           [profit]="profit"
@@ -388,6 +396,8 @@
           [depositSuggested]="depositAmount"
           [depositPercent]="depositPercent"
           [balanceAfterDeposit]="balanceAfterDeposit"
+          (linePercentChange)="onSummaryLinePercent($event)"
+          (lineTotalChange)="onSummaryLineTotal($event)"
           (modeChange)="setDiscountMode($event)"
           (percentChange)="onDiscountPercentChange($event)"
           (amountChange)="onDiscountAmountChange($event)"

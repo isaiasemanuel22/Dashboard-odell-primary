@@ -1,6 +1,7 @@
 import { ServiceType } from '../../core/models';
 import { calculateLinePriceTotal } from './order.helpers';
 import { isDesignService } from './service-type.util';
+import { lineCost } from './line-profit.util';
 
 export interface LossSaleItemInput {
   serviceType?: ServiceType;
@@ -11,6 +12,8 @@ export interface LossSaleItemInput {
   unitCost?: number;
   designUnitPrice?: number;
   includesPrint?: boolean;
+  /** Costo unitario de la impresión (diseño con impresión). */
+  printUnitCost?: number;
 }
 
 export interface LossSaleLine {
@@ -53,22 +56,23 @@ export function detectLossSale(
       includesPrint: item.includesPrint,
     });
 
-    const unitCost = Math.max(Number(item.unitCost) || 0, 0);
-    const lineCost = unitCost * (Number(item.quantity) || 0);
-    cost += lineCost;
+    // Diseño/modelado: costo una vez por línea + impresión por unidad (§16.6).
+    const lineCostValue = lineCost(item);
+    const unitCost = quantity > 0 ? lineCostValue / quantity : 0;
+    cost += lineCostValue;
     if (quantity <= 0) return;
 
     // Diseño/modelado: el precio es cerrado, se compara el importe de la línea.
     const isDesign = !!serviceType && isDesignService(serviceType);
     const effective = isDesign ? revenue / quantity : Number(item.unitPrice) || 0;
     const comparedRevenue = isDesign ? revenue : effective * quantity;
-    if (comparedRevenue < lineCost - 0.5) {
+    if (comparedRevenue < lineCostValue - 0.5) {
       lines.push({
         index,
         productName: item.productName,
         unitPrice: Math.round(effective),
         unitCost: Math.round(unitCost),
-        loss: Math.round(lineCost - comparedRevenue),
+        loss: Math.round(lineCostValue - comparedRevenue),
       });
     }
   });

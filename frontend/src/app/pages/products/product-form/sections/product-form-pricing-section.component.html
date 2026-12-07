@@ -31,111 +31,39 @@
       <p class="price-note">Calculando costo...</p>
     }
 
-    <dl class="price-lines">
-      @if (facade.usesPieceAssembly) {
-        <div>
-          <dt>Piezas@if (piecesUnitsLabel) { <span> - {{ piecesUnitsLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.materialCost ?? 0) | currencyArs }}</dd>
-        </div>
-        <div>
-          <dt>Armado (mano de obra, sin margen)@if (assemblyHoursLabel) { <span> - {{ assemblyHoursLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.laborCost ?? 0) | currencyArs }}</dd>
-        </div>
-        @if (supplyCost > 0) {
-          <div>
-            <dt>Insumos</dt>
-            <dd>{{ supplyCost | currencyArs }}</dd>
-          </div>
+    @let table = priceTable();
+    @if (table.rows.length > 0 || vm.totalCost > 0) {
+      <app-price-items-table
+        [rows]="table.rows"
+        [cost]="vm.totalCost"
+        [profit]="shownPrice - vm.totalCost"
+        [profitPercent]="profitPercentOf(shownPrice, vm.totalCost)"
+        [salePrice]="shownPrice"
+        [readonly]="priceMode === 'fixed'"
+        (percentChange)="onItemPercent($event.row, $event.percent)"
+        (totalChange)="onItemTotal($event.row, $event.total)"
+        (resetRow)="onItemReset($event)"
+      >
+        @if (hasDiscount) {
+          <tr class="price-extra">
+            <td>Precio de lista</td>
+            <td></td>
+            <td></td>
+            <td>{{ listPrice | currencyArs }}</td>
+          </tr>
         }
-        @if (packagingCost > 0) {
-          <div>
-            <dt>Packaging</dt>
-            <dd>{{ packagingCost | currencyArs }}</dd>
-          </div>
+        @if (hasDiscount) {
+          <tr class="price-extra">
+            <td>Descuento del producto</td>
+            <td></td>
+            <td></td>
+            <td>{{ discountTag }}</td>
+          </tr>
         }
-        @if ((vm.costBreakdown?.errorMarginCost ?? 0) > 0) {
-          <div>
-            <dt>Margen de error @if (errorMarginLabel) { <span>· {{ errorMarginLabel }}</span> }</dt>
-            <dd>{{ (vm.costBreakdown?.errorMarginCost ?? 0) | currencyArs }}</dd>
-          </div>
-        }
-      } @else {
-        <div>
-          <dt>{{ materialLineLabel }} @if (gramsLabel) { <span>· {{ gramsLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.materialCost ?? 0) | currencyArs }}</dd>
-        </div>
-        @if (purgeLabel; as purge) {
-          <div>
-            <dt>Purga AMS <span>· {{ purge }}</span></dt>
-            <dd>{{ (vm.costBreakdown?.purgeCost ?? 0) | currencyArs }}</dd>
-          </div>
-        }
-        <div>
-          <dt>{{ energyLineLabel }} @if (lightLabel) { <span>· {{ lightLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.energyCost ?? 0) | currencyArs }}</dd>
-        </div>
-        <div>
-          <dt>{{ machineLineLabel }} @if (machineLabel) { <span>· {{ machineLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.machineCost ?? 0) | currencyArs }}</dd>
-        </div>
-        <div>
-          <dt>Margen de error @if (errorMarginLabel) { <span>· {{ errorMarginLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.errorMarginCost ?? 0) | currencyArs }}</dd>
-        </div>
-        <div>
-          <dt>Mano de obra (sin margen) @if (laborLabel) { <span>· {{ laborLabel }}</span> }</dt>
-          <dd>{{ (vm.costBreakdown?.laborCost ?? 0) | currencyArs }}</dd>
-        </div>
-        @if (supplyCost > 0) {
-          <div>
-            <dt>Insumos</dt>
-            <dd>{{ supplyCost | currencyArs }}</dd>
-          </div>
-        }
-        @if (packagingCost > 0) {
-          <div>
-            <dt>Packaging</dt>
-            <dd>{{ packagingCost | currencyArs }}</dd>
-          </div>
-        }
-      }
-      <div class="price-lines__total">
-        <dt>Costo total</dt>
-        <dd>{{ vm.totalCost | currencyArs }}</dd>
-      </div>
-    </dl>
-
-    @if (!facade.usesPieceAssembly && priceMode !== 'fixed' && (supplyCost > 0 || packagingCost > 0) && vm.price > 0) {
-      @let labor = vm.costBreakdown?.laborCost ?? 0;
-      <div class="price-build">
-      <p class="price-build__title">Cómo se arma el precio calculado</p>
-      <dl class="price-lines">
-        <div>
-          <dt>Costo sin insumos, packaging ni mano de obra {{ (vm.totalCost - labor - supplyCostWithError - packagingCost) | currencyArs }} + {{ targetMarginPercent }} %</dt>
-          <dd>{{ (vm.price - supplyPrice - packagingPrice - labor) | currencyArs }}</dd>
-        </div>
-        @if (supplyCost > 0) {
-          <div>
-            <dt>Insumos {{ supplyCost | currencyArs }} × 2 + margen de error</dt>
-            <dd>{{ supplyPrice | currencyArs }}</dd>
-          </div>
-        }
-        @if (packagingCost > 0) {
-          <div>
-            <dt>Packaging {{ packagingCost | currencyArs }} + 25 %</dt>
-            <dd>{{ packagingPrice | currencyArs }}</dd>
-          </div>
-        }
-        <div>
-          <dt>Mano de obra (sin margen)</dt>
-          <dd>{{ labor | currencyArs }}</dd>
-        </div>
-        <div class="price-lines__total">
-          <dt>Precio calculado</dt>
-          <dd>{{ vm.price | currencyArs }}</dd>
-        </div>
-      </dl>
-      </div>
+      </app-price-items-table>
+    }
+    @if (priceMode === 'fixed' && table.rows.length > 0) {
+      <p class="price-note">Con precio fijo los porcentajes no se usan: volvé a «Calculado» para cambiarlos.</p>
     }
 
     <div
@@ -144,7 +72,6 @@
       [class.price-margin--incomplete]="missingPriceItems.length > 0"
     >
       @let procMargin = processMargin(shownPrice, vm.totalCost, vm.costBreakdown?.laborCost ?? 0);
-      @let totMargin = totalMargin(shownPrice, vm.totalCost);
       <div>
         <span>Margen objetivo ({{ targetMarginLabel }}): {{ targetMarginPercent }} %</span>
       </div>
@@ -154,30 +81,6 @@
           <strong [class.is-loss]="procMargin < targetMarginPercent">{{ procMargin }} %</strong>
         </div>
       }
-      <div>
-        <span>Ganancia</span>
-        <strong [class.is-loss]="shownPrice - vm.totalCost < 0">{{ shownPrice - vm.totalCost | currencyArs }}</strong>
-      </div>
-      @if (totMargin !== null) {
-        <div>
-          <span>Margen total</span>
-          <strong [class.is-loss]="totMargin < 0" [class.is-gain]="totMargin > 0">{{ totMargin }} %</strong>
-        </div>
-      }
-      @if (hasDiscount) {
-        <div>
-          <span>Precio de lista</span>
-          <span class="price-margin__list">{{ listPrice | currencyArs }}</span>
-        </div>
-        <div>
-          <span>Descuento del producto</span>
-          <strong>{{ discountTag }}</strong>
-        </div>
-      }
-      <div class="price-margin__sale">
-        <span>Precio de venta</span>
-        <strong>{{ shownPrice | currencyArs }}</strong>
-      </div>
       @if (held !== null) {
         <div>
           <span>Calculado</span>
@@ -207,12 +110,6 @@
         <strong class="unit-price__value">{{ (heldPrice(vm.price) ?? vm.price) | currencyArs }}</strong>
       }
       <p class="price-note">{{ unitPriceHint(vm.price, vm.totalCost, vm.costBreakdown?.laborCost ?? 0) }}</p>
-      @if (supplyCost > 0 && priceMode !== 'fixed') {
-        <p class="price-note">Insumos (× 2 + margen de error) en el precio: {{ supplyPrice | currencyArs }}</p>
-      }
-      @if (packagingCost > 0 && priceMode !== 'fixed') {
-        <p class="price-note">Packaging (+ 25 %) en el precio: {{ packagingPrice | currencyArs }}</p>
-      }
       @if (priceMode === 'fixed') {
         <button type="button" class="unit-price__reset" (click)="resetUnitPrice()">
           Volver al sugerido

@@ -122,7 +122,19 @@ import {
   resolveProductUnitCost,
 } from '../../../../shared/utils/product.helpers';
 import {
+  applyLinePercent,
+  applyLineTotal,
+  isLinePercentEditable,
+  lineProfit,
+  LineProfitInput,
+} from '../../../../shared/utils/line-profit.util';
+import {
+  toLineProfitInput,
+  writeLineProfitToLine,
+} from '../order-form-line-profit.util';
+import {
   lineListUnitPrice,
+  linePreviewUnitPrice,
   lineWholesaleFloorApplied,
   wholesaleAppliesToService,
   isWholesaleMarginBelowArea,
@@ -526,14 +538,64 @@ export class OrderFormLineComponent implements OnInit {
     return this.productUnitCost();
   }
 
+  /** Costo de la línea completa (costo unitario × cantidad, §16.6). */
   get unitCostFormatted(): string {
-    const cost = isDesignService(this.line.serviceType)
-      ? Number(this.line.unitCost) || 0
-      : this.unitCost;
+    const cost = Math.round(this.lineProfitView.cost);
     if (this.variant === 'quote' || isDesignService(this.line.serviceType)) {
       return this.plainAmount(cost);
     }
     return this.money(cost);
+  }
+
+  /** La línea en el formato de §16.6, con el precio que realmente se cobra. */
+  get lineProfitInput(): LineProfitInput {
+    const design = isDesignService(this.line.serviceType);
+    const unitCost = design
+      ? Math.max(Number(this.line.unitCost) || 0, 0)
+      : this.unitCost;
+    const price = linePreviewUnitPrice(
+      this.line,
+      this.wholesaleApplied,
+      this.wholesaleDiscount,
+      this.unitCost,
+    );
+    return toLineProfitInput(this.line, unitCost, price);
+  }
+
+  get lineProfitView(): { cost: number; percent: number | null; total: number; profit: number } {
+    return lineProfit(this.lineProfitInput);
+  }
+
+  get percentEditable(): boolean {
+    return isLinePercentEditable(this.lineProfitInput);
+  }
+
+  get profitHint(): string {
+    const { profit } = this.lineProfitView;
+    return profit < 0
+      ? `pierde ${this.money(Math.abs(profit))}`
+      : `gana ${this.money(profit)}`;
+  }
+
+  get profitNegative(): boolean {
+    return this.lineProfitView.profit < 0;
+  }
+
+  onPercentCommit(percent: number | null): void {
+    if (percent === null || !this.percentEditable) return;
+    this.commitLineProfit(applyLinePercent(this.lineProfitInput, percent));
+  }
+
+  onTotalCommit(total: number | null): void {
+    if (total === null) return;
+    this.commitLineProfit(applyLineTotal(this.lineProfitInput, total));
+  }
+
+  private commitLineProfit(next: LineProfitInput): void {
+    this.unitPriceTouched = true;
+    writeLineProfitToLine(this.line, next);
+    if (isDesignService(this.line.serviceType)) this.syncDesignPrintLine();
+    this.emitChanged();
   }
 
   /** Texto de la fila plegable mobile (pedido / presupuesto). */
@@ -592,48 +654,32 @@ export class OrderFormLineComponent implements OnInit {
   }
 
   get unitCostHint(): string {
-    if (isSupplyOrderLine(this.line.serviceType)) {
-      return 'Por defecto igual al precio (sin ganancia); cargá tu costo real';
-    }
-    if (isThirdPartyService(this.line.serviceType)) {
-      return 'Costo del servicio (si lo dejás en $0 la ganancia no es real)';
+    if (this.unitCostEditable) {
+      const qty = Math.max(1, Number(this.line.quantity) || 1);
+      if (isThirdPartyService(this.line.serviceType) && !(this.unitCost > 0)) {
+        return 'Si lo dejás en $0 la ganancia no es real';
+      }
+      return `× ${qty} = ${this.money(this.lineProfitView.cost)}`;
     }
     if (isDesignService(this.line.serviceType)) {
       return isGraphicDesignService(this.line.serviceType)
         ? 'Sin costo de material'
         : this.designCostHint;
     }
-    if (this.variant === 'quote') {
-      if (isEstampadoLine(this.line.serviceType)) {
-        return 'Calculado: impresos + plancha + mano de obra + margen de error + insumos';
-      }
-      if (isImpresion3DLine(this.line.serviceType)) {
-        return 'Calculado: material + impresión + mano de obra + error + insumos';
-      }
-      return 'Calculado desde el formulario';
-    }
-    if (isEstampadoLine(this.line.serviceType)) return this.estampadoPricingHint;
-    if (isImpresion3DLine(this.line.serviceType)) return this.fdmPricingHint;
-    return 'Calculado con material, luz y máquina';
+    const qty = Math.max(1, Number(this.line.quantity) || 1);
+    return `${this.money(this.unitCost)} × ${qty}`;
   }
 
-  get priceLocked(): boolean {
-    return isSupplyOrderLine(this.line.serviceType);
-  }
-
+  /** Ayuda del total: precio unitario (en diseño, la ayuda propia del tipo). */
   get priceHint(): string {
-    if (isSupplyOrderLine(this.line.serviceType)) {
-      return 'Cantidad × precio del insumo, sin margen';
-    }
-    if (isThirdPartyService(this.line.serviceType)) {
-      return 'Lo que paga el cliente';
-    }
     if (isDesignService(this.line.serviceType)) return this.designPriceHint;
-    const catalogHint = this.catalogLineHint;
-    if (catalogHint) return catalogHint;
-    return this.variant === 'quote'
-      ? this.suggestedUnitPriceHint
-      : this.unitPriceHint;
+    const unit = linePreviewUnitPrice(
+      this.line,
+      this.wholesaleApplied,
+      this.wholesaleDiscount,
+      this.unitCost,
+    );
+    return `precio unitario ${this.money(unit)}`;
   }
 
   get priceHintWarn(): boolean {
@@ -1036,7 +1082,6 @@ export class OrderFormLineComponent implements OnInit {
       this.onDesignUnitPriceChange(raw);
       return;
     }
-    if (isSupplyOrderLine(this.line.serviceType)) return;
     if (isThirdPartyService(this.line.serviceType)) {
       // §16.3: el costo copia el precio mientras esté vacío o igual al precio
       // anterior; editado a mano (o con el precio en 0) no se toca.
@@ -1893,6 +1938,11 @@ export class OrderFormLineComponent implements OnInit {
     return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(
       Number(value) || 0,
     );
+  }
+
+  /** Para cuando otra parte del form (el resumen) cambió la línea. */
+  refresh(): void {
+    this.cdr.markForCheck();
   }
 
   private emitChanged(): void {

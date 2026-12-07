@@ -1,16 +1,32 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Quote, QuoteItem } from '../../../../core/models';
 import {
   DB_DATA_TABLE,
+  DbInlineNumberComponent,
   OdlColumn,
 } from '@general-components';
 import {
-  calculateLinePriceTotal,
   calculateOrderDiscount,
   calculateOrderSubtotal,
   isDesignService,
 } from '../../../../shared/utils/order.helpers';
+import {
+  applyLinePercent,
+  applyLineTotal,
+  documentProfitSummary,
+  isLinePercentEditable,
+  lineCost,
+  lineProfit,
+  type DocumentProfitSummary,
+  type LineProfit,
+} from '../../../../shared/utils/line-profit.util';
 import { formatFdmFilamentsSummary } from '../../../../shared/utils/fdm.helpers';
 import { isImpresion3DLine } from '../../../../shared/utils/order-fdm-quote.util';
 import { resolveLinePrintUnitPrice } from '../../../../shared/utils/design-print.util';
@@ -22,10 +38,16 @@ import {
 } from '../../../../shared/utils/wholesale-example.util';
 import { CurrencyArsPipe } from '../../../../shared/pipes/labels.pipe';
 
+/** Línea cambiada: la original y la que queda con el nuevo % o total. */
+export interface QuoteLineEdit {
+  item: QuoteItem;
+  next: QuoteItem;
+}
+
 @Component({
   selector: 'app-quote-detail-lines',
   standalone: true,
-  imports: [RouterLink, CurrencyArsPipe, ...DB_DATA_TABLE],
+  imports: [RouterLink, CurrencyArsPipe, DbInlineNumberComponent, ...DB_DATA_TABLE],
   templateUrl: './quote-detail-lines.component.html',
   styleUrl: './quote-detail-lines.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +55,9 @@ import { CurrencyArsPipe } from '../../../../shared/pipes/labels.pipe';
 })
 export class QuoteDetailLinesComponent {
   @Input({ required: true }) quote!: Quote;
+  /** % y total editables (borrador o enviado, §16.6). */
+  @Input() editable = false;
+  @Output() readonly lineChange = new EventEmitter<QuoteLineEdit>();
 
   readonly isDesignService = isDesignService;
   readonly wholesaleFloorNote = WHOLESALE_FLOOR_NOTE;
@@ -47,8 +72,42 @@ export class QuoteDetailLinesComponent {
     { key: 'product', header: 'Concepto / producto' },
     { key: 'quantity', header: 'Cant.', type: 'number' },
     { key: 'unitPrice', header: 'Precio unit.' },
-    { key: 'subtotal', header: 'Subtotal', type: 'money', value: (item) => this.lineSubtotal(item) },
+    { key: 'cost', header: 'Costo', align: 'end' },
+    { key: 'percent', header: '%', align: 'end' },
+    { key: 'total', header: 'Total', align: 'end' },
   ];
+
+  lineProfitOf(item: QuoteItem): LineProfit {
+    return lineProfit(item);
+  }
+
+  lineCostOf(item: QuoteItem): number {
+    return lineCost(item);
+  }
+
+  linePercentEditable(item: QuoteItem): boolean {
+    return isLinePercentEditable(item);
+  }
+
+  get profitSummary(): DocumentProfitSummary {
+    return documentProfitSummary(this.quote.items, {
+      discount: this.quoteDiscount,
+    });
+  }
+
+  formatPercent(value: number): string {
+    return value.toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  }
+
+  onPercent(item: QuoteItem, percent: number | null): void {
+    if (percent === null) return;
+    this.lineChange.emit({ item, next: applyLinePercent(item, percent) });
+  }
+
+  onTotal(item: QuoteItem, total: number | null): void {
+    if (total === null) return;
+    this.lineChange.emit({ item, next: applyLineTotal(item, total) });
+  }
 
   get quoteSubtotal(): number {
     return calculateOrderSubtotal(this.quote.items);
@@ -89,10 +148,6 @@ export class QuoteDetailLinesComponent {
 
   formatPrintHours(hours: number): string {
     return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(hours);
-  }
-
-  lineSubtotal(item: QuoteItem): number {
-    return calculateLinePriceTotal(item);
   }
 
   printUnitPrice(item: QuoteItem): number {

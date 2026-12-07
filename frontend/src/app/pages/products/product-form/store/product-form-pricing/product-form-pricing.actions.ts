@@ -18,6 +18,11 @@ export const ProductFormPricingActions = createActionGroup({
     'Set Cost Breakdown': props<{ costBreakdown: CostBreakdown | null }>(),
     'Set Suggested Price': props<{ suggestedPrice: number | null }>(),
     'Set Catalog Price': props<{ catalogPrice: number | null }>(),
+    'Set Price Adjustments': props<{
+      supplyPrice: number | null;
+      packagingPrice: number | null;
+      processMarginPercent: number | null;
+    }>(),
     'Set Applied Margin': props<{ appliedMarginPercent: number }>(),
     'Set Pricing Result': props<{
       totalCost: number;

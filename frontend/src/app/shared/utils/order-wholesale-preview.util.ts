@@ -3,6 +3,7 @@ import {
   PriceType,
   WholesaleDiscountSettings,
 } from '../../core/models';
+import { calculateLinePriceTotal } from './order.helpers';
 import { isAreaService, isDesignService } from './service-type.util';
 import {
   wholesaleFloorApplied,
@@ -96,6 +97,8 @@ export function lineWholesaleFloorApplied(
 }
 
 export function lineListSubtotal(line: OrderLineDraft): number {
+  // Diseño y modelado se cobran una vez por línea (§16.6).
+  if (isDesignService(line.serviceType)) return calculateLinePriceTotal(line);
   const qty = Math.max(0, Number(line.quantity) || 0);
   return Math.round(lineListUnitPrice(line) * qty);
 }
@@ -106,6 +109,7 @@ export function linePreviewSubtotal(
   settings: WholesaleDiscountSettings | null | undefined,
   unitCost?: number | null,
 ): number {
+  if (isDesignService(line.serviceType)) return calculateLinePriceTotal(line);
   const qty = Math.max(0, Number(line.quantity) || 0);
   return Math.round(
     linePreviewUnitPrice(line, wholesaleApplied, settings, unitCost) * qty,

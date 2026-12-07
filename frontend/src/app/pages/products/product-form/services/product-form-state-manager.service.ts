@@ -47,6 +47,8 @@ export interface ProductFormState {
   sizeHeightCm: number;
   cost: number;
   suggestedPrice: number | null;
+  /** % de ganancia guardado del proceso; null = margen del área (§16.6). */
+  processMarginPercent: number | null;
   /** Descuento propio del producto: uno solo de los dos (§16.1.2). */
   discountPercent: number | null;
   discountAmount: number | null;
@@ -109,6 +111,7 @@ export type ProductFormGroup = FormGroup<{
   preferredPrinterId: FormControl<string | null>;
   assemblyTimeHours: FormControl<number>;
   suggestedPrice: FormControl<number | null>;
+  processMarginPercent: FormControl<number | null>;
   discountPercent: FormControl<number | null>;
   discountAmount: FormControl<number | null>;
   categoryIds: FormControl<string[]>;
@@ -147,6 +150,7 @@ export class ProductFormStateManagerService {
       sizeHeightCm: 0,
       cost: 0,
       suggestedPrice: null,
+      processMarginPercent: null,
       discountPercent: null,
       discountAmount: null,
       categoryIds: [],
@@ -224,6 +228,9 @@ export class ProductFormStateManagerService {
         nonNullable: true,
       }),
       suggestedPrice: new FormControl(state.suggestedPrice),
+      processMarginPercent: new FormControl<number | null>(
+        state.processMarginPercent,
+      ),
       discountPercent: new FormControl(state.discountPercent),
       discountAmount: new FormControl(state.discountAmount),
       categoryIds: new FormControl(state.categoryIds, { nonNullable: true }),
@@ -277,6 +284,7 @@ export class ProductFormStateManagerService {
         preferredPrinterId: state.preferredPrinterId,
         assemblyTimeHours: state.assemblyTimeHours,
         suggestedPrice: state.suggestedPrice,
+        processMarginPercent: state.processMarginPercent,
         discountPercent: state.discountPercent,
         discountAmount: state.discountAmount,
         categoryIds: state.categoryIds,
@@ -316,6 +324,11 @@ export class ProductFormStateManagerService {
     state.suggestedPrice =
       product.suggestedPrice != null && Number(product.suggestedPrice) > 0
         ? Number(product.suggestedPrice)
+        : null;
+    state.processMarginPercent =
+      typeof product.processMarginPercent === 'number' &&
+      Number.isFinite(product.processMarginPercent)
+        ? product.processMarginPercent
         : null;
     state.discountPercent =
       Number(product.discountPercent) > 0 ? Number(product.discountPercent) : null;

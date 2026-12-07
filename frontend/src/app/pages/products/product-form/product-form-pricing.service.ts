@@ -22,11 +22,34 @@ import {
   totalCostFromBreakdown,
 } from '../../../shared/utils/pricing.util';
 import {
-  packagingPriceFromValue,
   supplyCostFromValue,
   supplyErrorFromValue,
-  supplyPriceFromValue,
+  supplyLinesValue,
 } from '../../../shared/utils/supply-line-value.util';
+import {
+  clampMarginPercent,
+  packagingPriceItems,
+  percentFromTotal,
+  supplyPriceItems,
+} from '../../../shared/utils/price-items.util';
+import {
+  PriceRow,
+  PriceRowChild,
+  PriceRowPiece,
+  PriceRowsResult,
+  buildPriceRows,
+  hasAdjustedLine,
+  withLinePercent,
+} from '../../../shared/utils/product-price-rows.util';
+import {
+  findProductById,
+  pieceCostWithoutPackaging,
+  piecePriceWithoutPackaging,
+  resolveProductUnitCost,
+  resolveProductUnitPrice,
+} from '../../../shared/utils/product.helpers';
+import { selectSupplies } from '../../../store/supplies/supplies.selectors';
+import { Store } from '@ngrx/store';
 import { totalFdmFilamentGrams, hasValidFdmFilamentInput } from '../../../shared/utils/fdm.helpers';
 import {
   componentsCostTotal,
@@ -55,6 +78,8 @@ export class ProductFormPricingService {
   private readonly payloadBuilder = inject(ProductPayloadBuilderService);
   private readonly settingsFacade = inject(SettingsFacade);
   private readonly pricingStore = inject(ProductFormPricingFacade);
+  private readonly ngrxStore = inject(Store);
+  private readonly suppliesSignal = this.ngrxStore.selectSignal(selectSupplies);
 
   /** Precio unitario de insumo: separa el packaging de las piezas (§27.4). */
   private readonly pieceUnitPrice = (supplyId: string): number =>
@@ -151,6 +176,11 @@ export class ProductFormPricingService {
     const product = this.context.product;
     if (!product || product.type !== formType(this.context.form)) return;
     if (this.calculatingCost || this.useCalculatedPrice) return;
+    // Un producto con % guardados por ítem (§16.6) sigue en «Calculado».
+    if (this.hasPriceAdjustments) {
+      this.storedPriceChecked = true;
+      return;
+    }
     const stored = Math.round(Number(product.price) || 0);
     const calculated = Number(this.finalPrice) || 0;
     if (stored <= 0 || calculated <= 0) return;
@@ -200,6 +230,14 @@ export class ProductFormPricingService {
   get configuredProfitMargin(): number {
     if (!this.context || !this.profitMargins) return 0;
     return getMarginForProductType(formType(this.context.form), this.profitMargins);
+  }
+
+  /** Margen que se aplica al proceso: el % guardado (§16.6) o el del área. */
+  private get activeProcessMargin(): number {
+    const saved = this.context?.form.controls.processMarginPercent.value;
+    return typeof saved === 'number' && Number.isFinite(saved)
+      ? saved
+      : this.configuredProfitMargin;
   }
 
   get displayedProfitMargin(): number {
@@ -259,7 +297,7 @@ export class ProductFormPricingService {
     if (costValue > 0 && this.profitMargins) {
       return priceFromCostAndMargin(
         costValue,
-        this.configuredProfitMargin,
+        this.activeProcessMargin,
         this.costBreakdown?.laborCost,
       );
     }
@@ -299,11 +337,7 @@ export class ProductFormPricingService {
       : 0;
     if (partsPrice > 0) return partsPrice + laborCost;
     return totalCost > 0
-      ? priceFromCostAndMargin(
-          totalCost,
-          this.configuredProfitMargin,
-          laborCost,
-        )
+      ? priceFromCostAndMargin(totalCost, this.activeProcessMargin, laborCost)
       : null;
   }
 
@@ -395,6 +429,8 @@ export class ProductFormPricingService {
 
     this.releaseCatalogPrice();
     this.pricingStore.setCatalogPrice(null);
+    // El % del proceso era del área anterior (§16.6).
+    form.controls.processMarginPercent.setValue(null, { emitEvent: false });
     this.costInvalidated = false;
     this.clearPricingState();
     this.scheduleCostCalculation();
@@ -733,6 +769,7 @@ export class ProductFormPricingService {
       v.preferredPrinterId,
       v.packagingLines,
       v.sumPiecesPackaging,
+      v.processMarginPercent,
     );
   }
 
@@ -809,6 +846,20 @@ export class ProductFormPricingService {
     if (this.appliedMarginPercent != null) {
       this.pricingStore.setAppliedMargin(this.appliedMarginPercent);
     }
+    const savedProcessMargin = form.controls.processMarginPercent.value;
+    this.pricingStore.setPriceAdjustments({
+      supplyPrice: hasAdjustedLine(form.controls.supplyLines.value)
+        ? this.catalogSupplyPrice()
+        : null,
+      packagingPrice: hasAdjustedLine(form.controls.packagingLines.value)
+        ? this.catalogPackagingPrice()
+        : null,
+      processMarginPercent:
+        typeof savedProcessMargin === 'number' &&
+        Number.isFinite(savedProcessMargin)
+          ? savedProcessMargin
+          : null,
+    });
 
     const process = Number(form.controls.suggestedPrice.value) || 0;
     if (process > 0) {
@@ -846,6 +897,212 @@ export class ProductFormPricingService {
   /** «Precio fijo» elegido pero sin un precio mayor a 0: no se puede guardar. */
   get fixedPriceMissing(): boolean {
     return this.fixedPriceMode && !(Number(this.manualUnitPrice) > 0);
+  }
+
+  // ── Costo, % y total por ítem (§16.6) ───────────────────────────────
+
+  /** Algún ítem tiene un % de ganancia guardado. */
+  get hasPriceAdjustments(): boolean {
+    if (!this.context) return false;
+    const form = this.context.form;
+    const process = form.controls.processMarginPercent.value;
+    return (
+      (typeof process === 'number' && Number.isFinite(process)) ||
+      hasAdjustedLine(form.controls.supplyLines.value) ||
+      hasAdjustedLine(form.controls.packagingLines.value) ||
+      form.controls.components.value.some(
+        (item) =>
+          typeof item.marginPercent === 'number' &&
+          Number.isFinite(item.marginPercent),
+      )
+    );
+  }
+
+  /**
+   * Filas de la tabla Ítem | Costo | % | Total: cada pieza, el proceso (con su
+   * desglose), insumos, packaging y la mano de obra. La suma de totales es el
+   * precio calculado de lista.
+   */
+  priceItems(): PriceRowsResult {
+    if (!this.context) {
+      return buildPriceRows({
+        unitPriceOf: () => 0,
+        supplyName: () => '',
+        errorMarginPercent: 0,
+      });
+    }
+    const form = this.context.form;
+    const catalog = this.context.catalogProducts;
+    const errorPercent = this.errorMarginPercent();
+    const labor = Math.max(0, Number(this.costBreakdown?.laborCost) || 0);
+    const supplies = this.suppliesSignal();
+    const supplyName = (id: string) =>
+      supplies.find((item) => item.id === id)?.name ?? 'Insumo';
+
+    let pieces: PriceRowPiece[] = [];
+    let process: Parameters<typeof buildPriceRows>[0]['process'] = null;
+    if (usesFormPieceAssembly(form)) {
+      pieces = form.controls.components.value.map((item, index) => {
+        const part = findProductById(catalog, item.productId);
+        const unit =
+          part?.type === ProductType.COMBO && (part.price ?? 0) > 0
+            ? part.price
+            : resolveProductUnitPrice(part, catalog);
+        return {
+          index,
+          name: part?.name ?? 'Pieza',
+          quantity: Math.max(1, Number(item.quantity) || 1),
+          unitCost: pieceCostWithoutPackaging(
+            part,
+            resolveProductUnitCost(part, catalog),
+            catalog,
+            this.pieceUnitPrice,
+          ),
+          listUnitPrice: piecePriceWithoutPackaging(
+            part,
+            unit,
+            catalog,
+            this.pieceUnitPrice,
+          ),
+          marginPercent: item.marginPercent,
+        };
+      });
+    } else {
+      const cost = Math.max(
+        0,
+        this.effectiveCost -
+          this.catalogSupplyCost() -
+          this.catalogPackagingCost() -
+          labor,
+      );
+      process = {
+        cost,
+        areaMarginPercent: this.configuredProfitMargin,
+        adjustPercent: form.controls.processMarginPercent.value,
+        children: this.processBreakdownRows(),
+      };
+    }
+
+    return buildPriceRows({
+      supplyLines: form.controls.supplyLines.value,
+      packagingLines: form.controls.packagingLines.value,
+      packagingExtraValue: this.packagingPiecesValue(),
+      unitPriceOf: this.pieceUnitPrice,
+      supplyName,
+      errorMarginPercent: errorPercent,
+      pieces,
+      process,
+      laborCost: labor,
+      laborName: usesFormPieceAssembly(form)
+        ? 'Armado (mano de obra)'
+        : 'Mano de obra',
+    });
+  }
+
+  /**
+   * Desglose del proceso. `errorMarginCost` del desglose ya suma el error de
+   * los insumos: acá se resta, porque ese error es de la fila del insumo.
+   */
+  private processBreakdownRows(): PriceRowChild[] {
+    const breakdown = this.costBreakdown;
+    if (!breakdown || !this.context) return [];
+    const estampado = isFormEstampado(this.context.form);
+    const supplyError = supplyErrorFromValue(
+      this.catalogSupplyValue(),
+      this.errorMarginPercent(),
+    );
+    const rows: PriceRowChild[] = [
+      { label: estampado ? 'Impresos' : 'Material', cost: breakdown.materialCost },
+      { label: 'Purga AMS', cost: breakdown.purgeCost ?? 0 },
+      { label: estampado ? 'Luz (plancha)' : 'Luz', cost: breakdown.energyCost },
+      { label: estampado ? 'Plancha' : 'Máquina', cost: breakdown.machineCost },
+      {
+        label: 'Margen de error',
+        cost: Math.max(0, (breakdown.errorMarginCost ?? 0) - supplyError),
+      },
+    ];
+    return rows
+      .map((row) => ({ ...row, cost: Math.round(Number(row.cost) || 0) }))
+      .filter((row) => row.cost > 0);
+  }
+
+  /** Cambia el % de ganancia de una fila (null vuelve al por defecto). */
+  setItemPercent(row: PriceRow, percent: number | null): void {
+    if (!row.editable) return;
+    if (percent === null || !Number.isFinite(percent)) {
+      this.resetItem(row);
+      return;
+    }
+    this.applyItemPercent(row, clampMarginPercent(percent));
+  }
+
+  /** Cambia el total de una fila: guarda el % que lleva del costo a ese total. */
+  setItemTotal(row: PriceRow, total: number | null): void {
+    if (!row.editable) return;
+    if (total === null || !Number.isFinite(total)) {
+      this.resetItem(row);
+      return;
+    }
+    const percent = percentFromTotal(row.cost, total);
+    if (percent === null) return;
+    this.applyItemPercent(row, clampMarginPercent(percent));
+  }
+
+  /** Borra el % guardado de la fila: vuelve a su regla por defecto. */
+  resetItem(row: PriceRow): void {
+    this.applyItemPercent(row, null);
+  }
+
+  private applyItemPercent(row: PriceRow, percent: number | null): void {
+    if (!this.context) return;
+    const form = this.context.form;
+    this.releaseCatalogPrice();
+    switch (row.kind) {
+      case 'supply': {
+        const control = form.controls.supplyLines;
+        control.setValue(withLinePercent(control.value, row.refId, percent));
+        control.markAsDirty();
+        break;
+      }
+      case 'packaging': {
+        const control = form.controls.packagingLines;
+        control.setValue(withLinePercent(control.value, row.refId, percent));
+        control.markAsDirty();
+        break;
+      }
+      case 'piece': {
+        const control = form.controls.components;
+        const index = Number(row.refId);
+        control.setValue(
+          control.value.map((item, position) => {
+            if (position !== index) return item;
+            const next = { ...item };
+            if (percent === null) delete next.marginPercent;
+            else next.marginPercent = percent;
+            return next;
+          }),
+        );
+        control.markAsDirty();
+        break;
+      }
+      case 'process': {
+        const control = form.controls.processMarginPercent;
+        control.setValue(percent);
+        control.markAsDirty();
+        break;
+      }
+      default:
+        return;
+    }
+    // Cambiar un % es pedir el precio calculado: sigue en «Calculado».
+    this.useCalculatedPrice = true;
+    this.pricingStore.setCatalogPrice(null);
+    if (usesFormPieceAssembly(form)) {
+      this.applyPieceAssemblyTotals();
+    } else {
+      this.recalculatePriceFromCost();
+      this.emitChange();
+    }
   }
 
   /** Costo de los insumos de catálogo. */
@@ -922,12 +1179,17 @@ export class ProductFormPricingService {
     return 0;
   }
 
-  /** Precio de insumos del catálogo: valor × 2 + error (§16.3). */
+  /**
+   * Precio de insumos del catálogo: valor × 2 + error (§16.3), con el % de
+   * ganancia guardado en cada línea si lo hay (§16.6).
+   */
   private catalogSupplyPrice(): number {
-    return supplyPriceFromValue(
-      this.catalogSupplyValue(),
+    if (!this.context) return 0;
+    return supplyPriceItems(
+      this.context.form.controls.supplyLines.value,
+      this.pieceUnitPrice,
       this.errorMarginPercent(),
-    );
+    ).total;
   }
 
   /** Costo de insumos: valor + error del insumo (§16.3). */
@@ -969,9 +1231,28 @@ export class ProductFormPricingService {
     return Math.round(this.catalogPackagingValue());
   }
 
-  /** Precio del packaging: valor × 1,25, sin margen de error (§27.2). */
+  /**
+   * Precio del packaging: valor × 1,25, sin margen de error (§27.2), con el %
+   * guardado en cada línea propia (§16.6). El de las piezas no se ajusta.
+   */
   private catalogPackagingPrice(): number {
-    return packagingPriceFromValue(this.catalogPackagingValue());
+    if (!this.context) return 0;
+    const lines = this.context.form.controls.packagingLines.value;
+    return packagingPriceItems(
+      lines,
+      this.pieceUnitPrice,
+      this.packagingPiecesValue(),
+    ).total;
+  }
+
+  /** Valor del packaging de las piezas (combo con el tilde). */
+  private packagingPiecesValue(): number {
+    if (!this.context) return 0;
+    const own = supplyLinesValue(
+      this.context.form.controls.packagingLines.value,
+      this.pieceUnitPrice,
+    );
+    return Math.max(0, this.catalogPackagingValue() - own);
   }
 
   private syncPackagingContribution(): void {

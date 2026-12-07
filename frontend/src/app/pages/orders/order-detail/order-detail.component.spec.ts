@@ -3,10 +3,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideStore } from '@ngrx/store';
-import { OrderItem } from '../../../core/models';
+import { Order, OrderItem, OrderStatus, ServiceType } from '../../../core/models';
 import { OrderDetailComponent } from './order-detail.component';
 
-describe('OrderDetailComponent: columna Margen total', () => {
+describe('OrderDetailComponent: costo, % y total por línea (§16.6)', () => {
   let component: OrderDetailComponent;
 
   beforeEach(() => {
@@ -21,28 +21,54 @@ describe('OrderDetailComponent: columna Margen total', () => {
     component = TestBed.createComponent(OrderDetailComponent).componentInstance;
   });
 
-  const item = (unitPrice: number, unitCost: number): OrderItem =>
-    ({ serviceType: 'fdm', unitPrice, unitCost }) as unknown as OrderItem;
+  const item = (unitPrice: number, unitCost: number, quantity = 1): OrderItem =>
+    ({
+      serviceType: ServiceType.IMPRESION_3D,
+      productName: 'Pieza',
+      quantity,
+      unitPrice,
+      unitCost,
+    }) as unknown as OrderItem;
 
-  it('la tabla de escritorio tiene Margen total alineada a la derecha, antes de Subtotal', () => {
+  const order = (status: OrderStatus, items: OrderItem[]): Order =>
+    ({ id: 'o1', status, items, total: 0 }) as unknown as Order;
+
+  it('la tabla tiene Costo, % y Total en lugar de Margen total', () => {
     const keys = component.lineColumns.map((c) => c.key);
-    const margin = component.lineColumns.find((c) => c.key === 'margin');
-    expect(margin?.header).toBe('Margen total');
-    expect(margin?.align).toBe('end');
-    expect(keys.indexOf('margin')).toBe(keys.indexOf('subtotal') - 1);
+    expect(keys).not.toContain('margin');
+    expect(keys.slice(-3)).toEqual(['cost', 'percent', 'total']);
   });
 
-  it('usa el mismo valor que el pill mobile: (precio - costo) / costo', () => {
-    expect(component.lineMarginPercent(item(150, 100))).toBe(50);
-    expect(component.lineMarginOk(item(150, 100))).toBeTrue();
+  it('costo, % y total salen de line-profit', () => {
+    const profit = component.lineProfitOf(item(150, 100, 2));
+    expect(profit.cost).toBe(200);
+    expect(profit.total).toBe(300);
+    expect(profit.percent).toBe(50);
   });
 
-  it('una línea con pérdida queda en amarillo (no ok)', () => {
-    expect(component.lineMarginPercent(item(80, 100))).toBe(-20);
-    expect(component.lineMarginOk(item(80, 100))).toBeFalse();
+  it('sin costo el % no se edita', () => {
+    expect(component.linePercentEditable(item(150, 0))).toBeFalse();
+    expect(component.linePercentEditable(item(150, 100))).toBeTrue();
   });
 
-  it('sin costo no hay margen (la celda muestra —)', () => {
-    expect(component.lineMarginPercent(item(150, 0))).toBeNull();
+  it('se edita mientras no esté entregado ni cancelado', () => {
+    component.order = order(OrderStatus.PENDIENTE, []);
+    expect(component.canEditLines).toBeTrue();
+    component.order = order(OrderStatus.ENTREGADO, []);
+    expect(component.canEditLines).toBeFalse();
+    component.order = order(OrderStatus.CANCELADO, []);
+    expect(component.canEditLines).toBeFalse();
+  });
+
+  it('el resumen separa subtotal, descuento y ganancia final', () => {
+    component.order = {
+      ...order(OrderStatus.PENDIENTE, [item(1000, 400, 1)]),
+      discountPercent: 10,
+    } as Order;
+    const summary = component.profitSummary;
+    expect(summary.subtotal).toBe(1000);
+    expect(summary.discount).toBe(100);
+    expect(summary.total).toBe(900);
+    expect(summary.finalProfit).toBe(500);
   });
 });

@@ -271,7 +271,7 @@ test.describe("Productos - regresion de reglas corregidas", () => {
     await expect(pla).toContainText("promedio de Insumos");
   });
 
-  test("Mano de obra sin margen: el desglose lo dice y el precio cumple la formula", async ({
+  test("Mano de obra sin margen: va al 0 % y el precio es la suma de los totales (§16.6)", async ({
     page,
   }) => {
     const dialog = await openNewProduct(page);
@@ -279,55 +279,48 @@ test.describe("Productos - regresion de reglas corregidas", () => {
     await dialog.locator('input[name="print-hours-0"]').fill("3");
     await dialog.locator('input[name="labor-hours-0"]').fill("2");
 
-    const aside = dialog.locator(".price-card");
-    await expect(aside.getByText(/Mano de obra \(sin margen\)/)).toBeVisible();
+    const table = dialog.locator(".price-card table.pit");
+    const laborRow = table
+      .locator("tbody > tr:not(.pit__child)")
+      .filter({ hasText: /Mano de obra/ })
+      .first();
+    await expect(laborRow).toBeVisible();
 
-    const row = (label: RegExp) =>
-      aside
-        .locator("dl > div, .price-margin > div")
-        .filter({ hasText: label })
-        .first();
     const read = async () => {
-      const cost = money(
-        await row(/^Costo total/)
-          .locator("dd")
-          .innerText(),
+      const rows = table.locator("tbody > tr:not(.pit__child)");
+      const totals: number[] = [];
+      for (let i = 0; i < (await rows.count()); i++) {
+        totals.push(money(await rows.nth(i).locator("td").nth(3).innerText()));
+      }
+      const laborCost = money(await laborRow.locator("td").nth(1).innerText());
+      const laborTotal = money(await laborRow.locator("td").nth(3).innerText());
+      const laborPct = await laborRow.locator("td").nth(2).innerText();
+      const sale = money(
+        await table.locator("tfoot tr.pit__grand td").last().innerText(),
       );
-      const labor = money(
-        await row(/Mano de obra \(sin margen\)/)
-          .locator("dd")
-          .innerText(),
-      );
-      const marginText = await row(/Margen objetivo/).innerText();
-      const margin =
-        Number(marginText.match(/:\s*([\d.,]+)\s*%/)?.[1].replace(",", ".")) /
-        100;
-      const price = money(
-        await aside.locator(".price-margin__sale strong").innerText(),
-      );
-      const expected = (cost - labor) * (1 + margin) + labor;
-      return { cost, labor, margin, price, expected };
+      return {
+        laborCost,
+        laborTotal,
+        laborPct,
+        sale,
+        sum: totals.reduce((a, b) => a + b, 0),
+      };
     };
-    // Espera a que el calculo (asincrono) termine y se estabilice.
     await expect
       .poll(
         async () => {
           const r = await read();
           return (
-            r.labor > 0 &&
-            r.margin > 0 &&
-            r.price > 0 &&
-            Math.abs(r.price - r.expected) <= Math.max(60, r.expected * 0.01)
+            r.laborCost > 0 &&
+            r.laborTotal === r.laborCost &&
+            /^0/.test(r.laborPct.trim()) &&
+            r.sale > 0 &&
+            Math.abs(r.sale - r.sum) <= 1
           );
         },
-        { message: "precio = (costo - MO) x (1 + margen) + MO" },
+        { message: "mano de obra al 0 % y precio = suma de totales" },
       )
       .toBe(true);
-    // Y no es el calculo viejo con margen sobre la mano de obra.
-    const r = await read();
-    expect(Math.abs(r.price - r.cost * (1 + r.margin))).toBeGreaterThan(
-      Math.abs(r.price - r.expected),
-    );
   });
 
   test('E90: al editar, "Guardar cambios" esta visible sin scrollear', async ({

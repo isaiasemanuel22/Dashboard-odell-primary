@@ -250,7 +250,10 @@ export class FormDialogService {
           this.open(ProductFormDialogComponent, { product, preset }, 'xl', {
             ariaLabel: product ? 'Editar producto' : 'Nuevo producto',
             // Mobile: pantalla completa como pedido.
-            panelClass: ['form-dialog-panel--order-fullscreen'],
+            panelClass: [
+              'form-dialog-panel--order-fullscreen',
+              'form-dialog-panel--product',
+            ],
             keepOnNavigation: true,
           }),
       ),

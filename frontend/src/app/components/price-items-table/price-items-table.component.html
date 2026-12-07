@@ -1,0 +1,82 @@
+<div class="pit-scroll">
+  <table class="pit">
+    <thead>
+      <tr>
+        <th scope="col">Ítem</th>
+        <th scope="col">Costo</th>
+        <th scope="col">% ganancia</th>
+        <th scope="col">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.key) {
+        <tr>
+          <td class="pit__name">
+            {{ row.name }}
+            @if (row.detail) {
+              <span class="pit__detail">{{ row.detail }}</span>
+            }
+            @if (row.adjusted && canEdit(row)) {
+              <button type="button" class="pit__reset" (click)="resetRow.emit(row)">
+                Por defecto
+              </button>
+            }
+          </td>
+          <td class="pit__cost">{{ row.cost | currencyArs }}</td>
+          <td>
+            <db-inline-number
+              kind="percent"
+              [value]="row.percent"
+              [readonly]="!canEdit(row)"
+              [tone]="row.percent === 0 ? 'zero' : null"
+              [ariaLabel]="'% de ganancia de ' + row.name"
+              (committed)="percentChange.emit({ row, percent: $event })"
+            />
+          </td>
+          <td>
+            <db-inline-number
+              kind="money"
+              [value]="row.total"
+              [readonly]="!canEdit(row)"
+              [ariaLabel]="'Total de ' + row.name"
+              (committed)="totalChange.emit({ row, total: $event })"
+            />
+          </td>
+        </tr>
+        @for (child of row.children; track $index) {
+          <tr class="pit__child">
+            <td class="pit__name">{{ child.label }}</td>
+            <td class="pit__cost">{{ child.cost | currencyArs }}</td>
+            <td></td>
+            <td></td>
+          </tr>
+        }
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>Costo total</td>
+        <td class="pit__cost">{{ cost() | currencyArs }}</td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr class="pit__minor">
+        <td>Ganancia</td>
+        <td></td>
+        <td>
+          @if (profitPercent() !== null) {
+            {{ profitPercent()!.toFixed(1).replace('.', ',') }} %
+          }
+        </td>
+        <td [class.pit__neg]="profitTone() === 'neg'">{{ profit() | currencyArs }}</td>
+      </tr>
+      <ng-content select="tr" />
+      <tr class="pit__grand">
+        <td>{{ saleLabel() }}</td>
+        <td></td>
+        <td></td>
+        <td>{{ salePrice() | currencyArs }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>

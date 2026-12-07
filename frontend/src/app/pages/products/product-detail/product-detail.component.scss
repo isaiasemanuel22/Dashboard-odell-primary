@@ -206,16 +206,8 @@
     font-weight: 700;
   }
 
-  .pd-m__cost-row {
-    cursor: default;
-  }
-
-  .pd-m__cost-end {
-    flex: none;
-    font-size: 14px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: mobile.$m-text;
+  .pd-m__table {
+    padding: 10px 12px;
   }
 
   .pd-m__attach-hint {
@@ -253,11 +245,19 @@
   overflow-wrap: anywhere;
 }
 
-.pd-cost-detail {
-  display: block;
-  text-transform: none;
-  font-weight: 400;
-  letter-spacing: 0;
+// Filas extra de la tabla de composición (precio calculado, lista, descuento).
+.pd-extra td {
+  padding: 0.1rem 0.4rem;
+  border: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: $color-text-muted;
+  text-align: right;
+
+  &:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
 }
 
 // Descuento propio del producto: lista tachada + etiqueta.

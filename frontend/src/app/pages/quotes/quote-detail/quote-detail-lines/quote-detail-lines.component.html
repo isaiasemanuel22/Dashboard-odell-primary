@@ -45,21 +45,47 @@
         <span class="quote-item__floor-note">{{ wholesaleFloorNote }}</span>
       }
     </ng-template>
+    <ng-template odlCell="cost" let-item>
+      {{ lineCostOf(item) | currencyArs }}
+    </ng-template>
+    <ng-template odlCell="percent" let-item>
+      @if (linePercentEditable(item)) {
+        <db-inline-number
+          kind="percent"
+          ariaLabel="Porcentaje de ganancia de la línea"
+          [value]="lineProfitOf(item).percent"
+          [readonly]="!editable"
+          [tone]="(lineProfitOf(item).percent ?? 0) < 0 ? 'neg' : null"
+          (committed)="onPercent(item, $event)"
+        />
+      } @else {
+        —
+      }
+    </ng-template>
+    <ng-template odlCell="total" let-item>
+      <db-inline-number
+        kind="money"
+        ariaLabel="Total de la línea"
+        [value]="lineProfitOf(item).total"
+        [readonly]="!editable"
+        (committed)="onTotal(item, $event)"
+      />
+    </ng-template>
   </db-data-table>
   }
   <table class="quote-detail-totals" aria-label="Totales del presupuesto">
     <tbody>
       <tr>
-        <td colspan="4" class="quote-detail-totals__label">
+        <td colspan="6" class="quote-detail-totals__label">
           <strong>Subtotal</strong>
         </td>
         <td class="quote-detail-totals__amount">
-          <strong>{{ quoteSubtotal | currencyArs }}</strong>
+          <strong>{{ profitSummary.subtotal | currencyArs }}</strong>
         </td>
       </tr>
       @if (quoteDiscount > 0) {
         <tr class="quote-discount-row">
-          <td colspan="4" class="quote-detail-totals__label">
+          <td colspan="6" class="quote-detail-totals__label">
             <strong>{{ discountLabel }}</strong>
           </td>
           <td class="quote-detail-totals__amount">
@@ -67,8 +93,19 @@
           </td>
         </tr>
       }
+      <tr [class.quote-detail-totals__neg]="profitSummary.finalProfit < 0">
+        <td colspan="6" class="quote-detail-totals__label">
+          Ganancia final
+          @if (profitSummary.finalPercent !== null) {
+            ({{ formatPercent(profitSummary.finalPercent) }} %)
+          }
+        </td>
+        <td class="quote-detail-totals__amount">
+          {{ profitSummary.finalProfit | currencyArs }}
+        </td>
+      </tr>
       <tr>
-        <td colspan="4" class="quote-detail-totals__label">
+        <td colspan="6" class="quote-detail-totals__label">
           <strong>Total</strong>
         </td>
         <td class="quote-detail-totals__amount">
@@ -76,7 +113,7 @@
         </td>
       </tr>
       <tr>
-        <td colspan="4" class="quote-detail-totals__label">
+        <td colspan="6" class="quote-detail-totals__label">
           Seña {{ depositPercent }}%
         </td>
         <td class="quote-detail-totals__amount">

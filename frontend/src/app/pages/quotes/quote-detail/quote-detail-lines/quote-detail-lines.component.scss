@@ -72,3 +72,7 @@
   color: $color-text-muted;
   font-size: 0.875rem;
 }
+
+.quote-detail-totals__neg td {
+  color: $color-error;
+}
