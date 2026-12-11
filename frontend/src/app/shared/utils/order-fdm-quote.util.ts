@@ -256,6 +256,8 @@ export function syncFdmQuotePricing(
     : null;
   const processCost = processBreakdown?.totalCost ?? 0;
   const laborCost = processBreakdown?.laborCost ?? 0;
+  // El error del proceso va al precio sin el margen del área (§16.1.1).
+  const processErrorCost = processBreakdown?.errorMarginCost ?? 0;
 
   if (line.productId?.trim()) {
     return;
@@ -284,7 +286,12 @@ export function syncFdmQuotePricing(
   const preserve = options?.preservePrice || !!line.unitPriceManual;
   if (!preserve) {
     line.unitPrice =
-      priceFromCostAndMargin(processCost, marginPercent, laborCost) +
+      priceFromCostAndMargin(
+        processCost,
+        marginPercent,
+        laborCost,
+        processErrorCost,
+      ) +
       supplyPriceFromValue(supplyValue, errorMarginPercent) +
       packagingPriceFromValue(packagingValue);
   }

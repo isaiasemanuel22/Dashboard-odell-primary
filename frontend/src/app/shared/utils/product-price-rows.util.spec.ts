@@ -33,6 +33,17 @@ describe('product-price-rows.util (§16.6)', () => {
     expect(result.profit).toBe(result.total - result.cost);
   });
 
+  it('proceso §16.1.1: el % es el del área y no se aplica al margen de error', () => {
+    const result = buildPriceRows({
+      ...base,
+      process: { cost: 43339, errorCost: 10001, areaMarginPercent: 200 },
+    });
+    expect(result.rows[0].cost).toBe(43339);
+    expect(result.rows[0].percent).toBe(200);
+    expect(result.rows[0].total).toBe(110015);
+    expect(result.rows[0].errorCost).toBe(10001);
+  });
+
   it('el desglose del proceso queda debajo de su fila', () => {
     const result = buildPriceRows({
       ...base,

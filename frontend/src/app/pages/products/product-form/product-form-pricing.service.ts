@@ -30,6 +30,7 @@ import {
   clampMarginPercent,
   packagingPriceItems,
   percentFromTotal,
+  processPercentFromTotal,
   supplyPriceItems,
 } from '../../../shared/utils/price-items.util';
 import {
@@ -260,6 +261,7 @@ export class ProductFormPricingService {
         costValue,
         this.activeProcessMargin,
         this.costBreakdown?.laborCost,
+        this.processErrorCost(),
       );
     }
     return costValue;
@@ -587,6 +589,7 @@ export class ProductFormPricingService {
                         result.configuredMarginPercent ??
                           this.configuredProfitMargin,
                         result.breakdown?.laborCost,
+                        this.processErrorCost(),
                       )
                     : 0;
               if (priceFollowsCost && this.computedPrice != null) {
@@ -682,6 +685,7 @@ export class ProductFormPricingService {
       settings,
       this.costBreakdown?.laborCost ?? 0,
       packagingValue,
+      this.processErrorCost(),
     );
     this.cost = costValue;
     this.computedPrice = result.price;
@@ -934,6 +938,7 @@ export class ProductFormPricingService {
       );
       process = {
         cost,
+        errorCost: this.processErrorCost(),
         areaMarginPercent: this.configuredProfitMargin,
         adjustPercent: form.controls.processMarginPercent.value,
         children: this.processBreakdownRows(),
@@ -957,26 +962,32 @@ export class ProductFormPricingService {
   }
 
   /**
-   * Desglose del proceso. `errorMarginCost` del desglose ya suma el error de
-   * los insumos: acá se resta, porque ese error es de la fila del insumo.
+   * Margen de error del proceso (material, purga, luz y máquina). El
+   * `errorMarginCost` del desglose ya suma el error de los insumos: acá se
+   * resta, porque ese error es de la fila del insumo. Va al precio sin el
+   * margen del área (§16.1.1, 2026-12-11).
    */
-  private processBreakdownRows(): PriceRowChild[] {
+  private processErrorCost(): number {
     const breakdown = this.costBreakdown;
-    if (!breakdown || !this.context) return [];
-    const estampado = isFormEstampado(this.context.form);
+    if (!breakdown || !this.context) return 0;
     const supplyError = supplyErrorFromValue(
       this.catalogSupplyValue(),
       this.errorMarginPercent(),
     );
+    return Math.max(0, Math.round((breakdown.errorMarginCost ?? 0) - supplyError));
+  }
+
+  /** Desglose del proceso (el error, sin el de los insumos). */
+  private processBreakdownRows(): PriceRowChild[] {
+    const breakdown = this.costBreakdown;
+    if (!breakdown || !this.context) return [];
+    const estampado = isFormEstampado(this.context.form);
     const rows: PriceRowChild[] = [
       { label: estampado ? 'Impresos' : 'Material', cost: breakdown.materialCost },
       { label: 'Purga AMS', cost: breakdown.purgeCost ?? 0 },
       { label: estampado ? 'Luz (plancha)' : 'Luz', cost: breakdown.energyCost },
       { label: estampado ? 'Plancha' : 'Máquina', cost: breakdown.machineCost },
-      {
-        label: 'Margen de error',
-        cost: Math.max(0, (breakdown.errorMarginCost ?? 0) - supplyError),
-      },
+      { label: 'Margen de error', cost: this.processErrorCost() },
     ];
     return rows
       .map((row) => ({ ...row, cost: Math.round(Number(row.cost) || 0) }))
@@ -1000,7 +1011,11 @@ export class ProductFormPricingService {
       this.resetItem(row);
       return;
     }
-    const percent = percentFromTotal(row.cost, total);
+    // Proceso: el % no se aplica al margen de error (§16.1.1).
+    const percent =
+      row.kind === 'process'
+        ? processPercentFromTotal(row.cost, total, row.errorCost ?? 0)
+        : percentFromTotal(row.cost, total);
     if (percent === null) return;
     this.applyItemPercent(row, clampMarginPercent(percent));
   }

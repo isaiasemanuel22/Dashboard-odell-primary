@@ -142,11 +142,13 @@ El margen de error del proceso se aplica a material, purga, luz y máquina.
 Los insumos del producto llevan su propio margen de error (§16.3,
 confirmado el 2026-11-16). El alcohol de lavado de la resina queda afuera.
 
-El precio del proceso es el costo sin mano de obra con el margen del área
-(Impresión 3D o Estampado), más la mano de obra tal cual:
-`precio = (costo sin mano de obra) × (1 + margen) + mano de obra`. El margen
-que se muestra se mide sobre el costo sin mano de obra, así un producto
-calculado muestra el margen objetivo. La mano de obra se muestra como
+El precio del proceso es material, purga, luz y máquina con el margen del
+área (Impresión 3D o Estampado), más el margen de error y la mano de obra tal
+cual (desde el 2026-12-11, §16.1.1):
+`precio = (material + purga + luz + máquina) × (1 + margen) + error + mano de obra`.
+El margen que se muestra se mide sobre el costo sin mano de obra (que sí
+incluye el error), así que un producto calculado muestra un margen menor que
+el objetivo (ver §16.1.1). La mano de obra se muestra como
 componente aparte. Si se carga un precio sugerido, ese valor reemplaza al
 precio del proceso. Los insumos del producto no entran en ese margen (§9.1).
 El detalle avisa cuando el precio de lista o el mayorista quedan por debajo
@@ -333,7 +335,7 @@ línea cuando el pedido cotiza impresión 3D):
   producto, y no se cobran de nuevo. Si la línea es a medida, se cargan en
   la composición y entran en el costo y en el precio de la línea con la
   misma fórmula del producto (§3): el margen del área se aplica al proceso
-  y los insumos se suman a costo × 2 más su margen de error (§16.3).
+  (sin el margen de error, §16.1.1) y los insumos se suman a costo × 2 más su margen de error (§16.3).
 - **Línea de insumo.** Un insumo puede no formar parte de ninguna línea de
   Impresión 3D ni de Estampado. En ese caso es una línea propia. El precio
   y el costo son la cantidad por el precio unitario del insumo, y la
@@ -1058,18 +1060,38 @@ No debe asumirse que el pedido necesita recalcular desde cero la estructura
 de costos del producto para obtener estos valores: la información comercial
 del producto ya contiene precio, costo y ganancia.
 
-### 16.1.1 Precio calculado y mano de obra sin margen
+### 16.1.1 Precio calculado: mano de obra y margen de error sin margen
 
 La mano de obra (horas de trabajo y armado de combos) **no lleva margen**.
-El margen objetivo se aplica solo al costo sin mano de obra y la mano de obra
-se suma tal cual:
+Desde el 2026-12-11 (confirmado por Isaías) el **margen de error del
+proceso tampoco**: el margen del área se aplica solo a material, purga, luz y
+máquina, y el error y la mano de obra se suman tal cual:
 
 ```text
-precio calculado = (costo sin mano de obra) × (1 + margen) + mano de obra
+error del proceso = (material + purga + luz + máquina) × margen de error de Ajustes
+precio del proceso = (material + purga + luz + máquina) × (1 + margen del área)
+                     + error del proceso + mano de obra
+costo del proceso  = material + purga + luz + máquina + error del proceso + mano de obra
 ```
 
-El costo total sigue incluyendo la mano de obra (para costo, ganancia y margen
-real). Vale para FDM, resina y estampado. Los combos tienen su propia regla
+El **costo no cambia**: sigue incluyendo el margen de error y la mano de obra
+(para costo, ganancia y margen real). Al cerrar un pedido, el margen de error
+queda como costo (como hasta ahora): no se devuelve como ganancia aunque no
+haya habido fallas.
+
+Ejemplo (2026-12-11): material + luz + máquina $33.338, margen de error 30 %
+= $10.001, margen de Impresión 3D 200 %, sin mano de obra, insumos ni
+packaging. Costo $43.339; precio $33.338 × 3 + $10.001 = $110.015 (con la
+regla anterior, $43.339 × 3 = $130.017).
+
+Lo que no cambia el 2026-12-11: los insumos siguen a valor × 2 + su propio
+margen de error (§16.3; con % guardado por línea, §16.6); el packaging sigue
+a costo × 1,25 sin margen de error (§27.2); la mano de obra sigue sin margen
+ni error. El % de ganancia guardado del proceso (§16.6) también se aplica
+sin el error. Vale para productos (FDM, resina y estampado) y para las
+líneas a medida de Impresión 3D y Estampado de pedidos y presupuestos. Los
+precios guardados no cambian hasta usar «Actualizar precios».
+ Vale para FDM, resina y estampado. Los combos tienen su propia regla
 (§16.1.3). Los insumos se suman con un recargo fijo (× 2)
 encima de su costo (§16.3). Ejemplo: con margen 100 % y mano de obra $1.000, la mano de
 obra suma $1.000 al precio, no $2.000. Las líneas de Diseño y Modelado tienen
@@ -1099,6 +1121,12 @@ costo del proceso  = material + purga + luz + máquina + margen de error
 margen del proceso = (precio del proceso − costo del proceso) ÷ costo del proceso
 margen total       = (precio de venta − costo total) ÷ costo total
 ```
+
+Desde el 2026-12-11 el error no lleva margen, así que el margen del proceso
+de un producto calculado queda por debajo del objetivo (en el ejemplo de
+arriba, 154 % con objetivo 200 %). Qué % mostrar en ese caso está **POR
+DEFINIR**; mientras tanto el % editable del ítem «Impresión / proceso»
+(§16.6) sigue mostrando el margen del área.
 
 - El **margen objetivo** del área se compara con el **margen del proceso**
   en la caja de precio.
@@ -1191,8 +1219,10 @@ Ejemplo completo (2026-11-16): taza sublimada, impreso de 25 × 15 cm con
 papel a $2.258/m², 2 minutos de prensa, media hora de mano de obra a $1.000,
 taza de $3.500, margen de error 30 % y margen de Estampado 200 %. Proceso sin
 mano de obra $124 (papel $85, prensa $11, error $29); precio del proceso
-$124 × 3 + $500 = $873; taza: costo $4.550, precio $7.000 + $1.050 = $8.050.
-Total: costo $5.174, precio $8.923. La mano de obra no lleva margen de error. Vale para Estampado, Impresión 3D, los insumos
+($124 − $29) × 3 + $29 + $500 = $814 (desde el 2026-12-11 el error no lleva
+margen, §16.1.1; antes era $124 × 3 + $500 = $873); taza: costo $4.550,
+precio $7.000 + $1.050 = $8.050. Total: costo $5.174, precio $8.864 (antes
+$8.923). La mano de obra no lleva margen de error. Vale para Estampado, Impresión 3D, los insumos
 propios del combo y las líneas a medida de pedidos y presupuestos. El
 alcohol de lavado de la resina no lo lleva (sigue en el proceso).
 
@@ -1258,7 +1288,8 @@ combo, «Impresión / proceso» (material, purga, luz, máquina y margen de
 error) y la mano de obra. El precio de venta es la suma de los totales. Por
 defecto cada ítem sigue su regla: insumo §16.3 (costo = valor + error, total
 = valor × 2 + error), packaging §27.2 (25 %), proceso el margen del área en
-Ajustes, pieza su precio de lista sin packaging (§16.1.3). La mano de obra va
+Ajustes (desde el 2026-12-11 el % se aplica sin el margen de error, que se
+suma tal cual: total = (costo − error) × (1 + % ÷ 100) + error, §16.1.1), pieza su precio de lista sin packaging (§16.1.3). La mano de obra va
 siempre al 0 % y no se edita (§16.1.1).
 
 Si se cambia el % o el total de un ítem, el producto **sigue en precio
@@ -1999,7 +2030,8 @@ fdm | resina | estampado | combo
   material, más máquina, mano de obra y margen de error (§3). FDM usa
   gramos; la resina usa mililitros y convierte a litros (ml ÷ 1000). El
   precio de venta es ese costo con el margen de Impresión 3D, salvo un
-  precio sugerido. Sin cantidad, sin tipo o con costo 0 el API rechaza el
+  precio sugerido; ni la mano de obra ni el margen de error llevan margen
+  (§16.1.1). Sin cantidad, sin tipo o con costo 0 el API rechaza el
   alta o la edición.
 - **Estampado:** insumos de estampado, ciclos de prensa, impresiones. El
   costo de los impresos (papel) entra al material. Los insumos se suman

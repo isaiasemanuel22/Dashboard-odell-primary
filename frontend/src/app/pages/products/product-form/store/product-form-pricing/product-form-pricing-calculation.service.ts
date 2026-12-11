@@ -20,6 +20,11 @@ export interface ProductFormPricingCalculationInput {
   errorMarginPercent?: number;
   /** Parte de totalCost que es mano de obra: se suma sin margen. */
   laborCost?: number;
+  /**
+   * Parte de totalCost que es margen de error del proceso (material, purga,
+   * luz y máquina; sin el de los insumos): se suma sin margen (§16.1.1).
+   */
+  processErrorCost?: number;
   /** Precio de los insumos con el % guardado por línea (§16.6); sin valor, valor × 2 + error. */
   supplyPrice?: number | null;
   /** Precio del packaging con el % guardado por línea (§16.6); sin valor, valor × 1,25. */
@@ -92,6 +97,7 @@ export class ProductFormPricingCalculationService {
           Math.max(0, totalCost - supplyCost - cappedPackaging),
           margin,
           input.laborCost,
+          input.processErrorCost,
         ) +
         (supplyOverride ??
           supplyPriceFromValue(cappedSupply, errorMarginPercent)) +

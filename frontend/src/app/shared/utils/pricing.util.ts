@@ -104,20 +104,26 @@ export function marginLabelForProductType(type: ProductType): string {
 }
 
 /**
- * Precio = (costo sin mano de obra) × (1 + markup%/100) + mano de obra.
- * `cost` es el costo total (incluye `laborCost`); la mano de obra no lleva margen.
- * El % es ganancia sobre costo.
+ * Precio = (costo sin mano de obra ni error) × (1 + markup%/100) + error + mano de obra
+ * (§16.1.1, 2026-12-11). `cost` es el costo total (incluye `laborCost` y
+ * `errorCost`); ni la mano de obra ni el margen de error del proceso llevan
+ * el margen del área. El % es ganancia sobre costo.
+ * Misma fórmula que CostCalculatorService.priceFromCostAndMargin (backend).
  */
 export function priceFromCostAndMargin(
   cost: number,
   marginPercent: number,
   laborCost = 0,
+  errorCost = 0,
 ): number {
   const markup = Math.min(Math.max(Number(marginPercent) || 0, 0), 999);
   if (cost <= 0) return 0;
   if (markup === 0) return Math.round(cost);
   const labor = Math.min(Math.max(Number(laborCost) || 0, 0), cost);
-  return Math.round((cost - labor) * (1 + markup / 100) + labor);
+  const error = Math.min(Math.max(Number(errorCost) || 0, 0), cost - labor);
+  return Math.round(
+    (cost - labor - error) * (1 + markup / 100) + error + labor,
+  );
 }
 
 export function totalCostFromBreakdown(breakdown: {
@@ -185,6 +191,7 @@ export function resolveProductPrice(
   cost: number,
   margins: ServiceProfitMargins,
   laborCost = 0,
+  errorCost = 0,
 ): number {
   if (
     input.suggestedPrice != null &&
@@ -199,7 +206,7 @@ export function resolveProductPrice(
       ? saved
       : getMarginForProductType(input.type, margins);
   if (cost > 0) {
-    return priceFromCostAndMargin(cost, margin, laborCost);
+    return priceFromCostAndMargin(cost, margin, laborCost, errorCost);
   }
 
   return Number(input.price) || 0;

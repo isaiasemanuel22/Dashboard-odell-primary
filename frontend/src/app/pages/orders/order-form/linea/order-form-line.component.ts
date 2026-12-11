@@ -1525,6 +1525,8 @@ export class OrderFormLineComponent implements OnInit {
         (Number(this.generalSettings?.laborCostPerHour) || 0),
     );
     const percent = this.errorMarginPercent;
+    // El margen de error del proceso tampoco lleva margen (§16.1.1, 2026-12-11).
+    const processError = this.quoteProcessErrorCost();
     // El packaging tampoco lleva margen: costo = valor, precio = valor × 1,25 (§27.2).
     const packagingValue = this.packagingValueOf(this.line.packagingSupplies);
     const packagingPrice = packagingPriceFromValue(packagingValue);
@@ -1536,7 +1538,12 @@ export class OrderFormLineComponent implements OnInit {
         const supplyError = supplyErrorFromValue(supplyValue, percent);
         const processCost = cost - supplyValue - supplyError - packagingValue;
         return (
-          priceFromCostAndMargin(Math.max(0, processCost), margin, labor) +
+          priceFromCostAndMargin(
+            Math.max(0, processCost),
+            margin,
+            labor,
+            processError,
+          ) +
           supplyPriceFromValue(supplyValue, percent) +
           packagingPrice
         );
@@ -1552,15 +1559,24 @@ export class OrderFormLineComponent implements OnInit {
         const supplyError = supplyErrorFromValue(supplyValue, percent);
         const processCost = cost - supplyValue - supplyError - packagingValue;
         return (
-          priceFromCostAndMargin(Math.max(0, processCost), margin, labor) +
+          priceFromCostAndMargin(
+            Math.max(0, processCost),
+            margin,
+            labor,
+            processError,
+          ) +
           supplyPriceFromValue(supplyValue, percent) +
           packagingPrice
         );
       }
     }
     return (
-      priceFromCostAndMargin(Math.max(0, cost - packagingValue), margin, labor) +
-      packagingPrice
+      priceFromCostAndMargin(
+        Math.max(0, cost - packagingValue),
+        margin,
+        labor,
+        processError,
+      ) + packagingPrice
     );
   }
 
@@ -1620,6 +1636,23 @@ export class OrderFormLineComponent implements OnInit {
     );
   }
 
+  /**
+   * Margen de error del proceso de la línea cotizada (material, purga, luz y
+   * máquina; sin el de los insumos). Va al precio sin el margen del área.
+   */
+  private quoteProcessErrorCost(): number {
+    if (isImpresion3DLine(this.line.serviceType)) {
+      return this.fdmBreakdown()?.errorMarginCost ?? 0;
+    }
+    if (
+      isEstampadoLine(this.line.serviceType) &&
+      isEstampadoQuoteConfigured(this.line)
+    ) {
+      return this.estampadoCosts().processError;
+    }
+    return 0;
+  }
+
   private isResinProductLine(): boolean {
     return isResinQuoteLine(this.line, this.product ?? undefined);
   }
@@ -1677,6 +1710,8 @@ export class OrderFormLineComponent implements OnInit {
     press: number;
     labor: number;
     errorMargin: number;
+    /** Error del proceso solo (sin el de los insumos). */
+    processError: number;
     pressMinutes: number;
     energy: number;
     machine: number;
@@ -1692,6 +1727,7 @@ export class OrderFormLineComponent implements OnInit {
         press: 0,
         labor: 0,
         errorMargin: 0,
+        processError: 0,
         pressMinutes,
         energy: 0,
         machine: 0,
@@ -1747,6 +1783,7 @@ export class OrderFormLineComponent implements OnInit {
       labor,
       errorMargin:
         processError + supplyErrorFromValue(suppliesRounded, percent),
+      processError,
       pressMinutes,
       energy: overhead.energyCost,
       machine: overhead.machineCost,

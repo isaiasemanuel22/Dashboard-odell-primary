@@ -9,6 +9,7 @@ import {
 } from '../../../../../shared/utils/pricing.util';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { ProductFormPricingCalculationService } from './product-form-pricing-calculation.service';
+import { supplyErrorFromValue } from '../../../../../shared/utils/supply-line-value.util';
 import { ProductFormPricingActions } from './product-form-pricing.actions';
 import { selectProductFormPricingState } from './product-form-pricing.selectors';
 
@@ -66,6 +67,15 @@ export class ProductFormPricingEffects {
           packagingValue: state.contributions['packaging'],
           errorMarginPercent: Number(settings?.errorMarginPercent) || 0,
           laborCost: state.costBreakdown?.laborCost,
+          // El desglose suma el error de los insumos: el del proceso es el resto.
+          processErrorCost: Math.max(
+            0,
+            (state.costBreakdown?.errorMarginCost ?? 0) -
+              supplyErrorFromValue(
+                Number(state.contributions['supplies']) || 0,
+                Number(settings?.errorMarginPercent) || 0,
+              ),
+          ),
           supplyPrice: state.supplyPriceOverride,
           packagingPrice: state.packagingPriceOverride,
           processMarginPercent: state.processMarginPercent,

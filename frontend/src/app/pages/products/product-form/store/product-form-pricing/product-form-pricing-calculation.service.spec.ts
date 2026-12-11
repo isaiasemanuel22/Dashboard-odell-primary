@@ -28,6 +28,18 @@ describe('ProductFormPricingCalculationService', () => {
     expect(result.profit).toBe(result.price - 4300);
   });
 
+  it('§16.1.1: el error del proceso se suma sin margen; el insumo sigue igual', () => {
+    // proceso 43.339 (error 10.001) + taza 3.500 con error 30 % = 1.050.
+    const result = service.calculate({
+      totalCost: 43339 + 4550,
+      profitMarginPercent: 200,
+      supplyValue: 3500,
+      errorMarginPercent: 30,
+      processErrorCost: 10001,
+    });
+    expect(result.price).toBe(110015 + 8050);
+  });
+
   it('sin insumos aplica el margen al costo total', () => {
     expect(
       service.calculate({ totalCost: 1000, profitMarginPercent: 100 }).price,

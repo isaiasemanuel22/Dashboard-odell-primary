@@ -186,6 +186,8 @@ export function syncEstampadoQuotePricing(
         processCost,
         marginPercent,
         breakdown.laborCost,
+        // El error del proceso va sin el margen del área (§16.1.1).
+        breakdown.errorMarginCost,
       ) +
       supplyPriceFromValue(supplyValue, errorMarginPercent) +
       packagingPriceFromValue(packagingValue);

@@ -508,8 +508,13 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
           packagingValue -
           labor,
       );
+      // El error del proceso va sin el margen del área (§16.1.1, 2026-12-11).
+      const processError = Math.round(
+        Number(this.processCostBreakdown(settings)?.errorMarginCost) || 0,
+      );
       process = {
         cost,
+        errorCost: Math.min(processError, cost),
         areaMarginPercent: this.targetMarginPercent,
         adjustPercent: product.processMarginPercent,
         children: this.processBreakdownRows(settings),

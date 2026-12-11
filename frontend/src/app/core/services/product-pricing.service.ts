@@ -71,10 +71,18 @@ export class ProductPricingService {
     catalog: Product[],
     settings: GeneralSettings,
     laborCost = 0,
+    errorCost = 0,
   ): ProductPricingResult {
     const margins = normalizeProfitMargins(settings.profitMargins);
     const margin = getMarginForProductType(input.type, margins);
-    const price = resolveProductPrice(input, cost, margins, laborCost);
+    // El error del proceso va sin el margen del área (§16.1.1, 2026-12-11).
+    const price = resolveProductPrice(
+      input,
+      cost,
+      margins,
+      laborCost,
+      errorCost,
+    );
 
     return {
       cost,
@@ -164,6 +172,7 @@ export class ProductPricingService {
     settings: GeneralSettings,
     laborCost = 0,
     packagingValue = 0,
+    processErrorCost = 0,
   ): ProductPricingResult {
     const result = this.applyMarginToCost(
       input,
@@ -171,6 +180,7 @@ export class ProductPricingService {
       catalog,
       settings,
       laborCost,
+      processErrorCost,
     );
     const hasComponents = (input.components ?? []).length > 0;
     const suggested =
@@ -251,6 +261,8 @@ export class ProductPricingService {
       settings,
       breakdown?.laborCost ?? 0,
       packagingValue,
+      // Error del proceso (sin el de los insumos, que se suma abajo).
+      breakdown?.errorMarginCost ?? 0,
     );
     const supplyError = supplyErrorFromValue(
       supplyValue,

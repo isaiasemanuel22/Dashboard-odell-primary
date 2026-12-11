@@ -40,6 +40,11 @@ export interface PriceRow {
   editable: boolean;
   /** Desglose en gris debajo de la fila (solo el proceso). */
   children: PriceRowChild[];
+  /**
+   * Proceso: margen de error incluido en `cost`. El % no se le aplica: se
+   * suma tal cual al total (§16.1.1, 2026-12-11).
+   */
+  errorCost?: number;
 }
 
 export interface PriceRowPiece {
@@ -66,6 +71,8 @@ export interface PriceRowsInput {
   /** Impresión / proceso: costo sin mano de obra ni insumos ni packaging. */
   process?: {
     cost: number;
+    /** Margen de error del proceso (incluido en `cost`); va sin el %. */
+    errorCost?: number;
     areaMarginPercent: number;
     adjustPercent?: number | null;
     children?: PriceRowChild[];
@@ -177,6 +184,7 @@ export function buildPriceRows(input: PriceRowsInput): PriceRowsResult {
       input.process.cost,
       input.process.areaMarginPercent,
       input.process.adjustPercent,
+      input.process.errorCost ?? 0,
     );
     rows.push({
       key: 'process',
@@ -190,6 +198,7 @@ export function buildPriceRows(input: PriceRowsInput): PriceRowsResult {
       adjusted: item.adjusted,
       editable: item.cost > 0,
       children: input.process.children ?? [],
+      errorCost: Math.max(0, Number(input.process.errorCost) || 0),
     });
   }
 

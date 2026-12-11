@@ -51,6 +51,36 @@ export function totalFromPercent(cost: number, percent: number): number {
   return Math.round(base * (1 + clampMarginPercent(percent) / 100));
 }
 
+/**
+ * Total del proceso (§16.1.1, 2026-12-11): el margen de error del proceso no
+ * lleva el % de ganancia. Total = round((costo − error) × (1 + %/100) + error).
+ * `cost` incluye el error.
+ */
+export function processTotalFromPercent(
+  cost: number,
+  percent: number,
+  errorCost = 0,
+): number {
+  const base = Math.max(Number(cost) || 0, 0);
+  const error = Math.min(Math.max(Number(errorCost) || 0, 0), base);
+  return Math.round(
+    (base - error) * (1 + clampMarginPercent(percent) / 100) + error,
+  );
+}
+
+/** Inverso de processTotalFromPercent; null si el costo sin error es 0. */
+export function processPercentFromTotal(
+  cost: number,
+  total: number,
+  errorCost = 0,
+): number | null {
+  const base = Math.max(Number(cost) || 0, 0);
+  const error = Math.min(Math.max(Number(errorCost) || 0, 0), base);
+  const marginBase = base - error;
+  if (marginBase <= 0) return null;
+  return (((Number(total) || 0) - error) / marginBase - 1) * 100;
+}
+
 /** % que lleva del costo al total; null si el costo es 0. */
 export function percentFromTotal(cost: number, total: number): number | null {
   const base = Number(cost) || 0;
@@ -179,12 +209,14 @@ export function packagingPriceItems(
 
 /**
  * Proceso (material, luz, máquina, error; sin mano de obra). Por defecto el
- * margen del área de Ajustes; `adjustPercent` lo reemplaza.
+ * margen del área de Ajustes; `adjustPercent` lo reemplaza. El % se aplica
+ * sin el margen de error (`errorCost`), que se suma tal cual (§16.1.1).
  */
 export function processPriceItem(
   costWithoutLabor: number,
   areaMarginPercent: number,
   adjustPercent?: number | null,
+  errorCost = 0,
 ): PriceItem {
   const cost = Math.max(Number(costWithoutLabor) || 0, 0);
   const adjusted = hasAdjustment(adjustPercent);
@@ -195,7 +227,7 @@ export function processPriceItem(
     id: 'process',
     cost,
     percent: cost > 0 ? percent : null,
-    total: totalFromPercent(cost, percent),
+    total: processTotalFromPercent(cost, percent, errorCost),
     adjusted,
   };
 }

@@ -3,7 +3,9 @@ import {
   packagingPriceItems,
   pieceTotal,
   percentFromTotal,
+  processPercentFromTotal,
   processPriceItem,
+  processTotalFromPercent,
   supplyPriceItems,
   totalFromPercent,
 } from './price-items.util';
@@ -110,6 +112,21 @@ describe('price-items.util', () => {
       adjusted: true,
     });
     expect(processPriceItem(0, 80).percent).toBeNull();
+  });
+
+  it('proceso §16.1.1 (2026-12-11): el margen de error va sin el margen del área', () => {
+    // material + luz + máquina 33.338, error 30 % = 10.001, margen 200 %.
+    const item = processPriceItem(43339, 200, null, 10001);
+    expect(item.cost).toBe(43339);
+    expect(item.percent).toBe(200);
+    expect(item.total).toBe(110015);
+    expect(processTotalFromPercent(43339, 200, 10001)).toBe(110015);
+    expect(processPercentFromTotal(43339, 110015, 10001)).toBeCloseTo(200, 6);
+    // Con % guardado también queda afuera el error.
+    expect(processPriceItem(43339, 200, 100, 10001).total).toBe(76677);
+    // Sin error es la fórmula de siempre.
+    expect(processTotalFromPercent(1000, 80)).toBe(1800);
+    expect(processPercentFromTotal(1000, 1000, 1000)).toBeNull();
   });
 
   it('pieza: sin ajuste su precio de lista; con ajuste costo × (1 + %)', () => {

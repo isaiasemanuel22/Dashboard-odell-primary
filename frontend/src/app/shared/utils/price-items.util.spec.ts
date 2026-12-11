@@ -2,7 +2,9 @@ import {
   packagingPriceItems,
   percentFromTotal,
   pieceTotal,
+  processPercentFromTotal,
   processPriceItem,
+  processTotalFromPercent,
   supplyPriceItems,
   totalFromPercent,
 } from './price-items.util';
@@ -64,6 +66,14 @@ describe('price-items.util', () => {
     expect(r.items[0].total).toBe(2000);
     expect(r.items[1].total).toBe(2000);
     expect(r.total).toBe(4000);
+  });
+
+  it('proceso §16.1.1: el error va sin el %', () => {
+    expect(processPriceItem(43339, 200, null, 10001)).toEqual(
+      jasmine.objectContaining({ cost: 43339, percent: 200, total: 110015 }),
+    );
+    expect(processTotalFromPercent(43339, 200, 10001)).toBe(110015);
+    expect(processPercentFromTotal(43339, 110015, 10001)!).toBeCloseTo(200, 6);
   });
 
   it('proceso y pieza', () => {

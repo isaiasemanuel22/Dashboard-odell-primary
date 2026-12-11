@@ -546,6 +546,9 @@ export class CostCalculatorService {
     }
 
     const processCost = cost;
+    // Error del proceso (sin el de los insumos): va al precio sin el margen
+    // del área (§16.1.1, 2026-12-11). Sin desglose (costo guardado) es 0.
+    const processErrorCost = breakdown?.errorMarginCost ?? 0;
     // Valor del insumo + su margen de error (§16.3); el valor se muestra aparte.
     cost =
       processCost +
@@ -577,6 +580,7 @@ export class CostCalculatorService {
             processCost,
             supplyValue <= 0 && packagingValue <= 0,
             laborCost,
+            processErrorCost,
           );
     // Insumos: valor × 2 + error del insumo (sin el recargo sobre el error) (§16.3).
     // Precio fijo (todos los tipos): el fijo es la lista final, no se le suma
@@ -619,6 +623,7 @@ export class CostCalculatorService {
     cost = Number(input.cost) || 0,
     allowStoredPrice = true,
     laborCost = 0,
+    errorCost = 0,
   ): number {
     if (input.suggestedPrice != null && Number(input.suggestedPrice) > 0) {
       return Number(input.suggestedPrice);
@@ -631,7 +636,7 @@ export class CostCalculatorService {
         ? savedMargin
         : this.getMarginForProductType(input.type);
     if (cost > 0) {
-      return this.priceFromCostAndMargin(cost, margin, laborCost);
+      return this.priceFromCostAndMargin(cost, margin, laborCost, errorCost);
     }
 
     if (!allowStoredPrice) return 0;
@@ -665,20 +670,26 @@ export class CostCalculatorService {
   }
 
   /**
-   * Precio = (costo sin mano de obra) × (1 + margen) + mano de obra.
-   * `cost` es el costo total (incluye `laborCost`); la mano de obra no lleva margen.
+   * Precio = (costo sin mano de obra ni error) × (1 + margen) + error + mano de obra
+   * (§16.1.1, 2026-12-11). `cost` es el costo total (incluye `laborCost` y
+   * `errorCost`); ni la mano de obra ni el margen de error del proceso llevan
+   * el margen del área.
    */
   priceFromCostAndMargin(
     cost: number,
     marginPercent: number,
     laborCost = 0,
+    errorCost = 0,
   ): number {
     const markup = Math.min(Math.max(Number(marginPercent) || 0, 0), 999);
     const labor = Math.min(Math.max(Number(laborCost) || 0, 0), cost);
+    const error = Math.min(Math.max(Number(errorCost) || 0, 0), cost - labor);
     if (markup === 0) {
       return Math.round(cost);
     }
-    return Math.round((cost - labor) * (1 + markup / 100) + labor);
+    return Math.round(
+      (cost - labor - error) * (1 + markup / 100) + error + labor,
+    );
   }
 
   costFromPriceAndMargin(price: number, marginPercent: number): number {

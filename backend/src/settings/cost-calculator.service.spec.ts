@@ -272,7 +272,76 @@ describe('CostCalculatorService', () => {
 
     expect(result.cost).toBeGreaterThan(0);
     expect(result.configuredMarginPercent).toBe(55);
-    expect(result.price).toBe(Math.round(result.cost * 1.55));
+    // El margen de error del proceso no lleva el margen del área (§16.1.1).
+    const error = result.breakdown!.errorMarginCost;
+    expect(error).toBeGreaterThan(0);
+    expect(result.price).toBe(Math.round((result.cost - error) * 1.55 + error));
+  });
+
+  it('§16.1.1 (2026-12-11): precio = (costo − error) × (1 + margen) + error; el costo sigue con el error', () => {
+    store.generalSettings.errorMarginPercent = 30;
+    store.generalSettings.profitMargins = {
+      impresion_3d: 200,
+      diseno_grafico: 0,
+      modelado: 0,
+      estampado: 200,
+    };
+
+    const result = service.calculateProductPricing({
+      type: ProductType.FDM,
+      grams: 100,
+      printTimeHours: 2,
+      workTimeHours: 1,
+      brand: 'Test',
+      filamentType: 'pla' as never,
+    });
+    const b = result.breakdown!;
+    const base =
+      b.materialCost + (b.purgeCost ?? 0) + b.energyCost + b.machineCost;
+    expect(b.errorMarginCost).toBe(Math.round(base * 0.3));
+    expect(result.cost).toBe(base + b.errorMarginCost + b.laborCost);
+    expect(result.price).toBe(base * 3 + b.errorMarginCost + b.laborCost);
+  });
+
+  it('§16.1.1: el insumo sigue a valor × 2 + su error aunque el proceso cambie', () => {
+    store.generalSettings.errorMarginPercent = 30;
+    store.generalSettings.profitMargins = {
+      impresion_3d: 200,
+      diseno_grafico: 0,
+      modelado: 0,
+      estampado: 200,
+    };
+    store.supplies.push({
+      id: 'sup-taza',
+      name: 'Taza',
+      category: SupplyCategory.ESTAMPADO,
+      unit: 'u',
+      quantity: 10,
+      minStock: 0,
+      unitPrice: 3500,
+      priceFromSettings: false,
+      updatedAt: new Date().toISOString(),
+    });
+
+    const withSupply = service.calculateProductPricing({
+      type: ProductType.FDM,
+      grams: 100,
+      printTimeHours: 2,
+      workTimeHours: 0,
+      brand: 'Test',
+      filamentType: 'pla' as never,
+      estampadoSupplies: [{ id: 'l1', supplyId: 'sup-taza', quantity: 1 }],
+    });
+    const alone = service.calculateProductPricing({
+      type: ProductType.FDM,
+      grams: 100,
+      printTimeHours: 2,
+      workTimeHours: 0,
+      brand: 'Test',
+      filamentType: 'pla' as never,
+    });
+    expect(withSupply.cost - alone.cost).toBe(4550);
+    expect(withSupply.price - alone.price).toBe(8050);
   });
 
   it('usa costo guardado y nuevo margen cuando el recálculo automático da 0', () => {
@@ -824,6 +893,12 @@ describe('CostCalculatorService', () => {
     it('priceFromCostAndMargin aplica el margen solo al costo sin mano de obra', () => {
       expect(service.priceFromCostAndMargin(3000, 100, 1000)).toBe(5000);
       expect(service.priceFromCostAndMargin(3000, 100)).toBe(6000);
+      // Ejemplo de Isaías (2026-12-11): material + luz + máquina $33.338,
+      // error 30 % = $10.001, margen 200 % → costo $43.339, precio $110.015.
+      expect(service.priceFromCostAndMargin(43339, 200, 0, 10001)).toBe(110015);
+      expect(
+        service.priceFromCostAndMargin(43339 + 1000, 200, 1000, 10001),
+      ).toBe(111015);
     });
 
     it('combo: margen sobre piezas y armado sin margen', () => {
