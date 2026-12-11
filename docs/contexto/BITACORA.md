@@ -14,6 +14,19 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-11 · Error del proceso fuera del margen del área + auditoría completa
+Rama: `fix/error-fuera-del-margen` · Commits: `4a80715` (fórmula) y este (bitácora/estado). Sin deploy.
+Hecho: precio del proceso = (material + purga + luz + máquina) × (1 + margen del área) + error + mano de obra; costo, insumos
+(× 2 + error), packaging y MO sin cambios. Backend y frontend dan lo mismo (ejemplo 43.339 / 200 % / error 10.001: $130.017 → $110.015).
+BUSINESS-RULES §16.1.1/§16.3/§16.6/§25.6 y PRECIOS-Y-COSTOS al día. Tests backend 735/735, frontend 299/299, builds OK.
+Auditoría con 8 agentes (arquitectura, rendimiento, lógica back/front, UX/UI, diseño, app levantada en local con MariaDB): 114 hallazgos
+(3 críticos, 20 altos). Reporte: https://claude.ai/artifact/1NmCYkMJWoL3g1brtCWBC6. Lo más grave: una tabla secundaria puede borrarse
+al arrancar si su carga falla (deploy con cambio de esquema antes de `db:push:heroku`); cada guardado reescribe tablas enteras en una
+transacción de 5 s; ~21 de 140 endpoints de escritura controlan permisos.
+Decisiones: Isaías, 2026-12-11: el error del proceso no pasa por el margen del área; el error queda como costo al cerrar el pedido.
+Pendiente: qué % mostrar (200 % o 154 %) donde se calcula total/costo − 1; usar «Actualizar precios» después de publicar; decisiones
+listadas en el reporte. La base es MySQL (JawsDB, adapter mariadb), no Postgres.
+
 ## 2026-12-07 · Publicada la baja de Netlify (Heroku v67)
 Rama: `chore/publicar-baja-netlify` (merge de `chore/baja-netlify` sobre main) · Commits: `f316ad1` en main y Heroku v67
 Hecho: con OK de Isaías se publicó la baja de Netlify (sin `netlify.toml`, scripts ni docs de Netlify; sin cambios de esquema). Conflictos

@@ -21,6 +21,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-11: `fix/error-fuera-del-margen` (`4a80715`, sin publicar): el error del proceso sale del margen del área (§16.1.1).
+  Falta que Isaías defina qué % mostrar donde se calcula total/costo − 1. Al publicar: «Actualizar precios».
+- 2026-12-11: auditoría completa, 114 hallazgos (3 críticos): https://claude.ai/artifact/1NmCYkMJWoL3g1brtCWBC6.
+  Hasta corregir S2: en deploys con cambio de esquema correr `db:push:heroku` ANTES de publicar (una tabla puede vaciarse al arrancar).
 - 2026-12-06: publicado `5497bcc` (Heroku v64, `feat/costo-ganancia-por-item`): costo, % y total editables por ítem
   (§16.6), con `db:push:heroku` (columna `process_margin_percent`). Probado en producción el 2026-12-07; ajustes en v65
   (`fix/costo-ganancia-ajustes`) y criterio único de «Precio fijo» en v66 (solo si se guardó marcado).
