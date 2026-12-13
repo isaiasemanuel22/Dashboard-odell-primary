@@ -93,10 +93,17 @@ export class StorePersistenceService
    */
   private allowBootstrapPersist = false;
   private readonly dirtyCollections = new Set<StoreCollection>();
+  /**
+   * Colecciones que no se pudieron leer al arrancar: en memoria quedan vacías,
+   * así que nunca se guardan (guardarlas borraría sus filas en MySQL).
+   */
+  private readonly unloadedCollections = new Set<StoreCollection>();
+  private loadError: string | null = null;
   /** Cadena que serializa los guardados: nunca hay dos transacciones a la vez. */
   private persistChain: Promise<void> = Promise.resolve();
   private consecutiveFailures = 0;
   private static readonly MAX_PERSIST_RETRIES = 3;
+  private static readonly PERSIST_TIMEOUT_MS = 30_000;
 
   constructor(
     private readonly prismaService: PrismaService,
@@ -189,8 +196,8 @@ export class StorePersistenceService
   getStatus(): PersistenceStatus {
     return {
       dbEnabled: this.dbEnabled,
-      healthy: this.healthy,
-      lastError: this.lastError,
+      healthy: this.healthy && !this.loadError,
+      lastError: this.lastError ?? this.loadError,
       lastSuccessAt: this.lastSuccessAt,
       pending: this.persistQueued,
     };
@@ -247,9 +254,14 @@ export class StorePersistenceService
 
   /** Nunca rechaza: un fallo vuelve a marcar las colecciones y agenda reintento. */
   private async runPersist(collections: StoreCollection[]): Promise<void> {
+    const loaded = collections.filter(
+      (collection) => !this.unloadedCollections.has(collection),
+    );
+    if (!loaded.length) return;
+
     try {
       this.secondaryError = null;
-      await this.saveStatePartial(this.store.toState(), collections);
+      await this.saveStatePartial(this.store.toState(), loaded);
       if (this.secondaryError) {
         // El guardado principal anduvo, pero una colección secundaria no.
         this.markUnhealthy(this.secondaryError);
@@ -282,6 +294,16 @@ export class StorePersistenceService
     this.secondaryError = message;
   }
 
+  private noteLoadFailure(
+    collection: StoreCollection,
+    label: string,
+    error: unknown,
+  ): void {
+    this.unloadedCollections.add(collection);
+    this.loadError = `No se pudieron cargar ${label} (${this.errorMessage(error)}). No se guardan hasta reiniciar con la tabla legible: ${[...this.unloadedCollections].join(', ')}.`;
+    this.logger.error(this.loadError);
+  }
+
   private markUnhealthy(message: string): void {
     this.healthy = false;
     this.lastError = message;
@@ -306,9 +328,7 @@ export class StorePersistenceService
     try {
       return await this.db.treasuryExpense.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar egresos de billetera (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('treasuryExpenses', 'egresos de billetera', error);
       return [];
     }
   }
@@ -317,9 +337,7 @@ export class StorePersistenceService
     try {
       return await this.db.calendarEntry.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar entradas de calendario (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('calendarEntries', 'entradas de calendario', error);
       return [];
     }
   }
@@ -328,9 +346,7 @@ export class StorePersistenceService
     try {
       return await this.db.fair.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar las ferias (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('fairs', 'las ferias', error);
       return [];
     }
   }
@@ -339,9 +355,7 @@ export class StorePersistenceService
     try {
       return await this.db.supplier.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar proveedores (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('suppliers', 'proveedores', error);
       return [];
     }
   }
@@ -350,9 +364,7 @@ export class StorePersistenceService
     try {
       return await this.db.spool.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar bobinas (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('spools', 'bobinas', error);
       return [];
     }
   }
@@ -361,9 +373,7 @@ export class StorePersistenceService
     try {
       return await this.db.supplyMovement.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar movimientos de stock (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('supplyMovements', 'movimientos de stock', error);
       return [];
     }
   }
@@ -372,9 +382,7 @@ export class StorePersistenceService
     try {
       return await this.db.chatConversation.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar las conversaciones (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('chatConversations', 'las conversaciones', error);
       return [];
     }
   }
@@ -383,9 +391,7 @@ export class StorePersistenceService
     try {
       return await this.db.chatMessage.findMany();
     } catch (error) {
-      this.logger.warn(
-        `No se pudieron cargar los mensajes de chats (${this.errorMessage(error)}).`,
-      );
+      this.noteLoadFailure('chatMessages', 'los mensajes de chats', error);
       return [];
     }
   }
@@ -485,284 +491,287 @@ export class StorePersistenceService
   ): Promise<void> {
     const dirty = new Set(collections);
 
-    await this.db.$transaction(async (tx) => {
-      if (dirty.has('settings')) {
-        await this.syncSettings(tx, state.generalSettings);
-      }
-      if (dirty.has('brands')) {
-        await this.syncCollection(
-          tx,
-          state.brands,
-          (ids) => tx.brand.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.brand.upsert({
-              where: { id: row.id },
-              create: mapBrandToDb(row),
-              update: mapBrandToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('categories')) {
-        await this.syncCollection(
-          tx,
-          state.categories,
-          (ids) => tx.category.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.category.upsert({
-              where: { id: row.id },
-              create: mapCategoryToDb(row),
-              update: mapCategoryToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('customers')) {
-        await this.syncCollection(
-          tx,
-          state.customers,
-          (ids) => tx.customer.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.customer.upsert({
-              where: { id: row.id },
-              create: mapCustomerToDb(row),
-              update: mapCustomerToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('products')) {
-        await this.syncCollection(
-          tx,
-          state.products,
-          (ids) => tx.product.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.product.upsert({
-              where: { id: row.id },
-              create: mapProductToDb(row),
-              update: mapProductToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('supplies')) {
-        await this.syncCollection(
-          tx,
-          state.supplies,
-          (ids) => tx.supply.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.supply.upsert({
-              where: { id: row.id },
-              create: mapSupplyToDb(row),
-              update: mapSupplyToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('impresos')) {
-        await this.syncCollection(
-          tx,
-          state.impresos,
-          (ids) => tx.impreso.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.impreso.upsert({
-              where: { id: row.id },
-              create: mapImpresoToDb(row),
-              update: mapImpresoToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('orders')) {
-        await this.syncOrders(tx, state.orders);
-      }
-      if (dirty.has('quotes')) {
-        await this.syncQuotes(tx, state.quotes);
-      }
-      if (dirty.has('printJobs')) {
-        await this.syncCollection(
-          tx,
-          state.printJobs,
-          (ids) => tx.printJob.deleteMany({ where: { id: { notIn: ids } } }),
-          (row) =>
-            tx.printJob.upsert({
-              where: { id: row.id },
-              create: mapPrintJobToDb(row),
-              update: mapPrintJobToDb(row),
-            }),
-        );
-      }
-      if (dirty.has('retailSales')) {
-        await this.syncRetailSales(tx, state.retailSales);
-      }
-      if (dirty.has('treasuryExpenses')) {
-        try {
+    await this.db.$transaction(
+      async (tx) => {
+        if (dirty.has('settings')) {
+          await this.syncSettings(tx, state.generalSettings);
+        }
+        if (dirty.has('brands')) {
           await this.syncCollection(
             tx,
-            state.treasuryExpenses,
-            (ids) =>
-              tx.treasuryExpense.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
+            state.brands,
+            (ids) => tx.brand.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.treasuryExpense.upsert({
+              tx.brand.upsert({
                 where: { id: row.id },
-                create: mapTreasuryExpenseToDb(row),
-                update: mapTreasuryExpenseToDb(row),
+                create: mapBrandToDb(row),
+                update: mapBrandToDb(row),
               }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar egresos de billetera (${this.errorMessage(error)}).`,
           );
         }
-      }
-      if (dirty.has('calendarEntries')) {
-        try {
+        if (dirty.has('categories')) {
           await this.syncCollection(
             tx,
-            state.calendarEntries,
-            (ids) =>
-              tx.calendarEntry.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
+            state.categories,
+            (ids) => tx.category.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.calendarEntry.upsert({
+              tx.category.upsert({
                 where: { id: row.id },
-                create: mapCalendarEntryToDb(row),
-                update: mapCalendarEntryToDb(row),
+                create: mapCategoryToDb(row),
+                update: mapCategoryToDb(row),
               }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar entradas de calendario (${this.errorMessage(error)}).`,
           );
         }
-      }
-      if (dirty.has('fairs')) {
-        try {
+        if (dirty.has('customers')) {
           await this.syncCollection(
             tx,
-            state.fairs,
-            (ids) => tx.fair.deleteMany({ where: { id: { notIn: ids } } }),
+            state.customers,
+            (ids) => tx.customer.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.fair.upsert({
+              tx.customer.upsert({
                 where: { id: row.id },
-                create: mapFairToDb(row),
-                update: mapFairToDb(row),
+                create: mapCustomerToDb(row),
+                update: mapCustomerToDb(row),
               }),
           );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar las ferias (${this.errorMessage(error)}).`,
-          );
         }
-      }
-      if (dirty.has('suppliers')) {
-        try {
+        if (dirty.has('products')) {
           await this.syncCollection(
             tx,
-            state.suppliers,
-            (ids) =>
-              tx.supplier.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
+            state.products,
+            (ids) => tx.product.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.supplier.upsert({
+              tx.product.upsert({
                 where: { id: row.id },
-                create: mapSupplierToDb(row),
-                update: mapSupplierToDb(row),
+                create: mapProductToDb(row),
+                update: mapProductToDb(row),
               }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar proveedores (${this.errorMessage(error)}).`,
           );
         }
-      }
-      if (dirty.has('spools')) {
-        try {
+        if (dirty.has('supplies')) {
           await this.syncCollection(
             tx,
-            state.spools,
-            (ids) =>
-              tx.spool.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
+            state.supplies,
+            (ids) => tx.supply.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.spool.upsert({
+              tx.supply.upsert({
                 where: { id: row.id },
-                create: mapSpoolToDb(row),
-                update: mapSpoolToDb(row),
+                create: mapSupplyToDb(row),
+                update: mapSupplyToDb(row),
               }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar bobinas (${this.errorMessage(error)}).`,
           );
         }
-      }
-      if (dirty.has('supplyMovements')) {
-        try {
+        if (dirty.has('impresos')) {
           await this.syncCollection(
             tx,
-            state.supplyMovements,
-            (ids) =>
-              tx.supplyMovement.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
+            state.impresos,
+            (ids) => tx.impreso.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.supplyMovement.upsert({
+              tx.impreso.upsert({
                 where: { id: row.id },
-                create: mapSupplyMovementToDb(row),
-                update: mapSupplyMovementToDb(row),
+                create: mapImpresoToDb(row),
+                update: mapImpresoToDb(row),
               }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar movimientos de stock (${this.errorMessage(error)}).`,
           );
         }
-      }
-      if (dirty.has('chatConversations')) {
-        try {
+        if (dirty.has('orders')) {
+          await this.syncOrders(tx, state.orders);
+        }
+        if (dirty.has('quotes')) {
+          await this.syncQuotes(tx, state.quotes);
+        }
+        if (dirty.has('printJobs')) {
           await this.syncCollection(
             tx,
-            state.chatConversations,
-            (ids) =>
-              tx.chatConversation.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
+            state.printJobs,
+            (ids) => tx.printJob.deleteMany({ where: { id: { notIn: ids } } }),
             (row) =>
-              tx.chatConversation.upsert({
+              tx.printJob.upsert({
                 where: { id: row.id },
-                create: mapChatConversationToDb(row),
-                update: mapChatConversationToDb(row),
+                create: mapPrintJobToDb(row),
+                update: mapPrintJobToDb(row),
               }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar las conversaciones (${this.errorMessage(error)}).`,
           );
         }
-      }
-      if (dirty.has('chatMessages')) {
-        try {
-          await this.syncCollection(
-            tx,
-            state.chatMessages,
-            (ids) =>
-              tx.chatMessage.deleteMany({
-                where: { id: { notIn: ids } },
-              }),
-            (row) =>
-              tx.chatMessage.upsert({
-                where: { id: row.id },
-                create: mapChatMessageToDb(row),
-                update: mapChatMessageToDb(row),
-              }),
-          );
-        } catch (error) {
-          this.noteSecondaryFailure(
-            `No se pudieron guardar los mensajes de chats (${this.errorMessage(error)}).`,
-          );
+        if (dirty.has('retailSales')) {
+          await this.syncRetailSales(tx, state.retailSales);
         }
-      }
-    });
+        if (dirty.has('treasuryExpenses')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.treasuryExpenses,
+              (ids) =>
+                tx.treasuryExpense.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.treasuryExpense.upsert({
+                  where: { id: row.id },
+                  create: mapTreasuryExpenseToDb(row),
+                  update: mapTreasuryExpenseToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar egresos de billetera (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('calendarEntries')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.calendarEntries,
+              (ids) =>
+                tx.calendarEntry.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.calendarEntry.upsert({
+                  where: { id: row.id },
+                  create: mapCalendarEntryToDb(row),
+                  update: mapCalendarEntryToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar entradas de calendario (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('fairs')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.fairs,
+              (ids) => tx.fair.deleteMany({ where: { id: { notIn: ids } } }),
+              (row) =>
+                tx.fair.upsert({
+                  where: { id: row.id },
+                  create: mapFairToDb(row),
+                  update: mapFairToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar las ferias (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('suppliers')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.suppliers,
+              (ids) =>
+                tx.supplier.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.supplier.upsert({
+                  where: { id: row.id },
+                  create: mapSupplierToDb(row),
+                  update: mapSupplierToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar proveedores (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('spools')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.spools,
+              (ids) =>
+                tx.spool.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.spool.upsert({
+                  where: { id: row.id },
+                  create: mapSpoolToDb(row),
+                  update: mapSpoolToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar bobinas (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('supplyMovements')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.supplyMovements,
+              (ids) =>
+                tx.supplyMovement.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.supplyMovement.upsert({
+                  where: { id: row.id },
+                  create: mapSupplyMovementToDb(row),
+                  update: mapSupplyMovementToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar movimientos de stock (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('chatConversations')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.chatConversations,
+              (ids) =>
+                tx.chatConversation.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.chatConversation.upsert({
+                  where: { id: row.id },
+                  create: mapChatConversationToDb(row),
+                  update: mapChatConversationToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar las conversaciones (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+        if (dirty.has('chatMessages')) {
+          try {
+            await this.syncCollection(
+              tx,
+              state.chatMessages,
+              (ids) =>
+                tx.chatMessage.deleteMany({
+                  where: { id: { notIn: ids } },
+                }),
+              (row) =>
+                tx.chatMessage.upsert({
+                  where: { id: row.id },
+                  create: mapChatMessageToDb(row),
+                  update: mapChatMessageToDb(row),
+                }),
+            );
+          } catch (error) {
+            this.noteSecondaryFailure(
+              `No se pudieron guardar los mensajes de chats (${this.errorMessage(error)}).`,
+            );
+          }
+        }
+      },
+      { timeout: StorePersistenceService.PERSIST_TIMEOUT_MS },
+    );
   }
 
   private async syncSettings(
