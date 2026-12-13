@@ -296,6 +296,7 @@ export class SalesService {
       productName: item.productName,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      unitCost: item.unitCost,
       // Mismo cálculo que el total del pedido: el diseño es precio cerrado.
       lineTotal: calculateOrderLineSubtotal(item),
       serviceType: item.serviceType,

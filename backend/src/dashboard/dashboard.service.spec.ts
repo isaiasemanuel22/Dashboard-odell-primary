@@ -445,6 +445,43 @@ describe('DashboardService', () => {
     expect(profit.netProfit).toBe(1500);
   });
 
+  it('cobrado y comisiones restan la comisión de la venta de mostrador', () => {
+    const now = new Date();
+    const inMonth = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      8,
+      12,
+      0,
+      0,
+    ).toISOString();
+
+    store.retailSales.push({
+      id: 'sale-fee',
+      items: [
+        {
+          productId: 'prod-r',
+          productName: 'Retail',
+          quantity: 1,
+          unitPrice: 10000,
+          lineTotal: 10000,
+        },
+      ],
+      total: 10000,
+      fee: 600,
+      soldAt: inMonth,
+      createdAt: inMonth,
+    });
+
+    const stats = service.getStats('month');
+    const profit = stats.profitability;
+    expect(profit.collected).toBe(9400);
+    expect(profit.fees).toBe(600);
+    // ganancia 10000-400=9600 − comisión 600
+    expect(profit.netProfit).toBe(9000);
+    expect(stats.monthlyTrend.at(-1)?.collected).toBe(9400);
+  });
+
   it('byChannel agrupa pedido sin canal y venta de mostrador', () => {
     const now = new Date();
     const inMonth = new Date(

@@ -373,7 +373,11 @@ export class TreasuryService {
     }
 
     for (const sale of this.retailSales.findAll()) {
-      add(this.resolveSaleAccount(sale), toCents(sale.total));
+      add(
+        this.resolveSaleAccount(sale),
+        toCents(sale.total) - toCents(sale.fee),
+        toCents(sale.fee),
+      );
     }
 
     for (const record of activeRecords) {

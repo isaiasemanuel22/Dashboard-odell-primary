@@ -1073,6 +1073,8 @@ export interface SaleEntryItem {
   productName: string;
   quantity: number;
   unitPrice: number;
+  /** Costo unitario guardado en la línea del pedido (snapshot). */
+  unitCost?: number;
   lineTotal: number;
   serviceType?: ServiceType;
   printTimeHours?: number;

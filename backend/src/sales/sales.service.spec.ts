@@ -177,6 +177,44 @@ describe('SalesService order revenue', () => {
     );
   });
 
+  it('usa el costo guardado en la línea del pedido entregado', () => {
+    const real = new SalesService(
+      new RetailSaleRepository(store),
+      new OrderRepository(store),
+      new ProductRepository(store),
+      new CostCalculatorService(store),
+      new FairRepository(store),
+    );
+    const dueDate = new Date().toISOString();
+
+    store.orders.push({
+      id: 'ord-tercero',
+      customerId: 'cust-1',
+      customerName: 'Dana',
+      services: [ServiceType.SERVICIO_TERCERO],
+      items: [
+        {
+          serviceType: ServiceType.SERVICIO_TERCERO,
+          productName: 'Corte láser',
+          quantity: 1,
+          unitPrice: 10000,
+          unitCost: 8000,
+        },
+      ],
+      status: OrderStatus.ENTREGADO,
+      total: 10000,
+      createdAt: dueDate,
+      dueDate,
+    });
+
+    const entry = real
+      .getOverview()
+      .entries.find((e) => e.orderId === 'ord-tercero')!;
+
+    expect(entry.cost).toBe(8000);
+    expect(entry.profit).toBe(2000);
+  });
+
   it('usa la fecha de entrega real para ubicar la venta en el mes', () => {
     const now = new Date();
     const dueDate = new Date(
