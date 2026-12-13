@@ -156,6 +156,19 @@ export class OrderDetailPaymentsComponent {
     return '';
   }
 
+  /** Comisión entre 0 y el monto, igual que el servidor (§29). */
+  get feeErrorMessage(): string {
+    if (this.paymentFee === null || String(this.paymentFee) === '') return '';
+    const fee = Number(this.paymentFee);
+    if (!Number.isFinite(fee)) return 'Ingresá una comisión válida';
+    if (fee < 0) return 'La comisión no puede ser negativa';
+    const amount = Number(this.paymentAmount);
+    if (Number.isFinite(amount) && Math.round(fee * 100) > Math.round(amount * 100)) {
+      return 'La comisión no puede superar el monto';
+    }
+    return '';
+  }
+
   get paymentStatusLabel(): string {
     if (this.paidAmount <= 0) return 'No pagado';
     if (this.balanceAmount <= 0) return 'Pagado';
@@ -330,7 +343,7 @@ export class OrderDetailPaymentsComponent {
   }
 
   registerPayment(): void {
-    if (this.paymentLoading || !this.hasValidAmount) return;
+    if (this.paymentLoading || !this.hasValidAmount || this.feeErrorMessage) return;
     this.paymentLoading = true;
     this.paymentError = '';
     this.cdr.markForCheck();
@@ -341,7 +354,7 @@ export class OrderDetailPaymentsComponent {
         deposit: this.paymentDeposit,
         method: this.paymentMethod,
         account: this.paymentAccount,
-        ...(Number.isFinite(fee) && fee > 0 ? { fee: Math.round(fee) } : {}),
+        ...(Number.isFinite(fee) && fee > 0 ? { fee: this.roundCents(fee) } : {}),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

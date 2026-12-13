@@ -669,10 +669,8 @@ export class OrdersService {
     if (feeCents < 0) {
       throw new BadRequestException('La comisión no puede ser negativa');
     }
-    if (feeCents >= amountCents) {
-      throw new BadRequestException(
-        'La comisión tiene que ser menor que el monto',
-      );
+    if (feeCents > amountCents) {
+      throw new BadRequestException('La comisión no puede superar el monto');
     }
 
     const method = data.method ?? PaymentMethod.EFECTIVO;

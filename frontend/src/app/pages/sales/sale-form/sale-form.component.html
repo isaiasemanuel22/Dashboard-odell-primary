@@ -67,7 +67,7 @@
                 <span>{{ product.name }}</span>
                 <span class="sale-m__suggest-meta"
                   >{{ formatPrice(salePrice(product)) }} ·
-                  {{ availableStock(product.id) }} disp.</span
+                  {{ availableStock(product.id) }} disp.{{ reservedLabel(product.id) }}</span
                 >
               </button>
             </li>
@@ -98,7 +98,7 @@
                 <b>{{ line.productName }}</b>
                 <span
                   >{{ line.unitPrice | currencyArs }} c/u · quedan
-                  {{ availableStock(line.productId) }}</span
+                  {{ availableStock(line.productId) }}{{ reservedLabel(line.productId) }}</span
                 >
               </div>
               <db-mobile-stepper
@@ -319,7 +319,7 @@
                     <span>{{ product.name }}</span>
                     <span class="sale-d__suggest-meta"
                       >{{ formatPrice(salePrice(product)) }} ·
-                      {{ availableStock(product.id) }} disp.</span
+                      {{ availableStock(product.id) }} disp.{{ reservedLabel(product.id) }}</span
                     >
                   </button>
                 </li>

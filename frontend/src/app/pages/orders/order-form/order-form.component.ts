@@ -1757,7 +1757,10 @@ export class OrderFormComponent implements OnChanges, OnInit {
       deposit: true,
       method: this.depositMethod,
       account: this.depositAccount,
-      ...(Number.isFinite(fee) && fee > 0 ? { fee: Math.round(fee) } : {}),
+      // Comisión entre 0 y la seña (§29), como el servidor.
+      ...(Number.isFinite(fee) && fee > 0
+        ? { fee: Math.min(Math.round(fee), Math.round(amount)) }
+        : {}),
     };
   }
 

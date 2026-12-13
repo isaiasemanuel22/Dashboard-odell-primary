@@ -208,7 +208,8 @@ export class DashboardService {
     for (const sale of this.store.retailSales) {
       const soldAt = new Date(sale.soldAt);
       if (!isDateInMonthRange(soldAt, range)) continue;
-      collectedCents += toCents(sale.total);
+      collectedCents += toCents(sale.total) - toCents(sale.fee);
+      feesCents += toCents(sale.fee);
     }
 
     return {

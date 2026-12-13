@@ -39,6 +39,7 @@ describe('SalesService order revenue', () => {
           0 * item.quantity,
       } as unknown as CostCalculatorService,
       new FairRepository(store),
+      store,
     );
   });
 
@@ -175,6 +176,44 @@ describe('SalesService order revenue', () => {
     expect(resolveOrderItemUnitCost).toHaveBeenCalledWith(
       expect.objectContaining({ workTimeHours: 0.5, grams: 45 }),
     );
+  });
+
+  it('usa el costo guardado en la línea del pedido entregado', () => {
+    const real = new SalesService(
+      new RetailSaleRepository(store),
+      new OrderRepository(store),
+      new ProductRepository(store),
+      new CostCalculatorService(store),
+      new FairRepository(store),
+    );
+    const dueDate = new Date().toISOString();
+
+    store.orders.push({
+      id: 'ord-tercero',
+      customerId: 'cust-1',
+      customerName: 'Dana',
+      services: [ServiceType.SERVICIO_TERCERO],
+      items: [
+        {
+          serviceType: ServiceType.SERVICIO_TERCERO,
+          productName: 'Corte láser',
+          quantity: 1,
+          unitPrice: 10000,
+          unitCost: 8000,
+        },
+      ],
+      status: OrderStatus.ENTREGADO,
+      total: 10000,
+      createdAt: dueDate,
+      dueDate,
+    });
+
+    const entry = real
+      .getOverview()
+      .entries.find((e) => e.orderId === 'ord-tercero')!;
+
+    expect(entry.cost).toBe(8000);
+    expect(entry.profit).toBe(2000);
   });
 
   it('usa la fecha de entrega real para ubicar la venta en el mes', () => {
@@ -314,10 +353,72 @@ describe('SalesService order revenue', () => {
     });
 
     expect(store.products[0].stock).toBe(0);
-    service.createRetail({
-      items: [{ productId: 'prod-stock', quantity: 1, unitPrice: 0 }],
-    });
+    expect(() =>
+      service.createRetail({
+        items: [{ productId: 'prod-stock', quantity: 1, unitPrice: 0 }],
+      }),
+    ).toThrow('Stock insuficiente');
     expect(store.products[0].stock).toBe(0);
+  });
+
+  it('mostrador no vende lo reservado por pedidos; editar cuenta lo ya vendido', () => {
+    store.products.push({
+      id: 'prod-res',
+      name: 'Maceta',
+      type: ProductType.FDM,
+      images: [],
+      attachments: [],
+      updatedAt: new Date().toISOString(),
+      price: 100,
+      cost: 50,
+      profit: 50,
+      categoryIds: [],
+      size: 'u',
+      published: true,
+      includesPieces: false,
+      components: [],
+      assemblyTimeHours: 0,
+      stock: 3,
+    });
+    store.orders.push({
+      id: 'ord-res',
+      customerId: 'cust-1',
+      customerName: 'Ana',
+      services: [ServiceType.IMPRESION_3D],
+      items: [
+        {
+          serviceType: ServiceType.IMPRESION_3D,
+          productId: 'prod-res',
+          productName: 'Maceta',
+          quantity: 2,
+          unitPrice: 100,
+          reservedQuantity: 2,
+        },
+      ],
+      status: OrderStatus.EN_PROGRESO,
+      total: 200,
+      createdAt: new Date().toISOString(),
+      dueDate: new Date().toISOString(),
+    });
+
+    expect(() =>
+      service.createRetail({
+        items: [{ productId: 'prod-res', quantity: 2, unitPrice: 0 }],
+      }),
+    ).toThrow('hay 1 disponibles (2 reservadas para pedidos)');
+    expect(store.products[0].stock).toBe(3);
+
+    const sale = service.createRetail({
+      items: [{ productId: 'prod-res', quantity: 1, unitPrice: 0 }],
+    });
+    expect(store.products[0].stock).toBe(2);
+    // Editar sin subir la cantidad no choca con la reserva.
+    expect(() => service.updateRetail(sale.id, { notes: 'x' })).not.toThrow();
+    expect(() =>
+      service.updateRetail(sale.id, {
+        items: [{ productId: 'prod-res', quantity: 2, unitPrice: 0 }],
+      }),
+    ).toThrow('Stock insuficiente');
   });
 
   it('al devolver stock ignora productos ya eliminados', () => {
@@ -588,6 +689,17 @@ describe('SalesService §29: comisiones, canal, factura', () => {
         fee: 1001,
       }),
     ).toThrow('comisión');
+    expect(() =>
+      service.createRetail({
+        items: [{ productName: 'Taza', quantity: 1, unitPrice: 1000 }],
+        fee: -1,
+      }),
+    ).toThrow('comisión');
+    const fullFee = service.createRetail({
+      items: [{ productName: 'Taza', quantity: 1, unitPrice: 1000 }],
+      fee: 1000,
+    });
+    expect(fullFee.fee).toBe(1000);
     const noFee = service.createRetail({
       items: [{ productName: 'Taza', quantity: 1, unitPrice: 1000 }],
     });

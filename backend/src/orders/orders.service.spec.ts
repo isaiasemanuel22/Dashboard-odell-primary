@@ -275,12 +275,18 @@ describe('OrdersService.getOverview', () => {
     expect(() =>
       service.addPayment(order.id, {
         amount: 20,
-        fee: 20,
+        fee: 21,
       }),
-    ).toThrow(/comisión tiene que ser menor que el monto/);
+    ).toThrow(/comisión no puede superar el monto/);
+    expect(() => service.addPayment(order.id, { amount: 20, fee: -1 })).toThrow(
+      /comisión no puede ser negativa/,
+    );
+
+    const fullFee = service.addPayment(order.id, { amount: 20, fee: 20 });
+    expect(fullFee.payments![1]).toMatchObject({ amount: 20, fee: 20 });
 
     const cash = service.addPayment(order.id, { amount: 20 });
-    expect(cash.payments![1]).toMatchObject({
+    expect(cash.payments![2]).toMatchObject({
       method: PaymentMethod.EFECTIVO,
       account: TreasuryAccount.CAJA,
       fee: 0,

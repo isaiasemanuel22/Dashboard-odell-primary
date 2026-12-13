@@ -369,6 +369,43 @@ export class WalletRecordFormComponent implements OnInit, OnChanges {
       return;
     }
 
+    // Advierte (no impide) si el egreso deja Caja efectivo en negativo (§12).
+    const cashAfter = this.cashBalanceAfter(payloadAmount);
+    if (cashAfter !== null && cashAfter < 0) {
+      this.formDialogs
+        .openConfirm({
+          title: 'Caja efectivo queda en negativo',
+          message: `Con este egreso Caja efectivo queda en ${formatCurrencyArs(cashAfter)}. ¿Guardarlo igual?`,
+          confirmLabel: 'Guardar igual',
+        })
+        .subscribe((confirmed) => {
+          if (confirmed) this.saveExpense(payloadAmount, occurredAt);
+        });
+      return;
+    }
+
+    this.saveExpense(payloadAmount, occurredAt);
+  }
+
+  /** Saldo de Caja efectivo después de guardar; null si el registro no sale de la caja. */
+  private cashBalanceAfter(amount: number): number | null {
+    const outflow =
+      this.isSupplyPurchase || this.isPersonMovementForm
+        ? !this.isRepayment
+        : this.movementDirection === TreasuryMovementDirection.EXPENSE;
+    if (!outflow || this.account !== TreasuryAccount.CAJA) return null;
+    // Al editar, lo que este registro ya había sacado de la caja vuelve.
+    const previous =
+      this.expense &&
+      !this.expense.voidedAt &&
+      this.expense.direction === TreasuryMovementDirection.EXPENSE &&
+      (this.expense.account ?? TreasuryAccount.CAJA) === TreasuryAccount.CAJA
+        ? this.expense.amount
+        : 0;
+    return this.accountBalance(TreasuryAccount.CAJA) + previous - amount;
+  }
+
+  private saveExpense(payloadAmount: number, occurredAt: string): void {
     this.saving = true;
     this.formError = '';
     this.cdr.markForCheck();

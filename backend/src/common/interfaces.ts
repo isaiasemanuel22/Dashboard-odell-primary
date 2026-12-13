@@ -1073,6 +1073,8 @@ export interface SaleEntryItem {
   productName: string;
   quantity: number;
   unitPrice: number;
+  /** Costo unitario guardado en la línea del pedido (snapshot). */
+  unitCost?: number;
   lineTotal: number;
   serviceType?: ServiceType;
   printTimeHours?: number;
@@ -1105,6 +1107,10 @@ export interface AreaProfitBalance {
   revenue: number;
   cost: number;
   profit: number;
+  /** Comisiones de los cobros, repartidas como el ingreso. */
+  fees: number;
+  /** Ganancia menos comisiones. */
+  netProfit: number;
   retail: AreaProfitSourceBreakdown;
   orders: AreaProfitSourceBreakdown;
 }

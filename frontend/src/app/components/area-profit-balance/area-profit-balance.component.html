@@ -19,9 +19,17 @@
             <dt>Costos</dt>
             <dd>{{ balance.cost | currencyArs }}</dd>
           </div>
-          <div class="area-card__profit">
-            <dt>Ganancia</dt>
+          <div>
+            <dt>Ganancia bruta</dt>
             <dd>{{ balance.profit | currencyArs }}</dd>
+          </div>
+          <div>
+            <dt>Comisiones</dt>
+            <dd>{{ balance.fees | currencyArs }}</dd>
+          </div>
+          <div class="area-card__profit">
+            <dt>Ganancia neta</dt>
+            <dd>{{ balance.netProfit | currencyArs }}</dd>
           </div>
         </dl>
 

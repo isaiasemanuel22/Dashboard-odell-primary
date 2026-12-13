@@ -712,6 +712,28 @@ describe('TreasuryService', () => {
     ).toBe(true);
   });
 
+  it('resta la comisión de las ventas de mostrador al saldo por cuenta', () => {
+    store.retailSales.push({
+      id: 'sale-mp',
+      items: [],
+      total: 10000,
+      fee: 600,
+      method: PaymentMethod.MERCADO_PAGO,
+      account: TreasuryAccount.MERCADO_PAGO,
+      soldAt: '2026-08-02T12:00:00.000Z',
+      createdAt: '2026-08-02T12:00:00.000Z',
+    });
+
+    const overview = service.getOverview();
+    expect(
+      overview.accounts.find((a) => a.account === TreasuryAccount.MERCADO_PAGO),
+    ).toEqual({
+      account: TreasuryAccount.MERCADO_PAGO,
+      balance: 9400,
+      fees: 600,
+    });
+  });
+
   it('asigna caja a registros viejos sin cuenta', () => {
     store.treasuryExpenses.push({
       id: 'legacy-1',
