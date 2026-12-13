@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
+import compression from 'compression';
 import helmet from 'helmet';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -29,6 +30,16 @@ async function bootstrap() {
       contentSecurityPolicy: false,
       crossOriginOpenerPolicy: false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+  // Heroku no comprime: gzip para API y frontend, salvo los streams SSE
+  // (realtime y MCP), que tienen que llegar al cliente sin buffer.
+  app.use(
+    compression({
+      filter: (req, res) =>
+        !String(res.getHeader('Content-Type') ?? '').startsWith(
+          'text/event-stream',
+        ) && compression.filter(req, res),
     }),
   );
   app.use(requestIdMiddleware);
