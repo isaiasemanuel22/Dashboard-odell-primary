@@ -1,9 +1,11 @@
-# Estado de Odell — al 2026-12-06
+# Estado de Odell — al 2026-12-13
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `f316ad1` (2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+- 2026-12-13: GitHub `main` en `9a829a5` (error del proceso fuera del margen del área, §16.1.1), **sin publicar en Heroku**:
+  falta `git push heroku main` desde la compu (sin db:push) y después «Actualizar precios». Ver `docs/contexto/TRASPASO-2026-12-13.md`.
+- Antes: `f316ad1` (2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
   logo en el login mobile; regla de Meta §28.1). Heroku v67 (dyno Basic, cuenta odellprint3d@gmail.com); último
   cambio de esquema en v64 (`process_margin_percent`). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
@@ -21,8 +23,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-11: `fix/error-fuera-del-margen` (`4a80715`, sin publicar): el error del proceso sale del margen del área (§16.1.1).
-  Falta que Isaías defina qué % mostrar donde se calcula total/costo − 1. Al publicar: «Actualizar precios».
+- 2026-12-11: `fix/error-fuera-del-margen` (`4a80715`) unida a GitHub `main` el 2026-12-13 (`9a829a5`); Heroku pendiente.
+  Falta que Isaías defina qué % mostrar donde se calcula total/costo − 1 (hoy 154 % donde decía 200 %).
+- 2026-12-13: `fix/mano-de-obra-ganancia` en curso (nube, sin push): la mano de obra sale del costo y queda como ganancia;
+  el precio no cambia. Pedidos guardados sin migrar.
 - 2026-12-11: auditoría completa, 114 hallazgos (3 críticos): https://claude.ai/artifact/1NmCYkMJWoL3g1brtCWBC6.
   Hasta corregir S2: en deploys con cambio de esquema correr `db:push:heroku` ANTES de publicar (una tabla puede vaciarse al arrancar).
 - 2026-12-06: publicado `5497bcc` (Heroku v64, `feat/costo-ganancia-por-item`): costo, % y total editables por ítem

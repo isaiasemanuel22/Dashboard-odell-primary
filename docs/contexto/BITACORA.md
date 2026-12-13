@@ -14,6 +14,16 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-13 · Fix de la fórmula en GitHub main; traspaso de la sesión en la nube
+Rama: `docs/traspaso-2026-12-13` · Commits: este. `main` en GitHub = `9a829a5`.
+Hecho: con OK de Isaías se subió `fix/error-fuera-del-margen` a GitHub `main` (`9a829a5`). Heroku sigue en v67: desde la nube no hay
+CLI, remoto ni credenciales, y no hay deploy automático; falta `git push heroku main` desde la compu (sin db:push) y después
+«Actualizar precios». Se creó el entorno de nube `dashboard-odell-primary` (GitHub + Heroku), sin clave cargada. Traspaso completo
+en `docs/contexto/TRASPASO-2026-12-13.md` y reportes de la auditoría en `docs/qa/auditoria-2026-12-11/`.
+Decisiones: Isaías, 2026-12-13: la mano de obra no es costo, cuenta como ganancia (costo sin MO, precio igual; interpretación a
+confirmar). En curso en `fix/mano-de-obra-ganancia`, sin push.
+Pendiente: publicar en Heroku; qué % mostrar (200 % o 154 %); revisar el fix de mano de obra; las 13 decisiones del traspaso.
+
 ## 2026-12-11 · Error del proceso fuera del margen del área + auditoría completa
 Rama: `fix/error-fuera-del-margen` · Commits: `4a80715` (fórmula) y este (bitácora/estado). Sin deploy.
 Hecho: precio del proceso = (material + purga + luz + máquina) × (1 + margen del área) + error + mano de obra; costo, insumos
