@@ -167,22 +167,23 @@ productos e insumos. El material no se agrega como pieza: entra al proceso
 que fabrica esos productos. Filamento y resina son ese material.
 
 El insumo se elige del catálogo, con cantidad (confirmado el 2026-11-03).
-Su valor es cantidad × precio unitario. Ese valor se suma igual al costo y
-al precio del producto. Odell no saca ganancia por el insumo.
+Su valor es cantidad × precio unitario. Al costo se le suma ese valor más
+el margen de error del insumo; al precio, el doble del valor más ese error
+(§16.3). Decidido (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 ```text
-costo del producto = costo del proceso + valor de los insumos
-precio del producto = precio del proceso + valor de los insumos
+costo del producto = costo del proceso + valor de los insumos + error de los insumos
+precio del producto = precio del proceso + valor de los insumos × 2 + error de los insumos
 ganancia = precio del producto − costo del producto
 ```
 
 El precio del proceso es el costo del proceso con el margen del área, o el
-precio sugerido si se cargó uno. En los dos casos el valor de los insumos
-se suma encima.
+precio sugerido si se cargó uno. En los dos casos los insumos se suman
+encima, como en §16.3.
 
-Ejemplo: imprimir el mate cuesta $1.000 y el margen de Impresión 3D es 50 %.
-El polímero vale $800. El costo del producto es $1.800, el precio es $2.300
-y la ganancia es $500.
+Ejemplo (sin margen de error): imprimir el mate cuesta $1.000 y el margen de
+Impresión 3D es 50 %. El polímero vale $800. El costo del producto es
+$1.800, el precio es $1.500 + $1.600 = $3.100 y la ganancia es $1.300.
 
 El mate 3D se arma con el producto mate impreso y el insumo polímero mate
 escalonado. El mate impreso se fabrica por impresión 3D, que consume
@@ -250,7 +251,8 @@ CANCELADO
 
 Un presupuesto en **borrador** se puede guardar sin líneas: alcanza con tener
 un cliente o una descripción (al menos uno). Si tiene líneas a medio completar
-no se guarda hasta corregirlas (las líneas totalmente vacías se ignoran). Para
+no se guarda hasta corregirlas (las líneas totalmente vacías se ignoran). Un
+borrador sin líneas puede pasar a Rechazado o Cancelado, como hoy (área ejecutiva, 2026-12-13, por delegación de Isaías). Para
 pasar a **enviado**, **aceptado** (y convertir a pedido) o exportar el PDF se
 exigen cliente y al menos una línea válida; un presupuesto enviado no puede
 quedar sin líneas al editarlo.
@@ -397,6 +399,11 @@ Los productos no publicados no participan de la venta directa.
 Una venta directa puede ser anónima; no requiere obligatoriamente un cliente
 identificado.
 
+En mostrador no se vende por encima del stock (área ejecutiva, 2026-12-13, por delegación de Isaías). El stock
+disponible es el stock menos lo reservado por pedidos (§9), calculado en el
+servidor. En un pedido sí se puede pedir más que el stock: lo que falta se
+produce.
+
 ---
 
 ## 8. Producto publicado sin stock
@@ -490,10 +497,11 @@ escalonado. El mate impreso se fabrica por impresión 3D, que consume
 filamento o resina. También son insumos el aluminio de los chops, el metal
 de un llavero y el imán de neodimio.
 
-El valor del insumo entra al costo y al precio por el mismo importe, en el
-producto y en la línea de Impresión 3D o de Estampado del pedido y del
-presupuesto (§3, §5.1). Odell no saca ganancia por el insumo. El margen del
-área se calcula solo sobre el costo del proceso.
+El insumo entra al costo por su valor más el margen de error y al precio por
+el doble de su valor más ese error, en el producto y en la línea de
+Impresión 3D o de Estampado del pedido y del presupuesto (§3, §5.1, §16.3).
+El margen del área se calcula solo sobre el costo del proceso. Decidido
+(área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 El alcohol de lavado no sigue esta regla: sigue siendo parte del proceso de
 resina y sale del insumo vinculado a la máquina de lavado (§5.1).
@@ -572,6 +580,9 @@ registran aunque no alcance el saldo.
 
 Para salir de ese saldo negativo se carga un ingreso con el nombre
 `capital`.
+
+La Billetera advierte, sin impedirlo, cuando un egreso deja la Caja efectivo
+en negativo (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 Regla conceptual:
 
@@ -652,8 +663,9 @@ Un pedido puede modificarse mientras esté `PENDIENTE` o `EN PROGRESO`.
 Si cualquiera de las tareas asociadas al ítem ya está terminada, el pedido
 original no se modifica: se crea un pedido nuevo con los cambios.
 
-No se modifican ítems de pedidos `TERMINADOS`, `PARCIALMENTE ENTREGADOS`,
-`ENTREGADOS` o `CANCELADOS`.
+No se modifican ítems de pedidos `ENTREGADOS` o `CANCELADOS`, salvo que lo
+haga un administrador. Los `TERMINADOS` y `PARCIALMENTE ENTREGADOS` se
+editan sin bajar ninguna cantidad por debajo de lo ya entregado (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 ### 10.2 Clonación
 
@@ -777,7 +789,8 @@ En local, si la app no exige autenticación, también se pueden elegir como
 responsable usuarios activos sin Firebase (`local:<id>`).
 
 El presupuesto no lleva este campo. Al convertir un presupuesto en pedido,
-el responsable es quien carga el pedido.
+el responsable es quien carga el pedido. El responsable no es obligatorio al
+crear un pedido, como hoy (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 **Prioridad de la tarea.** La prioridad efectiva se calcula por fecha de
 entrega (`calcTaskPriority`). Se puede forzar a **Alta** a mano
@@ -945,7 +958,7 @@ Al producirse la entrega:
 
 ### 13.6 Pedido cancelado y reapertura
 
-La cancelación es una acción manual. Al cancelar un pedido:
+La cancelación es una acción manual. Un pedido `ENTREGADO` no se cancela (área ejecutiva, 2026-12-13, por delegación de Isaías). Al cancelar un pedido:
 
 - el pedido pasa a `CANCELADO`;
 - sus tareas pendientes, en progreso o revisión pasan automáticamente a
@@ -1185,7 +1198,7 @@ ganancia de Odell = precio al cliente - importe del área
 ```
 
 El margen predeterminado es `0%` y solo un administrador puede modificarlo.
-El vendedor utiliza el margen configurado.
+El vendedor utiliza el margen configurado. El backend lo hace cumplir (§22).
 
 Cuando el cliente acepta el presupuesto, las horas, tarifas y precio del
 servicio quedan fijos. Solo se recotizan si el cliente cambia el alcance. Por
@@ -1309,6 +1322,10 @@ del descuento general; el descuento va en una fila aparte y abajo se ven
 Subtotal, Descuento, Ganancia final y Total a cobrar. Si una línea o el total
 quedan a pérdida, aplica §16.5.
 
+El % que se muestra es el **margen** del área (por ejemplo 200 % en
+Estampado) y se rotula «margen», no «ganancia». La ganancia real del ítem se
+muestra aparte, en pesos, en el desglose. Decidido (área ejecutiva, 2026-12-13, por delegación de Isaías).
+
 **Diseño y modelado con cantidad mayor a 1.** El costo del diseño se cuenta
 una sola vez por línea, igual que su precio; si la línea lleva impresión, la
 impresión se cuenta por unidad.
@@ -1343,8 +1360,9 @@ Los productos del catálogo deben verse afectados por los cambios de costo
 de los insumos que utilizan y de los materiales que consume su proceso.
 
 Si cambia el precio unitario de un insumo que forma parte del producto, el
-costo y el precio de catálogo se mueven por el mismo importe. La ganancia
-del proceso no cambia (§3, §16.3).
+costo se mueve por el valor más su error y el precio de catálogo por el
+doble del valor más ese error (§3, §16.3). La ganancia del proceso no
+cambia.
 
 En pedidos confirmados:
 
@@ -1431,13 +1449,18 @@ PAGADO
 ```
 
 Una seña es un pago parcial identificado como tal y no tiene efectos
-adicionales.
+adicionales. En el diseño de merch (v3) la seña es sugerida: ni es
+obligatoria ni frena la producción (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 Cada pago registra su **medio de pago** (efectivo, transferencia, Mercado
 Pago) y la **cuenta** donde entra el dinero (Caja efectivo, Mercado Pago,
 Banco), más la comisión que cobra el medio, si la hay. La Billetera muestra
 el saldo por cuenta (cambio confirmado el 2026-11-01, v1; antes Odell no
 registraba el medio de pago).
+
+La comisión del medio de pago no puede ser negativa ni mayor que el total de
+la venta o del pago; es válida una comisión igual al total, tanto en ventas
+como al pagar un pedido (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 Los pagos parciales o totales no liberan por sí mismos los importes de las
 áreas. La liberación ocurre al registrar la entrega.
@@ -1528,6 +1551,11 @@ activarlas y desactivarlas.
 No se puede desactivar un área mientras tenga tareas pendientes, bloqueadas,
 en progreso o revisión. Antes deben terminarse o reasignarse todas sus tareas
 activas.
+
+Permisos que hace cumplir el backend (área ejecutiva, 2026-12-13, por delegación de Isaías): solo un
+administrador cambia márgenes, cambia Ajustes, borra productos y carga
+egresos. Nadie debe quedar bloqueado: si no existe ningún administrador, no
+se restringe nada y se registra un aviso en el log.
 
 ---
 
@@ -1815,6 +1843,9 @@ Reglas de asignación implementadas:
 - Servicios de diseño (diseño gráfico / modelado) computan costo con
   multiplicador de cantidad = 1 (no por unidades del ítem).
 
+El balance por área descuenta las comisiones de los medios de pago y
+muestra bruto, comisión y neto (área ejecutiva, 2026-12-13, por delegación de Isaías).
+
 > **Nota:** Este desglose es **informativo para ventas del mes**. No
 > implementa el libro de movimientos `DEVENGADO` / `DISPONIBLE`, retiros,
 > préstamos ni balance «Deudas y préstamos» descritos en §21.
@@ -1844,7 +1875,8 @@ de ítems. El formulario clampea al rango válido (§16.1).
 
 Al crear, editar o eliminar una venta de mostrador, el stock del producto
 publicado se descuenta o revierte automáticamente según los ítems del
-carrito.
+carrito. La venta no puede superar el disponible (stock − reservado), que
+calcula el servidor, no la pantalla (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 ---
 
@@ -1861,7 +1893,8 @@ borrador → enviado → aceptado | rechazado | cancelado
 Reglas codificadas:
 
 - Un presupuesto **cerrado** (aceptado, rechazado o cancelado) no se puede
-  editar ni cambiar de estado.
+  editar ni cambiar de estado, con una excepción: uno **rechazado** puede
+  volver a borrador; uno **cancelado**, no (área ejecutiva, 2026-12-13, por delegación de Isaías).
 - Un presupuesto **aceptado** no se puede eliminar.
 - Desde un presupuesto **aceptado** se puede generar **un pedido** (si aún
   no tiene uno vinculado).
@@ -2218,6 +2251,9 @@ Estampado:     35 %
 Los márgenes se usan al calcular precio de venta a partir del costo /
 importe del área. Rango permitido al guardar: 0–999 %.
 
+Al salir de Ajustes con cambios sin guardar se avisa, igual que en
+Integraciones (área ejecutiva, 2026-12-13, por delegación de Isaías).
+
 Perfiles de **máquina** (impresión, lavado, curado, prensa) intervienen en
 el cálculo de overhead energético y de máquina por tipo de producto.
 
@@ -2254,6 +2290,9 @@ presupuestos, ajustes, etc.).
 Sin base de datos, el backend opera en **memoria** con datos de seed (no
 persisten entre reinicios).
 
+El timeout de las llamadas a la base es más alto y, cuando un guardado
+falla, la pantalla avisa (área ejecutiva, 2026-12-13, por delegación de Isaías).
+
 ---
 
 ### 25.13 Brecha respecto a reglas objetivo ya documentadas
@@ -2278,6 +2317,16 @@ implementadas o pendientes; este anexo no las modifica — solo registra lo
 que el código expone hoy y que no figuraba antes en el documento.
 
 
+### 25.14 Calendario y formularios
+
+Decidido (área ejecutiva, 2026-12-13, por delegación de Isaías).
+
+- Repetición mensual de un día 29–31: en los meses más cortos cae el último
+  día del mes.
+- Completar un recordatorio repetido completa solo esa fecha.
+- Esc o tocar afuera de un formulario piden confirmación solo si tiene
+  cambios sin guardar; el criterio es el mismo en todos los formularios.
+
 ---
 
 ## 26. Ferias
@@ -2295,6 +2344,9 @@ en un puesto, con su caja y sus gastos.
 - Una feria **cerrada queda cerrada**: no se reabre, no se le crean ventas, no
   se editan ni borran sus ventas y no se cargan gastos.
 - Se puede borrar solo si no tiene ventas ni gastos (ni movimientos de cierre).
+- Abrir una feria de otro mes, o abrir la caja de una feria que no es de hoy,
+  se permite con confirmación (área ejecutiva, 2026-12-13, por delegación de Isaías).
+- Las ferias aparecen en el Calendario, solo lectura (área ejecutiva, 2026-12-13, por delegación de Isaías).
 
 ### 26.2 Ventas de feria
 
@@ -2316,7 +2368,8 @@ en un puesto, con su caja y sus gastos.
 
 ### 26.4 Cierre de caja
 
-- Efectivo esperado = fondo inicial + ventas en efectivo de la feria.
+- Efectivo esperado = fondo inicial + ventas en efectivo de la feria − gastos
+  pagados con la caja de la feria; el cierre muestra esos gastos (área ejecutiva, 2026-12-13, por delegación de Isaías).
 - Se carga el efectivo contado; diferencia = contado − esperado.
 - El cierre **no mueve el dinero de las ventas** (ya entró al cobrarse). Solo
   registra la diferencia como movimiento en Caja efectivo (ingreso si sobra,
