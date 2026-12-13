@@ -15,6 +15,10 @@ export const routes: Routes = [
     path: '',
     component: LayoutComponent,
     canActivate: [authGuard],
+    // Un diálogo de formulario con cambios (producto, pedido, cliente…) se abre
+    // desde cualquier pantalla: `always` corre el guard en toda navegación.
+    canDeactivate: [unsavedDialogGuard],
+    runGuardsAndResolvers: 'always',
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
@@ -158,7 +162,6 @@ export const routes: Routes = [
               import('./pages/products/products.component').then(
                 (m) => m.ProductsComponent,
               ),
-            canDeactivate: [unsavedDialogGuard],
           },
           {
             path: ':id',
@@ -166,7 +169,6 @@ export const routes: Routes = [
               import('./pages/products/product-detail/product-detail.component').then(
                 (m) => m.ProductDetailComponent,
               ),
-            canDeactivate: [unsavedDialogGuard],
           },
         ],
       },

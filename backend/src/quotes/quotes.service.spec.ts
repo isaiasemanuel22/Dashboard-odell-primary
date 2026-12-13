@@ -357,6 +357,24 @@ describe('QuotesService borrador sin líneas', () => {
       'al menos una línea',
     );
   });
+
+  it('un Rechazado vuelve a borrador; un Cancelado, no', () => {
+    const service = setup();
+    const rejected = service.create({ customerId: 'cust-1', items: [] });
+    service.updateStatus(rejected.id, QuoteStatus.RECHAZADO);
+    expect(() =>
+      service.updateStatus(rejected.id, QuoteStatus.ENVIADO),
+    ).toThrow('presupuesto cerrado');
+    expect(service.updateStatus(rejected.id, QuoteStatus.BORRADOR).status).toBe(
+      QuoteStatus.BORRADOR,
+    );
+
+    const cancelled = service.create({ customerId: 'cust-1', items: [] });
+    service.updateStatus(cancelled.id, QuoteStatus.CANCELADO);
+    expect(() =>
+      service.updateStatus(cancelled.id, QuoteStatus.BORRADOR),
+    ).toThrow('presupuesto cerrado');
+  });
 });
 
 describe('QuotesService tareas de producción', () => {

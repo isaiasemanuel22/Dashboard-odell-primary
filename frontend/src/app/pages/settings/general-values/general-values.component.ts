@@ -222,7 +222,8 @@ export class GeneralValuesComponent
   hasUnsavedChanges(): boolean {
     if (!this.settings) return false;
     if (this.dirtyProfileIds.size > 0) return true;
-    if (this.selectedProfileId) return true;
+    // En mobile el perfil abierto es una subpantalla de edición.
+    if (this.selectedProfileId && this.isMobile()) return true;
     return this.coreSnapshot() !== this.savedCoreSnapshot;
   }
 

@@ -271,10 +271,14 @@ export class QuotesService {
       return quote;
     }
 
+    // Un Rechazado puede volver a borrador; un Cancelado, no (2026-12-13).
+    const reopening =
+      quote.status === QuoteStatus.RECHAZADO && status === QuoteStatus.BORRADOR;
     if (
-      quote.status === QuoteStatus.ACEPTADO ||
-      quote.status === QuoteStatus.RECHAZADO ||
-      quote.status === QuoteStatus.CANCELADO
+      !reopening &&
+      (quote.status === QuoteStatus.ACEPTADO ||
+        quote.status === QuoteStatus.RECHAZADO ||
+        quote.status === QuoteStatus.CANCELADO)
     ) {
       throw new BadRequestException(
         'No se puede cambiar el estado de un presupuesto cerrado',

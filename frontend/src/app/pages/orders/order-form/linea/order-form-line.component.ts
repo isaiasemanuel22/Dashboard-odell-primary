@@ -239,6 +239,7 @@ export class OrderFormLineComponent implements OnInit {
       .subscribe(([settings, margins]) => {
         this.generalSettings = settings;
         this.profitMargins = margins;
+        this.syncMarginBase();
         this.cdr.markForCheck();
       });
 
@@ -247,6 +248,7 @@ export class OrderFormLineComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((items) => {
         this.supplies = items;
+        this.syncMarginBase();
         this.cdr.markForCheck();
       });
 
@@ -255,6 +257,7 @@ export class OrderFormLineComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((items) => {
         this.impresos = items;
+        this.syncMarginBase();
         this.cdr.markForCheck();
       });
   }
@@ -337,10 +340,43 @@ export class OrderFormLineComponent implements OnInit {
   }
 
   get lineMarginPercent(): number | null {
+    return this.unitMarginPercent(this.appliedUnitPrice);
+  }
+
+  /**
+   * Margen de un precio unitario sobre la base de la línea (2026-12-13): al
+   * precio calculado da el margen del área; la ganancia real va en $.
+   */
+  private unitMarginPercent(price: number): number | null {
     const cost = this.unitCost;
-    const price = this.appliedUnitPrice;
     if (!(cost > 0) || !(price > 0)) return null;
-    return Math.round(((price - cost) / cost) * 100);
+    const unitBase = Number(this.line.unitMarginBase);
+    const base = unitBase > 0 ? unitBase : cost;
+    return Math.round(((price - cost) / base) * 100);
+  }
+
+  /**
+   * Base del margen (ver `line-profit.util`): la parte del costo unitario que
+   * lleva el margen del área = (calculado − costo) ÷ margen. Sin margen o sin
+   * precio calculado, sin base (el % queda sobre el costo).
+   */
+  private marginBaseFor(): number | undefined {
+    if (!this.profitMargins) return undefined;
+    const estampado = isEstampadoLine(this.line.serviceType);
+    if (!estampado && !isImpresion3DLine(this.line.serviceType)) {
+      return undefined;
+    }
+    const margin = estampado
+      ? estampadoMargin(this.profitMargins)
+      : impresion3DMargin(this.profitMargins);
+    const cost = this.unitCost;
+    const calculated = this.calculatedUnitPrice();
+    if (!(margin > 0) || !(cost > 0) || !(calculated > cost)) return undefined;
+    return (calculated - cost) / (margin / 100);
+  }
+
+  private syncMarginBase(): void {
+    this.line.unitMarginBase = this.marginBaseFor();
   }
 
   get appliedUnitPrice(): number {
@@ -776,10 +812,9 @@ export class OrderFormLineComponent implements OnInit {
     if (hasProductDiscount(product)) {
       parts.push(`Descuento del producto ${productDiscountLabel(product, formatCurrencyArs)}`);
     }
-    const cost = this.unitCost;
-    const price = Number(this.line.unitPrice) || 0;
-    if (cost > 0 && price > 0) {
-      parts.push(`margen ${Math.round(((price - cost) / cost) * 100)}%`);
+    const margin = this.unitMarginPercent(Number(this.line.unitPrice) || 0);
+    if (margin != null) {
+      parts.push(`margen ${margin}%`);
     }
     return parts.join(' · ');
   }
@@ -1589,14 +1624,10 @@ export class OrderFormLineComponent implements OnInit {
           ? 'Sin precio calculado aún'
           : 'Cargando Ajustes…';
 
-    const cost = this.unitCost;
     const price = isDesignService(this.line.serviceType)
       ? this.designUnitPrice
       : Number(this.line.unitPrice) || 0;
-    const marginPercent =
-      cost > 0 && price > 0
-        ? Math.round(((price - cost) / cost) * 100)
-        : null;
+    const marginPercent = this.unitMarginPercent(price);
 
     if (marginPercent != null && marginPercent < 0) {
       return this.line.unitPriceManual
@@ -1979,10 +2010,12 @@ export class OrderFormLineComponent implements OnInit {
 
   /** Para cuando otra parte del form (el resumen) cambió la línea. */
   refresh(): void {
+    this.syncMarginBase();
     this.cdr.markForCheck();
   }
 
   private emitChanged(): void {
+    this.syncMarginBase();
     this.changed.emit();
     this.cdr.markForCheck();
   }

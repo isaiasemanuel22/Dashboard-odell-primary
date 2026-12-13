@@ -199,4 +199,26 @@ describe('line-profit.util', () => {
         .finalProfit,
     ).toBe(3500);
   });
+
+  it('el % es el margen del área: base 33.338, error 10.001, área 200 % → 200 %', () => {
+    // Costo 43.339 (base + error), precio 110.015 = 33.338 × 3 + 10.001.
+    const item = line({
+      quantity: 2,
+      unitCost: 43339,
+      unitPrice: 110015,
+      unitMarginBase: 33338,
+    });
+    expect(linePercent(item)).toBeCloseTo(200, 6);
+    // La ganancia real queda en $.
+    expect(documentProfitSummary([item]).lines[0].profit).toBe(133352);
+    // Editar el % muestra ese % (§16.6).
+    const edited = applyLinePercent(item, 150);
+    expect(edited.unitPrice).toBe(93346);
+    expect(linePercent(edited)).toBeCloseTo(150, 6);
+    expect(documentProfitSummary([item]).marginBase).toBe(66676);
+    // Sin base, el % sigue sobre el costo.
+    expect(
+      linePercent(line({ unitCost: 1000, unitPrice: 2500 })),
+    ).toBeCloseTo(150, 6);
+  });
 });

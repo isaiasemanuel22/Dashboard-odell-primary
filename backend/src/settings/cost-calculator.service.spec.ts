@@ -301,6 +301,21 @@ describe('CostCalculatorService', () => {
     expect(b.errorMarginCost).toBe(Math.round(base * 0.3));
     expect(result.cost).toBe(base + b.errorMarginCost + b.laborCost);
     expect(result.price).toBe(base * 3 + b.errorMarginCost + b.laborCost);
+    // El % que se muestra es el margen del área, no la ganancia real (2026-12-13).
+    expect(result.marginPercent).toBe(200);
+    expect(result.processCost).toBe(base);
+    // Con un % guardado del proceso (§16.6) se muestra ese %.
+    expect(
+      service.calculateProductPricing({
+        type: ProductType.FDM,
+        grams: 100,
+        printTimeHours: 2,
+        workTimeHours: 1,
+        brand: 'Test',
+        filamentType: 'pla' as never,
+        processMarginPercent: 150,
+      }).marginPercent,
+    ).toBe(150);
   });
 
   it('§16.1.1: el insumo sigue a valor × 2 + su error aunque el proceso cambie', () => {

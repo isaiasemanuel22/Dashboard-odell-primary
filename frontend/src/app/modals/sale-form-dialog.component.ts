@@ -22,6 +22,7 @@ import { FormDialogShellComponent } from './form-dialog-shell/form-dialog-shell.
 import { extractApiErrorMessage } from '../shared/utils/api-error';
 import { productStockOverview } from '../shared/utils/stock.helpers';
 import { guardDialogDismiss } from './dialog-dismiss-guard';
+import { closeDialogOnNavigation } from './unsaved-dialog-guard';
 import { SaleFormComponent } from '../pages/sales/sale-form/sale-form.component';
 
 export interface SaleFormDialogData {
@@ -70,6 +71,14 @@ export class SaleFormDialogComponent implements OnInit {
   stockByProductId: Record<string, ProductStockOverview> = {};
   loading = false;
   error = '';
+
+  constructor() {
+    closeDialogOnNavigation(
+      () => !!this.saleForm?.hasUnsavedChanges(),
+      'la venta',
+      () => this.cancel(),
+    );
+  }
 
   ngOnInit(): void {
     this.sale = this.data.sale;

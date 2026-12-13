@@ -30,14 +30,14 @@
   </p>
 </div>
 <div class="order-line__money-field order-line__money-field--percent">
-  <span class="order-line__money-label">% ganancia</span>
+  <span class="order-line__money-label">Margen</span>
   <div class="order-line__money-value order-line__money-value--inline">
     <db-inline-number
       kind="percent"
       [value]="percent"
       [readonly]="!percentEditable"
       [tone]="profitNegative ? 'neg' : percent === null ? 'zero' : null"
-      ariaLabel="% de ganancia"
+      ariaLabel="Margen"
       (committed)="percentCommit.emit($event)"
     />
   </div>

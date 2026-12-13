@@ -25,6 +25,7 @@ describe('ProductFormPricingSection: precio unitario según el modo', () => {
       }),
       supplyPrice: () => 0,
       supplyCostWithError: () => 0,
+      processErrorCost: () => 0,
       packagingValue: () => 0,
       packagingPrice: () => 0,
       heldCatalogPrice: () => null,

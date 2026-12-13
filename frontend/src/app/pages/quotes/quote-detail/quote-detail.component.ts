@@ -176,9 +176,13 @@ export class QuoteDetailComponent implements OnInit {
   /**
    * Misma transición que desktop vía «Guardar borrador» del formulario
    * (updateQuote con status BORRADOR) cuando el presupuesto está Enviado.
+   * Un Rechazado también vuelve a borrador; un Cancelado, no (2026-12-13).
    */
   get canReturnToDraft(): boolean {
-    return this.quote?.status === QuoteStatus.ENVIADO;
+    return (
+      this.quote?.status === QuoteStatus.ENVIADO ||
+      this.quote?.status === QuoteStatus.RECHAZADO
+    );
   }
 
   /** Borrador vacío: no se puede exportar, enviar ni aceptar. */

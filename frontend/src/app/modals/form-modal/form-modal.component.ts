@@ -2,18 +2,23 @@ import { NgClass } from '@angular/common';
 import {
   AfterViewInit,
   Component,
+  ContentChildren,
   ElementRef,
   EventEmitter,
   HostListener,
   Input,
   OnDestroy,
   Output,
+  QueryList,
   ViewChild,
   inject,
 } from '@angular/core';
+import { NgModel } from '@angular/forms';
 import { LayoutUiService } from '../../layout/layout-ui.service';
 import { trapTabKey } from '../../layout/focus-trap.util';
 import { DbButtonComponent } from '../../components/db-button/db-button.component';
+import { confirmMobileFormDiscard } from '../../components/mobile-form-shell/confirm-mobile-form-discard';
+import { FormDialogService } from '../form-dialog.service';
 
 let nextModalId = 0;
 
@@ -28,8 +33,14 @@ export type ModalSize = 'sm' | 'md' | 'ml' | 'lg';
 })
 export class FormModalComponent implements AfterViewInit, OnDestroy {
   private readonly layoutUi = inject(LayoutUiService);
+  private readonly formDialogs = inject(FormDialogService);
   private previousFocus: HTMLElement | null = null;
   private backdropMouseDown = false;
+  private confirmingDiscard = false;
+
+  /** Campos del formulario proyectado: si alguno se tocó, hay cambios. */
+  @ContentChildren(NgModel, { descendants: true })
+  private readonly fields?: QueryList<NgModel>;
 
   readonly titleId = `form-modal-title-${++nextModalId}`;
 
@@ -75,7 +86,7 @@ export class FormModalComponent implements AfterViewInit, OnDestroy {
     }
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
-      this.close.emit();
+      this.requestDismiss();
     }
   }
 
@@ -87,8 +98,24 @@ export class FormModalComponent implements AfterViewInit, OnDestroy {
     const startedOnBackdrop = this.backdropMouseDown;
     this.backdropMouseDown = false;
     if (startedOnBackdrop && event.target === event.currentTarget) {
-      this.close.emit();
+      this.requestDismiss();
     }
+  }
+
+  /**
+   * Esc y tocar afuera piden confirmación solo si hay cambios sin guardar
+   * (2026-12-13), con el mismo criterio que los diálogos.
+   */
+  private requestDismiss(): void {
+    if (this.confirmingDiscard) return;
+    this.confirmingDiscard = true;
+    confirmMobileFormDiscard(this.formDialogs, {
+      hasChanges: !!this.fields?.some((field) => !!field.dirty),
+      entityLabel: 'los cambios',
+    }).subscribe((confirmed) => {
+      this.confirmingDiscard = false;
+      if (confirmed) this.close.emit();
+    });
   }
 
   modalClass(): Record<string, boolean> {

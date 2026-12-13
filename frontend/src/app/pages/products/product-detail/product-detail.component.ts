@@ -592,10 +592,9 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Ganancia final (con el descuento del producto) en % sobre el costo. */
+  /** % del resumen: el margen del proceso; la ganancia real va en $ (2026-12-13). */
   get priceTableProfitPercent(): number | null {
-    const cost = this.displayCost;
-    return cost > 0 ? (this.displayPrice / cost - 1) * 100 : null;
+    return this.marginPercent;
   }
 
   private printedCostBreakdown(

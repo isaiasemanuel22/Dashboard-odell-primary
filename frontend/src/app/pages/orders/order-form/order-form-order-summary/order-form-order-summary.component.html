@@ -11,7 +11,7 @@
             <tr>
               <th scope="col">Línea</th>
               <th scope="col" class="num">Costo</th>
-              <th scope="col" class="num">%</th>
+              <th scope="col" class="num">Margen</th>
               <th scope="col" class="num">Total</th>
             </tr>
           </thead>
@@ -26,7 +26,7 @@
                     [value]="row.percent"
                     [readonly]="!row.percentEditable"
                     [tone]="row.negative ? 'neg' : row.percent === null ? 'zero' : null"
-                    [ariaLabel]="'% de ganancia de ' + row.label"
+                    [ariaLabel]="'Margen de ' + row.label"
                     (committed)="linePercentChange.emit({ index: $index, value: $event })"
                   />
                 </td>

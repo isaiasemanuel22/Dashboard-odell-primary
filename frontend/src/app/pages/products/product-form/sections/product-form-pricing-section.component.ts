@@ -137,10 +137,6 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     return this.pricing.priceItems();
   }
 
-  profitPercentOf(price: number, cost: number): number | null {
-    return cost > 0 ? (price / cost - 1) * 100 : null;
-  }
-
   onItemPercent(row: PriceRow, percent: number | null): void {
     this.pricing.setItemPercent(row, percent);
     this.cdr.markForCheck();
@@ -460,17 +456,24 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
 
   /**
    * Margen del proceso (§16.1.1): precio del proceso = venta − (mano de obra +
-   * precio de insumos + precio de packaging); costo del proceso = costo total
-   * sin mano de obra, insumos ni packaging.
+   * error del proceso + precio de insumos + precio de packaging); costo del
+   * proceso = costo total sin mano de obra, error, insumos ni packaging. Sin
+   * ajustes da el margen del área (2026-12-13).
    */
   processMargin(
     salePrice: number,
     totalCost: number,
     laborCost = 0,
   ): number | null {
+    const processError = this.pricing.processErrorCost();
     const processCost =
-      totalCost - laborCost - this.supplyCostWithError - this.packagingCost;
-    const nonProcessPrice = laborCost + this.supplyPrice + this.packagingPrice;
+      totalCost -
+      laborCost -
+      processError -
+      this.supplyCostWithError -
+      this.packagingCost;
+    const nonProcessPrice =
+      laborCost + processError + this.supplyPrice + this.packagingPrice;
     return processMarginPercentRounded(
       salePrice,
       Math.max(0, processCost),

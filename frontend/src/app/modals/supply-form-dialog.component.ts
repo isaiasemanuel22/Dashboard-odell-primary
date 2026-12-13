@@ -22,6 +22,7 @@ import type { MobileDockAction } from '../components/mobile-dock/mobile-dock.com
 import { extractApiErrorMessage } from '../shared/utils/api-error';
 import { SupplyFormComponent } from '../pages/supplies/supply-form/supply-form.component';
 import { FormDialogService } from './form-dialog.service';
+import { closeDialogOnNavigation } from './unsaved-dialog-guard';
 
 export interface SupplyFormDialogData {
   supply: Supply | null;
@@ -133,6 +134,14 @@ export class SupplyFormDialogComponent implements OnInit {
   error = '';
   private closing = false;
   private confirmingDiscard = false;
+
+  constructor() {
+    closeDialogOnNavigation(
+      () => !this.closing && !!this.supplyForm?.hasUnsavedChanges(),
+      'el insumo',
+      () => this.forceClose(),
+    );
+  }
 
   get mobileDockActions(): MobileDockAction[] {
     const form = this.supplyForm;

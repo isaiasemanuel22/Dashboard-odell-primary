@@ -803,9 +803,9 @@ export interface ProductBase {
   processMarginPercent?: number | null;
   cost: number;
   profit: number;
-  /** Costo del proceso (sin mano de obra, insumos ni packaging); lo manda el backend. */
+  /** Costo del proceso que lleva el margen (sin error, mano de obra, insumos ni packaging); lo manda el backend. */
   processCost?: number;
-  /** Mano de obra + precio de insumos + precio de packaging; lo manda el backend. */
+  /** Mano de obra + error del proceso + precio de insumos y de packaging; lo manda el backend. */
   nonProcessPrice?: number;
   /** Precio manual del catálogo; si está seteado, no se pisa al recalcular. */
   suggestedPrice?: number | null;
@@ -1256,6 +1256,11 @@ export interface OrderLineDraft {
   /** Solo diseño+impresión: costo/precio unitario de la impresión (UI). */
   printUnitCost?: number;
   printUnitPrice?: number;
+  /**
+   * UI: parte del costo unitario que lleva el margen del área, para mostrar
+   * el % como margen (2026-12-13). La fija la línea. No se persiste.
+   */
+  unitMarginBase?: number;
   /** Solo impresión 3D: presupuesto manual FDM/resina. */
   printTimeHours?: number;
   grams?: number;

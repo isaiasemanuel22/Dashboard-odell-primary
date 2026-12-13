@@ -32,6 +32,7 @@ import {
   OrderFormSavePayload,
 } from '../pages/orders/order-form/order-form.component';
 import { FormDialogService } from './form-dialog.service';
+import { closeDialogOnNavigation } from './unsaved-dialog-guard';
 
 export interface OrderFormDialogData {
   order: Order | null;
@@ -131,6 +132,14 @@ export class OrderFormDialogComponent implements OnInit, AfterViewInit {
   private closing = false;
   private confirmingDiscard = false;
 
+  constructor() {
+    closeDialogOnNavigation(
+      () => !this.closing && !!this.form?.hasUnsavedChanges(),
+      this.data.order ? 'los cambios' : 'el pedido',
+      () => this.forceClose(),
+    );
+  }
+
   get dialogTitle(): string {
     if (this.presetQuote) return 'Generar pedido';
     return this.order ? 'Editar pedido' : 'Nuevo pedido';
@@ -183,6 +192,7 @@ export class OrderFormDialogComponent implements OnInit, AfterViewInit {
 
     const isCreate = !this.order;
     const deposit = isCreate ? this.form?.getInitialDeposit() ?? null : null;
+    let depositError = '';
 
     const request = this.order
       ? this.ordersService.updateOrder(
@@ -193,7 +203,13 @@ export class OrderFormDialogComponent implements OnInit, AfterViewInit {
           switchMap((created) => {
             if (!deposit) return of(created);
             return this.ordersService.addPayment(created.id, deposit).pipe(
-              catchError(() => of(created)),
+              catchError((err) => {
+                depositError = extractApiErrorMessage(
+                  err,
+                  'No se pudo registrar el pago',
+                );
+                return of(created);
+              }),
             );
           }),
         );
@@ -203,6 +219,16 @@ export class OrderFormDialogComponent implements OnInit, AfterViewInit {
         this.loading = false;
         this.closing = true;
         this.dialogRef.close(saved);
+        if (depositError) {
+          this.formDialogs
+            .openConfirm({
+              title: 'Pedido creado, pero la seña no se registró',
+              message: depositError,
+              confirmLabel: 'Entendido',
+              alertOnly: true,
+            })
+            .subscribe();
+        }
       },
       error: (err) => {
         this.loading = false;

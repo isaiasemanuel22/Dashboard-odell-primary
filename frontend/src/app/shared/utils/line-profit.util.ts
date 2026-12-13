@@ -5,7 +5,9 @@ import { isDesignService } from './service-type.util';
 
 /**
  * Costo, % de ganancia y total por línea de presupuesto / pedido (§16.6).
- * Funciones puras. % = (total − costo) ÷ costo (margen sobre el costo).
+ * Funciones puras. % = (total − costo) ÷ base del margen. La base es el costo
+ * salvo que la línea traiga `unitMarginBase`: así el % es el margen del área
+ * (p. ej. 200 %) y no la ganancia real, que va en $ (2026-12-13).
  *
  * Diseño y modelado: el costo del diseño (`unitCost`) se cuenta UNA vez por
  * línea, igual que su precio; si la línea lleva impresión, la impresión
@@ -24,6 +26,11 @@ export interface LineProfitInput {
   includesPrint?: boolean;
   printUnitCost?: number;
   printUnitPrice?: number;
+  /**
+   * Parte del costo unitario que lleva el margen del área (sin error del
+   * proceso, mano de obra ni insumos). Sin valor, el costo unitario.
+   */
+  unitMarginBase?: number;
 }
 
 export interface LineProfit {
@@ -40,6 +47,8 @@ export interface DocumentProfitSummary {
   subtotal: number;
   /** Costo total de las líneas. */
   cost: number;
+  /** Suma de las bases del % de las líneas (ver lineMarginBase). */
+  marginBase: number;
   /** Descuento general en pesos. */
   discount: number;
   /** Comisión de cobro en pesos. */
@@ -89,11 +98,19 @@ export function lineTotal(item: LineProfitInput): number {
   });
 }
 
-/** % de ganancia sobre el costo; null si el costo es 0. */
+/** Base del % de la línea: `unitMarginBase` × cantidad o, sin ella, el costo. */
+export function lineMarginBase(item: LineProfitInput): number {
+  const unitBase = Number(item.unitMarginBase);
+  if (isDesignLine(item) || !(unitBase > 0)) return lineCost(item);
+  return unitBase * Math.max(Number(item.quantity) || 0, 0);
+}
+
+/** % de la línea sobre su base; null si el costo es 0. */
 export function linePercent(item: LineProfitInput): number | null {
   const cost = lineCost(item);
-  if (cost <= 0) return null;
-  return (lineTotal(item) / cost - 1) * 100;
+  const base = lineMarginBase(item);
+  if (cost <= 0 || base <= 0) return null;
+  return ((lineTotal(item) - cost) / base) * 100;
 }
 
 /** Con costo 0 no hay % que editar: solo el total. */
@@ -129,7 +146,7 @@ export function applyLineTotal<T extends LineProfitInput>(
   return next;
 }
 
-/** Fija el % de ganancia: total = round(costo × (1 + %/100)). */
+/** Fija el %: total = round(costo + base × %/100) (inverso de linePercent). */
 export function applyLinePercent<T extends LineProfitInput>(
   item: T,
   percent: number,
@@ -137,7 +154,10 @@ export function applyLinePercent<T extends LineProfitInput>(
   const cost = lineCost(item);
   if (cost <= 0) return item;
   const safe = Math.max(Number(percent) || 0, -100);
-  return applyLineTotal(item, Math.round(cost * (1 + safe / 100)));
+  return applyLineTotal(
+    item,
+    Math.max(Math.round(cost + lineMarginBase(item) * (safe / 100)), 0),
+  );
 }
 
 export function lineProfit(item: LineProfitInput): LineProfit {
@@ -145,7 +165,7 @@ export function lineProfit(item: LineProfitInput): LineProfit {
   const total = lineTotal(item);
   return {
     cost,
-    percent: cost > 0 ? (total / cost - 1) * 100 : null,
+    percent: linePercent(item),
     total,
     profit: total - cost,
   };
@@ -162,6 +182,7 @@ export function documentProfitSummary(
   const lines = items.map(lineProfit);
   const subtotal = lines.reduce((sum, l) => sum + l.total, 0);
   const cost = lines.reduce((sum, l) => sum + l.cost, 0);
+  const marginBase = items.reduce((sum, item) => sum + lineMarginBase(item), 0);
   const discount = Math.min(
     Math.max(Number(options.discount) || 0, 0),
     subtotal,
@@ -173,6 +194,7 @@ export function documentProfitSummary(
     lines,
     subtotal,
     cost,
+    marginBase,
     discount,
     commission,
     total,
