@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `9a829a5` (2026-12-13: error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v69 (dyno Basic, cuenta odellprint3d@gmail.com); último
+- GitHub `main` en `release/2026-12-13` (2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v70 (dyno Basic, cuenta odellprint3d@gmail.com); último
   cambio de esquema en v64 (`process_margin_percent`). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
@@ -21,13 +21,20 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-11: `fix/error-fuera-del-margen` (`4a80715`) unida a GitHub `main` (`9a829a5`) y publicada en Heroku v69 el 2026-12-13;
-  falta probar en producción y usar «Actualizar precios». Falta que Isaías defina qué % mostrar donde se calcula
-  total/costo − 1 (hoy 154 % donde decía 200 %).
+- 2026-12-13: publicado `release/2026-12-13` (Heroku v70, sin cambio de esquema): S2 (una tabla que no carga nunca se
+  guarda vacía; guardado con timeout de 30 s), gzip, «Atrás» de Android, aviso de seña rechazada, costo guardado en Ventas,
+  comisión de mostrador, tareas por contenido de línea, y las decisiones del área ejecutiva
+  (`docs/DECISIONES-EJECUTIVAS-2026-12-13.md`, en BUSINESS-RULES): permisos de admin (hoy los 5 usuarios son admin), margen del
+  área como %, mostrador respeta reservas, ferias en Calendario, etc. Probado: tests y builds, API local. **Sin probar en navegador.**
+  Falta: «Actualizar precios» en la app; revisar en producción con sesión.
+- Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
+  presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
+  ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
+  (color primario y estados) sigue para Isaías.
 - 2026-12-13: `fix/mano-de-obra-ganancia` en curso (nube, sin push): la mano de obra sale del costo y queda como ganancia;
   el precio no cambia. Pedidos guardados sin migrar.
 - 2026-12-11: auditoría completa, 114 hallazgos (3 críticos): https://claude.ai/artifact/1NmCYkMJWoL3g1brtCWBC6.
-  Hasta corregir S2: en deploys con cambio de esquema correr `db:push:heroku` ANTES de publicar (una tabla puede vaciarse al arrancar).
+  S2 corregido en v70; igual conviene `db:push:heroku` antes de publicar cuando hay cambio de esquema.
 - 2026-12-06: publicado `5497bcc` (Heroku v64, `feat/costo-ganancia-por-item`): costo, % y total editables por ítem
   (§16.6), con `db:push:heroku` (columna `process_margin_percent`). Probado en producción el 2026-12-07; ajustes en v65
   (`fix/costo-ganancia-ajustes`) y criterio único de «Precio fijo» en v66 (solo si se guardó marcado).

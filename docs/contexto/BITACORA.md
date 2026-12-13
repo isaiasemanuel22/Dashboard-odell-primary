@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-13 · Arreglos de la auditoría y decisiones del área ejecutiva (Heroku v70)
+Rama: `release/2026-12-13` (une `fix/persistencia-carga-fallida`, `fix/compresion-gzip`, `fix/tareas-por-linea`,
+`fix/costo-ventas-y-comision`, `feat/mostrador-comision-billetera`, `feat/ferias-y-calendario`, `feat/permisos-admin`,
+`fix/atras-android-y-sena`, `feat/ui-decisiones-ejecutivas` y las reglas). Sin cambio de esquema; dependencia nueva `compression`.
+Hecho: fase 1 sin decisiones (S2, gzip, Atrás de Android, seña, costo/comisión en ventas, tareas cruzadas). Fase 2: Isaías,
+de vacaciones, delegó en un área ejecutiva de 5 agentes (`.claude/agents/ejecutivo-*.md`) que votó 22 propuestas: 19 aprobadas,
+la 2 sin mayoría (queda para Isaías), la 6 rechazada (cantidades sin cambios). Detalle en `docs/DECISIONES-EJECUTIVAS-2026-12-13.md`.
+Tests: backend 765/765, frontend 305/305, builds y lint OK; API local OK. El panel del navegador no abrió localhost: sin prueba visual.
+Decisiones: del área ejecutiva por delegación de Isaías; Isaías puede revertir cualquiera.
+Pendiente: probar en producción con sesión; «Actualizar precios»; lista de pendientes en ESTADO.
+
 ## 2026-12-13 · Deploy del error fuera del margen (Heroku v69)
 Rama: `main` (`9a829a5`) · Commits: este (estado/bitácora).
 Hecho: traído `origin/main` (fix §16.1.1 + docs) y publicado en Heroku v69; sin cambios de esquema ni lockfile. La app responde 200.
