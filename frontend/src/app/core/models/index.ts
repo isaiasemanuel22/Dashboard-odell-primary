@@ -1908,6 +1908,10 @@ export interface AreaProfitBalance {
   revenue: number;
   cost: number;
   profit: number;
+  /** Comisiones de los cobros, repartidas como el ingreso. */
+  fees: number;
+  /** Ganancia menos comisiones. */
+  netProfit: number;
   retail: AreaProfitSourceBreakdown;
   orders: AreaProfitSourceBreakdown;
 }

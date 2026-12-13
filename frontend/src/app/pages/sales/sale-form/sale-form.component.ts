@@ -217,7 +217,7 @@ export class SaleFormComponent implements OnChanges {
   get productOptions(): DbSelectOption[] {
     return this.products.map((product) => ({
       value: product.id,
-      label: `${product.name} · ${this.formatPrice(productSalePrice(product))} · ${this.availableStock(product.id)} disp.`,
+      label: `${product.name} · ${this.formatPrice(productSalePrice(product))} · ${this.availableStock(product.id)} disp.${this.reservedLabel(product.id)}`,
       disabled: this.availableStock(product.id) < 1,
     }));
   }
@@ -698,6 +698,12 @@ export class SaleFormComponent implements OnChanges {
       current,
       quantityCommittedInSale(this.sale, productId),
     );
+  }
+
+  /** « · N reserv.» si hay unidades reservadas por pedidos (§9). */
+  reservedLabel(productId: string): string {
+    const reserved = this.stockByProductId[productId]?.reserved ?? 0;
+    return reserved > 0 ? ` · ${reserved} reserv.` : '';
   }
 
   private resolveSoldAtPayload(): string | undefined {

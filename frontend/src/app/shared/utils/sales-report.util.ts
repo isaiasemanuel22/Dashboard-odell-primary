@@ -127,12 +127,16 @@ function appendAreaBalanceSection(
 ): number {
   autoTable(doc, {
     startY,
-    head: [['Área', 'Vendido', 'Costos', 'Ganancia', 'Ventas', 'Pedidos']],
+    head: [
+      ['Área', 'Vendido', 'Costos', 'Ganancia bruta', 'Comisiones', 'Ganancia neta', 'Ventas', 'Pedidos'],
+    ],
     body: (stats.profitByArea ?? []).map((balance) => [
       balance.area === 'sin_area' ? 'Sin área' : SERVICE_TYPE_LABELS[balance.area],
       formatCurrency(balance.revenue),
       formatCurrency(balance.cost),
       formatCurrency(balance.profit),
+      formatCurrency(balance.fees),
+      formatCurrency(balance.netProfit),
       formatCurrency(balance.retail.profit),
       formatCurrency(balance.orders.profit),
     ]),

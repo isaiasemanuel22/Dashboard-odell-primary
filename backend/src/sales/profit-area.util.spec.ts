@@ -108,6 +108,8 @@ describe('profit-area.util', () => {
           revenue: 2000,
           cost: 800,
           profit: 1200,
+          fees: 0,
+          netProfit: 1200,
           retail: { revenue: 2000, cost: 800, profit: 1200 },
           orders: { revenue: 0, cost: 0, profit: 0 },
         },
@@ -116,6 +118,8 @@ describe('profit-area.util', () => {
           revenue: 0,
           cost: 0,
           profit: 0,
+          fees: 0,
+          netProfit: 0,
           retail: { revenue: 0, cost: 0, profit: 0 },
           orders: { revenue: 0, cost: 0, profit: 0 },
         },
@@ -124,6 +128,8 @@ describe('profit-area.util', () => {
           revenue: 0,
           cost: 0,
           profit: 0,
+          fees: 0,
+          netProfit: 0,
           retail: { revenue: 0, cost: 0, profit: 0 },
           orders: { revenue: 0, cost: 0, profit: 0 },
         },
@@ -132,6 +138,8 @@ describe('profit-area.util', () => {
           revenue: 1500,
           cost: 500,
           profit: 1000,
+          fees: 0,
+          netProfit: 1000,
           retail: { revenue: 0, cost: 0, profit: 0 },
           orders: { revenue: 1500, cost: 500, profit: 1000 },
         },
@@ -183,6 +191,8 @@ describe('profit-area.util', () => {
         revenue: 1500,
         cost: 600,
         profit: 900,
+        fees: 0,
+        netProfit: 900,
         retail: { revenue: 1500, cost: 600, profit: 900 },
         orders: { revenue: 0, cost: 0, profit: 0 },
       });
@@ -238,9 +248,65 @@ describe('profit-area.util', () => {
         revenue: 500,
         cost: 100,
         profit: 400,
+        fees: 0,
+        netProfit: 400,
         retail: { revenue: 0, cost: 0, profit: 0 },
         orders: { revenue: 500, cost: 100, profit: 400 },
       });
+    });
+
+    it('descuenta la comisión de cada venta repartida como el ingreso', () => {
+      const entries: SaleEntry[] = [
+        {
+          id: 'order-fee',
+          source: 'order' as never,
+          saleId: 'ord-fee',
+          items: [
+            {
+              productId: 'prod-3d',
+              productName: 'Pieza',
+              quantity: 1,
+              unitPrice: 3000,
+              lineTotal: 3000,
+            },
+            {
+              productName: 'Remera',
+              quantity: 1,
+              unitPrice: 1000,
+              lineTotal: 1000,
+              serviceType: ServiceType.ESTAMPADO,
+            },
+          ],
+          total: 4000,
+          cost: 0,
+          profit: 0,
+          soldAt: new Date().toISOString(),
+          editable: false,
+          channel: 'sin_canal' as const,
+          fees: 400,
+          netProfit: 0,
+          paymentMethods: [],
+        },
+      ];
+
+      const balances = computeAreaProfitBalances(
+        entries,
+        () => 100,
+        (productId) =>
+          productId === 'prod-3d' ? { type: ProductType.FDM } : null,
+      );
+
+      const print = balances.find(
+        (balance) => balance.area === ServiceType.IMPRESION_3D,
+      )!;
+      expect(print).toMatchObject({ profit: 2900, fees: 300, netProfit: 2600 });
+      const stamp = balances.find(
+        (balance) => balance.area === ServiceType.ESTAMPADO,
+      )!;
+      expect(stamp).toMatchObject({ profit: 900, fees: 100, netProfit: 800 });
+      expect(balances.some((balance) => balance.area === 'sin_area')).toBe(
+        false,
+      );
     });
   });
 });

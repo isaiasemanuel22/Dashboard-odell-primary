@@ -153,7 +153,8 @@ export class SaleCreateComponent implements OnInit {
         this.stockByProductId = Object.fromEntries(
           products.map((product) => [
             product.id,
-            productStockOverview(product, undefined, products),
+            // Disponible = stock − reservado por pedidos, del servidor (§9).
+            productStockOverview(product, product.stockOverview, products),
           ]),
         );
         this.cdr.markForCheck();

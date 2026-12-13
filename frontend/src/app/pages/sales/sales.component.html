@@ -88,10 +88,10 @@
               <div class="sales-m__end">
                 {{ area.revenue | currencyArs }}
                 <small
-                  [class.sales-m__pos]="area.profit >= 0"
-                  [class.sales-m__neg]="area.profit < 0"
+                  [class.sales-m__pos]="area.netProfit >= 0"
+                  [class.sales-m__neg]="area.netProfit < 0"
                 >
-                  gana {{ area.profit | currencyArs }}
+                  gana {{ area.netProfit | currencyArs }} neto
                 </small>
               </div>
             </div>

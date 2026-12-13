@@ -63,6 +63,7 @@ import {
   resolveLossReason,
 } from '../common/utils/loss-sale.util';
 import { computeAreaProfitBalances } from './profit-area.util';
+import { buildProductStockOverview } from '../products/product-stock.util';
 
 @Injectable()
 export class SalesService {
@@ -572,6 +573,19 @@ export class SalesService {
           throw new NotFoundException(`Producto ${productId} no encontrado`);
         }
         continue;
+      }
+      // Mostrador: no se vende lo reservado por pedidos (§9).
+      if (delta < 0 && this.store) {
+        const { available, reserved } = buildProductStockOverview(
+          this.store,
+          productId,
+        );
+        if (-delta > available) {
+          throw new BadRequestException(
+            `Stock insuficiente de ${product.name}: hay ${available} disponibles` +
+              (reserved > 0 ? ` (${reserved} reservadas para pedidos)` : ''),
+          );
+        }
       }
       apply.push([product, delta]);
     }

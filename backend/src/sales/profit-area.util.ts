@@ -74,6 +74,8 @@ export function emptyAreaProfitBalances(): AreaProfitBalance[] {
     revenue: 0,
     cost: 0,
     profit: 0,
+    fees: 0,
+    netProfit: 0,
     retail: emptyAreaProfitSourceBreakdown(),
     orders: emptyAreaProfitSourceBreakdown(),
   }));
@@ -84,12 +86,15 @@ function addToBucket(
   source: SaleSource,
   revenue: number,
   cost: number,
+  fees: number,
 ): void {
   const sourceBucket =
     source === SaleSource.RETAIL ? bucket.retail : bucket.orders;
   bucket.revenue += revenue;
   bucket.cost += cost;
   bucket.profit += revenue - cost;
+  bucket.fees += fees;
+  bucket.netProfit += revenue - cost - fees;
   sourceBucket.revenue += revenue;
   sourceBucket.cost += cost;
   sourceBucket.profit += revenue - cost;
@@ -112,6 +117,8 @@ export function computeAreaProfitBalances(
     revenue: 0,
     cost: 0,
     profit: 0,
+    fees: 0,
+    netProfit: 0,
     retail: emptyAreaProfitSourceBreakdown(),
     orders: emptyAreaProfitSourceBreakdown(),
   };
@@ -119,6 +126,7 @@ export function computeAreaProfitBalances(
   for (const entry of entries) {
     const subtotal = entry.items.reduce((sum, item) => sum + item.lineTotal, 0);
     let assignedRevenue = 0;
+    let assignedFees = 0;
 
     for (const item of entry.items) {
       const product = item.productId ? resolveProduct(item.productId) : null;
@@ -134,25 +142,37 @@ export function computeAreaProfitBalances(
       const lineCost = resolveLineCost
         ? resolveLineCost(item)
         : resolveUnitCost(item) * quantityMultiplier;
-      const lineRevenue =
-        subtotal > 0 ? (item.lineTotal / subtotal) * entry.total : 0;
+      const share = subtotal > 0 ? item.lineTotal / subtotal : 0;
+      const lineRevenue = share * entry.total;
+      // La comisión del cobro se reparte como el ingreso.
+      const lineFees = share * entry.fees;
       if (!area) {
         // Su ingreso entra por el resto del pedido (abajo); acá solo el costo.
-        addToBucket(unassigned, entry.source, 0, lineCost);
+        addToBucket(unassigned, entry.source, 0, lineCost, 0);
         continue;
       }
       assignedRevenue += lineRevenue;
-      addToBucket(totals.get(area)!, entry.source, lineRevenue, lineCost);
+      assignedFees += lineFees;
+      addToBucket(
+        totals.get(area)!,
+        entry.source,
+        lineRevenue,
+        lineCost,
+        lineFees,
+      );
     }
 
     const remainder = entry.total - assignedRevenue;
-    if (Math.abs(remainder) > 0.005) {
-      addToBucket(unassigned, entry.source, remainder, 0);
+    const feesRemainder = entry.fees - assignedFees;
+    if (Math.abs(remainder) > 0.005 || Math.abs(feesRemainder) > 0.005) {
+      addToBucket(unassigned, entry.source, remainder, 0, feesRemainder);
     }
   }
 
   const balances = PROFIT_AREAS.map((area) => totals.get(area)!);
   const hasUnassigned =
-    Math.abs(unassigned.revenue) > 0.005 || Math.abs(unassigned.cost) > 0.005;
+    Math.abs(unassigned.revenue) > 0.005 ||
+    Math.abs(unassigned.cost) > 0.005 ||
+    Math.abs(unassigned.fees) > 0.005;
   return hasUnassigned ? [...balances, unassigned] : balances;
 }
