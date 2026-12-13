@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
-import { CanDeactivateFn } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CanDeactivateFn, NavigationEnd, Router } from '@angular/router';
+import { Observable, filter, of } from 'rxjs';
 import { confirmMobileFormDiscard } from '../components/mobile-form-shell/confirm-mobile-form-discard';
 import { FormDialogService } from './form-dialog.service';
 
@@ -23,6 +24,29 @@ export class UnsavedDialogRegistry {
   get pendingLabel(): string | null {
     return this.entries.find((item) => item.check())?.label ?? null;
   }
+}
+
+/**
+ * Para diálogos abiertos con `keepOnNavigation`: el «atrás» (navegador o
+ * Android) con cambios sin guardar pregunta "¿descartar?" vía guard de ruta;
+ * si se confirma, el diálogo se cierra al terminar la navegación.
+ * Llamar en contexto de inyección (constructor o inicializador de campo).
+ */
+export function closeDialogOnNavigation(
+  hasChanges: () => boolean,
+  entityLabel: string,
+  close: () => void,
+): void {
+  const destroyRef = inject(DestroyRef);
+  destroyRef.onDestroy(
+    inject(UnsavedDialogRegistry).register(hasChanges, entityLabel),
+  );
+  inject(Router)
+    .events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      takeUntilDestroyed(destroyRef),
+    )
+    .subscribe(() => close());
 }
 
 /** Reusa `confirmMobileFormDiscard` (el mismo aviso que el resto de formularios). */

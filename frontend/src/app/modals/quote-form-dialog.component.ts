@@ -31,6 +31,7 @@ import {
   OrderFormSavePayload,
 } from '../pages/orders/order-form/order-form.component';
 import { FormDialogService } from './form-dialog.service';
+import { closeDialogOnNavigation } from './unsaved-dialog-guard';
 
 export interface QuoteFormDialogData {
   quote?: Quote | null;
@@ -126,6 +127,14 @@ export class QuoteFormDialogComponent implements OnInit, AfterViewInit {
   headerActionLabel = 'Guardar borrador';
   private closing = false;
   private confirmingDiscard = false;
+
+  constructor() {
+    closeDialogOnNavigation(
+      () => !this.closing && !!this.form?.hasUnsavedChanges(),
+      this.data?.quote ? 'los cambios' : 'el presupuesto',
+      () => this.forceClose(),
+    );
+  }
 
   get dialogTitle(): string {
     return this.quote ? 'Editar presupuesto' : 'Nuevo presupuesto';

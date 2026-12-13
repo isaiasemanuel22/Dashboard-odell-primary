@@ -501,6 +501,15 @@ export class OrderFormComponent implements OnChanges, OnInit {
     }
 
     if (
+      this.showDepositBlock &&
+      Math.round(Number(this.depositAmountValue) || 0) > this.total
+    ) {
+      missing.push(
+        `una seña que no supere el total (${formatCurrencyArs(this.total)})`,
+      );
+    }
+
+    if (
       plainTextFromHtml(this.description).length > this.descriptionMaxLength
     ) {
       missing.push('descripción más corta');
@@ -614,6 +623,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (label.startsWith('responsable')) return 'responsible';
     if (label.includes('fecha de entrega')) return 'dueDate';
     if (label.startsWith('descripción')) return 'description';
+    if (label.startsWith('una seña')) return 'deposit';
     if (label.includes('línea')) return 'line:0';
     if (label.startsWith('un total')) return 'lines';
     return 'lines';
@@ -670,6 +680,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
       responsible: '.quote-responsible-field db-select',
       dueDate: '.quote-date-field input',
       description: 'db-rich-text-editor',
+      deposit: 'input[name="depositAmount"]',
     };
     if (item.key.startsWith('line:') || item.key === 'lines') {
       const [, rawIndex, field] = item.key.split(':');

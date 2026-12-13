@@ -26,6 +26,7 @@ import type { MobileDockAction } from '../components/mobile-dock/mobile-dock.com
 import { extractApiErrorMessage } from '../shared/utils/api-error';
 import { CustomerFormComponent } from '../pages/customers/customer-form/customer-form.component';
 import { FormDialogService } from './form-dialog.service';
+import { closeDialogOnNavigation } from './unsaved-dialog-guard';
 
 export interface CustomerFormDialogData {
   customer: Customer | null;
@@ -116,6 +117,14 @@ export class CustomerFormDialogComponent implements OnInit {
   private closing = false;
   private confirmingDiscard = false;
 
+  constructor() {
+    closeDialogOnNavigation(
+      () => !this.closing && !!this.customerForm?.hasUnsavedChanges(),
+      'el cliente',
+      () => this.forceClose(),
+    );
+  }
+
   get mobileDockActions(): MobileDockAction[] {
     const form = this.customerForm;
     return [
@@ -188,6 +197,7 @@ export class CustomerFormDialogComponent implements OnInit {
     request.subscribe({
       next: (saved) => {
         this.loading = false;
+        this.closing = true;
         this.customerCatalog.upsert(saved);
         if (!this.customer) {
           this.savedNotice = `Cliente ${saved.name} creado`;

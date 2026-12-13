@@ -96,6 +96,7 @@ export class FormDialogService {
               'form-dialog-panel--order-fullscreen',
             ],
             maxWidth: '600px',
+            keepOnNavigation: true,
           }),
       ),
     );
@@ -127,6 +128,7 @@ export class FormDialogService {
                 'form-dialog-panel--order-fullscreen',
               ],
               maxWidth: '1120px',
+              keepOnNavigation: true,
             },
           ),
       ),
@@ -148,6 +150,7 @@ export class FormDialogService {
                 'form-dialog-panel--order-fullscreen',
               ],
               maxWidth: '1120px',
+              keepOnNavigation: true,
             },
           ),
       ),
@@ -183,6 +186,7 @@ export class FormDialogService {
                 'form-dialog-panel--order-fullscreen',
               ],
               maxWidth: '1120px',
+              keepOnNavigation: true,
             },
           ),
       ),
@@ -267,6 +271,7 @@ export class FormDialogService {
         ({ SaleFormDialogComponent }): Observable<RetailSale | undefined> =>
           this.open(SaleFormDialogComponent, { sale }, 'wide', {
             ariaLabel: sale ? 'Editar venta' : 'Nueva venta en mostrador',
+            keepOnNavigation: true,
           }),
       ),
     );
@@ -300,6 +305,7 @@ export class FormDialogService {
         ({ SupplyFormDialogComponent }): Observable<Supply | undefined> =>
           this.open(SupplyFormDialogComponent, { supply, defaultCategory }, 'md', {
             ariaLabel: supply ? 'Editar insumo' : 'Nuevo insumo',
+            keepOnNavigation: true,
           }),
       ),
     );
