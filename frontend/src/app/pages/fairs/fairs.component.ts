@@ -254,18 +254,45 @@ export class FairsComponent implements OnInit {
     const mode = this.fairMode();
     if (!mode) return;
     const target = mode.fair;
-    if (!mode.needsOpening) {
-      void this.router.navigate(['/ferias', target.id, 'vender']);
+    if (mode.needsOpening) {
+      this.openCash(target);
       return;
     }
-    this.formDialogs
-      .openFairAmount({
-        title: 'Abrir caja',
-        confirmLabel: 'Abrir caja',
-        amountLabel: 'Fondo inicial',
-        hint: 'Efectivo con el que arrancás la caja.',
-      })
+    const otherMonth = target.date.slice(0, 7) !== todayIsoDate().slice(0, 7);
+    const confirmed$ = otherMonth
+      ? this.formDialogs.openConfirm({
+          title: 'Feria de otro mes',
+          message: `La feria abierta es del ${formatFairDateLong(target.date)}, de otro mes. ¿Seguir vendiendo en esa feria?`,
+          confirmLabel: 'Seguir vendiendo',
+        })
+      : of(true);
+    confirmed$.subscribe((ok) => {
+      if (ok) void this.router.navigate(['/ferias', target.id, 'vender']);
+    });
+  }
+
+  /** Abre la caja pidiendo el fondo inicial; si la feria no es de hoy, confirma antes. */
+  openCash(target: Pick<Fair, 'id' | 'date'>): void {
+    const confirmed$ =
+      target.date === todayIsoDate()
+        ? of(true)
+        : this.formDialogs.openConfirm({
+            title: 'Abrir caja',
+            message: `La feria es del ${formatFairDateLong(target.date)}, no de hoy. ¿Abrir la caja igual?`,
+            confirmLabel: 'Abrir caja',
+          });
+    confirmed$
       .pipe(
+        switchMap((ok) =>
+          ok
+            ? this.formDialogs.openFairAmount({
+                title: 'Abrir caja',
+                confirmLabel: 'Abrir caja',
+                amountLabel: 'Fondo inicial',
+                hint: 'Efectivo con el que arrancás la caja.',
+              })
+            : of(null),
+        ),
         switchMap((result) =>
           result ? this.fairsService.open(target.id, result.amount) : of(null),
         ),

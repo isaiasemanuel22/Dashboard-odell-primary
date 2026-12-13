@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   FairStatus,
   PaymentMethod,
+  TreasuryAccount,
   TreasuryExpenseCategory,
   TreasuryMovementDirection,
 } from '../common/enums';
@@ -94,9 +95,32 @@ describe('FairsService', () => {
       mercado_pago: 200,
       transferencia: 0,
     });
-    expect(detail.expectedCash).toBe(1300);
+    // Fondo 1000 + efectivo 300 − Stand 150 pagado con la caja.
+    expect(detail.cashExpenses).toBe(150);
+    expect(detail.expectedCash).toBe(1150);
     expect(detail.bestHour?.count).toBe(2);
     expect(detail.expensesList).toHaveLength(1);
+  });
+
+  it('el esperado resta solo los gastos pagados con la caja', () => {
+    const fair = openFair(); // fondo 1000
+    sell(fair.id, 2); // 200 efectivo
+    service.addExpense(fair.id, { name: 'Stand', amount: 300 });
+    service.addExpense(fair.id, {
+      name: 'Publicidad',
+      amount: 500,
+      account: TreasuryAccount.MERCADO_PAGO,
+    });
+    const anulado = service.addExpense(fair.id, { name: 'Nafta', amount: 80 });
+    anulado.voidedAt = new Date().toISOString();
+
+    const detail = service.detail(fair.id);
+    expect(detail.cashExpenses).toBe(300);
+    expect(detail.expectedCash).toBe(900);
+
+    // El cierre usa el mismo esperado: 900 contados no dejan diferencia.
+    const closed = service.close(fair.id, { countedCash: 900 });
+    expect(closed.cashDifference).toBe(0);
   });
 
   it('los gastos anulados no cuentan', () => {

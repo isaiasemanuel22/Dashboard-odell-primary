@@ -140,7 +140,8 @@ export class FairsService {
     return {
       ...summary,
       byMethod,
-      expectedCash: round2(fair.openingFloat + byMethod.efectivo),
+      cashExpenses: this.cashExpenses(id),
+      expectedCash: this.expectedCash(fair),
       bestHour: bestTwoHourWindow(fairSales.map((sale) => sale.soldAt)),
       expensesList: this.expensesOf(id).map((expense) => ({
         id: expense.id,
@@ -456,6 +457,18 @@ export class FairsService {
       .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   }
 
+  /** Gastos de la feria pagados con la caja (salen del efectivo esperado). */
+  private cashExpenses(fairId: string): number {
+    return round2(
+      this.expensesOf(fairId)
+        .filter(
+          (expense) =>
+            (expense.account ?? TreasuryAccount.CAJA) === TreasuryAccount.CAJA,
+        )
+        .reduce((sum, expense) => sum + expense.amount, 0),
+    );
+  }
+
   private expectedCash(fair: Fair): number {
     const cashSales = this.salesOf(fair.id)
       .filter(
@@ -463,7 +476,7 @@ export class FairsService {
           (sale.method ?? PaymentMethod.EFECTIVO) === PaymentMethod.EFECTIVO,
       )
       .reduce((sum, sale) => sum + sale.total, 0);
-    return round2(fair.openingFloat + cashSales);
+    return round2(fair.openingFloat + cashSales - this.cashExpenses(fair.id));
   }
 
   /** Costo por venta, con el mismo cálculo que SalesService.listEntries. */

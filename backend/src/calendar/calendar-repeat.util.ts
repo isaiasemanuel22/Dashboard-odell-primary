@@ -55,10 +55,13 @@ export function expandEntryDates(
   }
 
   if (entry.repeat === Repeat.MONTHLY) {
+    // Un día 29–31 cae el último día de los meses que no lo tienen.
     const dayOfMonth = Number(start.slice(8, 10));
     return rangeDays.filter((day) => {
       if (day < start) return false;
-      return Number(day.slice(8, 10)) === dayOfMonth;
+      const [y, m, d] = day.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      return d === Math.min(dayOfMonth, lastDay);
     });
   }
 

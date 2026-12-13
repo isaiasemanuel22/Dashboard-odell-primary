@@ -18,6 +18,10 @@ describe('fair.util (cierre de caja)', () => {
     expect(fairExpectedCash(10000, 31500)).toBe(41500);
   });
 
+  it('esperado resta los gastos pagados con la caja', () => {
+    expect(fairExpectedCash(10000, 31500, 2500)).toBe(39000);
+  });
+
   it('diferencia = contado − esperado', () => {
     expect(fairCashDifference(41000, 41500)).toBe(-500);
     expect(fairCashDifference(41500, 41500)).toBe(0);

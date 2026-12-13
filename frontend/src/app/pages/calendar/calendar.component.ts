@@ -11,6 +11,7 @@ import {
   CalendarEntryKind,
   CalendarFeedItem,
   CalendarFeedType,
+  CalendarLinkType,
 } from '../../core/models';
 import { CalendarService } from '../../core/services/calendar.service';
 import { RealtimeService } from '../../core/services/realtime.service';
@@ -357,6 +358,10 @@ export class CalendarComponent implements OnInit {
   onItemClick(item: CalendarFeedItem): void {
     if (item.type === 'delivery' && item.orderId) {
       void this.router.navigate(['/pedidos', item.orderId]);
+      return;
+    }
+    if (!item.entryId && item.linkType === CalendarLinkType.FERIA) {
+      void this.router.navigate(['/ferias']);
       return;
     }
     if (item.entryId) {
