@@ -75,6 +75,7 @@ export class ProductCardComponent {
   @Output() edit = new EventEmitter<Product>();
   @Input() duplicating = false;
   @Output() duplicate = new EventEmitter<Product>();
+  @Input() showDelete = true;
   @Output() delete = new EventEmitter<Product>();
   @Output() addToCart = new EventEmitter<Product>();
 

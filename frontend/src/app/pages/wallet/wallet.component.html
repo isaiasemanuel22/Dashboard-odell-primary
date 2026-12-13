@@ -261,6 +261,7 @@
     [expense]="editingExpense"
     [startAsPurchase]="purchasePreset"
     [mobileKind]="movementKind"
+    [canRecordExpense]="adminAccess()"
     [supplies]="supplies"
     [accountBalances]="overview?.accounts ?? []"
     [nameSuggestions]="overview?.recordNameSuggestions ?? []"

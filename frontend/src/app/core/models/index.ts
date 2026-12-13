@@ -2086,6 +2086,8 @@ export interface CurrentUserProfile extends AppUser {
   roles: AppRole[];
   permissions: ResolvedPermissionEntry[];
   isAdmin: boolean;
+  /** Puede hacer acciones de admin (§16.2, §22); también si no hay ningún admin. */
+  adminAccess?: boolean;
 }
 
 export type CurrentUserResponse = CurrentUserProfile | { authenticated: false };

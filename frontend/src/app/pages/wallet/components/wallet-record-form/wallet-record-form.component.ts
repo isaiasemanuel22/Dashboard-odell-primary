@@ -88,6 +88,8 @@ export class WalletRecordFormComponent implements OnInit, OnChanges {
   @Input() startAsPurchase = false;
   /** Pestaña unificada mobile (Ingreso / Egreso / Compra / Transferir). */
   @Input() mobileKind: WalletMovementKind = 'expense';
+  /** Solo admin carga egresos (§22); el backend lo rechaza igual. */
+  @Input() canRecordExpense = true;
   @Input() supplies: Supply[] = [];
   @Input() accountBalances: TreasuryAccountBalance[] = [];
   @Input() nameSuggestions: string[] = [];
@@ -97,7 +99,7 @@ export class WalletRecordFormComponent implements OnInit, OnChanges {
   @Output() mobileKindChange = new EventEmitter<WalletMovementKind>();
 
   readonly movementDirections = TreasuryMovementDirection;
-  readonly mobileKindOptions = WALLET_MOVEMENT_KIND_OPTIONS;
+  mobileKindOptions = WALLET_MOVEMENT_KIND_OPTIONS;
   readonly maxExpenseDate = WalletRecordFormComponent.todayInputValue();
   readonly accountOptions: DbSelectOption[] =
     labelsToSelectOptions(TREASURY_ACCOUNT_LABELS);
@@ -120,6 +122,12 @@ export class WalletRecordFormComponent implements OnInit, OnChanges {
       return;
     }
     if (this.startAsPurchase) this.isSupplyPurchase = true;
+    if (!this.canRecordExpense && this.mode === 'general') {
+      this.movementDirection = TreasuryMovementDirection.INCOME;
+      this.mobileKindOptions = WALLET_MOVEMENT_KIND_OPTIONS.filter(
+        (option) => option.value !== 'expense',
+      );
+    }
     // Solo el alta general mobile usa las pestañas; desktop y pago/préstamo quedan como estaban.
     if (this.showMobileKindChips) this.applyMobileKind(this.mobileKind);
   }

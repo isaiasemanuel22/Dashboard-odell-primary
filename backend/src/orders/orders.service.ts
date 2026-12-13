@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -360,7 +361,8 @@ export class OrdersService {
     });
   }
 
-  update(id: string, data: UpdateOrderDto): Order {
+  /** Sin `canEditClosed` (no admin) no cambian ítems ni total de un pedido entregado o cancelado. */
+  update(id: string, data: UpdateOrderDto, canEditClosed = true): Order {
     const current = this.orders.findById(id);
     if (!current) {
       throw new NotFoundException(`Pedido ${id} no encontrado`);
@@ -464,6 +466,16 @@ export class OrdersService {
         : current.salesChannel;
 
     const newTotal = this.calculateTotal(items, discount);
+    if (
+      !canEditClosed &&
+      (current.status === OrderStatus.ENTREGADO ||
+        current.status === OrderStatus.CANCELADO) &&
+      (data.items !== undefined || toCents(newTotal) !== toCents(current.total))
+    ) {
+      throw new ForbiddenException(
+        'Solo un administrador puede cambiar los ítems o el total de un pedido entregado o cancelado',
+      );
+    }
     const paidSoFar = paidCents(current);
     if (
       toCents(newTotal) !== toCents(current.total) &&
@@ -602,6 +614,12 @@ export class OrdersService {
           ? 'El pedido ya está cancelado'
           : 'El pedido ya está en ese estado',
       );
+    }
+    if (
+      order.status === OrderStatus.ENTREGADO &&
+      status === OrderStatus.CANCELADO
+    ) {
+      throw new BadRequestException('Un pedido entregado no se puede cancelar');
     }
     if (
       status !== OrderStatus.CANCELADO &&

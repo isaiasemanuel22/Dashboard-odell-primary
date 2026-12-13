@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { AdminOnly } from '../auth/admin-only.decorator';
 import { ApiScopes } from '../auth/api-scopes.decorator';
 import { ProductType } from '../common/enums';
 import {
@@ -88,6 +89,7 @@ export class ProductsController {
     return this.productsService.update(id, data);
   }
 
+  @AdminOnly()
   @Delete(':id')
   remove(@Param('id') id: string) {
     this.productsService.remove(id);

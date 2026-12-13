@@ -7,7 +7,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -47,6 +47,7 @@ import { WalletRepaymentFormComponent } from './components/wallet-repayment-form
 import { WalletTransferFormComponent } from './components/wallet-transfer-form/wallet-transfer-form.component';
 import { WalletVoidFormComponent } from './components/wallet-void-form/wallet-void-form.component';
 import type { WalletMovementKind } from './wallet-movement-kind';
+import { UserAccessService } from '../../core/services/user-access.service';
 
 @Component({
   selector: 'app-wallet',
@@ -91,6 +92,10 @@ export class WalletComponent implements OnInit, OnDestroy {
   showForm = false;
   showTransferForm = false;
   formMode: WalletFormMode = 'general';
+  /** Solo admin carga egresos (§22). */
+  readonly adminAccess = toSignal(inject(UserAccessService).adminAccess$, {
+    initialValue: false,
+  });
   editingExpense: TreasuryExpense | null = null;
   voidingExpense: TreasuryExpense | null = null;
   purchasePreset = false;
@@ -219,7 +224,11 @@ export class WalletComponent implements OnInit, OnDestroy {
   openForm(): void {
     this.editingExpense = null;
     this.formMode = 'general';
-    this.movementKind = this.purchasePreset ? 'purchase' : 'expense';
+    this.movementKind = this.purchasePreset
+      ? 'purchase'
+      : this.adminAccess()
+        ? 'expense'
+        : 'income';
     this.showTransferForm = false;
     this.showForm = true;
     this.cdr.markForCheck();

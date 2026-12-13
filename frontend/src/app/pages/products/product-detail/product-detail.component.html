@@ -249,13 +249,15 @@
       >
         {{ duplicating ? "Duplicando…" : "Duplicar" }}
       </button>
-      <button
-        type="button"
-        class="m-sheet-action m-sheet-action--danger"
-        (click)="closeMobileActions(); deleteProduct()"
-      >
-        Eliminar
-      </button>
+      @if (adminAccess()) {
+        <button
+          type="button"
+          class="m-sheet-action m-sheet-action--danger"
+          (click)="closeMobileActions(); deleteProduct()"
+        >
+          Eliminar
+        </button>
+      }
     </db-mobile-sheet>
 
     @if (cartNotice) {
@@ -493,12 +495,14 @@
           [disabled]="editOpening || duplicating"
           (clicked)="openDuplicate()"
         />
-        <db-button
-          label="Eliminar"
-          variant="delete"
-          format="solid"
-          (clicked)="deleteProduct()"
-        />
+        @if (adminAccess()) {
+          <db-button
+            label="Eliminar"
+            variant="delete"
+            format="solid"
+            (clicked)="deleteProduct()"
+          />
+        }
       </footer>
     </div>
   </div>

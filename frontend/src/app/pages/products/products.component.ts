@@ -7,7 +7,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, finalize } from 'rxjs';
@@ -74,6 +74,7 @@ import { ProductsBulkPriceComponent } from './products-bulk-price/products-bulk-
 import { ProductsSupplyPriceChangesComponent } from './products-supply-price-changes/products-supply-price-changes.component';
 import { ProductsToolbarComponent } from './products-toolbar/products-toolbar.component';
 import { normalizeSearchText } from '../../shared/utils/search-text.util';
+import { UserAccessService } from '../../core/services/user-access.service';
 type TypeFilter = ProductType | 'all';
 type ListFilter =
   'all' | 'below_margin' | 'fixed_price' | 'in_stock' | 'internal';
@@ -130,6 +131,10 @@ export class ProductsComponent implements OnInit, OnDestroy {
       MOBILE_LIST_KEYS.products,
     );
   private readonly layoutUi = inject(LayoutUiService);
+  /** Solo admin borra productos (§22). */
+  readonly adminAccess = toSignal(inject(UserAccessService).adminAccess$, {
+    initialValue: false,
+  });
   private readonly currency = new CurrencyArsPipe();
 
   readonly isMobile = this.breakpoint.isMobile;

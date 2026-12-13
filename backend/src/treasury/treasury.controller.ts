@@ -2,22 +2,47 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
   Post,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { canActAsAdmin } from '../auth/admin.util';
 import {
   CreateTreasuryExpenseDto,
   CreateTreasuryTransferDto,
   UpdateTreasuryExpenseDto,
   VoidTreasuryExpenseDto,
 } from '../common/dto';
+import {
+  TreasuryExpenseCategory,
+  TreasuryMovementDirection,
+} from '../common/enums';
+import { AppConfigService } from '../config/app-config.service';
+import { UserAccessService } from '../users/user-access.service';
 import { TreasuryService } from './treasury.service';
+
+/** Egreso común: no es compra de insumos, pago, préstamo, devolución ni ingreso. */
+function isPlainExpense(data: CreateTreasuryExpenseDto): boolean {
+  return (
+    !data.isSupplyPurchase &&
+    data.category !== TreasuryExpenseCategory.PAYMENT &&
+    data.category !== TreasuryExpenseCategory.LOAN &&
+    data.category !== TreasuryExpenseCategory.LOAN_REPAYMENT &&
+    data.direction !== TreasuryMovementDirection.INCOME
+  );
+}
 
 @Controller('treasury')
 export class TreasuryController {
-  constructor(private readonly treasuryService: TreasuryService) {}
+  constructor(
+    private readonly treasuryService: TreasuryService,
+    private readonly userAccess: UserAccessService,
+    private readonly config: AppConfigService,
+  ) {}
 
   @Get()
   getOverview() {
@@ -25,7 +50,19 @@ export class TreasuryController {
   }
 
   @Post('expenses')
-  createExpense(@Body() data: CreateTreasuryExpenseDto) {
+  async createExpense(
+    @Req() request: Request,
+    @Body() data: CreateTreasuryExpenseDto,
+  ) {
+    // §22: solo admin carga egresos.
+    if (
+      isPlainExpense(data) &&
+      !(await canActAsAdmin(request, this.config.requireAuth, this.userAccess))
+    ) {
+      throw new ForbiddenException(
+        'Solo un administrador puede cargar egresos',
+      );
+    }
     return this.treasuryService.recordExpense(data);
   }
 

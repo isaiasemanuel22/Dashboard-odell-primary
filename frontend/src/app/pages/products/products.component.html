@@ -349,6 +349,7 @@
             (edit)="openEditProduct($event)"
             [duplicating]="duplicatingId === product.id"
             (duplicate)="duplicateProduct($event)"
+            [showDelete]="adminAccess()"
             (delete)="deleteProduct($event)"
             (addToCart)="addProductToCart($event)"
           />
