@@ -66,6 +66,7 @@ import {
 } from '../products/price-items.util';
 import { productToPricingInput } from '../products/product-pricing-input.util';
 import { productSalePrice } from '../common/utils/product-discount.util';
+import { processMarginPercent } from '../products/product-margin.util';
 import {
   calcFilamentCost,
   calcPurgeCost,
@@ -591,31 +592,28 @@ export class CostCalculatorService {
       : processPrice + supplyPrice + packagingPrice;
     const profit = price - cost;
     const configuredMarginPercent = this.getMarginForProductType(input.type);
+    // Ni la mano de obra ni el error del proceso llevan margen (§16.1.1).
+    const marginProcessCost = Math.max(
+      0,
+      processCost - laborCost - processErrorCost,
+    );
+    const nonProcessPrice =
+      laborCost + processErrorCost + supplyPrice + packagingPrice;
 
     return {
       cost,
       price,
       profit,
-      // Margen sobre el costo sin mano de obra (la mano de obra no lleva margen).
-      marginPercent: this.markupOnCostWithoutLabor(
-        profit,
-        cost,
-        breakdown?.laborCost ?? 0,
+      // Margen del proceso: el del área o el % guardado del proceso
+      // (2026-12-13). La ganancia real va en `profit`.
+      marginPercent: Math.round(
+        processMarginPercent(price, marginProcessCost, nonProcessPrice) ?? 0,
       ),
       configuredMarginPercent,
       breakdown,
-      processCost: Math.max(0, processCost - laborCost),
-      nonProcessPrice: laborCost + supplyPrice + packagingPrice,
+      processCost: marginProcessCost,
+      nonProcessPrice,
     };
-  }
-
-  private markupOnCostWithoutLabor(
-    profit: number,
-    cost: number,
-    laborCost: number,
-  ): number {
-    const base = cost - Math.min(Math.max(laborCost, 0), Math.max(cost, 0));
-    return base > 0 ? Math.round((profit / base) * 100) : 0;
   }
 
   resolveProductPrice(

@@ -85,7 +85,6 @@ export class IntegrationsSettingsComponent
   private settingsSub?: Subscription;
   private readonly editBaseline = new SettingsEditBaseline();
   private messageTimer: ReturnType<typeof setTimeout> | null = null;
-  readonly warnOnDesktop = true;
 
   readonly isMobile = this.breakpoint.isMobile;
 

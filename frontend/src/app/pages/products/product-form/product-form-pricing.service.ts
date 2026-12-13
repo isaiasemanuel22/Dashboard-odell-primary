@@ -967,7 +967,7 @@ export class ProductFormPricingService {
    * resta, porque ese error es de la fila del insumo. Va al precio sin el
    * margen del área (§16.1.1, 2026-12-11).
    */
-  private processErrorCost(): number {
+  processErrorCost(): number {
     const breakdown = this.costBreakdown;
     if (!breakdown || !this.context) return 0;
     const supplyError = supplyErrorFromValue(

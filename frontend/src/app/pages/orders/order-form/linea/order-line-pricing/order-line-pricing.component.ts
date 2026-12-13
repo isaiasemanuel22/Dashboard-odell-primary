@@ -37,7 +37,7 @@ export class OrderLinePricingComponent {
   @Input() unitPriceError = '';
   @Input() manualPrice = false;
 
-  /** % de ganancia sobre el costo; null si el costo es 0. */
+  /** Margen de la línea (ver line-profit.util); null si el costo es 0. */
   @Input() percent: number | null = null;
   @Input() percentEditable = true;
   /** Ayuda del %: «gana $X». */

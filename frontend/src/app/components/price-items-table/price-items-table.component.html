@@ -4,7 +4,7 @@
       <tr>
         <th scope="col">Ítem</th>
         <th scope="col">Costo</th>
-        <th scope="col">% ganancia</th>
+        <th scope="col">Margen</th>
         <th scope="col">Total</th>
       </tr>
     </thead>
@@ -23,13 +23,13 @@
             }
           </td>
           <td class="pit__cost" data-label="Costo">{{ row.cost | currencyArs }}</td>
-          <td data-label="% gan.">
+          <td data-label="Margen">
             <db-inline-number
               kind="percent"
               [value]="row.percent"
               [readonly]="!canEdit(row)"
               [tone]="row.percent === 0 ? 'zero' : null"
-              [ariaLabel]="'% de ganancia de ' + row.name"
+              [ariaLabel]="'Margen de ' + row.name"
               (committed)="percentChange.emit({ row, percent: $event })"
             />
           </td>

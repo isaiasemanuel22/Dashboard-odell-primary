@@ -456,6 +456,15 @@
                 />
               }
             }
+            @if (quote.status === QuoteStatus.RECHAZADO) {
+              <db-button
+                label="Volver a borrador"
+                variant="primary-outline"
+                format="soft"
+                [disabled]="statusLoading"
+                (clicked)="updateStatus(QuoteStatus.BORRADOR)"
+              />
+            }
             @if (quote.status !== 'aceptado') {
               <db-button
                 label="Eliminar"

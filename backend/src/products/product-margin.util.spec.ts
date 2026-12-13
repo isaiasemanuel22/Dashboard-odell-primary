@@ -56,6 +56,11 @@ describe('processMarginPercent', () => {
     );
   });
 
+  it('el error del proceso va aparte: base 33.338, error 10.001, área 200 % → 200 %', () => {
+    // Precio 110.015 = 33.338 × 3 + 10.001; el error no lleva margen.
+    expect(processMarginPercent(110015, 33338, 10001)).toBeCloseTo(200, 2);
+  });
+
   it('devuelve null con costo 0', () => {
     expect(processMarginPercent(1000, 0, 0)).toBeNull();
   });

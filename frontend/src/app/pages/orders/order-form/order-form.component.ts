@@ -1068,9 +1068,12 @@ export class OrderFormComponent implements OnChanges, OnInit {
     return this.profitSummaryData.summary.cost;
   }
 
+  /** Margen del subtotal: (subtotal − costo) ÷ bases de las líneas (2026-12-13). */
   get summarySubtotalPercent(): number | null {
-    const { subtotal, cost } = this.profitSummaryData.summary;
-    return cost > 0 ? (subtotal / cost - 1) * 100 : null;
+    const { subtotal, cost, marginBase } = this.profitSummaryData.summary;
+    return cost > 0 && marginBase > 0
+      ? ((subtotal - cost) / marginBase) * 100
+      : null;
   }
 
   /** Ganancia final: total − comisión del medio de pago − costo (§16.6). */

@@ -458,11 +458,11 @@ export interface ProductPricingResult {
   configuredMarginPercent?: number;
   breakdown: CostBreakdown | null;
   /**
-   * Costo del proceso: material, purga, luz, máquina y margen de error, sin
-   * mano de obra, insumos ni packaging (§16.1.1, «Márgenes que se muestran»).
+   * Costo del proceso que lleva el margen: material, purga, luz y máquina, sin
+   * margen de error, mano de obra, insumos ni packaging (§16.1.1).
    */
   processCost?: number;
-  /** Mano de obra + precio de insumos + precio de packaging (lo que no es proceso). */
+  /** Mano de obra + error del proceso + precio de insumos y de packaging (lo que no lleva el margen). */
   nonProcessPrice?: number;
 }
 
@@ -494,9 +494,9 @@ export interface ProductBase {
   price: number;
   cost: number;
   profit: number;
-  /** Costo del proceso (sin mano de obra, insumos ni packaging); lo calcula el backend al leer. */
+  /** Costo del proceso que lleva el margen (sin error, mano de obra, insumos ni packaging); lo calcula el backend al leer. */
   processCost?: number;
-  /** Mano de obra + precio de insumos + precio de packaging; lo calcula el backend al leer. */
+  /** Mano de obra + error del proceso + precio de insumos y de packaging; lo calcula el backend al leer. */
   nonProcessPrice?: number;
   /** Precio manual del catálogo; si está seteado, no se pisa al recalcular. */
   suggestedPrice?: number | null;

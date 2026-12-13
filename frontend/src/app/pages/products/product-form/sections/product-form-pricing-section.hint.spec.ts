@@ -21,6 +21,7 @@ describe('ProductFormPricingSection: texto «Calculado» con precio fijo', () =>
       supplyPrice: () => 500,
       packagingPrice: () => 250,
       supplyCostWithError: () => 0,
+      processErrorCost: () => 0,
       packagingValue: () => 0,
     };
     TestBed.configureTestingModule({

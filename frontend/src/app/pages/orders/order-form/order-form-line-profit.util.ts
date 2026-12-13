@@ -35,6 +35,7 @@ export function toLineProfitInput(
     includesPrint: line.includesPrint,
     printUnitCost: line.printUnitCost,
     printUnitPrice: line.printUnitPrice,
+    unitMarginBase: line.unitMarginBase,
   };
 }
 

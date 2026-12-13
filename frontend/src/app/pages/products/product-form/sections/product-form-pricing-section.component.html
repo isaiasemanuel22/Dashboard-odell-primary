@@ -37,7 +37,7 @@
         [rows]="table.rows"
         [cost]="vm.totalCost"
         [profit]="shownPrice - vm.totalCost"
-        [profitPercent]="profitPercentOf(shownPrice, vm.totalCost)"
+        [profitPercent]="processMargin(shownPrice, vm.totalCost, vm.costBreakdown?.laborCost ?? 0)"
         [salePrice]="shownPrice"
         [readonly]="priceMode === 'fixed'"
         (percentChange)="onItemPercent($event.row, $event.percent)"
