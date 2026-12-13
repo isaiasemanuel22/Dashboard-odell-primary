@@ -14,6 +14,11 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-13 · Deploy del error fuera del margen (Heroku v69)
+Rama: `main` (`9a829a5`) · Commits: este (estado/bitácora).
+Hecho: traído `origin/main` (fix §16.1.1 + docs) y publicado en Heroku v69; sin cambios de esquema ni lockfile. La app responde 200.
+Pendiente: probar la fórmula nueva en producción con sesión.
+
 ## 2026-12-11 · Error del proceso fuera del margen del área + auditoría completa
 Rama: `fix/error-fuera-del-margen` · Commits: `4a80715` (fórmula) y este (bitácora/estado). Sin deploy.
 Hecho: precio del proceso = (material + purga + luz + máquina) × (1 + margen del área) + error + mano de obra; costo, insumos
