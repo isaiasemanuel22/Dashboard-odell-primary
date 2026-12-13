@@ -254,6 +254,7 @@ export function syncFdmQuotePricing(
         { settings, supplies: options?.supplies },
       )
     : null;
+  // Costo sin mano de obra; la mano de obra va al precio y a la ganancia (§16.1.1, 2026-12-13).
   const processCost = processBreakdown?.totalCost ?? 0;
   const laborCost = processBreakdown?.laborCost ?? 0;
   // El error del proceso va al precio sin el margen del área (§16.1.1).

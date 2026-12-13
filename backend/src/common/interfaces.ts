@@ -377,7 +377,12 @@ export interface CostBreakdown {
   energyCost: number;
   machineCost: number;
   errorMarginCost: number;
+  /**
+   * Mano de obra: se cobra en el precio sin margen, pero no es costo; queda
+   * entera en la ganancia (§16.1.1, 2026-12-13). No está en `totalCost`.
+   */
   laborCost: number;
+  /** Costo: material + purga + luz + máquina + error, sin mano de obra. */
   totalCost: number;
 }
 

@@ -1,7 +1,7 @@
 # Costos y precios en Odell
 
 Cómo calcula hoy la app el costo y el precio de cada cosa.
-Relevado del código el 2026-11-14. Actualizado el 2026-11-15 con mínimo mayorista y venta a pérdida, y el 2026-12-11 con la regla vigente de insumos (× 2 + su margen de error), packaging (× 1,25) y el margen de error del proceso fuera del margen del área. Manda `BUSINESS-RULES.md` (§16.1.1, §16.3, §16.6, §27.2).
+Relevado del código el 2026-11-14. Actualizado el 2026-11-15 con mínimo mayorista y venta a pérdida, y el 2026-12-11 con la regla vigente de insumos (× 2 + su margen de error), packaging (× 1,25) y el margen de error del proceso fuera del margen del área, y el 2026-12-13 con la mano de obra como ganancia (no es costo). Manda `BUSINESS-RULES.md` (§16.1.1, §16.3, §16.6, §27.2).
 
 **Índice**
 
@@ -21,7 +21,7 @@ Relevado del código el 2026-11-14. Actualizado el 2026-11-15 con mínimo mayori
 
 ## 1. La idea en 30 segundos
 
-- El **costo** es lo que te sale hacer algo: material, luz, máquina, un colchón por errores, tu tiempo y los insumos.
+- El **costo** es lo que te sale hacer algo: material, luz, máquina, un colchón por errores y los insumos. **Tu tiempo (mano de obra) no es costo** desde el 2026-12-13: se cobra y queda entero en la ganancia.
 - El **precio** es material, purga, luz y máquina con tu margen de ganancia. El colchón por errores y tu tiempo **no** llevan margen: se cobran tal cual. Los insumos se cobran al **doble** de su valor más su propio margen de error; el packaging, con un **25 %** encima.
 - El **mayorista** es un descuento en % sobre el precio de lista, para revendedores. Nunca baja del costo + 10 %.
 - El **descuento** es una rebaja sobre el total del pedido o presupuesto.
@@ -41,9 +41,10 @@ Todo se redondea al peso.
 | Luz | Consumo de cada máquina × horas de uso × precio del kWh |
 | Máquina | Precio por hora de la máquina × horas de uso (su desgaste) |
 | Margen de error | Un % sobre material + purga + luz + máquina |
-| Mano de obra | Horas de trabajo × precio de tu hora |
 | Insumos | Taza, cadena, imán… a su precio + su propio margen de error (el mismo % de Ajustes) |
 | Packaging | Caja, bolsa, etiqueta… a su precio, sin margen de error |
+
+**La mano de obra no es costo** (Isaías, 2026-12-13): horas de trabajo × precio de tu hora se cobra en el precio (sección 3), pero no entra al costo. Queda entera en la ganancia.
 
 **Para tener en cuenta**
 
@@ -59,9 +60,11 @@ Todo se redondea al peso.
 
 > **Precio = (material + purga + luz + máquina) × (1 + margen) + margen de error + mano de obra + insumos × 2 + error de los insumos + packaging × 1,25**
 
-En palabras: el margen se aplica a material, purga, luz y máquina. El margen de error del proceso y la mano de obra se suman al final, sin ganancia (el error, desde el 2026-12-11). Los insumos se suman al doble de su valor más su margen de error (el error sin duplicar). El packaging se suma con un 25 % encima y sin margen de error.
+En palabras: el margen se aplica a material, purga, luz y máquina. El margen de error del proceso y la mano de obra se suman al final, sin margen (el error, desde el 2026-12-11). La mano de obra se cobra pero no es costo: **ganancia = precio − costo**, con la mano de obra entera adentro (desde el 2026-12-13). Los insumos se suman al doble de su valor más su margen de error (el error sin duplicar). El packaging se suma con un 25 % encima y sin margen de error.
 
 *Ejemplo (2026-12-11):* material + luz + máquina $ 33.338, margen de error 30 % = $ 10.001, margen 200 %. Costo $ 43.339; precio $ 33.338 × 3 + $ 10.001 = $ 110.015 (antes del 2026-12-11, $ 130.017).
+
+*Ejemplo (2026-12-13):* lo mismo con mano de obra $ 3.000. Costo $ 43.339 (antes $ 46.339); precio $ 113.015 (igual que antes); ganancia $ 69.676 (antes $ 66.676).
 
 Con un % de ganancia cambiado a mano en un ítem (§16.6), ese % reemplaza la regla de ese ítem; en el proceso también se aplica sin el margen de error.
 
@@ -78,7 +81,7 @@ Con un % de ganancia cambiado a mano en un ítem (§16.6), ese % reemplaza la re
 
 **El precio no se actualiza solo.** Si cambian los Ajustes o los insumos, el precio guardado sigue igual hasta que uses «Actualizar precios».
 
-**El margen que ves en pantalla** es la ganancia dividida por el costo sin la mano de obra (con el margen de error adentro). Como el error ya no lleva margen, un precio calculado muestra un margen algo menor que el del área (en el ejemplo, 154 % con 200 %). El % del ítem «Impresión / proceso» sí muestra el margen del área.
+**El margen que ves en pantalla** es la ganancia (con la mano de obra adentro) dividida por el costo (que ya no trae mano de obra y sí el margen de error). Como el error ya no lleva margen, un precio calculado muestra un margen algo menor que el del área (en el ejemplo, 154 % con 200 %). El % del ítem «Impresión / proceso» sí muestra el margen del área.
 
 **Avisos.** Aparece un aviso en rojo si el precio queda por debajo del costo.
 
@@ -148,8 +151,8 @@ Valores de ejemplo usados (en tus Ajustes pueden ser otros):
 | Luz | 41 |
 | Máquina | 600 |
 | Margen de error | 732 |
-| Mano de obra | 400 |
-| **Costo** | **3.573** |
+| **Costo** | **3.173** |
+| Mano de obra (al precio, no al costo) | 400 |
 | **Precio de lista** | **6.014** (2.441 × 2 + error 732 + mano de obra 400) |
 | **Precio mayorista** | **4.811** |
 
@@ -164,8 +167,8 @@ Valores de ejemplo usados (en tus Ajustes pueden ser otros):
 | Luz (impresora, lavadora y curadora) | 12 |
 | Máquina (las tres) | 433 |
 | Margen de error | 614 |
-| Mano de obra | 200 |
-| **Costo** | **2.899** |
+| **Costo** | **2.699** |
+| Mano de obra (al precio, no al costo) | 200 |
 | **Precio de lista** | **4.984** (2.085 × 2 + error 614 + mano de obra 200) |
 | **Precio mayorista** | **3.987** |
 
@@ -178,31 +181,31 @@ Valores de ejemplo usados (en tus Ajustes pueden ser otros):
 | Papel | 200 |
 | Luz y máquina de la plancha | 10 |
 | Margen de error | 63 |
-| Mano de obra | 200 |
 | Taza (insumo) | 1.500 |
 | Margen de error de la taza | 450 |
-| **Costo** | **2.423** |
+| **Costo** | **2.223** |
+| Mano de obra (al precio, no al costo) | 200 |
 | **Precio de lista** | **4.133** (proceso 210 × 2 + 63 + 200 = 683; taza 1.500 × 2 + 450 = 3.450) |
 | **Precio mayorista** | **3.306** |
 
-La ganancia es de 71 % a precio de lista y de 36 % en mayorista.
+La ganancia es de 86 % a precio de lista y de 49 % en mayorista (con la mano de obra adentro; antes del 2026-12-13, 71 % y 36 %).
 
 ### Combo
 
 El combo no tiene proceso propio:
 
-- **Costo** = costo de sus piezas + tiempo de armado.
+- **Costo** = costo de sus piezas (el armado no es costo desde el 2026-12-13).
 - **Precio de lista** = suma de los **precios** de sus piezas + armado sin margen (desde el 2026-11-15).
 - Si tiene descuento, se resta de esa lista.
 
-*Una pieza FDM como la de arriba (lista $ 6.014, costo $ 3.573), dos piezas de lista $ 2.000 y costo $ 1.000, media hora de armado y 10 % de descuento.*
+*Una pieza FDM como la de arriba (lista $ 6.014, costo $ 3.173), dos piezas de lista $ 2.000 y costo $ 1.000, media hora de armado y 10 % de descuento.*
 
 | | Costo | Precio |
 |---|---:|---:|
-| Pieza FDM | 3.573 | 6.014 |
+| Pieza FDM | 3.173 | 6.014 |
 | 2 piezas | 2.000 | 4.000 |
-| Armado | 400 | 400 |
-| **Total / precio de lista** | **5.973** | **10.414** |
+| Armado | — | 400 |
+| **Total / precio de lista** | **5.173** | **10.414** |
 | Descuento 10 % | | −1.041 |
 | **Precio de venta** | | **9.373** |
 | **Precio mayorista** (−20 %) | | **7.498** |
@@ -210,7 +213,7 @@ El combo no tiene proceso propio:
 **Para tener en cuenta**
 
 - El costo de las piezas se recalcula con los Ajustes de hoy.
-- El precio sale de sumar los precios de lista de las piezas; el armado se suma al costo.
+- El precio sale de sumar los precios de lista de las piezas más el armado; el armado no se suma al costo (va a la ganancia).
 - Los combos que ya existían mantienen su precio guardado hasta que toques «Usar precio calculado».
 
 ---
@@ -222,14 +225,14 @@ Presupuestos y pedidos calculan igual. Cada línea guarda su precio y su costo.
 ### Producto del catálogo
 
 - **Precio:** el de lista del producto. Se puede cambiar.
-- **Costo:** el del producto el día que cargaste la línea. Queda fijo.
+- **Costo:** el del producto el día que cargaste la línea. Queda fijo. Las líneas cargadas antes del 2026-12-13 tienen la mano de obra dentro del costo; las nuevas, no.
 - **Línea:** cantidad × precio.
 
 Si después cambia el producto en el catálogo, la línea te avisa y te deja actualizar el costo o el precio con un botón.
 
 ### Impresión 3D o estampado a medida (sin producto)
 
-Se cargan los gramos, horas, impresiones e insumos en la misma línea. Costo y precio se calculan igual que un producto (secciones 2 y 3): margen del área sobre material, purga, luz y máquina; margen de error y mano de obra sin margen; insumos × 2 + su error; packaging × 1,25.
+Se cargan los gramos, horas, impresiones e insumos en la misma línea. Costo y precio se calculan igual que un producto (secciones 2 y 3): margen del área sobre material, purga, luz y máquina; margen de error y mano de obra sin margen; insumos × 2 + su error; packaging × 1,25. La mano de obra suma al precio, no al costo de la línea (desde el 2026-12-13).
 
 ### Diseño gráfico y modelado
 
@@ -265,22 +268,22 @@ Si hay descuento, se reparte entre todas las líneas, también la del tercero.
 
 | Línea | Cant. | Precio | Costo c/u |
 |---|---:|---:|---:|
-| Pieza FDM | 4 | 6.014 | 3.573 |
-| Taza estampada | 2 | 4.133 | 2.423 |
+| Pieza FDM | 4 | 6.014 | 3.173 |
+| Taza estampada | 2 | 4.133 | 2.223 |
 | Diseño de logo | 1 | 22.500 | 15.000 |
 | Cadena (insumo) | 10 | 100 | 100 |
 | Envío (tercero) | 1 | 3.000 | — |
 
-Costo total del pedido: **$ 35.138**.
+Costo total del pedido: **$ 33.138** (sin mano de obra, desde el 2026-12-13).
 
 **Resultados**
 
 | Caso | Total | Ganancia |
 |---|---:|---:|
-| Minorista | 58.822 | 20.684 |
-| Minorista con 10 % de descuento | 52.940 | 15.102 |
-| Mayorista | 52.356 | 14.218 |
-| Mayorista con 10 % de descuento | 47.120 | 9.282 |
+| Minorista | 58.822 | 22.684 |
+| Minorista con 10 % de descuento | 52.940 | 17.102 |
+| Mayorista | 52.356 | 16.218 |
+| Mayorista con 10 % de descuento | 47.120 | 11.282 |
 
 **Qué cambia en mayorista**
 
@@ -330,6 +333,7 @@ Se puede vender por debajo del costo, pero hay que decir por qué.
 
 1. **Costo fijo en pedidos.** La regla de negocio §17 dice que se actualiza solo; la app lo deja fijo y lo actualizás con un botón.
 2. **Diseño con cantidad mayor a 1.** El formulario lo cuenta una vez, pero la ganancia estimada del presupuesto multiplica el costo por la cantidad.
-3. **Actualizar precios en masa.** El margen que muestra no descuenta la mano de obra, y no coincide con el del detalle.
+3. **Actualizar precios en masa.** El margen que muestra puede no coincidir con el del detalle (margen total contra margen del proceso).
 4. **Estampados viejos.** Los que no tienen la lista de impresiones pueden dar un costo de papel distinto según dónde se mire.
 5. **Reglas desactualizadas.** En `BUSINESS-RULES.md`, §16.2 dice margen 0 % por defecto (el código usa 40/50/50/35) y §25.6 dice que algo no está hecho cuando ya está.
+6. **Pedidos viejos con mano de obra en el costo.** Las líneas guardadas antes del 2026-12-13 conservan su costo con la mano de obra adentro: en ventas, Dashboard y balance por área esa mano de obra sigue contando como costo. No se migró.

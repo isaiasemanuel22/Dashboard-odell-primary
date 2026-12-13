@@ -18,7 +18,10 @@ export interface ProductFormPricingCalculationInput {
   packagingValue?: number;
   /** Margen de error de Ajustes (0–100); el error del insumo no lleva el recargo. */
   errorMarginPercent?: number;
-  /** Parte de totalCost que es mano de obra: se suma sin margen. */
+  /**
+   * Mano de obra: NO está en totalCost (no es costo, §16.1.1, 2026-12-13).
+   * Se suma al precio sin margen y queda en la ganancia.
+   */
   laborCost?: number;
   /**
    * Parte de totalCost que es margen de error del proceso (material, purga,
@@ -82,7 +85,7 @@ export class ProductFormPricingCalculationService {
         packagingPrice;
     } else if (Number.isFinite(catalogPrice) && catalogPrice > 0) {
       price = catalogPrice;
-    } else if (totalCost > 0) {
+    } else if (totalCost > 0 || Number(input.laborCost) > 0) {
       const cappedSupply = Math.min(totalCost, supplyValue);
       const supplyCost = supplyCostFromValue(
         cappedSupply,

@@ -20,10 +20,10 @@ describe('resolveProductUnitCost con armado e insumos', () => {
     expect(resolveProductUnitCost(combo, catalog)).toBe(5612);
   });
 
-  it('con tarifa suma el armado: 5.612 + 1 h × 1.000 = 6.612 (sin falso aviso)', () => {
+  it('el armado no es costo (§16.1.1, 2026-12-13): con tarifa sigue 5.612', () => {
     expect(
       resolveProductUnitCost(combo, catalog, new Set(), { laborCostPerHour: 1000 }),
-    ).toBe(6612);
+    ).toBe(5612);
   });
 
   it('suma los insumos propios del combo', () => {
@@ -36,7 +36,7 @@ describe('resolveProductUnitCost con armado e insumos', () => {
         laborCostPerHour: 1000,
         supplyUnitPrice: () => 100,
       }),
-    ).toBe(6812);
+    ).toBe(5812);
   });
 
   it('suma el margen de error a los insumos propios del combo (§16.3)', () => {
@@ -44,14 +44,14 @@ describe('resolveProductUnitCost con armado e insumos', () => {
       ...combo,
       supplies: [{ supplyId: 's1', quantity: 1 }],
     } as unknown as Product;
-    // Valor 3000 + error 10 % = 3300; armado 1000 + piezas 5612.
+    // Valor 3000 + error 10 % = 3300 + piezas 5612 (el armado no es costo).
     expect(
       resolveProductUnitCost(withSupplies, [pieceA, pieceB, withSupplies], new Set(), {
         laborCostPerHour: 1000,
         supplyUnitPrice: () => 3000,
         errorMarginPercent: 10,
       }),
-    ).toBe(5612 + 1000 + 3300);
+    ).toBe(5612 + 3300);
   });
 
   it('el precio del combo suma armado e insumos × 2 (§16.1.3)', () => {

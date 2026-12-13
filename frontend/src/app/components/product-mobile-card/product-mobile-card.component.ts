@@ -53,7 +53,7 @@ export class ProductMobileCardComponent {
   readonly product = input.required<Product>();
   readonly categories = input.required<Category[]>();
   readonly catalogProducts = input<Product[]>([]);
-  /** Costo de mano de obra por hora (ajustes generales) para medir el margen sin MO. */
+  /** Costo de mano de obra por hora (ajustes generales). La MO no es costo (§16.1.1). */
   readonly laborCostPerHour = input<number | null>(null);
   readonly profitMargins = input<ServiceProfitMargins | null>(null);
   readonly wholesaleDiscount = input<WholesaleDiscountSettings | null>(null);

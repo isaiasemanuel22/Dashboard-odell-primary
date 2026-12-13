@@ -68,7 +68,7 @@ export class ProductCardComponent {
   @Input({ required: true }) categories!: Category[];
   @Input() showAddToCart = false;
   @Input() catalogProducts: Product[] = [];
-  /** Costo de mano de obra por hora (ajustes generales) para medir el margen sin MO. */
+  /** Costo de mano de obra por hora (ajustes generales). La MO no es costo (§16.1.1). */
   @Input() laborCostPerHour: number | null = null;
   @Input() profitMargins: ServiceProfitMargins | null = null;
   @Input() wholesaleDiscount: WholesaleDiscountSettings | null = null;

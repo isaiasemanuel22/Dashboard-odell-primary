@@ -168,6 +168,7 @@ export function syncEstampadoQuotePricing(
     options?.supplies,
   );
   const errorMarginPercent = Number(settings.errorMarginPercent) || 0;
+  // Costo sin mano de obra; la mano de obra va al precio y a la ganancia (§16.1.1, 2026-12-13).
   const processCost = breakdown.totalCost;
   const keepCost =
     options?.preserveCost &&

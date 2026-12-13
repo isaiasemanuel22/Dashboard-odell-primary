@@ -182,9 +182,10 @@ export function productUsesPieceAssembly(
 }
 
 /**
- * Con `options` el costo del combo incluye el armado (horas × tarifa) y sus
- * insumos propios, igual que el backend (CostCalculatorService). Sin
- * `options` es solo la suma de piezas.
+ * Con `options` el costo del combo incluye sus insumos propios y packaging,
+ * igual que el backend (CostCalculatorService); el armado (horas × tarifa)
+ * suma solo al precio, no al costo (§16.1.1, 2026-12-13). Sin `options` es
+ * solo la suma de piezas.
  */
 export interface ProductUnitCostOptions {
   laborCostPerHour?: number;
@@ -334,10 +335,8 @@ export function resolveProductUnitCost(
   visiting.delete(product.id);
 
   if (!options) return partsCost;
-  const assemblyHours = Number((product as Product).assemblyTimeHours) || 0;
-  const assembly = Math.round(
-    Math.max(0, assemblyHours) * (Number(options.laborCostPerHour) || 0),
-  );
+  // El armado (mano de obra) no es costo: va al precio y a la ganancia
+  // (§16.1.1, 2026-12-13). Solo suma en `resolveProductUnitPrice`.
   const supplies = options.supplyUnitPrice
     ? supplyLinesCost(
         // Insumos propios del combo: `supplies` (fallback legado `estampadoSupplies`).
@@ -355,7 +354,7 @@ export function resolveProductUnitCost(
         options.supplyUnitPrice,
       )
     : 0;
-  return partsCost + assembly + supplies + packaging;
+  return partsCost + supplies + packaging;
 }
 
 export function resolveProductUnitPrice(

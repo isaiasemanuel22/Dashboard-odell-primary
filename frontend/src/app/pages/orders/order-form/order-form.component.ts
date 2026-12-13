@@ -1625,11 +1625,11 @@ export class OrderFormComponent implements OnChanges, OnInit {
         return line.unitCost;
       }
       const est = this.estampadoCosts(line);
+      // La mano de obra no es costo (§16.1.1, 2026-12-13).
       const fromBreakdown =
         est.prints +
         est.supplies +
         est.press +
-        est.labor +
         est.errorMargin;
       if (fromBreakdown > 0) return fromBreakdown;
     }

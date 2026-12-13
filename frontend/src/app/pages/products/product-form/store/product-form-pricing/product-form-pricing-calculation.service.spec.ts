@@ -81,17 +81,39 @@ describe('ProductFormPricingCalculationService', () => {
     expect(result.price).toBe(50000);
   });
 
-  it('la mano de obra no lleva margen: con margen 100 % suma $1.000, no $2.000', () => {
-    expect(
-      service.calculate({
-        totalCost: 3000,
-        profitMarginPercent: 100,
-        laborCost: 1000,
-      }).price,
-    ).toBe(5000);
-    expect(
-      service.calculate({ totalCost: 2000, profitMarginPercent: 100 }).price,
-    ).toBe(4000);
+  it('la mano de obra no lleva margen ni es costo: suma $1.000 al precio y a la ganancia', () => {
+    // §16.1.1 (2026-12-13): totalCost ya no incluye la mano de obra.
+    const con = service.calculate({
+      totalCost: 2000,
+      profitMarginPercent: 100,
+      laborCost: 1000,
+    });
+    expect(con.price).toBe(5000);
+    expect(con.profit).toBe(3000);
+    const sin = service.calculate({ totalCost: 2000, profitMarginPercent: 100 });
+    expect(sin.price).toBe(4000);
+    expect(con.profit - sin.profit).toBe(1000);
+  });
+
+  it('ejemplo 2026-12-13: costo $43.339, MO $3.000, 200 % → precio $113.015, ganancia $69.676', () => {
+    const result = service.calculate({
+      totalCost: 43339,
+      profitMarginPercent: 200,
+      laborCost: 3000,
+      processErrorCost: 10001,
+    });
+    expect(result.price).toBe(113015);
+    expect(result.profit).toBe(69676);
+  });
+
+  it('solo mano de obra: costo 0, precio = mano de obra', () => {
+    const result = service.calculate({
+      totalCost: 0,
+      profitMarginPercent: 100,
+      laborCost: 800,
+    });
+    expect(result.price).toBe(800);
+    expect(result.profit).toBe(800);
   });
 });
 

@@ -16,7 +16,7 @@ export class ProductPricingComponent {
   @Input() showMargin = false;
   /** Margen objetivo del área del producto (sobre el costo). */
   @Input() targetMarginPercent: number | null = null;
-  /** Mano de obra incluida en el costo: no lleva margen y se descuenta de la base del %. */
+  /** Mano de obra: está en el precio y en la ganancia, no en el costo (§16.1.1, 2026-12-13). */
   @Input() laborCost = 0;
   /** Margen del proceso (§16.1.1). Si viene, se muestra en vez del margen sin mano de obra. */
   @Input() processMarginPercent: number | null = null;
@@ -29,6 +29,6 @@ export class ProductPricingComponent {
   get marginPercent(): number | null {
     if (!this.showMargin) return null;
     if (this.processMarginPercent != null) return this.processMarginPercent;
-    return markupPercentOnCostRounded(this.price, this.cost, this.laborCost);
+    return markupPercentOnCostRounded(this.price, this.cost);
   }
 }

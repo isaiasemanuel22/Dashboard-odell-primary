@@ -10,7 +10,8 @@ import {
 } from './product.helpers';
 
 /**
- * Mano de obra del producto (armado si es compuesto): no lleva margen.
+ * Mano de obra del producto (armado si es compuesto): no lleva margen ni es
+ * costo; se suma al precio y queda en la ganancia (§16.1.1, 2026-12-13).
  * Misma regla en detalle y listado para que el margen coincida.
  */
 export function resolveProductLaborCost(

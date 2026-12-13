@@ -19,13 +19,13 @@
   </div>
   @if (showMargin && laborCost > 0) {
     <div class="pricing-item">
-      <small>Mano de obra (sin margen)</small>
+      <small>Mano de obra (en la ganancia)</small>
       <span>{{ laborCost | currencyArs }}</span>
     </div>
   }
   @if (showMargin && marginPercent !== null) {
     <div class="pricing-item">
-      <small>{{ processMarginPercent != null ? 'Margen del proceso' : laborCost > 0 ? 'Margen (sin mano de obra)' : 'Margen' }}</small>
+      <small>{{ processMarginPercent != null ? 'Margen del proceso' : 'Margen' }}</small>
       <span [class.negative]="marginPercent < 0">
         {{ marginPercent }}%
         @if (targetMarginPercent != null) {

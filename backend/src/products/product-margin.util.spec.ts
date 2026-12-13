@@ -37,6 +37,11 @@ describe('product-margin.util', () => {
       expect(priceForTargetMarkup(1000, 41)).toBe(1500);
     });
 
+    it('suma la mano de obra sin margen; el costo no la trae (§16.1.1, 2026-12-13)', () => {
+      expect(priceForTargetMarkup(1000, 100, 0, 500)).toBe(2500);
+      expect(priceForTargetMarkup(0, 100, 0, 500)).toBe(500);
+    });
+
     it('respeta roundTo custom', () => {
       expect(priceForTargetMarkup(1000, 40, 500)).toBe(1500);
       expect(priceForTargetMarkup(1000, 40, 0)).toBe(1400);

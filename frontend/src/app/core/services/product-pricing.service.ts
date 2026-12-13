@@ -88,7 +88,7 @@ export class ProductPricingService {
       cost,
       price,
       profit: price - cost,
-      marginPercent: markupPercentOnCostRounded(price, cost, laborCost) ?? 0,
+      marginPercent: markupPercentOnCostRounded(price, cost) ?? 0,
       configuredMarginPercent: margin,
       breakdown: null,
     };
@@ -106,14 +106,17 @@ export class ProductPricingService {
     );
     const packagingValue = this.packagingValue(input, catalog);
     const { cost, breakdown } = this.resolveCost(input, catalog, settings);
+    // Con solo mano de obra el costo calculado es 0 y es correcto: no se usa
+    // el guardado (§16.1.1, 2026-12-13). Igual que el backend.
+    const laborOnly = (breakdown?.laborCost ?? 0) > 0;
     const resolvedCost =
-      hasComponents || supplyValue > 0 || packagingValue > 0
+      hasComponents || supplyValue > 0 || packagingValue > 0 || laborOnly
         ? cost
         : cost <= 0 && storedCost > 0
           ? storedCost
           : cost;
     const resolvedBreakdown =
-      hasComponents || cost > 0 || storedCost <= 0
+      hasComponents || cost > 0 || storedCost <= 0 || laborOnly
         ? breakdown
         : breakdown?.totalCost === 0
           ? null
@@ -150,8 +153,9 @@ export class ProductPricingService {
   /**
    * Precio único: el margen se aplica solo al costo de proceso y los insumos
    * de catálogo se suman aparte a valor × 2 + error (`supplyValue` es su
-   * valor cantidad × unitario). La mano de obra (`laborCost`, parte de
-   * `processCost`) tampoco lleva margen. `cost` del resultado incluye valor
+   * valor cantidad × unitario). La mano de obra (`laborCost`) no está en
+   * `processCost` (no es costo, §16.1.1, 2026-12-13): se suma al precio sin
+   * margen y queda en la ganancia. `cost` del resultado incluye valor
    * y error del insumo (§16.3). El packaging (`packagingValue`) entra al costo
    * a su valor y al precio a valor × 1,25, sin margen de error (§27.2).
    */
@@ -200,7 +204,8 @@ export class ProductPricingService {
       (supplyValue > 0 || packagingValue > 0) &&
       !suggested &&
       !hasComponents &&
-      processCost <= 0
+      processCost <= 0 &&
+      laborCost <= 0
     ) {
       processPrice = 0;
     }
@@ -240,7 +245,7 @@ export class ProductPricingService {
       price,
       profit: price - fullCost,
       marginPercent:
-        markupPercentOnCostRounded(price, fullCost, laborCost) ?? 0,
+        markupPercentOnCostRounded(price, fullCost) ?? 0,
     };
   }
 
@@ -364,7 +369,8 @@ export class ProductPricingService {
       },
       { settings },
     );
-    const totalCost = partsCost + laborBreakdown.laborCost;
+    // El armado no es costo: va al precio y a la ganancia (§16.1.1, 2026-12-13).
+    const totalCost = partsCost;
 
     return {
       cost: totalCost,

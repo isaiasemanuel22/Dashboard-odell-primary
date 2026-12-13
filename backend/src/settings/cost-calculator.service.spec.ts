@@ -81,9 +81,7 @@ describe('CostCalculatorService', () => {
       result.energyCost +
       result.machineCost;
     expect(result.errorMarginCost).toBe(Math.round(base * 0.1));
-    expect(result.totalCost).toBe(
-      base + result.errorMarginCost + result.laborCost,
-    );
+    expect(result.totalCost).toBe(base + result.errorMarginCost);
   });
 
   it('resina: el alcohol de lavado queda fuera del margen de error', () => {
@@ -134,9 +132,7 @@ describe('CostCalculatorService', () => {
       result.energyCost +
       result.machineCost;
     expect(result.errorMarginCost).toBe(Math.round(base * 0.1));
-    expect(result.totalCost).toBe(
-      base + result.errorMarginCost + result.laborCost,
-    );
+    expect(result.totalCost).toBe(base + result.errorMarginCost);
   });
 
   it('calcula costo FDM con material, energía y mano de obra', () => {
@@ -151,7 +147,13 @@ describe('CostCalculatorService', () => {
 
     expect(result.materialCost).toBeGreaterThan(0);
     expect(result.laborCost).toBe(500);
-    expect(result.totalCost).toBeGreaterThan(result.laborCost);
+    // La mano de obra no es costo (§16.1.1, 2026-12-13).
+    const base =
+      result.materialCost +
+      (result.purgeCost ?? 0) +
+      result.energyCost +
+      result.machineCost;
+    expect(result.totalCost).toBe(base + result.errorMarginCost);
   });
 
   it('calcula costo de resina con lavado, curado e insumo', () => {
@@ -299,8 +301,11 @@ describe('CostCalculatorService', () => {
     const base =
       b.materialCost + (b.purgeCost ?? 0) + b.energyCost + b.machineCost;
     expect(b.errorMarginCost).toBe(Math.round(base * 0.3));
-    expect(result.cost).toBe(base + b.errorMarginCost + b.laborCost);
+    // La mano de obra no es costo, pero se cobra (§16.1.1, 2026-12-13).
+    expect(b.laborCost).toBeGreaterThan(0);
+    expect(result.cost).toBe(base + b.errorMarginCost);
     expect(result.price).toBe(base * 3 + b.errorMarginCost + b.laborCost);
+    expect(result.profit).toBe(base * 2 + b.laborCost);
   });
 
   it('§16.1.1: el insumo sigue a valor × 2 + su error aunque el proceso cambie', () => {
@@ -865,7 +870,7 @@ describe('CostCalculatorService', () => {
     expect(cost).toBe(1000 + 12 + 150);
   });
 
-  describe('mano de obra sin margen', () => {
+  describe('mano de obra sin margen y como ganancia (§16.1.1, 2026-12-13)', () => {
     beforeEach(() => {
       store.generalSettings.laborCostPerHour = 1000;
       store.generalSettings.profitMargins = {
@@ -885,20 +890,37 @@ describe('CostCalculatorService', () => {
     it('con margen 100 % la mano de obra suma $1.000 al precio, no $2.000', () => {
       const sin = service.calculateProductPricing(fdm(0));
       const con = service.calculateProductPricing(fdm(1));
-      expect(con.cost - sin.cost).toBe(1000);
+      // No es costo: el costo no cambia y la ganancia sube $1.000.
+      expect(con.cost).toBe(sin.cost);
       expect(con.price - sin.price).toBe(1000);
+      expect(con.profit - sin.profit).toBe(1000);
       expect(con.breakdown?.laborCost).toBe(1000);
+      expect(con.breakdown?.totalCost).toBe(sin.breakdown?.totalCost);
     });
 
-    it('priceFromCostAndMargin aplica el margen solo al costo sin mano de obra', () => {
-      expect(service.priceFromCostAndMargin(3000, 100, 1000)).toBe(5000);
+    it('priceFromCostAndMargin: el costo no trae mano de obra; se suma sin margen', () => {
+      expect(service.priceFromCostAndMargin(2000, 100, 1000)).toBe(5000);
       expect(service.priceFromCostAndMargin(3000, 100)).toBe(6000);
       // Ejemplo de Isaías (2026-12-11): material + luz + máquina $33.338,
       // error 30 % = $10.001, margen 200 % → costo $43.339, precio $110.015.
       expect(service.priceFromCostAndMargin(43339, 200, 0, 10001)).toBe(110015);
-      expect(
-        service.priceFromCostAndMargin(43339 + 1000, 200, 1000, 10001),
-      ).toBe(111015);
+      // 2026-12-13: + mano de obra $3.000 → costo $43.339 (antes $46.339),
+      // precio $113.015, ganancia $69.676.
+      const price = service.priceFromCostAndMargin(43339, 200, 3000, 10001);
+      expect(price).toBe(113015);
+      expect(price - 43339).toBe(69676);
+    });
+
+    it('solo mano de obra: costo 0 y el precio es la mano de obra', () => {
+      expect(service.priceFromCostAndMargin(0, 100, 1000)).toBe(1000);
+      const result = service.calculateProductPricing({
+        type: ProductType.ESTAMPADO,
+        workTimeHours: 1,
+        cost: 5000,
+      });
+      expect(result.cost).toBe(0);
+      expect(result.price).toBe(1000);
+      expect(result.profit).toBe(1000);
     });
 
     it('combo: margen sobre piezas y armado sin margen', () => {
@@ -914,8 +936,35 @@ describe('CostCalculatorService', () => {
         components: [{ productId: 'pieza', quantity: 1 }],
         assemblyTimeHours: 1,
       });
-      expect(result.cost).toBe(3000);
+      // Costo = piezas ($2.000); el armado ($1.000) va al precio y a la ganancia.
+      expect(result.cost).toBe(2000);
       expect(result.price).toBe(5000);
+      expect(result.profit).toBe(3000);
+    });
+
+    it('pedido: el costo unitario de una línea de catálogo no lleva mano de obra', () => {
+      store.products.push({
+        id: 'con-mo',
+        name: 'Con mano de obra',
+        type: ProductType.FDM,
+        grams: 100,
+        filamentType: 'pla',
+        printTimeHours: 2,
+        workTimeHours: 1,
+        cost: 0,
+        price: 0,
+      } as unknown as Product);
+      const sin = service.calculateProductPricing(fdm(0)).cost;
+      expect(service.resolveCatalogUnitCost('con-mo')).toBe(sin);
+      expect(sin).toBeGreaterThan(0);
+      expect(
+        service.resolveFdmQuoteUnitCost({
+          grams: 100,
+          printTimeHours: 2,
+          workTimeHours: 1,
+          filamentType: 'pla',
+        } as never),
+      ).toBe(service.calculateCost({ ...fdm(0) }).totalCost);
     });
   });
 });

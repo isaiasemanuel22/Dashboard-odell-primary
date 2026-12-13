@@ -41,10 +41,11 @@ export class ProductCostCalculatorService {
         input.componentsCostTotal > 0
           ? input.componentsCostTotal
           : 0;
+      // El armado (mano de obra) no es costo (§16.1.1, 2026-12-13).
       if (input.costBreakdown) {
         const laborCost = Math.max(0, Number(input.costBreakdown.laborCost) || 0);
         if (partsCost > 0 || laborCost > 0) {
-          return partsCost + laborCost;
+          return partsCost;
         }
       }
       if (Number(input.cost) > 0) {

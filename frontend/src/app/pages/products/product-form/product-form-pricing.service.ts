@@ -256,7 +256,8 @@ export class ProductFormPricingService {
     }
 
     const costValue = this.effectiveCost;
-    if (costValue > 0 && this.profitMargins) {
+    const labor = Math.max(0, Number(this.costBreakdown?.laborCost) || 0);
+    if ((costValue > 0 || labor > 0) && this.profitMargins) {
       return priceFromCostAndMargin(
         costValue,
         this.activeProcessMargin,
@@ -299,7 +300,8 @@ export class ProductFormPricingService {
       ? componentsPriceTotal(this.context.catalogProducts, this.context.form, this.pieceUnitPrice)
       : 0;
     if (partsPrice > 0) return partsPrice + laborCost;
-    return totalCost > 0
+    // `totalCost` sin mano de obra: el armado se suma sin margen (§16.1.1).
+    return totalCost > 0 || laborCost > 0
       ? priceFromCostAndMargin(totalCost, this.activeProcessMargin, laborCost)
       : null;
   }
@@ -328,7 +330,8 @@ export class ProductFormPricingService {
     const supplyValue = this.catalogSupplyValue();
     const supplyError = supplyErrorFromValue(supplyValue, this.errorMarginPercent());
 
-    this.cost = partsCost + laborCost;
+    // El armado no es costo: va al precio y a la ganancia (§16.1.1, 2026-12-13).
+    this.cost = partsCost;
     this.computedPrice = this.assemblyPrice(this.cost, laborCost);
     this.costBreakdown = {
       materialCost: partsCost,
@@ -336,7 +339,7 @@ export class ProductFormPricingService {
       machineCost: 0,
       errorMarginCost: supplyError,
       laborCost,
-      totalCost: partsCost + laborCost,
+      totalCost: partsCost,
     };
     this.appliedMarginPercent = null;
     this.emitChange();
@@ -561,7 +564,7 @@ export class ProductFormPricingService {
                 ? resolvedCost
                 : componentsCostTotal(this.context!.catalogProducts, form, this.pieceUnitPrice);
             this.computedPrice =
-              this.cost > 0
+              this.cost > 0 || (result.breakdown?.laborCost ?? 0) > 0
                 ? priceFromCostAndMargin(
                     this.cost,
                     result.configuredMarginPercent ??
@@ -583,7 +586,7 @@ export class ProductFormPricingService {
               this.computedPrice =
                 result.price > 0
                   ? result.price
-                  : resolvedCost > 0
+                  : resolvedCost > 0 || (result.breakdown?.laborCost ?? 0) > 0
                     ? priceFromCostAndMargin(
                         resolvedCost,
                         result.configuredMarginPercent ??
@@ -653,7 +656,8 @@ export class ProductFormPricingService {
         supplyValue,
         this.errorMarginPercent(),
       );
-      this.cost = partsCost + laborCost;
+      // El armado no es costo: va al precio y a la ganancia (§16.1.1, 2026-12-13).
+      this.cost = partsCost;
       this.computedPrice = this.assemblyPrice(this.cost, laborCost);
       this.costBreakdown = {
         materialCost: partsCost,
@@ -661,7 +665,7 @@ export class ProductFormPricingService {
         machineCost: 0,
         errorMarginCost: supplyError,
         laborCost,
-        totalCost: partsCost + laborCost,
+        totalCost: partsCost,
       };
       this.appliedMarginPercent = null;
       this.emitChange();
@@ -669,11 +673,11 @@ export class ProductFormPricingService {
     }
 
     const costValue = this.effectiveCost;
-    if (costValue <= 0) {
+    if (costValue <= 0 && !((this.costBreakdown?.laborCost ?? 0) > 0)) {
       return;
     }
 
-    // costValue incluye valor + error de insumos: el margen va solo sobre el proceso.
+    // costValue (sin mano de obra, §16.1.1) incluye valor + error de insumos: el margen va solo sobre el proceso.
     const supplyValue = this.catalogSupplyValue();
     const supplyCost = this.catalogSupplyCost();
     const packagingValue = this.catalogPackagingValue();
@@ -760,13 +764,9 @@ export class ProductFormPricingService {
     if (usesFormPieceAssembly(form)) {
       const partsCost = componentsCostTotal(this.context.catalogProducts, form, this.pieceUnitPrice);
       const partsPrice = componentsPriceTotal(this.context.catalogProducts, form, this.pieceUnitPrice);
-      const laborCost = Math.max(0, (Number(this.cost) || 0) - partsCost);
+      // El armado no es costo (§16.1.1, 2026-12-13): no entra a las contribuciones.
       this.pricingStore.setCostContribution('components', partsCost);
-      if (laborCost > 0) {
-        this.pricingStore.setCostContribution('assembly', laborCost);
-      } else {
-        this.pricingStore.clearCostContribution('assembly');
-      }
+      this.pricingStore.clearCostContribution('assembly');
       this.pricingStore.clearCostContribution('production');
       const assemblySupply = this.catalogSupplyValue();
       if (assemblySupply > 0) {
@@ -929,12 +929,12 @@ export class ProductFormPricingService {
         };
       });
     } else {
+      // effectiveCost ya no trae mano de obra (§16.1.1, 2026-12-13).
       const cost = Math.max(
         0,
         this.effectiveCost -
           this.catalogSupplyCost() -
-          this.catalogPackagingCost() -
-          labor,
+          this.catalogPackagingCost(),
       );
       process = {
         cost,

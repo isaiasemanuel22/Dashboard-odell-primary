@@ -396,7 +396,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     return `${marginPart} · objetivo ${target}${nbsp}%${totalPart}`;
   }
 
-  /** Mano de obra del producto (armado si es compuesto): no lleva margen. */
+  /**
+   * Mano de obra del producto (armado si es compuesto): no lleva margen ni es
+   * costo; queda en la ganancia (§16.1.1, 2026-12-13).
+   */
   get laborCost(): number {
     return resolveProductLaborCost(
       this.product,
@@ -405,12 +408,11 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Margen sobre el costo sin mano de obra (null si no hay base). */
+  /** Margen del proceso (null si no hay base). */
   get marginPercent(): number | null {
     return productProcessMarginRounded(
       this.product ?? { cost: 0 },
       this.displayPrice,
-      this.laborCost,
     );
   }
 
@@ -462,9 +464,9 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       product.packagingSupplies,
     );
     const catalog = this.suppliesSignal();
-    const labor = this.hasComponents
-      ? this.laborCost
-      : Math.min(this.laborCost, Math.max(0, this.displayCost));
+    // La mano de obra no está en el costo (§16.1.1, 2026-12-13): fila aparte
+    // que suma al precio y a la ganancia.
+    const labor = this.laborCost;
     const packagingValue = Math.round(
       productPackagingValue(product, this.catalogProducts, unitPriceOf),
     );
@@ -505,8 +507,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
         0,
         Math.round(this.displayCost) -
           supplyLinesCost(supplyLines, unitPriceOf, errorPercent) -
-          packagingValue -
-          labor,
+          packagingValue,
       );
       // El error del proceso va sin el margen del área (§16.1.1, 2026-12-11).
       const processError = Math.round(

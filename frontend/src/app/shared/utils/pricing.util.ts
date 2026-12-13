@@ -104,10 +104,11 @@ export function marginLabelForProductType(type: ProductType): string {
 }
 
 /**
- * Precio = (costo sin mano de obra ni error) × (1 + markup%/100) + error + mano de obra
- * (§16.1.1, 2026-12-11). `cost` es el costo total (incluye `laborCost` y
- * `errorCost`); ni la mano de obra ni el margen de error del proceso llevan
- * el margen del área. El % es ganancia sobre costo.
+ * Precio = (costo sin error) × (1 + markup%/100) + error + mano de obra
+ * (§16.1.1, 2026-12-11 y 2026-12-13). `cost` es el costo del proceso SIN
+ * mano de obra (la mano de obra no es costo: se cobra y queda en la
+ * ganancia) e incluye `errorCost`, que va sin el margen del área. El % es
+ * ganancia sobre costo.
  * Misma fórmula que CostCalculatorService.priceFromCostAndMargin (backend).
  */
 export function priceFromCostAndMargin(
@@ -117,15 +118,19 @@ export function priceFromCostAndMargin(
   errorCost = 0,
 ): number {
   const markup = Math.min(Math.max(Number(marginPercent) || 0, 0), 999);
-  if (cost <= 0) return 0;
-  if (markup === 0) return Math.round(cost);
-  const labor = Math.min(Math.max(Number(laborCost) || 0, 0), cost);
-  const error = Math.min(Math.max(Number(errorCost) || 0, 0), cost - labor);
+  const safeCost = Math.max(Number(cost) || 0, 0);
+  const labor = Math.max(Number(laborCost) || 0, 0);
+  if (safeCost <= 0 && labor <= 0) return 0;
+  const error = Math.min(Math.max(Number(errorCost) || 0, 0), safeCost);
   return Math.round(
-    (cost - labor - error) * (1 + markup / 100) + error + labor,
+    (safeCost - error) * (1 + markup / 100) + error + labor,
   );
 }
 
+/**
+ * Costo del desglose: material + purga + luz + máquina + error. La mano de
+ * obra no es costo (§16.1.1, 2026-12-13): no se suma.
+ */
 export function totalCostFromBreakdown(breakdown: {
   materialCost: number;
   purgeCost?: number;
@@ -143,8 +148,7 @@ export function totalCostFromBreakdown(breakdown: {
       (Number(breakdown.purgeCost) || 0) +
       (Number(breakdown.energyCost) || 0) +
       (Number(breakdown.machineCost) || 0) +
-      (Number(breakdown.errorMarginCost) || 0) +
-      (Number(breakdown.laborCost) || 0),
+      (Number(breakdown.errorMarginCost) || 0),
   );
 }
 
@@ -205,7 +209,7 @@ export function resolveProductPrice(
     typeof saved === 'number' && Number.isFinite(saved)
       ? saved
       : getMarginForProductType(input.type, margins);
-  if (cost > 0) {
+  if (cost > 0 || Number(laborCost) > 0) {
     return priceFromCostAndMargin(cost, margin, laborCost, errorCost);
   }
 

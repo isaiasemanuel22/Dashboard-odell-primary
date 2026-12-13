@@ -288,7 +288,7 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
   /** Precio de venta por debajo del costo (se puede guardar, pero se avisa). */
   belowCostNotice(price: number, cost: number): string | null {
     if (!(price > 0) || !(cost > 0) || price >= cost) return null;
-    // Margen total: (precio − costo total) ÷ costo total, con mano de obra.
+    // Margen total: (precio − costo total) ÷ costo total (sin mano de obra, §16.1.1).
     const margin = totalMarginPercentRounded(price, cost);
     return `El precio de venta (${this.money(price)}) está por debajo del costo (${this.money(cost)}): margen ${margin}%. Se vende a pérdida.`;
   }
@@ -461,7 +461,8 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
   /**
    * Margen del proceso (§16.1.1): precio del proceso = venta − (mano de obra +
    * precio de insumos + precio de packaging); costo del proceso = costo total
-   * sin mano de obra, insumos ni packaging.
+   * sin insumos ni packaging (el costo total ya no trae mano de obra,
+   * §16.1.1, 2026-12-13).
    */
   processMargin(
     salePrice: number,
@@ -469,7 +470,7 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     laborCost = 0,
   ): number | null {
     const processCost =
-      totalCost - laborCost - this.supplyCostWithError - this.packagingCost;
+      totalCost - this.supplyCostWithError - this.packagingCost;
     const nonProcessPrice = laborCost + this.supplyPrice + this.packagingPrice;
     return processMarginPercentRounded(
       salePrice,

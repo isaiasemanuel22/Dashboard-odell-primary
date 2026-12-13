@@ -22,7 +22,13 @@
               </button>
             }
           </td>
-          <td class="pit__cost" data-label="Costo">{{ row.cost | currencyArs }}</td>
+          <td class="pit__cost" data-label="Costo">
+            @if (row.kind === 'labor') {
+              —
+            } @else {
+              {{ row.cost | currencyArs }}
+            }
+          </td>
           <td data-label="% gan.">
             <db-inline-number
               kind="percent"

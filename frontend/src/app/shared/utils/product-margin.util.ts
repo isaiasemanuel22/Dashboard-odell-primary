@@ -1,20 +1,15 @@
 /**
  * Markup sobre el COSTO: (precio − costo) ÷ costo × 100.
  * Misma fórmula que `backend/src/products/product-margin.util.ts`.
- * `laborCost` (mano de obra, que no lleva margen) se descuenta de la base:
- * el margen objetivo se mide sobre el costo SIN mano de obra.
+ * El costo ya no incluye mano de obra: la mano de obra se cobra y queda en
+ * la ganancia (§16.1.1, 2026-12-13).
  * Null si el costo no es usable.
  */
 export function markupPercentOnCost(
   price: number,
   cost: number,
-  laborCost = 0,
 ): number | null {
-  const labor = Math.min(
-    Math.max(Number(laborCost) || 0, 0),
-    Math.max(Number(cost) || 0, 0),
-  );
-  const safeCost = Number(cost) - labor;
+  const safeCost = Number(cost);
   if (!Number.isFinite(safeCost) || safeCost <= 0) {
     return null;
   }
@@ -22,16 +17,15 @@ export function markupPercentOnCost(
   if (!Number.isFinite(safePrice)) {
     return null;
   }
-  return ((safePrice - Number(cost)) / safeCost) * 100;
+  return ((safePrice - safeCost) / safeCost) * 100;
 }
 
 /** Porcentaje entero para mostrar en UI. */
 export function markupPercentOnCostRounded(
   price: number,
   cost: number,
-  laborCost = 0,
 ): number | null {
-  const raw = markupPercentOnCost(price, cost, laborCost);
+  const raw = markupPercentOnCost(price, cost);
   return raw == null ? null : Math.round(raw);
 }
 
@@ -84,7 +78,8 @@ export function processMarginPercentRounded(
 
 /**
  * Margen total: (precio de venta − costo total) ÷ costo total × 100.
- * El costo total incluye todo (también mano de obra, insumos y packaging).
+ * El costo total incluye insumos y packaging, no la mano de obra (§16.1.1,
+ * 2026-12-13): la mano de obra queda en la ganancia.
  */
 export function totalMarginPercent(
   salePrice: number,
@@ -109,7 +104,7 @@ export function totalMarginPercentRounded(
 /**
  * Margen del proceso de un producto del catálogo (el backend manda
  * `processCost` y `nonProcessPrice`). Sin esos datos (producto recién
- * guardado, aún sin recargar) cae al margen sin mano de obra de siempre.
+ * guardado, aún sin recargar) cae al margen sobre el costo total.
  */
 export function productProcessMarginRounded(
   product: {
@@ -118,10 +113,9 @@ export function productProcessMarginRounded(
     nonProcessPrice?: number;
   },
   salePrice: number,
-  laborCost = 0,
 ): number | null {
   if (product.processCost == null) {
-    return markupPercentOnCostRounded(salePrice, product.cost, laborCost);
+    return markupPercentOnCostRounded(salePrice, product.cost);
   }
   return processMarginPercentRounded(
     salePrice,
