@@ -155,6 +155,34 @@ export class OrderTasksService implements OnModuleInit {
     this.syncOrderStatusFromTasks(order.id);
   }
 
+  /**
+   * Las tareas se asocian a la línea por posición. Al editar las líneas,
+   * `previousIndexes[i]` es la posición que tenía la línea i: cada tarea pasa
+   * a la nueva posición de su línea. Las de líneas quitadas quedan sin línea
+   * (-1) y se cancelan, salvo las terminadas (§10.1).
+   */
+  remapItemTasks(
+    orderId: string,
+    previousIndexes: Array<number | undefined>,
+  ): void {
+    for (const job of this.getTasksForOrder(orderId)) {
+      if (!(job.orderItemIndex >= 0)) continue;
+      const newIndex = previousIndexes.indexOf(job.orderItemIndex);
+      if (newIndex >= 0) {
+        job.orderItemIndex = newIndex;
+        continue;
+      }
+      job.orderItemIndex = -1;
+      if (
+        job.status !== PrintJobStatus.TERMINADO &&
+        job.status !== PrintJobStatus.CANCELADO
+      ) {
+        job.status = PrintJobStatus.CANCELADO;
+        job.active = false;
+      }
+    }
+  }
+
   /** Deriva el estado del pedido a partir de sus tareas y lo persiste. */
   syncOrderStatusFromTasks(orderId: string): void {
     const order = this.store.orders.find((item) => item.id === orderId);
