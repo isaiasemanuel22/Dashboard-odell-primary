@@ -65,6 +65,7 @@ export enum CalendarLinkType {
   ORDER = 'order',
   QUOTE = 'quote',
   CUSTOMER = 'customer',
+  FERIA = 'feria',
 }
 
 export type CalendarFeedType = 'delivery' | 'event' | 'reminder';

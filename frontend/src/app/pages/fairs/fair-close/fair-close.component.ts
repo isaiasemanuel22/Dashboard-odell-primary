@@ -72,7 +72,8 @@ export class FairCloseComponent implements OnInit {
     const f = this.fair();
     if (!f) return 0;
     return (
-      f.expectedCash ?? fairExpectedCash(f.openingFloat, f.byMethod.efectivo)
+      f.expectedCash ??
+      fairExpectedCash(f.openingFloat, f.byMethod.efectivo, f.cashExpenses)
     );
   });
 

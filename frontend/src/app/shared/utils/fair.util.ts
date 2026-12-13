@@ -6,9 +6,17 @@ import {
   PaymentMethod,
 } from '../../core/models';
 
-/** Efectivo que debería haber en la caja: fondo inicial + ventas en efectivo. */
-export function fairExpectedCash(openingFloat: number, cashSales: number): number {
-  return Math.round(((Number(openingFloat) || 0) + (Number(cashSales) || 0)) * 100) / 100;
+/** Efectivo que debería haber en la caja: fondo inicial + ventas en efectivo − gastos pagados con la caja. */
+export function fairExpectedCash(
+  openingFloat: number,
+  cashSales: number,
+  cashExpenses = 0,
+): number {
+  return (
+    Math.round(
+      ((Number(openingFloat) || 0) + (Number(cashSales) || 0) - (Number(cashExpenses) || 0)) * 100,
+    ) / 100
+  );
 }
 
 /** Contado − esperado (negativo = falta plata). */

@@ -72,6 +72,8 @@ export interface FairSaleEntry {
 
 export interface FairDetail extends FairSummary {
   byMethod: FairByMethod;
+  /** Gastos pagados con la caja de la feria (se restan del esperado). */
+  cashExpenses: number;
   expectedCash: number;
   bestHour: { from: number; to: number; count: number } | null;
   expensesList: FairExpenseEntry[];

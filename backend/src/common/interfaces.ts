@@ -1550,6 +1550,8 @@ export interface FairBestHour {
 
 export interface FairDetail extends FairSummary {
   byMethod: { efectivo: number; mercado_pago: number; transferencia: number };
+  /** Gastos pagados con la caja de la feria (se restan del esperado). */
+  cashExpenses: number;
   expectedCash: number;
   bestHour: FairBestHour | null;
   expensesList: Array<{

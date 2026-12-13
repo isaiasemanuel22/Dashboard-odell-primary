@@ -8,6 +8,7 @@ import {
   CalendarLinkType,
   CalendarNotify,
   CalendarRepeat,
+  FairStatus,
   OrderStatus,
 } from '../common/enums';
 import { CreateCalendarEntryDto, UpdateCalendarEntryDto } from '../common/dto';
@@ -23,6 +24,12 @@ const OPEN_ORDER_STATUSES = new Set<OrderStatus>([
   OrderStatus.TERMINADO,
   OrderStatus.PARCIALMENTE_ENTREGADO,
 ]);
+
+const FAIR_STATUS_LABELS: Record<FairStatus, string> = {
+  [FairStatus.PLANNED]: 'Planificada',
+  [FairStatus.OPEN]: 'Abierta',
+  [FairStatus.CLOSED]: 'Cerrada',
+};
 
 @Injectable()
 export class CalendarService {
@@ -44,6 +51,7 @@ export class CalendarService {
     const items: CalendarFeedItem[] = [];
     items.push(...this.deliveryItems(from, to, today));
     items.push(...this.entryItems(from, to));
+    items.push(...this.fairItems(from, to));
 
     return items.sort((a, b) => {
       if (a.date !== b.date) return a.date.localeCompare(b.date);
@@ -176,6 +184,22 @@ export class CalendarService {
       });
     }
     return items;
+  }
+
+  /** Ferias en su fecha, solo lectura (sin entryId: no se editan desde el calendario). */
+  private fairItems(from: string, to: string): CalendarFeedItem[] {
+    return this.store.fairs
+      .filter((fair) => fair.date >= from && fair.date <= to)
+      .map((fair) => ({
+        id: `fair-${fair.id}`,
+        type: 'event' as const,
+        date: fair.date,
+        title: fair.name,
+        subtitle: `Feria · ${FAIR_STATUS_LABELS[fair.status]}`,
+        allDay: true,
+        linkType: CalendarLinkType.FERIA,
+        linkId: fair.id,
+      }));
   }
 
   private entryItems(from: string, to: string): CalendarFeedItem[] {

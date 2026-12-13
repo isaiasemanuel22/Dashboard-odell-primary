@@ -265,6 +265,9 @@
         }
 
         <div class="fairs__links">
+          @if (d.status === 'planned') {
+            <button type="button" class="fairs__link" (click)="openCash(d)">Abrir caja →</button>
+          }
           @if (d.status === 'open') {
             <a [routerLink]="['/ferias', d.id, 'vender']">Ir a vender →</a>
           }

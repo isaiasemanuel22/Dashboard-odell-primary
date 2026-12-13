@@ -47,7 +47,12 @@
       <section class="fclose__box">
         <b class="fclose__h">Contá el efectivo</b>
         <div class="fclose__ln fclose__ln--muted">
-          <span>Fondo inicial {{ f.openingFloat | currencyArs }} + ventas {{ cashSales() | currencyArs }}</span>
+          <span>
+            Fondo inicial {{ f.openingFloat | currencyArs }} + ventas {{ cashSales() | currencyArs }}
+            @if (f.cashExpenses > 0) {
+              − gastos pagados con la caja {{ f.cashExpenses | currencyArs }}
+            }
+          </span>
           <span>Esperado {{ expected() | currencyArs }}</span>
         </div>
         @if (isClosed()) {
