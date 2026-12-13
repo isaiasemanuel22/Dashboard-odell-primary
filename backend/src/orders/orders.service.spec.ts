@@ -1165,3 +1165,123 @@ describe('OrdersService.update conserva el cumplimiento', () => {
     expect(updated.items[0].productionRequiredQuantity).toBe(0);
   });
 });
+
+describe('OrdersService.update asocia las tareas a su línea', () => {
+  it('al quitar la línea del medio cada tarea sigue con su línea', () => {
+    const store = new StoreService();
+    const state = createEmptyState();
+    state.customers.push({
+      id: 'cust-1',
+      name: 'Cliente',
+      email: 'a@test.com',
+      phone: '123',
+      type: CustomerType.PARTICULAR,
+      createdAt: '2026-07-01T10:00:00.000Z',
+    });
+    state.products.push({
+      id: 'prod-1',
+      name: 'Pieza',
+      type: ProductType.FDM,
+      images: [],
+      attachments: [],
+      updatedAt: '2026-07-01T10:00:00.000Z',
+      price: 100,
+      cost: 50,
+      profit: 50,
+      categoryIds: [],
+      size: '10 cm',
+      published: true,
+      components: [],
+      assemblyTimeHours: 0,
+      includesPieces: false,
+      grams: 10,
+      printTimeHours: 1,
+      workTimeHours: 0,
+      stock: 0,
+    });
+    const logo = {
+      serviceType: ServiceType.DISENO_GRAFICO,
+      productName: 'Logo',
+      quantity: 1,
+      unitPrice: 100,
+    };
+    const pieza = {
+      serviceType: ServiceType.IMPRESION_3D,
+      productId: 'prod-1',
+      productName: 'Pieza',
+      quantity: 1,
+      unitPrice: 100,
+    };
+    const modelo = {
+      serviceType: ServiceType.MODELADO,
+      productName: 'Modelo',
+      quantity: 1,
+      unitPrice: 100,
+    };
+    state.orders.push({
+      id: 'ord-1',
+      customerId: 'cust-1',
+      customerName: 'Cliente',
+      services: [
+        ServiceType.DISENO_GRAFICO,
+        ServiceType.IMPRESION_3D,
+        ServiceType.MODELADO,
+      ],
+      items: [{ ...logo }, { ...pieza }, { ...modelo }],
+      status: OrderStatus.PENDIENTE,
+      total: 300,
+      createdAt: '2026-07-01T10:00:00.000Z',
+      dueDate: '2026-07-10T18:00:00.000Z',
+    });
+    store.applyState(state);
+    store.indexOrder(state.orders[0]);
+    const orderTasks = new OrderTasksService(store);
+    const service = new OrdersService(
+      new OrderRepository(store),
+      new CustomerRepository(store),
+      new ProductRepository(store),
+      orderTasks,
+      new PrintJobsService(store, orderTasks),
+      {
+        resolveOrderUnitPrice: (_s: unknown, _p: unknown, price: number) =>
+          price,
+        resolveOrderItemUnitCost: () => 0,
+        resolveOrderItemLineCost: (item: { quantity: number }) =>
+          0 * item.quantity,
+      } as unknown as CostCalculatorService,
+      store,
+    );
+    orderTasks.syncOrderTasks(store.orders[0]);
+
+    const taskAt = (index: number, taskType: TaskType) =>
+      store.printJobs.find(
+        (job) =>
+          job.orderId === 'ord-1' &&
+          job.orderItemIndex === index &&
+          job.taskType === taskType,
+      );
+    const logoTask = taskAt(0, TaskType.SERVICE)!;
+    const piezaTask = taskAt(1, TaskType.PRODUCTION)!;
+    const modeloTask = taskAt(2, TaskType.SERVICE)!;
+    expect(piezaTask).toBeDefined();
+    logoTask.status = PrintJobStatus.TERMINADO;
+
+    service.update('ord-1', {
+      dueDate: '2099-01-01T12:00:00.000Z',
+      items: [{ ...logo }, { ...modelo }],
+    });
+
+    expect(logoTask.orderItemIndex).toBe(0);
+    expect(logoTask.status).toBe(PrintJobStatus.TERMINADO);
+    expect(modeloTask.orderItemIndex).toBe(1);
+    expect(modeloTask.productName).toBe('Modelo');
+    expect(modeloTask.status).toBe(PrintJobStatus.POR_HACER);
+    expect(piezaTask.orderItemIndex).toBe(-1);
+    expect(piezaTask.status).toBe(PrintJobStatus.CANCELADO);
+    expect(
+      store.printJobs.filter(
+        (job) => job.orderId === 'ord-1' && job.taskType === TaskType.SERVICE,
+      ),
+    ).toHaveLength(2);
+  });
+});

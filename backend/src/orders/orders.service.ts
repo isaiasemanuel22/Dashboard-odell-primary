@@ -291,21 +291,61 @@ export class OrdersService {
   }
 
   /**
+   * Para cada línea que llega, la posición que tenía en el pedido guardado
+   * (undefined si es nueva). Las líneas no traen id: primero se busca la misma
+   * línea (servicio, producto y nombre) en cualquier posición, así quitar una
+   * línea no corre las demás; después, en la misma posición, el mismo servicio
+   * y producto (línea renombrada).
+   */
+  private matchPreviousItems(
+    incoming: OrderItem[],
+    current: OrderItem[],
+  ): Array<number | undefined> {
+    const used = new Set<number>();
+    const sameLine = (a: OrderItem, b: OrderItem, withName: boolean) =>
+      a.serviceType === b.serviceType &&
+      a.productId === b.productId &&
+      (!withName || a.productName === b.productName);
+
+    const byLine = incoming.map((item) => {
+      const index = current.findIndex(
+        (previous, i) => !used.has(i) && sameLine(previous, item, true),
+      );
+      if (index < 0) return undefined;
+      used.add(index);
+      return index;
+    });
+
+    return byLine.map((match, index) => {
+      if (match !== undefined) return match;
+      const previous = current[index];
+      if (
+        !previous ||
+        used.has(index) ||
+        !sameLine(previous, incoming[index], false)
+      ) {
+        return undefined;
+      }
+      used.add(index);
+      return index;
+    });
+  }
+
+  /**
    * Los contadores de cumplimiento (hecho, reservado, entregado) los maneja el
-   * servidor: un PATCH con líneas viejas no debe pisarlos. Se conservan por
-   * posición cuando la línea sigue siendo el mismo producto y servicio.
+   * servidor: un PATCH con líneas viejas no debe pisarlos. Se conservan de la
+   * línea guardada que corresponde a cada una (`matchPreviousItems`).
    */
   private keepFulfillmentCounters(
     incoming: OrderItem[],
     current: OrderItem[],
+    previousIndexes: Array<number | undefined>,
   ): OrderItem[] {
     return incoming.map((item, index) => {
-      const previous = current[index];
-      if (
-        !previous ||
-        previous.productId !== item.productId ||
-        previous.serviceType !== item.serviceType
-      ) {
+      const previousIndex = previousIndexes[index];
+      const previous =
+        previousIndex === undefined ? undefined : current[previousIndex];
+      if (!previous) {
         return item;
       }
       return {
@@ -343,11 +383,19 @@ export class OrdersService {
       data.customerId !== undefined ||
       data.items !== undefined;
 
-    let items =
+    const incomingItems =
       data.items !== undefined
+        ? this.normalizeOrderItems(data.items)
+        : undefined;
+    const previousIndexes = incomingItems
+      ? this.matchPreviousItems(incomingItems, current.items)
+      : undefined;
+    let items =
+      incomingItems && previousIndexes
         ? this.keepFulfillmentCounters(
-            this.normalizeOrderItems(data.items),
+            incomingItems,
             current.items,
+            previousIndexes,
           )
         : current.items;
     let wholesaleApplied = current.wholesaleApplied === true;
@@ -520,6 +568,9 @@ export class OrdersService {
     }
 
     this.orders.save(updated);
+    if (previousIndexes) {
+      this.orderTasks.remapItemTasks(id, previousIndexes);
+    }
     this.orderTasks.syncOrderTasks(updated);
     return updated;
   }
