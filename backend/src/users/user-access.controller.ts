@@ -10,6 +10,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { canActAsAdmin } from '../auth/admin.util';
 import {
   CreateAppRoleDto,
   CreateAppUserDto,
@@ -33,7 +34,14 @@ export class UserAccessController {
   @Get('me')
   async currentUser(@Req() request: Request) {
     const profile = await this.userAccess.resolveCurrentUser(request.user);
-    return profile ?? { authenticated: false };
+    if (!profile) return { authenticated: false };
+    // Para que el front oculte lo que el backend rechazaría (§16.2, §22).
+    const adminAccess = await canActAsAdmin(
+      request,
+      this.config.requireAuth,
+      this.userAccess,
+    );
+    return { ...profile, adminAccess };
   }
 
   @Get('work-areas')

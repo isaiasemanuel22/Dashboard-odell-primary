@@ -9,7 +9,10 @@ import {
   Post,
   Put,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { canActAsAdmin } from '../auth/admin.util';
 import { ApiScopes } from '../auth/api-scopes.decorator';
 import {
   CreateOrderDto,
@@ -23,11 +26,17 @@ import {
   UpdateStatusDto,
 } from '../common/dto';
 import { OrderStatus, ServiceType } from '../common/enums';
+import { AppConfigService } from '../config/app-config.service';
+import { UserAccessService } from '../users/user-access.service';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly userAccess: UserAccessService,
+    private readonly config: AppConfigService,
+  ) {}
 
   @ApiScopes('pedidos:leer')
   @Get()
@@ -67,8 +76,17 @@ export class OrdersController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() data: UpdateOrderDto) {
-    return this.ordersService.update(id, data);
+  async update(
+    @Req() request: Request,
+    @Param('id') id: string,
+    @Body() data: UpdateOrderDto,
+  ) {
+    const canEditClosed = await canActAsAdmin(
+      request,
+      this.config.requireAuth,
+      this.userAccess,
+    );
+    return this.ordersService.update(id, data, canEditClosed);
   }
 
   @Patch(':id/status')

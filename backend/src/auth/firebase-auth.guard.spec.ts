@@ -22,6 +22,7 @@ import { ApiKeysService } from '../api-keys/api-keys.service';
 import { CurrentUserProfile } from '../common/interfaces';
 import { AppConfigService } from '../config/app-config.service';
 import { UserAccessService } from '../users/user-access.service';
+import { ADMIN_ONLY_KEY } from './admin-only.decorator';
 import { API_SCOPES_KEY } from './api-scopes.decorator';
 import { FirebaseAdminService } from './firebase-admin.service';
 import { FirebaseAuthGuard } from './firebase-auth.guard';
@@ -55,7 +56,10 @@ describe('FirebaseAuthGuard', () => {
     requireAuth: boolean;
     isProduction: boolean;
   };
-  let userAccess: { resolveCurrentUser: jest.Mock };
+  let userAccess: {
+    resolveCurrentUser: jest.Mock;
+    hasActiveAdmin: jest.Mock;
+  };
   let apiKeys: { verify: jest.Mock };
   let guard: FirebaseAuthGuard;
 
@@ -73,6 +77,7 @@ describe('FirebaseAuthGuard', () => {
     };
     userAccess = {
       resolveCurrentUser: jest.fn(),
+      hasActiveAdmin: jest.fn().mockResolvedValue(true),
     };
     apiKeys = {
       verify: jest.fn().mockResolvedValue(null),
@@ -91,14 +96,18 @@ describe('FirebaseAuthGuard', () => {
     apiKey?: string;
     isPublic?: boolean;
     scopes?: string[];
+    adminOnly?: boolean;
+    method?: string;
   }): { context: ExecutionContext; request: Record<string, unknown> } {
     reflector.getAllAndOverride.mockImplementation((key: unknown) => {
       if (key === IS_PUBLIC_KEY) return options?.isPublic ?? false;
       if (key === API_SCOPES_KEY) return options?.scopes;
+      if (key === ADMIN_ONLY_KEY) return options?.adminOnly ?? false;
       return false;
     });
 
     const request: Record<string, unknown> = {
+      method: options?.method ?? 'PATCH',
       headers: {
         authorization: options?.authorization,
         'x-api-key': options?.apiKey,
@@ -153,6 +162,53 @@ describe('FirebaseAuthGuard', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(request.user).toBe(token);
     expect(request.appUser).toBe(activeProfile);
+  });
+
+  describe('@AdminOnly (§16.2, §22)', () => {
+    const adminRoute = { authorization: 'Bearer valid-token', adminOnly: true };
+
+    it('admin pasa', async () => {
+      userAccess.resolveCurrentUser.mockResolvedValue({
+        ...activeProfile,
+        isAdmin: true,
+      });
+      const { context } = createContext(adminRoute);
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('no admin → 403 si hay algún admin activo', async () => {
+      userAccess.resolveCurrentUser.mockResolvedValue(activeProfile);
+      const { context } = createContext(adminRoute);
+
+      await expect(guard.canActivate(context)).rejects.toThrow(
+        'Solo un administrador puede hacer este cambio',
+      );
+    });
+
+    it('sin ningún admin activo no se bloquea a nadie', async () => {
+      userAccess.resolveCurrentUser.mockResolvedValue(activeProfile);
+      userAccess.hasActiveAdmin.mockResolvedValue(false);
+      const { context } = createContext(adminRoute);
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('las lecturas (GET) siguen abiertas', async () => {
+      userAccess.resolveCurrentUser.mockResolvedValue(activeProfile);
+      const { context } = createContext({ ...adminRoute, method: 'GET' });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(userAccess.hasActiveAdmin).not.toHaveBeenCalled();
+    });
+
+    it('con REQUIRE_AUTH=false no cambia nada', async () => {
+      config.requireAuth = false;
+      userAccess.resolveCurrentUser.mockResolvedValue(activeProfile);
+      const { context } = createContext(adminRoute);
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
   });
 
   it('@Public pasa sin exigir token', async () => {

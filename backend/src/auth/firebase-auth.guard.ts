@@ -14,6 +14,8 @@ import { API_KEY_PREFIX, ApiKeysService } from '../api-keys/api-keys.service';
 import { CurrentUserProfile } from '../common/interfaces';
 import { AppConfigService } from '../config/app-config.service';
 import { UserAccessService } from '../users/user-access.service';
+import { ADMIN_ONLY_KEY } from './admin-only.decorator';
+import { canActAsAdmin } from './admin.util';
 import { API_SCOPES_KEY, MCP_ACCESS } from './api-scopes.decorator';
 import { FirebaseAdminService } from './firebase-admin.service';
 import { IS_PUBLIC_KEY } from './public.decorator';
@@ -22,6 +24,7 @@ const NO_ACCESS_MESSAGE =
   'Tu cuenta no tiene acceso. Pedile al administrador que te dé de alta.';
 const ACCESS_UNAVAILABLE_MESSAGE =
   'No se pudo verificar tu acceso. Probá de nuevo en un momento.';
+const ADMIN_ONLY_MESSAGE = 'Solo un administrador puede hacer este cambio';
 
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
@@ -81,7 +84,22 @@ export class FirebaseAuthGuard implements CanActivate {
     }
 
     await this.attachAppUser(request);
+    await this.assertAdminOnly(context, request);
     return true;
+  }
+
+  private async assertAdminOnly(
+    context: ExecutionContext,
+    request: Request,
+  ): Promise<void> {
+    const adminOnly = this.reflector.getAllAndOverride<boolean>(
+      ADMIN_ONLY_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!adminOnly || request.method === 'GET') return;
+    if (await canActAsAdmin(request, this.config.requireAuth, this.userAccess))
+      return;
+    throw new ForbiddenException(ADMIN_ONLY_MESSAGE);
   }
 
   private async attachApiKey(

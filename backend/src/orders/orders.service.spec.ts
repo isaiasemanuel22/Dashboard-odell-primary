@@ -787,6 +787,74 @@ describe('OrdersService.getOverview', () => {
       ).toThrow(/ya está cancelado/);
       expect(order.statusHistory?.length ?? 0).toBe(history);
     });
+
+    describe('pedido entregado o cancelado (§22)', () => {
+      const newItems = (quantity: number) => [
+        {
+          serviceType: ServiceType.IMPRESION_3D,
+          productId: 'prod-1',
+          productName: 'Pieza',
+          quantity,
+          unitPrice: 100,
+        },
+      ];
+
+      it('no admin no cambia ítems de un pedido entregado; admin sí', () => {
+        const order = store.orders[0];
+        order.items = [line({ quantity: 1, deliveredQuantity: 1 })];
+        order.total = 100;
+        order.status = OrderStatus.ENTREGADO;
+
+        expect(() =>
+          service.update(order.id, { items: newItems(2) }, false),
+        ).toThrow(/Solo un administrador/);
+        expect(order.total).toBe(100);
+
+        const updated = service.update(order.id, { items: newItems(2) }, true);
+        expect(updated.total).toBe(200);
+      });
+
+      it('no admin no cambia el total de un cancelado, pero sí las notas', () => {
+        const order = store.orders[0];
+        order.items = [line({ reservedQuantity: 0 })];
+        order.total = 100;
+        order.status = OrderStatus.CANCELADO;
+
+        expect(() =>
+          service.update(order.id, { discountPercent: 10 }, false),
+        ).toThrow(/Solo un administrador/);
+
+        const updated = service.update(order.id, { notes: 'Ojo' }, false);
+        expect(updated.notes).toBe('Ojo');
+      });
+
+      it('terminado sigue editable sin bajar de lo entregado', () => {
+        const order = store.orders[0];
+        order.items = [line({ quantity: 2, deliveredQuantity: 1 })];
+        order.total = 200;
+        order.status = OrderStatus.TERMINADO;
+
+        expect(
+          service.update(order.id, { items: newItems(3) }, false).total,
+        ).toBe(300);
+        expect(() =>
+          service.update(order.id, { items: newItems(0.5) }, false),
+        ).toThrow(/ya se entregaron 1/);
+      });
+
+      it('un pedido entregado no se cancela', () => {
+        const order = store.orders[0];
+        order.status = OrderStatus.ENTREGADO;
+
+        expect(() =>
+          service.updateStatus(order.id, OrderStatus.CANCELADO),
+        ).toThrow(/entregado no se puede cancelar/);
+        expect(() => service.remove(order.id)).toThrow(
+          /entregado no se puede cancelar/,
+        );
+        expect(order.status).toBe(OrderStatus.ENTREGADO);
+      });
+    });
   });
 });
 

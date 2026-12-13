@@ -213,6 +213,7 @@ export const routes: Routes = [
           },
           {
             path: 'valores-generales',
+            data: { adminOnly: true },
             canDeactivate: [settingsUnsavedChangesGuard],
             loadComponent: () =>
               import('./pages/settings/general-values/general-values.component').then(
@@ -221,6 +222,7 @@ export const routes: Routes = [
           },
           {
             path: 'filamento',
+            data: { adminOnly: true },
             loadComponent: () =>
               import('./pages/settings/filament-settings/filament-settings.component').then(
                 (m) => m.FilamentSettingsComponent,
@@ -228,6 +230,7 @@ export const routes: Routes = [
           },
           {
             path: 'colores',
+            data: { adminOnly: true },
             loadComponent: () =>
               import('./pages/settings/color-settings/color-settings.component').then(
                 (m) => m.ColorSettingsComponent,
@@ -242,6 +245,7 @@ export const routes: Routes = [
           },
           {
             path: 'resina',
+            data: { adminOnly: true },
             loadComponent: () =>
               import('./pages/settings/resin-settings/resin-settings.component').then(
                 (m) => m.ResinSettingsComponent,
@@ -257,6 +261,7 @@ export const routes: Routes = [
           },
           {
             path: 'ganancias',
+            data: { adminOnly: true },
             canDeactivate: [settingsUnsavedChangesGuard],
             loadComponent: () =>
               import('./pages/settings/profit-settings/profit-settings.component').then(
@@ -279,6 +284,7 @@ export const routes: Routes = [
           },
           {
             path: 'integraciones',
+            data: { adminOnly: true },
             canDeactivate: [settingsUnsavedChangesGuard],
             loadComponent: () =>
               import('./pages/settings/integrations-settings/integrations-settings.component').then(

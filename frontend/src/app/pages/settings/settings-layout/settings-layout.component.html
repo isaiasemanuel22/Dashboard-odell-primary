@@ -28,7 +28,10 @@
     <a routerLink="avisos" routerLinkActive="active">Avisos</a>
     <a routerLink="integraciones" routerLinkActive="active">Integraciones</a>
   </nav>
-  <div class="settings-content">
+  <fieldset class="settings-content" [disabled]="locked()">
+    @if (locked()) {
+      <p class="settings-locked">Solo un administrador puede cambiar estos ajustes.</p>
+    }
     <router-outlet />
-  </div>
+  </fieldset>
 </div>

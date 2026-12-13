@@ -8,7 +8,7 @@ import {
   inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -131,6 +131,7 @@ import {
   productDiscountLabel,
   productSalePrice,
 } from '../../../shared/utils/product-discount.util';
+import { UserAccessService } from '../../../core/services/user-access.service';
 
 @Component({
   selector: 'app-product-detail',
@@ -182,6 +183,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly impresosService = inject(ImpresosService);
   private readonly saleCart = inject(SaleCartService);
+  /** Solo admin borra productos (§22). */
+  readonly adminAccess = toSignal(inject(UserAccessService).adminAccess$, {
+    initialValue: false,
+  });
   product: Product | null = null;
   colorCatalog: ColorConfig[] = [];
   generalSettings: GeneralSettings | null = null;

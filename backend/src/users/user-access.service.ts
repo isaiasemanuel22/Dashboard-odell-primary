@@ -570,6 +570,11 @@ export class UserAccessService {
     }).length;
   }
 
+  /** Hay al menos un administrador activo en la base. */
+  async hasActiveAdmin(): Promise<boolean> {
+    return (await this.countActiveAdmins({})) > 0;
+  }
+
   private async assertAdminRemains(
     scenario: Parameters<UserAccessService['countActiveAdmins']>[0],
   ): Promise<void> {

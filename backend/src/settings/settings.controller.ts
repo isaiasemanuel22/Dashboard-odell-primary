@@ -9,6 +9,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { AdminOnly } from '../auth/admin-only.decorator';
 import { assertAdmin } from '../auth/admin.util';
 import { AppConfigService } from '../config/app-config.service';
 import {
@@ -42,6 +43,7 @@ import {
 import { CostCalculatorService } from './cost-calculator.service';
 import { SettingsService } from './settings.service';
 
+@AdminOnly()
 @Controller('settings')
 export class SettingsController {
   constructor(
@@ -251,6 +253,7 @@ export class SettingsController {
     return { deleted: true };
   }
 
+  @AdminOnly(false)
   @Post('supply-default-price')
   getSupplyDefaultPrice(@Body() data: SupplyDefaultPriceDto) {
     return this.costCalculator.getUnitPriceForSupply(

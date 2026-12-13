@@ -169,6 +169,7 @@
               type="button"
               class="wallet-segment__btn"
               [class.is-active]="!isIncomeMovement"
+              [disabled]="!canRecordExpense && !isEdit"
               (click)="setMovementDirection(movementDirections.EXPENSE)"
             >
               Egreso

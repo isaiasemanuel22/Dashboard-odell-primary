@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AppRole,
@@ -58,6 +58,16 @@ export class UserAccessService {
     new BehaviorSubject<CurrentUserResponse | null>(null);
 
   readonly currentUser$ = this.currentUserSubject.asObservable();
+
+  /**
+   * Acciones de admin (§16.2, §22) según el backend. Sin sesión (local con
+   * REQUIRE_AUTH=false) no se restringe; mientras carga el perfil, sí.
+   */
+  readonly adminAccess$ = this.currentUser$.pipe(
+    map((value) =>
+      !value ? false : 'authenticated' in value ? true : !!value.adminAccess,
+    ),
+  );
 
   peekCurrentUser(): CurrentUserResponse | null {
     return this.currentUserSubject.value;
