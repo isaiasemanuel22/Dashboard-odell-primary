@@ -64,17 +64,6 @@ export const selectCategories = createSelector(selectCatalogState, (state) =>
   selectAllCategories(state.categories),
 );
 
-export const selectProductById = (id: string) =>
-  createSelector(selectCatalogState, (state) => {
-    const allEntities = productsAdapter.getSelectors().selectEntities(
-      state.allProducts,
-    );
-    const listEntities = productsAdapter.getSelectors().selectEntities(
-      state.products,
-    );
-    return allEntities[id] ?? listEntities[id] ?? null;
-  });
-
 export const selectCategoriesByType = (type?: ProductType) =>
   createSelector(selectCategories, (categories) =>
     type

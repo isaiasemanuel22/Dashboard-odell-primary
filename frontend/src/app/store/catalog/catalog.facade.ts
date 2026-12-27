@@ -1,7 +1,15 @@
 import { inject, Injectable } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { filter, map, Observable, take, combineLatest, switchMap, of, throwError } from 'rxjs';
-import { Category, Customer, Product, ProductType, ReferenceData } from '../../core/models';
+import {
+  filter,
+  Observable,
+  take,
+  combineLatest,
+  switchMap,
+  of,
+  throwError,
+} from 'rxjs';
+import { Category, Customer, Product, ProductType } from '../../core/models';
 import { CatalogActions } from './catalog.actions';
 import {
   selectCatalogError,
@@ -13,7 +21,6 @@ import {
   selectCategories,
   selectCategoriesByType,
   selectCustomers,
-  selectProductById,
   selectProducts,
 } from './catalog.selectors';
 
@@ -79,37 +86,8 @@ export class CatalogFacade {
     );
   }
 
-  getProductsOnce(refresh = false): Observable<Product[]> {
-    return this.waitForLoaded(this.products$, refresh);
-  }
-
   getCustomersOnce(refresh = false): Observable<Customer[]> {
     return this.waitForLoaded(this.customers$, refresh);
-  }
-
-  getCategoriesOnce(
-    refresh = false,
-    type?: ProductType,
-  ): Observable<Category[]> {
-    return this.waitForLoaded(
-      type ? this.store.select(selectCategoriesByType(type)) : this.categories$,
-      refresh,
-    );
-  }
-
-  ensureLoaded(refresh = false): Observable<ReferenceData> {
-    return this.getProductsOnce(refresh).pipe(
-      switchMap((products) =>
-        combineLatest([this.customers$, this.categories$]).pipe(
-          take(1),
-          map(([customers, categories]) => ({
-            products,
-            customers,
-            categories,
-          })),
-        ),
-      ),
-    );
   }
 
   products(): Observable<Product[]> {
@@ -122,10 +100,6 @@ export class CatalogFacade {
 
   categories(type?: ProductType): Observable<Category[]> {
     return this.store.select(selectCategoriesByType(type));
-  }
-
-  productById(id: string): Observable<Product | null> {
-    return this.store.select(selectProductById(id));
   }
 
   upsertProduct(product: Product): void {

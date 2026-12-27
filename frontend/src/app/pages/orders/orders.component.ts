@@ -374,19 +374,6 @@ export class OrdersComponent implements OnInit {
     this.loadOrders();
   }
 
-  setStatusFilter(filter: OrderStatusFilter): void {
-    this.statusFilter = filter;
-    if (this.overdueOnly) {
-      this.overdueOnly = false;
-    }
-    this.loadOrders();
-  }
-
-  setServiceFilter(filter: OrderServiceFilter): void {
-    this.serviceFilter = filter;
-    this.loadOrders();
-  }
-
   openMobileFilters(): void {
     this.formDialogs
       .openOrderFilters({

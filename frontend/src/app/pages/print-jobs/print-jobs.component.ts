@@ -159,9 +159,6 @@ export class PrintJobsComponent implements OnInit, AfterViewChecked {
   readonly backlogListId = 'backlog';
   readonly porHacerStatus = PrintJobStatus.POR_HACER;
   readonly doneStatus = PrintJobStatus.TERMINADO;
-  readonly priorityTierClass = priorityTierClass;
-  readonly priorityLabel = PRIORITY_TIER_LABELS;
-  readonly orderStatusLabels = ORDER_STATUS_LABELS;
 
   loading = true;
   error = '';
@@ -917,7 +914,6 @@ export class PrintJobsComponent implements OnInit, AfterViewChecked {
       });
     });
   }
-
 
   loadJobs(options?: { silent?: boolean }): void {
     // silent: no reemplazar la página por skeleton (evita salto de scroll en «Por impresora»).

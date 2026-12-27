@@ -14,8 +14,6 @@ import { BreakpointService } from '../../../core/services/breakpoint.service';
 import {
   DbAreaChipComponent,
   DbButtonComponent,
-  DbCheckboxComponent,
-  DbInputComponent,
   DbStateMessageComponent,
   DB_DATA_TABLE,
   OdlActionEvent,
@@ -98,7 +96,6 @@ export class UsersAdminPageComponent implements OnInit {
   modalOpen = false;
   editing: AppUser | null = null;
   search = '';
-  openMenuId: string | null = null;
 
   form = {
     email: '',
@@ -174,10 +171,6 @@ export class UsersAdminPageComponent implements OnInit {
     return this.areas
       .filter((area) => areaIds.has(area.id))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'es'));
-  }
-
-  toggleMenu(id: string): void {
-    this.openMenuId = this.openMenuId === id ? null : id;
   }
 
   openCreate(): void {

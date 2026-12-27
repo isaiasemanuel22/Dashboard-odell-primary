@@ -97,10 +97,6 @@ export class ProductFormPricingFacade {
     );
   }
 
-  peekTotalCost(): number {
-    return this.stateSignal().totalCost;
-  }
-
   peekPrice(): number {
     return this.stateSignal().price;
   }
@@ -109,22 +105,7 @@ export class ProductFormPricingFacade {
     return this.stateSignal().profit;
   }
 
-  peekProfitMargin(): number {
-    return (
-      this.stateSignal().appliedMarginPercent ??
-      this.stateSignal().profitMarginPercent
-    );
-  }
-
-  peekCalculating(): boolean {
-    return this.stateSignal().calculating;
-  }
-
   peekCostBreakdown(): CostBreakdown | null {
     return this.stateSignal().costBreakdown;
-  }
-
-  peekProfitMarginLabel(): string {
-    return this.stateSignal().profitMarginLabel;
   }
 }

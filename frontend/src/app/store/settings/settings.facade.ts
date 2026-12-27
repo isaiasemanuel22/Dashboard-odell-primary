@@ -1,6 +1,14 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { combineLatest, filter, map, Observable, of, switchMap, take, throwError } from 'rxjs';
+import {
+  combineLatest,
+  filter,
+  Observable,
+  of,
+  switchMap,
+  take,
+  throwError,
+} from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GeneralSettings } from '../../core/models';
 import { SettingsActions } from './settings.actions';
@@ -8,7 +16,6 @@ import {
   selectGeneralSettings,
   selectProfitMargins,
   selectSettingsError,
-  selectSettingsLoaded,
   selectSettingsLoading,
 } from './settings.selectors';
 
@@ -18,7 +25,6 @@ export class SettingsFacade {
 
   readonly generalSettings$ = this.store.select(selectGeneralSettings);
   readonly profitMargins$ = this.store.select(selectProfitMargins);
-  readonly loaded$ = this.store.select(selectSettingsLoaded);
   readonly loading$ = this.store.select(selectSettingsLoading);
 
   private readonly generalSettingsSignal = this.store.selectSignal(

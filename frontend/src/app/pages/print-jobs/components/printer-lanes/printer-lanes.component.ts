@@ -225,10 +225,6 @@ export class PrinterLanesComponent {
     return area;
   }
 
-  otherAreaLine(row: PrinterQueueOtherArea): string {
-    return this.otherAreaTitle(row);
-  }
-
   otherAreaTitle(row: PrinterQueueOtherArea): string {
     const label = this.otherAreaLabel(row.area);
     const tareaWord = row.count === 1 ? 'tarea' : 'tareas';

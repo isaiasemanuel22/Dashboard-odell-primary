@@ -21,10 +21,6 @@ export class SaleCartService {
     return this.linesSubject.value;
   }
 
-  get itemCount(): number {
-    return this.linesSubject.value.reduce((sum, line) => sum + line.quantity, 0);
-  }
-
   addProduct(
     product: Pick<Product, 'id' | 'name' | 'price' | 'published'>,
     quantity = 1,

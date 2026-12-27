@@ -135,28 +135,6 @@ export class FormDialogService {
     );
   }
 
-  openOrderFromQuote(quote: Quote): Observable<Order | undefined> {
-    return from(import('./order-form-dialog.component')).pipe(
-      switchMap(
-        ({ OrderFormDialogComponent }): Observable<Order | undefined> =>
-          this.open(
-            OrderFormDialogComponent,
-            { order: null, presetQuote: quote },
-            'xl',
-            {
-              ariaLabel: 'Generar pedido desde presupuesto',
-              panelClass: [
-                'form-dialog-panel--quote',
-                'form-dialog-panel--order-fullscreen',
-              ],
-              maxWidth: '1120px',
-              keepOnNavigation: true,
-            },
-          ),
-      ),
-    );
-  }
-
   openQuote(
     quote: Quote | null = null,
     options?: { presetCustomerId?: string },

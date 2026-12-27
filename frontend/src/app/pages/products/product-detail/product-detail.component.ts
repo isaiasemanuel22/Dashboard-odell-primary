@@ -37,7 +37,6 @@ import {
   isProduct3D,
 } from '../../../core/models';
 import { RealtimeEvent } from '../../../core/models/realtime.model';
-import { CategoryCatalogService } from '../../../core/services/category-catalog.service';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { ProductCatalogService } from '../../../core/services/product-catalog.service';
 import { ProductCostCalculationService } from '../../../core/services/product-cost-calculation.service';
@@ -68,7 +67,6 @@ import {
 import { normalizeProductAttachments } from '../../../shared/utils/product-attachment.helpers';
 import { FormDialogService } from '../../../modals/public-api';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
-import { resolveColorLabel } from '../../../shared/utils/color.helpers';
 import {
   isFixedPriceProduct,
   productProcessMarginRounded,
@@ -168,7 +166,6 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly productsService = inject(ProductsService);
   private readonly catalogService = inject(ProductCatalogService);
-  private readonly categoryCatalog = inject(CategoryCatalogService);
   private readonly catalogSync = inject(RealtimeCatalogSyncService);
   private readonly realtime = inject(RealtimeService);
   private readonly destroyRef = inject(DestroyRef);
@@ -617,10 +614,6 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       },
       { settings },
     );
-  }
-
-  colorLabel(colorId?: string): string {
-    return resolveColorLabel(colorId, this.colorCatalog);
   }
 
   ngOnDestroy(): void {

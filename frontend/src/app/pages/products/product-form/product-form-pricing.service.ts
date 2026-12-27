@@ -16,7 +16,6 @@ import { ProductFormPricingFacade } from './store/product-form-pricing/product-f
 import { ProductFormGroup } from './services/product-form-state-manager.service';
 import {
   getMarginForProductType,
-  marginLabelForProductType,
   normalizeProfitMargins,
   priceFromCostAndMargin,
   totalCostFromBreakdown,
@@ -200,15 +199,6 @@ export class ProductFormPricingService {
     return typeof saved === 'number' && Number.isFinite(saved)
       ? saved
       : this.configuredProfitMargin;
-  }
-
-  get displayedProfitMargin(): number {
-    return this.appliedMarginPercent ?? this.configuredProfitMargin;
-  }
-
-  get configuredProfitMarginLabel(): string {
-    if (!this.context) return '';
-    return marginLabelForProductType(formType(this.context.form));
   }
 
   get effectiveCost(): number {
@@ -1075,11 +1065,6 @@ export class ProductFormPricingService {
       this.recalculatePriceFromCost();
       this.emitChange();
     }
-  }
-
-  /** Costo de los insumos de catálogo. */
-  supplyValue(): number {
-    return this.catalogSupplyValue();
   }
 
   /** Valor del packaging del producto (y de las piezas con el tilde). */

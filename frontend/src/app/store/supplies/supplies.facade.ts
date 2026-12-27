@@ -5,15 +5,12 @@ import { Supply, SupplyCategory } from '../../core/models';
 import { SuppliesActions } from './supplies.actions';
 import {
   selectSuppliesFiltered,
-  selectSuppliesLoaded,
   selectSuppliesLoading,
 } from './supplies.selectors';
 
 @Injectable({ providedIn: 'root' })
 export class SuppliesFacade {
   private readonly store = inject(Store);
-
-  readonly loaded$ = this.store.select(selectSuppliesLoaded);
   readonly loading$ = this.store.select(selectSuppliesLoading);
 
   load(refresh = false, category?: SupplyCategory): void {

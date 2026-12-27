@@ -455,25 +455,4 @@ export class ProductFormStateManagerService {
     state.sizeLengthCm = parsed.lengthCm ?? 0;
     state.sizeHeightCm = parsed.heightCm ?? 0;
   }
-
-  /**
-   * Reinicia los estados de cálculo y precios
-   */
-  resetPricingState(state: Partial<ProductFormState>): void {
-    if (!state) return;
-    state.costBreakdown = null;
-    state.computedPrice = null;
-    state.appliedMarginPercent = null;
-  }
-
-  /**
-   * Reinicia los componentes y campos relacionados
-   */
-  resetComponents(state: Partial<ProductFormState>): void {
-    if (!state) return;
-    state.components = [];
-    state.assemblyTimeHours = 0;
-    state.componentPicker = '';
-    state.componentQty = 1;
-  }
 }

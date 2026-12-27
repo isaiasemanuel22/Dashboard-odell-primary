@@ -164,8 +164,6 @@ export class ProductsComponent implements OnInit, OnDestroy {
     normalizeWholesaleDiscount(null);
 
   private belowMarginIds = new Set<string>();
-
-  readonly ProductType = ProductType;
   readonly typeFilters: { value: TypeFilter; label: string }[] = [
     { value: 'all', label: 'Todos' },
     { value: ProductType.FDM, label: 'FDM' },
@@ -587,12 +585,6 @@ export class ProductsComponent implements OnInit, OnDestroy {
   }
 
   onSearchChange(): void {
-    this.cdr.markForCheck();
-  }
-
-  setTypeFilter(filter: TypeFilter | string): void {
-    this.typeFilter = filter as TypeFilter;
-    this.categoryFilter = 'all';
     this.cdr.markForCheck();
   }
 

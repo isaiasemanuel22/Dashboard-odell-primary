@@ -7,7 +7,6 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { formatSupplyQuantity } from '../../shared/utils/supply-unit.util';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -460,13 +459,6 @@ export class DashboardComponent implements OnInit {
     return shown.join(' · ');
   }
 
-  /** «Quedan 10,2 ml» / «Quedan 0 unidades» / «Quedan 1 unidad». */
-  private formatLowStockRemaining(item: DashboardLowStockItem): string {
-    const qty = Number(item.quantity) || 0;
-    const rawUnit = (item.unit ?? '').trim() || 'unidad';
-    return `Quedan ${formatSupplyQuantity(qty, rawUnit)}`;
-  }
-
   inProgressCount(stats: DashboardStats): number {
     return stats.pendingOrders + stats.inProductionOrders;
   }
@@ -574,10 +566,6 @@ export class DashboardComponent implements OnInit {
         void this.router.navigate(['/productos']);
       },
     });
-  }
-
-  ifCollected(stats: DashboardStats): number {
-    return stats.walletBalance + stats.clientDebt;
   }
 
   receivableLines(rows: ClientReceivable[]): ReceivableLine[] {

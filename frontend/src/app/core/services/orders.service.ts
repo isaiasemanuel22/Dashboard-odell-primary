@@ -50,10 +50,6 @@ export class OrdersService {
     return this.http.get<Order[]>(`${this.baseUrl}/orders`, { params });
   }
 
-  getOrder(id: string): Observable<Order> {
-    return this.http.get<Order>(`${this.baseUrl}/orders/${id}`);
-  }
-
   getOrderOverview(id: string): Observable<OrderOverview> {
     return this.http.get<OrderOverview>(`${this.baseUrl}/orders/${id}/overview`).pipe(
       map((overview) => ({

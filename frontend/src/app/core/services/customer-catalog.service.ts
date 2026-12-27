@@ -57,21 +57,11 @@ export class CustomerCatalogService {
     );
   }
 
-  seed(customers: Customer[]): void {
-    for (const customer of customers) {
-      this.catalogFacade.upsertCustomer(normalizeCustomer(customer));
-    }
-  }
-
   upsert(customer: Customer): void {
     this.catalogFacade.upsertCustomer(normalizeCustomer(customer));
   }
 
   remove(id: string): void {
     this.catalogFacade.removeCustomer(id);
-  }
-
-  invalidate(): void {
-    this.catalogFacade.invalidate();
   }
 }

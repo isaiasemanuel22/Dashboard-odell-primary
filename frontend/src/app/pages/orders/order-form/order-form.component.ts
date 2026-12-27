@@ -30,7 +30,6 @@ import { RouterLink } from '@angular/router';
 import {
   CreateOrderPayload,
   CreateOrderPaymentPayload,
-  CostBreakdown,
   CreateQuotePayload,
   Customer,
   CustomerType,
@@ -81,7 +80,6 @@ import {
 } from '../../../shared/utils/loss-sale.util';
 import {
   buildOrderItems,
-  calculateLinePriceTotal,
   deriveOrderServices,
   isLineBillable,
   createEmptyLine,
@@ -99,7 +97,6 @@ import {
   lineFromOrderItem,
   lineMissingReasons as buildLineMissingReasons,
   orderLinesFromSaleCart,
-  orderLineStockHint,
   orderPaidAmount,
   ORDER_DESCRIPTION_MAX_LENGTH,
   serviceTypeOptions,
@@ -129,7 +126,6 @@ import {
   priceFromCostAndMargin,
   getMarginForService,
 } from '../../../shared/utils/pricing.util';
-import { serviceTypeLabel } from '../../../shared/constants/labels';
 import { DEPOSIT_FACTOR } from '../../../shared/utils/quote-document.util';
 import {
   normalizeEstampadoPrints,
@@ -278,8 +274,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly paperTypeOptions = paperTypeOptions();
-  readonly PriceType = PriceType;
-  readonly PaymentMethod = PaymentMethod;
 
   readonly uploadDescriptionImage: DbFileUploadFn = (file) =>
     firstValueFrom(this.mediaUpload.uploadProductImage(file));
@@ -383,17 +377,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
   detailsExpanded = false;
 
   readonly serviceTypeOptions = serviceTypeOptions();
-  readonly discountModeOptions: DbSelectOption[] = [
-    { value: 'none', label: 'Sin descuento' },
-    { value: 'percent', label: 'Porcentaje (%)' },
-    { value: 'amount', label: 'Monto fijo ($)' },
-  ];
   readonly descriptionMaxLength = ORDER_DESCRIPTION_MAX_LENGTH;
-  readonly ServiceType = ServiceType;
-  readonly isDesignService = isDesignService;
-  readonly isGraphicDesignService = isGraphicDesignService;
-  readonly isImpresion3DLine = isImpresion3DLine;
-  readonly isEstampadoLine = isEstampadoLine;
 
   get isQuoteForm(): boolean {
     return this.variant === 'quote';
@@ -410,15 +394,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
 
   get quoteValidityLabel(): string {
     return quoteValidUntilLong(this.quote?.quotedAt);
-  }
-
-  get linesHint(): string {
-    if (this.isQuoteForm) {
-      const count = this.lines.length;
-      const noun = count === 1 ? 'línea' : 'líneas';
-      return `${count} ${noun} · una por servicio`;
-    }
-    return this.orderLinesCountLabel;
   }
 
   get submitLabel(): string {
@@ -756,12 +731,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     });
   }
 
-  get submitMissingLabel(): string {
-    const items = this.submitMissing;
-    if (!items.length) return '';
-    return `Falta: ${items.join(', ')}`;
-  }
-
   get isEditing(): boolean {
     if (this.isQuoteForm) return this.quote !== null;
     return this.order !== null;
@@ -882,23 +851,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     return `${days} ${noun} desde hoy`;
   }
 
-  get orderLinesCountLabel(): string {
-    const count = this.lines.length;
-    const noun = count === 1 ? 'línea' : 'líneas';
-    const taskNoun = count === 1 ? 'tarea' : 'tareas';
-    return `${count} ${noun} - se van a crear ${count} ${taskNoun} en la cola`;
-  }
-
-  get subtotalLinesLabel(): string {
-    const count = this.billableLines.length || this.lines.length;
-    const noun = count === 1 ? 'línea' : 'líneas';
-    return `Subtotal - ${count} ${noun}`;
-  }
-
-  get validLines(): OrderLineDraft[] {
-    return this.lines.filter((line) => isLineValid(line));
-  }
-
   get billableLines(): OrderLineDraft[] {
     return this.lines.filter((line) => isLineBillable(line));
   }
@@ -1005,18 +957,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
       discount.discountPercent,
       discount.discountAmount,
     );
-  }
-
-  get hasDiscount(): boolean {
-    return this.discountMode !== 'none';
-  }
-
-  get showProfitPreview(): boolean {
-    return this.billableLines.length > 0;
-  }
-
-  get settingsReady(): boolean {
-    return this.generalSettings != null && this.profitMargins != null;
   }
 
   get totalCost(): number {
@@ -1330,12 +1270,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     this.uiMetaChange.emit();
   }
 
-  unitPriceForLine(line: OrderLineDraft): number {
-    return isDesignService(line.serviceType)
-      ? this.designUnitPriceForLine(line)
-      : Number(line.unitPrice) || 0;
-  }
-
   get errorMarginPercent(): number {
     return Math.min(
       Math.max(Number(this.generalSettings?.errorMarginPercent) || 0, 0),
@@ -1346,52 +1280,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
   /** Catálogo RESINA o presupuesto manual en modo resina. */
   isResinProductLine(line: OrderLineDraft): boolean {
     return isResinQuoteLine(line, this.productForLine(line));
-  }
-
-  fdmBreakdown(line: OrderLineDraft): CostBreakdown | null {
-    if (!this.generalSettings) return null;
-    const product = this.productForLine(line);
-    const isResin = this.isResinProductLine(line);
-    const resinType =
-      product && 'resinType' in product && product.resinType
-        ? product.resinType
-        : line.resinType;
-    const resinReady =
-      isResin &&
-      !!resinType &&
-      ((Number(line.grams) || 0) > 0 || (Number(line.printTimeHours) || 0) > 0);
-    if (!isResin && !isFdmQuoteConfigured(line)) return null;
-    if (isResin && !resinReady) return null;
-
-    // N1: FDM sin marca → promedio del tipo (igual que el selector).
-    const filamentsForQuote = isResin
-      ? undefined
-      : (line.filaments ?? []).map((row) => ({ ...row, brand: undefined }));
-
-    return this.costCalculator.calculateCost(
-      {
-        type: isResin ? ProductType.RESINA : ProductType.FDM,
-        grams: Number(line.grams) || 0,
-        printTimeHours: Number(line.printTimeHours) || 0,
-        workTimeHours: Number(line.workTimeHours) || 0,
-        filamentType: isResin
-          ? undefined
-          : (line.filamentType as FilamentType),
-        filaments: filamentsForQuote?.length ? filamentsForQuote : undefined,
-        brand:
-          isResin && product && 'brand' in product
-            ? product.brand
-            : undefined,
-        resinType: isResin ? resinType : undefined,
-        washMinutes: isResin
-          ? resolveOrderQuoteWashMinutes(line, product)
-          : undefined,
-        cureMinutes: isResin
-          ? resolveOrderQuoteCureMinutes(line, product)
-          : undefined,
-      },
-      { settings: this.generalSettings, supplies: this.suppliesForCost() },
-    );
   }
 
   quoteFilaments(line: OrderLineDraft): FdmFilamentLine[] {
@@ -1411,7 +1299,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (line.chargeMode) return line.chargeMode;
     return 'hours';
   }
-
 
   estampadoCosts(line: OrderLineDraft): {
     prints: number;
@@ -1529,45 +1416,12 @@ export class OrderFormComponent implements OnChanges, OnInit {
     ];
   }
 
-
-  /**
-   * Insumos para costeo. Si el array del form aún está vacío, no pasar []
-   * (taparía el store en ProductCostCalculationService y el alcohol sale $0).
-   */
-  private suppliesForCost(): Supply[] | undefined {
-    return this.supplies.length ? this.supplies : undefined;
-  }
-
-  private suppliesWithoutPrice(): string[] {
-    const names = new Set<string>();
-    for (const line of this.lines) {
-      if (!isEstampadoLine(line.serviceType)) continue;
-      for (const entry of normalizeEstampadoSupplies(line.estampadoSupplies)) {
-        const supply = this.supplies.find((item) => item.id === entry.supplyId);
-        if (supply && !(Number(supply.unitPrice) > 0)) names.add(supply.name);
-      }
-    }
-    return [...names];
-  }
-
-  plainAmount(value: number): string {
-    return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(
-      Number(value) || 0,
-    );
-  }
-
   private money(value: number): string {
     return new Intl.NumberFormat('es-AR', {
       style: 'currency',
       currency: 'ARS',
       maximumFractionDigits: 0,
     }).format(Number(value) || 0);
-  }
-
-  private formatNumber(value: number): string {
-    return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(
-      Number(value) || 0,
-    );
   }
 
   designMarginFor(line: OrderLineDraft): number {
@@ -1652,14 +1506,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     this.priceType = this.isResellerCustomer
       ? PriceType.MAYORISTA
       : PriceType.LISTA;
-  }
-
-  serviceLabel(serviceType: ServiceType): string {
-    return serviceTypeLabel(serviceType);
-  }
-
-  lineServiceOptions() {
-    return this.serviceTypeOptions;
   }
 
   productForLine(line: OrderLineDraft): Product | undefined {
@@ -1818,7 +1664,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     };
   }
 
-
   serviceRate(line: OrderLineDraft): number {
     if (!this.generalSettings) return 0;
     if (isGraphicDesignService(line.serviceType)) {
@@ -1830,14 +1675,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     return 0;
   }
 
-  designRateMissingHint(line: OrderLineDraft): string | null {
-    if (!isDesignService(line.serviceType)) return null;
-    if (this.serviceRate(line) > 0) return null;
-    return isGraphicDesignService(line.serviceType)
-      ? 'Tarifa de diseño sin cargar en Ajustes'
-      : 'Tarifa de modelado sin cargar en Ajustes';
-  }
-
   /** §10: la entrega sugerida son 7 días de calendario, no días hábiles. */
   private countCalendarDaysFromToday(dueDateInput: string): number {
     const due = new Date(`${dueDateInput}T12:00:00`);
@@ -1846,14 +1683,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     start.setHours(12, 0, 0, 0);
     if (due < start) return 0;
     return Math.round((due.getTime() - start.getTime()) / 86_400_000);
-  }
-
-  designUnitPriceForLine(line: OrderLineDraft): number {
-    return line.designUnitPrice ?? line.unitPrice;
-  }
-
-  linePriceTotal(line: OrderLineDraft): number {
-    return calculateLinePriceTotal(line);
   }
 
   productUnitCost(line: OrderLineDraft): number {
@@ -1885,16 +1714,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     order: Order | null;
     value: Record<string, number>;
   } | null = null;
-
-  lineStockHint(line: OrderLineDraft): string | null {
-    const product = this.products.find((p) => p.id === line.productId);
-    return orderLineStockHint(
-      line,
-      product,
-      this.products,
-      this.ownReservedByProduct[line.productId ?? ''] ?? 0,
-    );
-  }
 
   addLine(): void {
     this.lines = [...this.lines, createEmptyLine(ServiceType.IMPRESION_3D)];
@@ -2163,41 +1982,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
    */
   private lineMissingReasons(line: OrderLineDraft, lineNumber: number): string[] {
     return buildLineMissingReasons(line, lineNumber, this.productForLine(line));
-  }
-
-  get quoteNeedsCustomerHint(): string {
-    if (!this.isQuoteForm || this.customerId.trim()) return '';
-    return 'Elegí un cliente para crear el presupuesto (Enviado). El borrador puede guardarse sin cliente.';
-  }
-
-  /** Líneas incompletas que no se guardan en el borrador. */
-  get draftIncompleteLinesNote(): string {
-    if (!this.isQuoteForm || this.keepsQuoteStatus) return '';
-    const incomplete = this.lines.filter(
-      (line) => !isLineBlank(line) && !isLineValid(line),
-    ).length;
-    if (!incomplete) return '';
-    const noun = incomplete === 1 ? 'línea incompleta' : 'líneas incompletas';
-    return `${incomplete} ${noun}: el borrador las deja afuera hasta que las completes.`;
-  }
-
-  /** Aviso del pie de presupuesto: distingue borrador guardable de envío. */
-  get quoteFooterLabel(): string {
-    if (!this.isQuoteForm) return this.submitMissingLabel;
-    const send = this.quoteSubmitMissing(false);
-    if (!send.length) return '';
-    const draft = this.quoteSubmitMissing(true);
-    if (draft.length === 0) {
-      return `Para crear el presupuesto falta: ${send.join(', ')}. Podés guardarlo como borrador.`;
-    }
-    return `Falta: ${send.join(', ')}`;
-  }
-
-  /** Qué falta para «Guardar borrador» (vacío si se puede guardar). */
-  get draftMissingLabel(): string {
-    if (!this.isQuoteForm) return '';
-    const items = this.quoteSubmitMissing(true);
-    return items.length ? `Borrador: falta ${items.join(', ')}` : '';
   }
 
   private loadResponsibleChoices(): void {

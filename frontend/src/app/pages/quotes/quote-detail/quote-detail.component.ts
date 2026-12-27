@@ -71,7 +71,6 @@ import {
 import { WA_KEY_QUOTE } from '../../../shared/utils/whatsapp-template-key.util';
 import { WhatsAppNotifyComponent } from '../../../components/whatsapp-notify/whatsapp-notify.component';
 import {
-  calculateLinePriceTotal,
   calculateOrderDiscount,
   orderItemsToPayload,
   calculateOrderSubtotal,
@@ -366,10 +365,6 @@ export class QuoteDetailComponent implements OnInit {
     });
   }
 
-  get estimatedProfit(): number {
-    return this.profitSummary.finalProfit;
-  }
-
   lineProfitOf(item: QuoteItem): LineProfit {
     return lineProfit(item);
   }
@@ -535,17 +530,6 @@ export class QuoteDetailComponent implements OnInit {
     return !!this.quote;
   }
 
-  get showMobileAccept(): boolean {
-    if (!this.quote) return false;
-    if (this.quote.orderId) return false;
-    return this.canGenerateOrder || this.editable;
-  }
-
-  get mobileAcceptLabel(): string {
-    if (this.canGenerateOrder) return 'Aceptar y crear pedido';
-    return 'Aceptar y crear pedido';
-  }
-
   get mobileDockActions(): MobileDockAction[] {
     if (!this.quote) return [];
     const share = this.canShare;
@@ -637,10 +621,6 @@ export class QuoteDetailComponent implements OnInit {
         status,
         label: QUOTE_STATUS_LABELS[status],
       }));
-  }
-
-  lineSubtotal(item: QuoteItem): number {
-    return calculateLinePriceTotal(item);
   }
 
   readonly wholesaleFloorNote = WHOLESALE_FLOOR_NOTE;

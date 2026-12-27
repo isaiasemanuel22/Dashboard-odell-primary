@@ -90,9 +90,9 @@ import { MobileFormStepComponent } from '../../../components/mobile-form-step/mo
 import { MobileStepperComponent } from '../../../components/mobile-stepper/mobile-stepper.component';
 import { MobileSheetComponent } from '../../../components/mobile-sheet/mobile-sheet.component';
 import { FormDialogService } from '../../../modals/form-dialog.service';
+import { normalizeSearchText } from '../../../shared/utils/search-text.util';
 
 let cartLineKey = 0;
-import { normalizeSearchText } from '../../../shared/utils/search-text.util';
 
 @Component({
   selector: 'app-sale-form',
@@ -214,14 +214,6 @@ export class SaleFormComponent implements OnChanges {
     return `Carrito · ${pluralize(count, 'producto', 'productos')}`;
   }
 
-  get productOptions(): DbSelectOption[] {
-    return this.products.map((product) => ({
-      value: product.id,
-      label: `${product.name} · ${this.formatPrice(productSalePrice(product))} · ${this.availableStock(product.id)} disp.${this.reservedLabel(product.id)}`,
-      disabled: this.availableStock(product.id) < 1,
-    }));
-  }
-
   get searchableProducts(): Product[] {
     const query = normalizeSearchText(this.productSearch);
     if (!query) return [];
@@ -232,10 +224,6 @@ export class SaleFormComponent implements OnChanges {
         return normalizeSearchText(product.name).includes(query);
       })
       .slice(0, 8);
-  }
-
-  get hasAvailableProducts(): boolean {
-    return this.products.some((product) => this.availableStock(product.id) > 0);
   }
 
   get cartSubtotal(): number {
@@ -487,13 +475,6 @@ export class SaleFormComponent implements OnChanges {
     }, 2200);
   }
 
-  onProductChange(): void {
-    this.pickerError =
-      this.productId && this.availableStock(this.productId) < 1
-        ? 'Este producto no tiene stock disponible. Creá un pedido para producirlo.'
-        : '';
-  }
-
   addProductFromSearch(product: Product): void {
     this.productId = product.id;
     this.pickQuantity = 1;
@@ -559,10 +540,6 @@ export class SaleFormComponent implements OnChanges {
       return;
     }
     this.saleCart.updateLineQuantity(line.key, quantity);
-  }
-
-  bumpQuantity(line: SaleCartLine, delta: number): void {
-    this.updateLineQuantity(line, line.quantity + delta);
   }
 
   lineImage(line: SaleCartLine): string | null {

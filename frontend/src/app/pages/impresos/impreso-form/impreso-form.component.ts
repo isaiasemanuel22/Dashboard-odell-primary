@@ -35,7 +35,6 @@ import {
   calculatePaperCostFromPricePerSqm,
   paperReferenceKey,
   printFitsReferenceSheet,
-  pricePerSqmFromReferenceSheet,
 } from '../../../shared/utils/paper-cost.util';
 
 const PAPER_TYPE_OPTIONS: DbSelectOption[] = [
@@ -156,10 +155,5 @@ export class ImpresoFormComponent implements OnChanges {
       this.widthCm = 0;
       this.lengthCm = 0;
     }
-  }
-
-  private getPricePerSqm(type: PaperType): number {
-    if (!this.settings) return 0;
-    return this.settings.paperPricesPerSqm[paperReferenceKey(type)];
   }
 }

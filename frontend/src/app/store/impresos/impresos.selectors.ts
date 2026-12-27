@@ -12,11 +12,6 @@ export const selectImpresosLoaded = createSelector(
   (state) => state.loaded,
 );
 
-export const selectImpresosLoading = createSelector(
-  selectImpresosState,
-  (state) => state.loading,
-);
-
 export const selectImpresos = createSelector(selectImpresosState, (state) =>
   selectAllImpresos(state.items),
 );

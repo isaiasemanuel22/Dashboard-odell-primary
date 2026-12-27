@@ -18,9 +18,9 @@ import {
 } from '@angular/forms';
 import { DbFormFieldComponent } from '../db-form-field/db-form-field.component';
 import { DbAutocompleteOption } from './db-autocomplete.types';
+import { normalizeSearchText } from '../../../shared/utils/search-text.util';
 
 let dbAutocompleteId = 0;
-import { normalizeSearchText } from '../../../shared/utils/search-text.util';
 
 @Component({
   selector: 'db-autocomplete',
@@ -135,11 +135,6 @@ export class DbAutocompleteComponent implements ControlValueAccessor, OnChanges 
     if (this.disabled) return;
     this.isOpen = true;
     this.highlightedIndex = -1;
-  }
-
-  focusInput(): void {
-    this.inputRef?.nativeElement.focus();
-    this.onFocus();
   }
 
   onQueryChange(nextQuery: string): void {

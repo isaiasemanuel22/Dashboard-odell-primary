@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   Order,
@@ -60,14 +60,11 @@ import { SettingsFacade } from '../../../store/settings/settings.facade';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
 import {
   ORDER_DESCRIPTION_MAX_LENGTH,
-  calculateOrderSubtotal,
   calculateOrderDiscount,
-  calculateLinePriceTotal,
   cancelOrderConfirmMessage,
   formatOrderMobileDeliveryLabel,
   isDesignService,
   orderBalanceAmount,
-  orderDepositAmount,
   orderItemsToPayload,
   orderIsOverdue,
   orderOverdueDays,
@@ -87,7 +84,6 @@ import {
   RichTextPipe,
   PlainTextLengthPipe,
 } from '../../../shared/pipes/labels.pipe';
-import { priorityTierClass } from '../../../shared/utils/priority.helpers';
 import {
   applyLinePercent,
   applyLineTotal,
@@ -180,7 +176,6 @@ type MobileAccordionKey =
 })
 export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly ordersService = inject(OrdersService);
   private readonly userAccess = inject(UserAccessService);
   private readonly printJobsService = inject(PrintJobsService);
@@ -316,7 +311,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private wholesalePercentSetting = 0;
 
   readonly descriptionMaxLength = ORDER_DESCRIPTION_MAX_LENGTH;
-  readonly priorityTierClass = priorityTierClass;
   readonly taskKindLabels = TASK_KIND_LABELS;
   readonly isDesignService = isDesignService;
 
@@ -385,17 +379,8 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     );
   }
 
-  lineSubtotal(item: Order['items'][number]): number {
-    return calculateLinePriceTotal(item);
-  }
-
   printUnitPrice(item: Order['items'][number]): number {
     return resolveLinePrintUnitPrice(item);
-  }
-
-  get orderSubtotal(): number {
-    if (!this.order) return 0;
-    return calculateOrderSubtotal(this.order.items);
   }
 
   get orderDiscount(): number {
@@ -494,10 +479,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   get balanceAmount(): number {
     return this.order ? orderBalanceAmount(this.order) : 0;
-  }
-
-  get depositAmount(): number {
-    return this.order ? orderDepositAmount(this.order) : 0;
   }
 
   get paidPercent(): number {
@@ -799,10 +780,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     return this.mobileOpenAccordions.has(key);
   }
 
-  toggleAccordion(key: MobileAccordionKey): void {
-    this.setAccordionOpen(key, !this.isAccordionOpen(key));
-  }
-
   setAccordionOpen(key: MobileAccordionKey, open: boolean): void {
     // Uno abierto por vez: el detalle no se vuelve interminable.
     this.mobileOpenAccordions.clear();
@@ -895,11 +872,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   openAssignCustomer(): void {
     this.assignCustomerOpen = true;
-    this.cdr.markForCheck();
-  }
-
-  toggleMobileAlerts(): void {
-    this.mobileAlertsExpanded = !this.mobileAlertsExpanded;
     this.cdr.markForCheck();
   }
 
@@ -1234,10 +1206,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       this.assignCustomerId = customer.id;
       this.assignCustomer();
     });
-  }
-
-  deleteOrder(): void {
-    this.cancelOrder();
   }
 
   private handleRealtime(event: RealtimeEvent): void {

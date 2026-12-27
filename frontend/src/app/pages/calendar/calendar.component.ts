@@ -123,7 +123,6 @@ export class CalendarComponent implements OnInit {
 
   readonly eventKind = CalendarEntryKind.EVENT;
   readonly reminderKind = CalendarEntryKind.REMINDER;
-  readonly typeLabels = TYPE_LABELS;
 
   readonly viewOptions: DbSegmentOption<CalendarView>[] = [
     { value: 'month', label: 'Mes' },

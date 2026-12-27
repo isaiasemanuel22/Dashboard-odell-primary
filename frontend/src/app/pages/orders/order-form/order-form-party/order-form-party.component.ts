@@ -69,6 +69,4 @@ export class OrderFormPartyComponent {
   @Output() salesChannelChange = new EventEmitter<string | null>();
   @Output() responsibleUserIdChange = new EventEmitter<string>();
   @Output() priceTypeChange = new EventEmitter<PriceType>();
-
-  readonly PriceType = PriceType;
 }

@@ -315,10 +315,6 @@ export class GeneralValuesComponent
     this.selectedProfileId = null;
   }
 
-  toggleMenu(id: string): void {
-    this.openMenuId = this.openMenuId === id ? null : id;
-  }
-
   supplyCaption(profile: MachineProfile): string | null {
     if (!this.isWash(profile) || !profile.washSupplyId) return null;
     const supply = this.supplies.find(

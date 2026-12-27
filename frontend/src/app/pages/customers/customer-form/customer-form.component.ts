@@ -68,8 +68,6 @@ export class CustomerFormComponent implements OnInit, OnChanges {
   @Output() save = new EventEmitter<CreateCustomerPayload>();
   @Output() cancel = new EventEmitter<void>();
 
-  readonly CustomerType = CustomerType;
-
   readonly typeOptions: DbSegmentOption<CustomerType>[] = (
     Object.values(CustomerType) as CustomerType[]
   ).map((value) => ({

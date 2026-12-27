@@ -40,7 +40,6 @@ export class AuthService {
   private localTestSession = false;
 
   readonly currentUser$ = this.currentUserSubject.asObservable();
-  readonly ready$ = this.readySubject.asObservable();
 
   constructor() {
     this.googleProvider.setCustomParameters({ prompt: 'select_account' });

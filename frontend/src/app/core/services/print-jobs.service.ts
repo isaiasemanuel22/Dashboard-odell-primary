@@ -118,12 +118,6 @@ export class PrintJobsService {
       .pipe(map((job) => normalizePrintJob(job)));
   }
 
-  getPrintJobs(): Observable<PrintJob[]> {
-    return this.http
-      .get<Array<PrintJob & { taskType?: string }>>(this.baseUrl)
-      .pipe(map((jobs) => normalizePrintJobs(jobs)));
-  }
-
   getPrintJobsByOrder(orderId: string): Observable<PrintJob[]> {
     return this.http
       .get<Array<PrintJob & { taskType?: string }>>(this.baseUrl, {
@@ -187,14 +181,6 @@ export class PrintJobsService {
     return this.http
       .get<PrintJob & { taskType?: string }>(`${this.baseUrl}/${id}`)
       .pipe(map((job) => normalizePrintJob(job)));
-  }
-
-  /** Alias explícito del brief fase 2 (mismo PATCH que updatePrintJob). */
-  updateJob(
-    id: string,
-    patch: UpdatePrintJobPayload,
-  ): Observable<PrintJobUpdateResult> {
-    return this.updatePrintJob(id, patch);
   }
 
   updatePrintJob(

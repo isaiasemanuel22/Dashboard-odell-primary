@@ -148,14 +148,6 @@ export class OrderDetailDeliveriesComponent implements OnChanges {
     this.cdr.markForCheck();
   }
 
-  stepDelivery(itemIndex: number, delta: number): void {
-    const item = this.order.items[itemIndex];
-    if (!item) return;
-    const max = this.itemDeliverableMax(item, itemIndex);
-    const current = Math.trunc(Number(this.deliveryDraft[itemIndex]) || 0);
-    this.setDeliveryQuantity(itemIndex, current + delta);
-  }
-
   setDeliveryQuantity(itemIndex: number, quantity: number): void {
     const item = this.order.items[itemIndex];
     if (!item) return;

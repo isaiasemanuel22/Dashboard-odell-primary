@@ -6,8 +6,3 @@ export function formatDecimalEs(value: number, maxDecimals = 2): string {
     maximumFractionDigits: maxDecimals,
   }).format(safe);
 }
-
-/** Horas con coma decimal: «14,2 h». */
-export function formatHoursEs(value: number, maxDecimals = 2): string {
-  return `${formatDecimalEs(value, maxDecimals)} h`;
-}

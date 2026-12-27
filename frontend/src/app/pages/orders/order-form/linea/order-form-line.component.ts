@@ -152,12 +152,7 @@ import {
 } from '../../../../shared/utils/wholesale-example.util';
 import { combineLatest } from 'rxjs';
 import { shortId, sortAndDisambiguateOptions } from '../../../../shared/utils/search-text.util';
-import { formatCurrencyArs } from '../../../../shared/utils/currency-ars.util';
-import {
-  hasProductDiscount,
-  productDiscountLabel,
-  productSalePrice,
-} from '../../../../shared/utils/product-discount.util';
+import { productSalePrice } from '../../../../shared/utils/product-discount.util';
 
 export type OrderFormLineVariant = 'quote' | 'order';
 
@@ -394,12 +389,6 @@ export class OrderFormLineComponent implements OnInit {
 
   get appliedUnitPriceLabel(): string {
     return `${this.money(this.appliedUnitPrice)} c/u`;
-  }
-
-  adjustQuantity(delta: number): void {
-    const next = Math.max(1, Math.round(Number(this.line.quantity) || 1) + delta);
-    this.line.quantity = next;
-    this.onQuantityChange();
   }
 
   setQuantity(value: number): void {
@@ -800,47 +789,6 @@ export class OrderFormLineComponent implements OnInit {
     return this.serviceRate <= 0 && !(this.editableUnitPrice > 0);
   }
 
-  get suggestedUnitPriceHint(): string {
-    return this.unitPriceAnnotation();
-  }
-
-  get unitPriceHint(): string {
-    return this.catalogLineHint ?? this.unitPriceAnnotation();
-  }
-
-  /**
-   * Línea de producto del catálogo sin precio manual: lista, descuento propio y
-   * margen sobre el precio cobrado (no el «Calculado» por costo).
-   */
-  private get catalogLineHint(): string | null {
-    const product = this.product;
-    if (!product || this.line.unitPriceManual || this.isExtraLine) return null;
-    if (!(Number(product.price) > 0)) return null;
-    const parts = [`Precio de lista del catálogo ${this.money(Number(product.price))}`];
-    if (hasProductDiscount(product)) {
-      parts.push(`Descuento del producto ${productDiscountLabel(product, formatCurrencyArs)}`);
-    }
-    const margin = this.unitMarginPercent(Number(this.line.unitPrice) || 0);
-    if (margin != null) {
-      parts.push(`margen ${margin}%`);
-    }
-    return parts.join(' · ');
-  }
-
-  get fdmPricingHint(): string {
-    if (this.isCatalogLocked) {
-      return 'Costo calculado con los datos del producto (solo lectura).';
-    }
-    return 'Presupuesto calculado según configuración de costos y margen de Impresión 3D.';
-  }
-
-  get estampadoPricingHint(): string {
-    if (this.isCatalogLocked) {
-      return 'Costo calculado con los datos del producto (solo lectura).';
-    }
-    return 'Presupuesto calculado con insumos, impresos y bajadas + margen de Estampado.';
-  }
-
   get serviceRate(): number {
     if (!this.generalSettings) return 0;
     if (isGraphicDesignService(this.line.serviceType)) {
@@ -850,10 +798,6 @@ export class OrderFormLineComponent implements OnInit {
       return this.generalSettings.modelingRatePerHour ?? 0;
     }
     return 0;
-  }
-
-  get isCatalogLocked(): boolean {
-    return !!this.line.productId?.trim();
   }
 
   get usePlainCostPrefix(): boolean {
@@ -1002,34 +946,6 @@ export class OrderFormLineComponent implements OnInit {
     this.emitChanged();
   }
 
-  onUnitPriceChange(raw: number | string): void {
-    const price = Number(raw) || 0;
-    this.line.unitPrice = price;
-    if (price !== 0) {
-      this.line.unitPriceManual = true;
-    } else {
-      this.line.unitPriceManual = undefined;
-    }
-    if (isDesignService(this.line.serviceType)) {
-      this.line.designUnitPrice = this.line.unitPrice;
-    }
-    this.emitChanged();
-  }
-
-  onDesignUnitPriceChange(raw: number | string): void {
-    const price = Number(raw) || 0;
-    this.line.designUnitPrice = price;
-    this.line.unitPrice = price;
-    if (price !== 0) {
-      this.line.unitPriceManual = true;
-    } else {
-      this.line.unitPriceManual = undefined;
-    }
-    this.line.unitCost = this.designServiceCost();
-    this.syncDesignPrintLine();
-    this.emitChanged();
-  }
-
   get editableUnitPrice(): number {
     return lineListUnitPrice(this.line);
   }
@@ -1075,14 +991,6 @@ export class OrderFormLineComponent implements OnInit {
 
   readonly wholesaleFloorNote = WHOLESALE_FLOOR_NOTE;
 
-  /** «Descuento del producto −15 %» si la línea usa el precio de venta del catálogo. */
-  get productDiscountNote(): string {
-    const product = this.product;
-    if (!product || this.line.unitPriceManual || this.isExtraLine) return '';
-    if (!hasProductDiscount(product)) return '';
-    return `Descuento del producto ${productDiscountLabel(product, formatCurrencyArs)}`;
-  }
-
   get wholesaleLineTotalPreview(): number {
     const qty = Math.max(0, Number(this.line.quantity) || 0);
     return Math.round(this.wholesaleUnitPricePreview * qty);
@@ -1115,27 +1023,6 @@ export class OrderFormLineComponent implements OnInit {
     const margin = this.wholesaleMarginOnCostPercent;
     const profit = this.money(this.wholesaleUnitProfit);
     return `Margen por mayor ${margin}% · gana ${profit} / u`;
-  }
-
-  onEditableUnitPriceChange(raw: number | string): void {
-    this.unitPriceTouched = true;
-    // El usuario edita precio de lista; limpiar listUnitPrice para no descontar 2 veces.
-    this.line.listUnitPrice = undefined;
-    if (this.isDesign()) {
-      this.onDesignUnitPriceChange(raw);
-      return;
-    }
-    if (isThirdPartyService(this.line.serviceType)) {
-      // §16.3: el costo copia el precio mientras esté vacío o igual al precio
-      // anterior; editado a mano (o con el precio en 0) no se toca.
-      const previousPrice = Number(this.line.unitPrice) || 0;
-      const currentCost = Number(this.line.unitCost) || 0;
-      const nextPrice = Number(raw) || 0;
-      if (nextPrice > 0 && (currentCost === 0 || currentCost === previousPrice)) {
-        this.line.unitCost = nextPrice;
-      }
-    }
-    this.onUnitPriceChange(raw);
   }
 
   /** Servicios de un tercero e insumos: el costo unitario se carga a mano. */

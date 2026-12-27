@@ -30,13 +30,10 @@ import {
   resolveResinPricePerLiter,
 } from '../../../../shared/utils/material-type-price.util';
 import { SettingsFacade } from '../../../../store/settings/settings.facade';
-import { selectPrintProfileForCost } from '../../../../shared/utils/machine-profile.util';
-import { totalFdmFilamentGrams } from '../../../../shared/utils/fdm.helpers';
 import {
   getMarginForProductType,
   marginLabelForProductType,
 } from '../../../../shared/utils/pricing.util';
-import { formatHoursEs } from '../../../../shared/utils/decimal-es.util';
 import {
   DISCOUNT_PERCENT_MAX,
   DiscountMode,
@@ -152,61 +149,6 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  get gramsLabel(): string | null {
-    const type = this.form.controls.type.value;
-    if (type === ProductType.FDM) {
-      return `${totalFdmFilamentGrams(this.form.controls.filamentLines.value)} g`;
-    }
-    if (type === ProductType.RESINA) {
-      return `${Number(this.form.controls.grams.value) || 0} ml`;
-    }
-    return null;
-  }
-
-  get purgeLabel(): string | null {
-    if (this.form.controls.type.value !== ProductType.FDM) return null;
-    const grams = Math.max(0, Number(this.form.controls.purgeGrams.value) || 0);
-    if (grams <= 0) return null;
-    const label = new Intl.NumberFormat('es-AR', {
-      maximumFractionDigits: 1,
-    }).format(grams);
-    return `${label} g`;
-  }
-
-  get lightLabel(): string | null {
-    const printer = this.printProfile();
-    return printer ? `${printer.watts} W` : null;
-  }
-
-  get machineLabel(): string | null {
-    const printer = this.printProfile();
-    return printer ? `${this.money(printer.costPerHour)}/h` : null;
-  }
-
-  get errorMarginLabel(): string | null {
-    if (!this.settings) return null;
-    return `${this.settings.errorMarginPercent}%`;
-  }
-
-  get laborLabel(): string | null {
-    if (!this.settings) return null;
-    return `${this.money(this.settings.laborCostPerHour)}/h`;
-  }
-
-  get piecesUnitsLabel(): string | null {
-    const units = this.facade.components.reduce(
-      (sum, item) => sum + Math.max(1, Math.trunc(Number(item.quantity) || 1)),
-      0,
-    );
-    return units > 0 ? `${units} u` : null;
-  }
-
-  get assemblyHoursLabel(): string | null {
-    const hours = Number(this.form.controls.assemblyTimeHours.value) || 0;
-    if (hours <= 0) return null;
-    return formatHoursEs(hours);
-  }
-
   /** Objetivo del área (ajustes), no el margen del precio cargado. */
   get targetMarginPercent(): number {
     if (!this.settings) return 0;
@@ -219,23 +161,6 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
   get targetMarginLabel(): string {
     if (this.form.controls.type.value === ProductType.COMBO) return 'Combo';
     return marginLabelForProductType(this.form.controls.type.value);
-  }
-
-  get isEstampadoType(): boolean {
-    return this.form.controls.type.value === ProductType.ESTAMPADO;
-  }
-
-  /** Etiquetas de las líneas de costo según el tipo de producto. */
-  get materialLineLabel(): string {
-    return this.isEstampadoType ? 'Impresos' : 'Material';
-  }
-
-  get energyLineLabel(): string {
-    return this.isEstampadoType ? 'Luz (plancha)' : 'Luz';
-  }
-
-  get machineLineLabel(): string {
-    return this.isEstampadoType ? 'Plancha' : 'Máquina';
   }
 
   /** Insumos y materiales sin precio: el costo mostrado queda incompleto. */
@@ -287,10 +212,6 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     // Margen total: (precio − costo total) ÷ costo total, con mano de obra.
     const margin = totalMarginPercentRounded(price, cost);
     return `El precio de venta (${this.money(price)}) está por debajo del costo (${this.money(cost)}): margen ${margin}%. Se vende a pérdida.`;
-  }
-
-  get supplyCost(): number {
-    return this.pricing.supplyValue();
   }
 
   /** Valor + error del insumo (para restar del total al mostrar la base del margen). */
@@ -481,11 +402,6 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Margen total: sobre el costo total, con todo adentro. */
-  totalMargin(salePrice: number, totalCost: number): number | null {
-    return totalMarginPercentRounded(salePrice, totalCost);
-  }
-
   // ── Descuento propio del producto (§16.1.2) ─────────────────────────
 
   /** Precio de venta = lista − descuento del formulario. */
@@ -575,19 +491,6 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
 
   setSavings(componentsPrice: number, salePrice: number): number {
     return Math.max(0, Math.round((Number(componentsPrice) || 0) - (Number(salePrice) || 0)));
-  }
-
-  private printProfile() {
-    if (!this.settings) return null;
-    const preferred =
-      this.form.controls.type.value === ProductType.FDM
-        ? this.form.controls.preferredPrinterId.value
-        : null;
-    return selectPrintProfileForCost(
-      this.settings,
-      this.form.controls.type.value,
-      preferred,
-    ) ?? null;
   }
 
   private money(value: number): string {

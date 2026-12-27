@@ -48,7 +48,6 @@ import {
   formComponents,
   formIncludesPieces,
   formType,
-  hasEstampadoPricingInput,
   isForm3D,
   isFormCombo,
   isFormEstampado,
@@ -230,10 +229,6 @@ export class ProductFormFacade {
     return this.form.controls.filamentType.value;
   }
 
-  get suggestedPrice() {
-    return this.form.controls.suggestedPrice.value;
-  }
-
   get isCombo() {
     return isFormCombo(this.form);
   }
@@ -337,10 +332,6 @@ export class ProductFormFacade {
     return this.pricing.canAutoCalculate();
   }
 
-  get calculatingCost() {
-    return this.pricingStore.peekCalculating();
-  }
-
   get costBreakdown() {
     return this.pricingStore.peekCostBreakdown();
   }
@@ -349,24 +340,12 @@ export class ProductFormFacade {
     return this.pricing.profitMargins;
   }
 
-  get effectiveCost() {
-    return this.pricingStore.peekTotalCost();
-  }
-
   get finalPrice() {
     return this.pricingStore.peekPrice();
   }
 
   get profit() {
     return this.pricingStore.peekProfit();
-  }
-
-  get displayedProfitMargin() {
-    return this.pricingStore.peekProfitMargin();
-  }
-
-  get configuredProfitMarginLabel() {
-    return this.pricingStore.peekProfitMarginLabel();
   }
 
   buildSubmitPayload(): CreateProductPayload | UpdateProductPayload {

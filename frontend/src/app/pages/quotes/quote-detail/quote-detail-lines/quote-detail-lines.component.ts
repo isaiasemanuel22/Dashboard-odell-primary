@@ -14,7 +14,6 @@ import {
 } from '@general-components';
 import {
   calculateOrderDiscount,
-  calculateOrderSubtotal,
   isDesignService,
 } from '../../../../shared/utils/order.helpers';
 import {
@@ -107,10 +106,6 @@ export class QuoteDetailLinesComponent {
   onTotal(item: QuoteItem, total: number | null): void {
     if (total === null) return;
     this.lineChange.emit({ item, next: applyLineTotal(item, total) });
-  }
-
-  get quoteSubtotal(): number {
-    return calculateOrderSubtotal(this.quote.items);
   }
 
   get quoteDiscount(): number {

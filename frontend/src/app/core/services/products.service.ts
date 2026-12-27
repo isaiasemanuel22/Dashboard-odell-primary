@@ -10,8 +10,6 @@ import {
   Product,
   ProductMarginAlert,
   ProductPricingFields,
-  ProductPricingInput,
-  ProductPricingResult,
   ProductOverview,
   ProductType,
   UpdateProductPayload,
@@ -103,23 +101,10 @@ export class ProductsService {
     return this.http.patch<Product>(`${this.baseUrl}/products/${id}`, data);
   }
 
-  previewPricing(data: ProductPricingInput): Observable<ProductPricingResult> {
-    return this.http.post<ProductPricingResult>(
-      `${this.baseUrl}/products/preview-pricing`,
-      data,
-    );
-  }
-
   deleteProduct(id: string): Observable<{ deleted: boolean }> {
     return this.http.delete<{ deleted: boolean }>(
       `${this.baseUrl}/products/${id}`,
     );
-  }
-
-  getCategories(type?: ProductType): Observable<Category[]> {
-    let params = new HttpParams();
-    if (type) params = params.set('type', type);
-    return this.http.get<Category[]>(`${this.baseUrl}/categories`, { params });
   }
 
   createCategory(data: {
@@ -134,12 +119,6 @@ export class ProductsService {
     data: { name?: string; productTypes?: ProductType[] },
   ): Observable<Category> {
     return this.http.patch<Category>(`${this.baseUrl}/categories/${id}`, data);
-  }
-
-  deleteCategory(id: string): Observable<{ deleted: boolean }> {
-    return this.http.delete<{ deleted: boolean }>(
-      `${this.baseUrl}/categories/${id}`,
-    );
   }
 
   uploadImage(file: File): Observable<{ url: string }> {

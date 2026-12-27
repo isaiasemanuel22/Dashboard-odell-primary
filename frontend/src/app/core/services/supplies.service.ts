@@ -36,10 +36,6 @@ export class SuppliesService {
     return this.watchSupplies(category, true);
   }
 
-  getLowStock(): Observable<Supply[]> {
-    return this.http.get<Supply[]>(`${this.baseUrl}/low-stock`);
-  }
-
   getReorder(): Observable<ReorderSummary> {
     return this.http.get<ReorderSummary>(`${this.baseUrl}/reorder`);
   }
@@ -57,18 +53,6 @@ export class SuppliesService {
     return this.http.get<SupplyPriceChangeRow[]>(
       `${this.baseUrl}/price-changes`,
       { params },
-    );
-  }
-
-  getDefaultPrice(data: {
-    category: SupplyCategory;
-    brand?: string;
-    filamentType?: string;
-    resinType?: string;
-  }): Observable<{ unitPrice: number; unit: string; fromSettings: boolean } | null> {
-    return this.http.post<{ unitPrice: number; unit: string; fromSettings: boolean } | null>(
-      `${this.baseUrl}/default-price`,
-      data,
     );
   }
 

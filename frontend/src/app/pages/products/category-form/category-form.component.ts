@@ -49,7 +49,6 @@ export class CategoryFormComponent implements OnChanges {
 
   name = '';
   selectedTypes: ProductType[] = [];
-  readonly ProductType = ProductType;
   readonly typeOptions = productTypeOptions();
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -76,14 +75,6 @@ export class CategoryFormComponent implements OnChanges {
 
   hasUnsavedChanges(): boolean {
     return this.signature() !== this.initialSignature;
-  }
-
-  toggleType(type: ProductType): void {
-    if (this.selectedTypes.includes(type)) {
-      this.selectedTypes = this.selectedTypes.filter((t) => t !== type);
-    } else {
-      this.selectedTypes = [...this.selectedTypes, type];
-    }
   }
 
   onTypeCheck(type: ProductType, checked: boolean): void {
