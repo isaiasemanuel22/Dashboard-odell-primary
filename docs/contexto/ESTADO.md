@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `release/2026-12-13` (2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v70 (dyno Basic, cuenta odellprint3d@gmail.com); último
+- GitHub `main` en `3d3def2` (2026-12-27: E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v71 (dyno Basic, cuenta odellprint3d@gmail.com); último
   cambio de esquema en v64 (`process_margin_percent`). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
@@ -26,9 +26,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   comisión de mostrador, tareas por contenido de línea, y las decisiones del área ejecutiva
   (`docs/DECISIONES-EJECUTIVAS-2026-12-13.md`, en BUSINESS-RULES): permisos de admin (hoy los 5 usuarios son admin), margen del
   área como %, mostrador respeta reservas, ferias en Calendario, etc. Probado: tests y builds, API local. Probado en producción con sesión
-  el 2026-12-27 (solo lectura). **Falla grave en producción: Ajustes queda en blanco al entrar por el menú (E147)**; también E148 y E149.
-- 2026-12-27: `fix/prueba-v70` corrige E147–E149 y `feat/3mf-en-pedidos` (sale de esa rama) suma la carga de .3mf en pedidos y presupuestos
-  (§30.1). Solo frontend, sin cambio de esquema. **Sin publicar: espera el OK de Isaías.**
+  el 2026-12-27 (solo lectura). Salieron E147–E149, corregidos en la v71.
+- 2026-12-27: publicado en la v71: `fix/prueba-v70` corrige E147–E149 y `feat/3mf-en-pedidos` (sale de esa rama) suma la carga de .3mf en pedidos y presupuestos
+  (§30.1). Solo frontend, sin cambio de esquema. Ajustes, Atrasados (6) y la caja .3mf
+  comprobados en producción; falta un .3mf multicolor real y la subida real del archivo.
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
@@ -66,7 +67,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
-- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 corregidos sin publicar; E150 y E151 pendientes.
+- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150 y E151 pendientes.
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes

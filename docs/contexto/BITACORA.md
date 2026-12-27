@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Publicada la v71 (E147–E149 y .3mf en pedidos)
+Rama: `feat/3mf-en-pedidos` → main · Commit publicado: 3d3def2 · Heroku v71, sin cambio de esquema
+Hecho: push a GitHub y a Heroku. Comprobado con sesión, sin guardar nada: Ajustes abre desde el menú, Atrasados muestra 6 (con ord-7 y ord-17)
+y Nuevo pedido tiene la caja .3mf. La comisión de E149 quedó cubierta por tests; no se probó en producción.
+Entorno: en esta PC se instaló la CLI de Heroku (`C:\Program Files\heroku\bin`), con sesión de odellprint3d@gmail.com.
+Pendiente: un .3mf multicolor real y la subida real del archivo a Adjuntos.
+
 ## 2026-12-27 · Cargar un .3mf en pedidos y presupuestos
 Rama: `feat/3mf-en-pedidos` (sale de `fix/prueba-v70`) · Sin publicar
 Hecho: caja .3mf en cada línea 3D a medida: completa filamentos, colores, gramos y horas; una placa o todas sumadas; el archivo queda en Adjuntos (§30.1).
