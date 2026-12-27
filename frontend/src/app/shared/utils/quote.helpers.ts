@@ -3,7 +3,6 @@ import { ListFilterOption } from '../../components/db-list-toolbar/db-list-toolb
 import { QUOTE_STATUS_LABELS, SERVICE_TYPE_LABELS } from '../constants/labels';
 import { labelsToSelectOptions } from './select-options';
 import { lineFromOrderItem } from './order.helpers';
-import { lineCost } from './line-profit.util';
 import {
   QUOTE_EXPIRED_LABEL,
   isQuoteExpired,
@@ -55,11 +54,6 @@ export function quoteStatusLabelFor(quote: QuoteStateInput): string {
   return isQuoteExpired(quote)
     ? QUOTE_EXPIRED_LABEL
     : (QUOTE_STATUS_LABELS[quote.status] ?? quote.status);
-}
-
-/** Aceptar solo con validez vigente. */
-export function canAcceptQuote(quote: QuoteStateInput): boolean {
-  return isQuoteEditable(quote.status) && !isQuoteExpired(quote);
 }
 
 export const QUOTE_EXPIRED_HINT =
@@ -213,12 +207,6 @@ export function quoteStatusPillClass(
     default:
       return 'm-pill';
   }
-}
-
-/** Ganancia estimada: total − costo. El servicio de un tercero cuenta su costo (§16.3). */
-export function quoteEstimatedProfit(quote: Quote): number {
-  const cost = quote.items.reduce((sum, item) => sum + lineCost(item), 0);
-  return Math.round(quote.total - cost);
 }
 
 function daysSince(iso: string | Date | null | undefined): number | null {

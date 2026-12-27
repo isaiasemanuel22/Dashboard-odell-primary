@@ -1,7 +1,5 @@
 import { CalendarFeedItem } from '../../core/models';
 
-export type DbCalendarAgendaVariant = 'default' | 'today' | 'overdue' | 'upcoming';
-
 export interface DbCalendarAgendaRow {
   id: string;
   title: string;

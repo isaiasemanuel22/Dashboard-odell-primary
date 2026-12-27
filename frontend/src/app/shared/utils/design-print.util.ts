@@ -73,27 +73,6 @@ export function resolveLinePrintUnitPrice(
   return unitPrice;
 }
 
-export function calculateDesignLineSubtotal(
-  line: Pick<
-    OrderLineDraft,
-    | 'quantity'
-    | 'unitPrice'
-    | 'designUnitPrice'
-    | 'includesPrint'
-    | 'printUnitPrice'
-  >,
-): number {
-  const quantity = Math.max(Math.trunc(Number(line.quantity) || 0), 0);
-  const designPrice = Number(line.designUnitPrice ?? line.unitPrice) || 0;
-
-  if (!line.includesPrint) {
-    return designPrice;
-  }
-
-  const printUnitPrice = resolveLinePrintUnitPrice(line);
-  return designPrice + quantity * printUnitPrice;
-}
-
 export function syncDesignPrintPricing(
   line: OrderLineDraft,
   settings: GeneralSettings,

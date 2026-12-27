@@ -160,10 +160,6 @@ export function parseSizeFieldsFromString(size: string): {
   };
 }
 
-export function printUsesCustomSize(print: EstampadoPrintSpec): boolean {
-  return !print.impresoId;
-}
-
 export function normalizeEstampadoPrints(
   prints: EstampadoPrintSpec[] | undefined,
   legacy?: {

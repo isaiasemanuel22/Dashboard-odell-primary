@@ -69,14 +69,6 @@ export function mapUsedGrams(
   return usedG;
 }
 
-export async function parseBambu3mfFile(
-  source: File | ArrayBuffer | Uint8Array,
-  plateIndex?: number,
-): Promise<Bambu3mfParseResult> {
-  const bytes = await toUint8(source);
-  return parseBambu3mfBytes(bytes, plateIndex);
-}
-
 export async function parseBambu3mfPlatesFile(
   source: File | ArrayBuffer | Uint8Array,
 ): Promise<Bambu3mfPlatesResult> {

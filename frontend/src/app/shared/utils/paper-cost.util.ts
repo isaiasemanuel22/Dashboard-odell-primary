@@ -24,23 +24,6 @@ export function calculatePaperCostFromPricePerSqm(
   return Math.round((width * length) / 10000 * price);
 }
 
-export function calculatePaperCostFromReferenceSheet(
-  sheet: PaperReferenceSheet,
-  widthCm: number,
-  lengthCm: number,
-): number {
-  const sheetAreaCm2 = sheet.widthCm * sheet.lengthCm;
-  const printWidth = Number(widthCm) || 0;
-  const printLength = Number(lengthCm) || 0;
-  if (sheetAreaCm2 <= 0 || printWidth <= 0 || printLength <= 0) {
-    return 0;
-  }
-
-  const printAreaCm2 = printWidth * printLength;
-  const pricePerCm2 = sheet.price / sheetAreaCm2;
-  return Math.round(printAreaCm2 * pricePerCm2);
-}
-
 /** True si la medida entra en el pliego en alguna orientación. */
 export function printFitsReferenceSheet(
   sheet: PaperReferenceSheet,
@@ -127,14 +110,4 @@ function normalizePaperReferenceSheet(
       : fallback.price;
 
   return { widthCm, lengthCm, price };
-}
-
-export function syncPaperPricesFromReferenceSheets(
-  sheets: PaperReferenceSheets,
-): { sublimacion: number; dtf: number; dtfUv: number } {
-  return {
-    sublimacion: pricePerSqmFromReferenceSheet(sheets.sublimacion),
-    dtf: pricePerSqmFromReferenceSheet(sheets.dtf),
-    dtfUv: pricePerSqmFromReferenceSheet(sheets.dtfUv),
-  };
 }

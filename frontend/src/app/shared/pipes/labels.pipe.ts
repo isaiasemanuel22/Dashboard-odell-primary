@@ -10,7 +10,6 @@ import {
   ProductType,
   ResinType,
   ServiceType,
-  SupplyCategory,
 } from '../../core/models';
 import {
   FILAMENT_TYPE_LABELS,
@@ -21,7 +20,6 @@ import {
   PRODUCT_TYPE_LABELS,
   RESIN_TYPE_LABELS,
   serviceTypeLabel,
-  SUPPLY_CATEGORY_LABELS,
 } from '../constants/labels';
 import { resolveMediaUrl } from '../utils/media-url.util';
 import {
@@ -29,7 +27,6 @@ import {
   plainTextFromHtml,
   sanitizeRichTextHtml,
 } from '../utils/rich-text.util';
-import { markupPercentOnCostRounded } from '../utils/product-margin.util';
 import { formatDecimalEs } from '../utils/decimal-es.util';
 import { formatPercentIntegerLabel } from '../utils/percent.util';
 import { normalizeServiceType } from '../utils/service-type.util';
@@ -54,13 +51,6 @@ export class ProductTypeLabelPipe implements PipeTransform {
 export class PaperTypeLabelPipe implements PipeTransform {
   transform(value: PaperType): string {
     return PAPER_TYPE_LABELS[value] ?? value;
-  }
-}
-
-@Pipe({ name: 'supplyCategoryLabel', standalone: true })
-export class SupplyCategoryLabelPipe implements PipeTransform {
-  transform(value: SupplyCategory): string {
-    return SUPPLY_CATEGORY_LABELS[value] ?? value;
   }
 }
 
@@ -150,14 +140,6 @@ export class DateTimePipe implements PipeTransform {
       hour: '2-digit',
       minute: '2-digit',
     });
-  }
-}
-
-@Pipe({ name: 'profitMargin', standalone: true })
-export class ProfitMarginPipe implements PipeTransform {
-  transform(price: number, profit: number): number | null {
-    const cost = Number(price) - Number(profit);
-    return markupPercentOnCostRounded(price, cost);
   }
 }
 

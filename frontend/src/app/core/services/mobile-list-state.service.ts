@@ -20,9 +20,6 @@ export const MOBILE_LIST_KEYS = {
   chats: 'chats',
 } as const;
 
-export type MobileListKey =
-  (typeof MOBILE_LIST_KEYS)[keyof typeof MOBILE_LIST_KEYS];
-
 /**
  * Guarda/lee en memoria el estado de una lista mobile (filtros, búsqueda, scroll)
  * al navegar al detalle y volver.

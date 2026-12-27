@@ -2,7 +2,6 @@ import {
   CustomerSource,
   CustomerType,
   PaymentMethod,
-  PriceType,
   SalesChannel,
   TreasuryAccount,
 } from '../../core/models';
@@ -43,11 +42,6 @@ export const TREASURY_ACCOUNT_LABELS: Record<TreasuryAccount, string> = {
   [TreasuryAccount.CAJA]: 'Caja efectivo',
   [TreasuryAccount.MERCADO_PAGO]: 'Mercado Pago',
   [TreasuryAccount.BANCO]: 'Banco',
-};
-
-export const PRICE_TYPE_LABELS: Record<PriceType, string> = {
-  [PriceType.LISTA]: 'Lista',
-  [PriceType.MAYORISTA]: 'Mayorista',
 };
 
 export function customerTypeLabel(value: CustomerType | string | null | undefined): string {
@@ -91,13 +85,6 @@ export function treasuryAccountLabel(
 ): string {
   if (value && value in TREASURY_ACCOUNT_LABELS) {
     return TREASURY_ACCOUNT_LABELS[value as TreasuryAccount];
-  }
-  return value ? String(value) : '';
-}
-
-export function priceTypeLabel(value: PriceType | string | null | undefined): string {
-  if (value && value in PRICE_TYPE_LABELS) {
-    return PRICE_TYPE_LABELS[value as PriceType];
   }
   return value ? String(value) : '';
 }

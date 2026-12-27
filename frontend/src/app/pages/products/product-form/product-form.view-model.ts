@@ -7,7 +7,6 @@ import {
 } from '../../../core/models';
 import { ProductFormGroup } from './services/product-form-state-manager.service';
 import {
-  productComponentSelectLabel,
   sumComponentsCost,
   sumComponentsPrice,
 } from '../../../shared/utils/product.helpers';
@@ -112,35 +111,10 @@ export function unselectedCategoryOptions(
     .map((c) => ({ value: c.id, label: c.name }));
 }
 
-export function selectedCategories(ctx: ProductFormViewContext): Category[] {
-  return formCategoryIds(ctx.form)
-    .map((id) => (ctx.categoriesList ?? []).find((c) => c.id === id))
-    .filter((c): c is Category => Boolean(c));
-}
-
 export function canAddCategory(ctx: ProductFormViewContext): boolean {
   return (
     formCategoryIds(ctx.form).length < 5 &&
     unselectedCategoryOptions(ctx).length > 0
-  );
-}
-
-export function availableComponentOptions(
-  ctx: ProductFormViewContext,
-): DbSelectOption[] {
-  const used = new Set(formComponents(ctx.form).map((c) => c.productId));
-  return ctx.catalogProducts
-    .filter((p) => p.id !== ctx.editingProductId && !used.has(p.id))
-    .map((p) => ({
-      value: p.id,
-      label: productComponentSelectLabel(p),
-    }));
-}
-
-export function canAddComponent(ctx: ProductFormViewContext): boolean {
-  return (
-    availableComponentOptions(ctx).length > 0 &&
-    ctx.form.controls.componentQty.value >= 1
   );
 }
 

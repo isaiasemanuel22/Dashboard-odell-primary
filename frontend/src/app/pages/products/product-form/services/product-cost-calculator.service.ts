@@ -13,14 +13,6 @@ export interface CostCalculationInput {
   components: any[];
 }
 
-export interface PriceCalculationInput extends CostCalculationInput {
-  suggestedPrice: number | null;
-  computedPrice: number | null;
-  componentsPriceTotal: number;
-  configuredProfitMargin: number;
-  profitMargins: any;
-}
-
 /**
  * Centraliza la lógica de cálculo de costos y precios del producto
  * Elimina la redundancia entre `effectiveCost` y `finalPrice`

@@ -83,10 +83,7 @@ export function isClosedOrder(status: OrderStatus): boolean {
   );
 }
 
-import {
-  calculateTotalWithDiscount,
-  calculateDiscountValue,
-} from './discount.util';
+import { calculateDiscountValue } from './discount.util';
 
 export function calculateLinePriceTotal(
   line: Pick<
@@ -131,18 +128,6 @@ export function isLineBillable(line: OrderLineDraft): boolean {
     return true;
   }
   return calculateLinePriceTotal(line) > 0;
-}
-
-export function calculateOrderTotal(
-  items: OrderLineDraft[] | OrderItem[],
-  discountPercent = 0,
-  discountAmount = 0,
-): number {
-  return calculateTotalWithDiscount(
-    calculateOrderSubtotal(items),
-    discountPercent,
-    discountAmount,
-  );
 }
 
 export function calculateOrderDiscount(
@@ -263,13 +248,6 @@ export function deriveOrderServices(
         .filter((serviceType) => isAreaService(serviceType)),
     ),
   ];
-}
-
-export function orderIncludesService(
-  order: Order,
-  service: ServiceType,
-): boolean {
-  return order.services.includes(service);
 }
 
 export function buildOrderItems(
@@ -908,15 +886,6 @@ export function orderStatusFilters(): ListFilterOption<OrderStatusFilter>[] {
   ];
 }
 
-export function matchesOrderStatusFilter(
-  status: OrderStatus,
-  filter: OrderStatusFilter,
-): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'abiertos') return !isClosedOrder(status);
-  return status === filter;
-}
-
 export function orderServiceFilters(): ListFilterOption<OrderServiceFilter>[] {
   return [
     { value: 'all', label: 'Todos' },
@@ -926,10 +895,6 @@ export function orderServiceFilters(): ListFilterOption<OrderServiceFilter>[] {
 
 export function serviceTypeOptions(): { value: ServiceType; label: string }[] {
   return labelsToSelectOptions(SERVICE_TYPE_LABELS);
-}
-
-export function orderStatusOptions(): { value: OrderStatus; label: string }[] {
-  return labelsToSelectOptions(ORDER_STATUS_LABELS);
 }
 
 export const DUE_DATE_AFTER_TODAY_MESSAGE =

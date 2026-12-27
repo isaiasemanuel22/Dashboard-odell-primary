@@ -18,23 +18,3 @@ export const selectProductFormPricingVm = createSelector(
     componentsPrice: state.componentsPrice,
   }),
 );
-
-export const selectProductFormTotalCost = createSelector(
-  selectProductFormPricingState,
-  (state) => state.totalCost,
-);
-
-export const selectProductFormPrice = createSelector(
-  selectProductFormPricingState,
-  (state) => state.price,
-);
-
-export const selectProductFormProfit = createSelector(
-  selectProductFormPricingState,
-  (state) => state.profit,
-);
-
-export const selectProductFormProfitMargin = createSelector(
-  selectProductFormPricingState,
-  (state) => state.appliedMarginPercent ?? state.profitMarginPercent,
-);

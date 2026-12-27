@@ -10,11 +10,6 @@ export function formatMissingSummary(labels: readonly string[]): string {
   return `${labels.length === 1 ? 'Falta' : 'Faltan'}: ${labels.join(' · ')}`;
 }
 
-/** Texto de un solo faltante o lista, sin prefijo. */
-export function joinMissingLabels(labels: readonly string[]): string {
-  return labels.join(' · ');
-}
-
 /** Precio fijo elegido pero vacío o en 0. */
 export function fixedPriceMissingLabels(
   fixedMode: boolean,

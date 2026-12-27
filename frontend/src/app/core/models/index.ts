@@ -471,12 +471,6 @@ export interface OrderActivityEntry {
   via?: 'send' | 'copy';
 }
 
-export type OrderWhatsAppLogPayload = {
-  templateId: string;
-  templateName: string;
-  via: 'send' | 'copy';
-};
-
 export interface Impreso {
   id: string;
   name: string;
@@ -1398,13 +1392,6 @@ export interface AmsSlot {
   color: { id: string; name: string; hex: string } | null;
   remainingGrams: number | null;
 }
-
-/** @deprecated Usar AmsSlot; se mantiene por compat de imports. */
-export type PrinterQueueColorSlot = {
-  id: string;
-  name: string;
-  hex: string;
-};
 
 export interface PrinterQueueProfile {
   id: string;

@@ -1,4 +1,4 @@
-import { PermissionAction, CurrentUserProfile } from '../../../core/models';
+import { PermissionAction } from '../../../core/models';
 
 export const PERMISSION_ACTION_LABELS: Record<PermissionAction, string> = {
   [PermissionAction.VIEW]: 'Ver',
@@ -10,12 +10,3 @@ export const PERMISSION_ACTION_LABELS: Record<PermissionAction, string> = {
   [PermissionAction.MANAGE_ROLES]: 'Gestionar roles',
   [PermissionAction.MANAGE_AREAS]: 'Gestionar áreas',
 };
-
-export function isCurrentUserProfile(value: unknown): value is CurrentUserProfile {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    'id' in value &&
-    'permissions' in value
-  );
-}

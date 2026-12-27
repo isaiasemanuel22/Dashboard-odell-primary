@@ -78,12 +78,6 @@ export function materialPriceSourceLabel(source: MaterialPriceSource): string {
     : 'de Ajustes (no hay precio en Insumos)';
 }
 
-/**
- * @deprecated La resina se carga en ml; el costo usa ml/1000 × $/L.
- * Se mantiene por compatibilidad de imports.
- */
-export const RESIN_DENSITY_G_PER_ML = 1.1;
-
 export function averageFilamentPriceByType(
   settings: GeneralSettings,
   materialType: FilamentType,
