@@ -10,7 +10,6 @@ import { ALL_STORE_COLLECTIONS, StoreCollection } from './store.collections';
 import {
   actionFromHttpMethod,
   idFromMutationPath,
-  normalizeApiPath,
   routeMutationMetaFromPath,
 } from './route-registry';
 
@@ -62,14 +61,6 @@ export class StoreChangeService {
         id,
       },
     });
-  }
-
-  recordHttpMutationFromRequest(
-    originalUrl: string,
-    method: string,
-    body: unknown,
-  ): void {
-    this.recordHttpMutation(normalizeApiPath(originalUrl), method, body);
   }
 
   notifyAll(action: RealtimeAction = 'update'): void {

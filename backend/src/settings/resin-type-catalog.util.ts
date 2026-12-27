@@ -1,9 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import {
-  GeneralSettings,
-  ResinPriceConfig,
-  ResinTypeConfig,
-} from '../common/interfaces';
+import { GeneralSettings, ResinTypeConfig } from '../common/interfaces';
 import {
   DEFAULT_RESIN_TYPE_CATALOG,
   resinTypeCodeFromName,
@@ -128,16 +124,4 @@ export function resolveResinTypeForPrice(
     };
   }
   throw new BadRequestException('resinTypeId es obligatorio');
-}
-
-export function resinTypeLabel(
-  settings: GeneralSettings,
-  price: ResinPriceConfig,
-): string {
-  const catalog = settings.resinTypes ?? [];
-  if (price.resinTypeId) {
-    const typed = findResinTypeById(catalog, price.resinTypeId);
-    if (typed) return typed.name;
-  }
-  return String(price.resinType ?? '');
 }

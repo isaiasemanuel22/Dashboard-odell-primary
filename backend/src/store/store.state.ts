@@ -41,5 +41,3 @@ export interface StoreState {
   chatConversations: ChatConversation[];
   chatMessages: ChatMessage[];
 }
-
-export type StoreCollectionKey = keyof Omit<StoreState, 'generalSettings'>;

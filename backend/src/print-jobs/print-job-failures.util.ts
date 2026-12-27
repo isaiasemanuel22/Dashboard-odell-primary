@@ -11,14 +11,6 @@ export const FAILURE_REASONS = [
 
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
-export const FAILURE_REASON_LABELS: Record<FailureReason, string> = {
-  despegue: 'Se despegó de la cama',
-  enredo: 'Enredo de filamento',
-  corte_luz: 'Corte de luz',
-  atasco: 'Atasco de boquilla',
-  otro: 'Otro',
-};
-
 export interface PrintJobFailureEntry {
   id: string;
   at: string;
@@ -41,10 +33,4 @@ export function parseFailures(
   } catch {
     return [];
   }
-}
-
-export function serializeFailures(
-  entries: PrintJobFailureEntry[],
-): string | null {
-  return entries.length ? JSON.stringify(entries) : null;
 }

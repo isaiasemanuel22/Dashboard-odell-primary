@@ -9,17 +9,6 @@ export function createFdmFilamentLineId(): string {
   return `ff-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function createEmptyFdmFilamentLine(
-  filamentType: FilamentType = FilamentType.PLA,
-): FdmFilamentLine {
-  return {
-    id: createFdmFilamentLineId(),
-    filamentType,
-    grams: 0,
-    colorId: INDISTINTO_COLOR_ID,
-  };
-}
-
 export function normalizeFdmFilaments(
   raw: unknown,
   legacy?: {

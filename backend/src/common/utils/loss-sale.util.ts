@@ -92,11 +92,6 @@ export function detectLossSale<T extends LossSaleItemInput>(
   };
 }
 
-/** Clave estable del set de líneas en pérdida (para saber si cambió). */
-export function lossSaleSignature(result: LossSaleResult): string {
-  return `${result.lines.map((l) => l.index).join(',')}|${result.profitNegative ? 1 : 0}`;
-}
-
 export interface LossReasonFields {
   lossReason?: string | null;
   lossReasonNote?: string | null;

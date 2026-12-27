@@ -22,13 +22,7 @@ export const LOSS_REASONS = [
   { code: 'otro', label: 'Otro (texto)' },
 ] as const;
 
-export type LossReasonCode = (typeof LOSS_REASONS)[number]['code'];
-
 export const LOSS_REASON_CODES: string[] = LOSS_REASONS.map((r) => r.code);
 export const LOSS_REASON_NOTE_MAX = 255;
 export const LOSS_REASON_REQUIRED_MESSAGE =
   'Estás vendiendo a pérdida: indicá el motivo';
-
-export function lossReasonLabel(code?: string | null): string {
-  return LOSS_REASONS.find((r) => r.code === code)?.label ?? '';
-}

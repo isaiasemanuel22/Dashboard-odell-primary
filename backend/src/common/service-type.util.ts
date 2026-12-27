@@ -19,10 +19,6 @@ export function isDesignService(serviceType: ServiceType): boolean {
   );
 }
 
-export function isGraphicDesignService(serviceType: ServiceType): boolean {
-  return serviceType === ServiceType.DISENO_GRAFICO;
-}
-
 /** Área de Odell. Insumo suelto y servicio de un tercero no lo son. */
 export function isAreaService(serviceType: ServiceType): boolean {
   return (

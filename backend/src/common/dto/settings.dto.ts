@@ -30,47 +30,6 @@ import {
   EstampadoSupplyLine,
 } from '../interfaces';
 
-export class UpdateMaterialDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  name?: string;
-
-  @IsOptional()
-  @IsEnum(ServiceType)
-  type?: ServiceType;
-
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  quantity?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(32)
-  unit?: string;
-
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  minStock?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  supplier?: string;
-}
-
-export class UpdateGeneralSettingsDto {
-  @IsOptional()
-  @IsObject()
-  filamentTypeAverages?: Record<string, number>;
-
-  @IsOptional()
-  @IsObject()
-  resinTypeAverages?: Record<string, number>;
-}
-
 /** Compatibilidad: PATCH /settings/general con campos parciales (clientes legacy). */
 export class LegacyPatchGeneralSettingsDto {
   @IsOptional()
@@ -339,21 +298,6 @@ export class MachineCostEntryDto {
 export class UpdateMachineCostEntryDto extends PartialType(
   MachineCostEntryDto,
 ) {}
-
-export class NamedCostEntryDto {
-  @IsString()
-  @MaxLength(255)
-  @IsNotEmpty()
-  name!: string;
-
-  @IsNumber()
-  @Min(0)
-  watts?: number;
-
-  @IsNumber()
-  @Min(0)
-  costPerHour?: number;
-}
 
 export class FilamentPriceDto {
   @IsString()
@@ -652,26 +596,6 @@ export class CreateSupplyDto {
 }
 
 export class UpdateSupplyDto extends PartialType(CreateSupplyDto) {}
-
-export class SupplyDefaultPriceQueryDto {
-  @IsString()
-  type!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  brand?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  filamentType?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  resinType?: string;
-}
 
 export class ResetDatabaseDto {
   @IsString()

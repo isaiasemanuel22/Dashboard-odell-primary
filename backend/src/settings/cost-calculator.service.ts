@@ -663,10 +663,6 @@ export class CostCalculatorService {
     }
   }
 
-  getProfileForProductType(type: ProductType) {
-    return getMachineProfilesForProductType(this.store.generalSettings, type);
-  }
-
   /**
    * Precio = (costo sin mano de obra ni error) × (1 + margen) + error + mano de obra
    * (§16.1.1, 2026-12-11). `cost` es el costo total (incluye `laborCost` y

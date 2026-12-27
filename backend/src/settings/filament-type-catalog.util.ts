@@ -1,9 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import {
-  FilamentPriceConfig,
-  FilamentTypeConfig,
-  GeneralSettings,
-} from '../common/interfaces';
+import { FilamentTypeConfig, GeneralSettings } from '../common/interfaces';
 import {
   DEFAULT_FILAMENT_TYPE_CATALOG,
   filamentTypeCodeFromName,
@@ -123,16 +119,4 @@ export function resolveFilamentTypeForPrice(
     };
   }
   throw new BadRequestException('filamentTypeId es obligatorio');
-}
-
-export function filamentTypeLabel(
-  settings: GeneralSettings,
-  price: FilamentPriceConfig,
-): string {
-  const catalog = settings.filamentTypes ?? [];
-  if (price.filamentTypeId) {
-    const typed = findFilamentTypeById(catalog, price.filamentTypeId);
-    if (typed) return typed.name;
-  }
-  return String(price.materialType ?? '');
 }

@@ -138,11 +138,6 @@ export class StoreService {
     this.categoryById.set(category.id, category);
   }
 
-  replaceCategory(category: Category): void {
-    replaceInCollection(this.categories, category.id, category);
-    this.indexCategory(category);
-  }
-
   removeCategory(id: string): boolean {
     const removed = removeFromCollection(this.categories, id);
     if (removed) {
@@ -184,11 +179,6 @@ export class StoreService {
   indexCustomer(customer: Customer): void {
     this.ensureCustomerIndex();
     this.customerById.set(customer.id, customer);
-  }
-
-  replaceCustomer(customer: Customer): void {
-    replaceInCollection(this.customers, customer.id, customer);
-    this.indexCustomer(customer);
   }
 
   removeCustomer(id: string): boolean {
@@ -391,20 +381,8 @@ export class StoreService {
     return this.spools.find((entry) => entry.id === id);
   }
 
-  replaceSpool(spool: Spool): void {
-    replaceInCollection(this.spools, spool.id, spool);
-  }
-
-  removeSpool(id: string): boolean {
-    return removeFromCollection(this.spools, id);
-  }
-
   nextSupplyMovementId(): string {
     return this.nextId('smv', this.supplyMovements);
-  }
-
-  getSupplyMovementById(id: string): SupplyMovement | undefined {
-    return this.supplyMovements.find((entry) => entry.id === id);
   }
 
   nextChatId(): string {

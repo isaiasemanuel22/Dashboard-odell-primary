@@ -8,7 +8,6 @@ import {
   EstampadoPrintSpec,
   EstampadoSupplyLine,
   Impreso,
-  ProductEstampado,
 } from '../common/interfaces';
 
 export function createEstampadoPrintId(): string {
@@ -216,34 +215,6 @@ export function resolvePrintDimensions(
   };
 }
 
-export function resolvePrintDisplayDimensions(
-  print: EstampadoPrintSpec,
-  getImpresoById: (id: string) => Impreso | undefined,
-): { widthCm: number; lengthCm?: number; heightCm?: number } | null {
-  if (print.impresoId) {
-    const impreso = getImpresoById(print.impresoId);
-    if (!impreso) {
-      return null;
-    }
-    return {
-      widthCm: impreso.widthCm,
-      lengthCm: impreso.lengthCm,
-      heightCm: impreso.heightCm,
-    };
-  }
-
-  const widthCm = Number(print.widthCm) || 0;
-  const lengthCm =
-    print.lengthCm != null && print.lengthCm > 0 ? print.lengthCm : undefined;
-  const heightCm =
-    print.heightCm != null && print.heightCm > 0 ? print.heightCm : undefined;
-  if (!hasValidPrintSize(widthCm, lengthCm, heightCm)) {
-    return null;
-  }
-
-  return { widthCm, lengthCm, heightCm };
-}
-
 export function totalEstampadoPressMinutes(
   cycles: EstampadoPressCycle[] | undefined,
   legacyPressMinutes?: number,
@@ -254,50 +225,4 @@ export function totalEstampadoPressMinutes(
       sum + (Number(cycle.pressMinutes) || 0) * (Number(cycle.bajadas) || 1),
     0,
   );
-}
-
-export function formatEstampadoSizeLabel(
-  prints: EstampadoPrintSpec[],
-  getImpresoById: (id: string) => Impreso | undefined,
-): string {
-  return normalizeEstampadoPrints(prints)
-    .map((print) => {
-      const dims = resolvePrintDisplayDimensions(print, getImpresoById);
-      if (!dims) {
-        return print.label?.trim() ?? '';
-      }
-      const sizeLabel = formatPrintDimensionsCm(
-        dims.widthCm,
-        dims.lengthCm,
-        dims.heightCm,
-      );
-      if (print.impresoId) {
-        const impreso = getImpresoById(print.impresoId);
-        const base = impreso ? `${impreso.name} (${sizeLabel})` : sizeLabel;
-        return print.label?.trim() ? `${print.label}: ${base}` : base;
-      }
-      return print.label?.trim() ? `${print.label}: ${sizeLabel}` : sizeLabel;
-    })
-    .filter(Boolean)
-    .join(' · ');
-}
-
-export function asEstampadoProduct(
-  product: ProductEstampado,
-): ProductEstampado {
-  return {
-    ...product,
-    prints: normalizeEstampadoPrints(product.prints, {
-      paperType: product.paperType,
-      impresoId: product.impresoId,
-      widthCm: product.widthCm,
-      lengthCm: undefined,
-      heightCm: product.heightCm,
-    }),
-    pressCycles: normalizeEstampadoPressCycles(
-      product.pressCycles,
-      product.pressMinutes,
-    ),
-    supplies: normalizeEstampadoSupplies(product.supplies),
-  };
 }

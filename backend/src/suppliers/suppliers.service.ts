@@ -8,10 +8,6 @@ import { Supplier } from '../common/interfaces';
 import { StoreChangeService } from '../store/store-change.service';
 import { StoreService } from '../store/store.service';
 import { syncSupplySupplierText } from '../supplies/supplier-migration.util';
-import {
-  arTodayKey,
-  businessDaysToCalendarDays,
-} from '../supplies/business-days.util';
 import { SuppliesReorderService } from '../supplies/supplies-reorder.service';
 
 @Injectable()
@@ -153,11 +149,6 @@ export class SuppliersService {
     const text = `Hola ${supplier.name}, necesito:\n${body}`;
 
     return { supplier, lines, text };
-  }
-
-  /** Expuesto para tests / reorder summary. */
-  leadCalendarDays(leadTimeBusinessDays: number, now = new Date()): number {
-    return businessDaysToCalendarDays(arTodayKey(now), leadTimeBusinessDays);
   }
 
   private assertUniqueName(name: string, excludeId?: string): void {

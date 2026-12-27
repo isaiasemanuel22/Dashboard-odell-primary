@@ -43,8 +43,3 @@ export function designPrintTaskName(item: OrderItem): string {
       : '';
   return `Imprimir ${qty}× ${item.productName}${dims}`;
 }
-
-export function formatDesignPrintDimensions(item: OrderItem): string {
-  if (!hasValidDesignPrintSize(item)) return '';
-  return `${item.printWidthCm}×${item.printLengthCm} cm`;
-}

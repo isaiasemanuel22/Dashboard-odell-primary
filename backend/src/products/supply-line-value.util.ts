@@ -68,27 +68,3 @@ export function supplyPriceFromValue(
     supplyErrorFromValue(raw, errorMarginPercent)
   );
 }
-
-/** Costo de las líneas: valor + error del insumo. */
-export function supplyLinesCost(
-  lines: EstampadoSupplyLine[] | undefined,
-  unitPriceOf: (supplyId: string) => number,
-  errorMarginPercent = 0,
-): number {
-  return supplyCostFromValue(
-    supplyLinesValue(lines, unitPriceOf),
-    errorMarginPercent,
-  );
-}
-
-/** Precio de las líneas: valor × 2 + error del insumo. */
-export function supplyLinesPrice(
-  lines: EstampadoSupplyLine[] | undefined,
-  unitPriceOf: (supplyId: string) => number,
-  errorMarginPercent = 0,
-): number {
-  return supplyPriceFromValue(
-    supplyLinesValue(lines, unitPriceOf),
-    errorMarginPercent,
-  );
-}

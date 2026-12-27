@@ -19,8 +19,3 @@ export function arTodayKey(reference = new Date()): string {
 export function arStartOfDay(year: number, month: number, day: number): Date {
   return fromArLocal(year, month, day, 0, 0, 0);
 }
-
-/** Último instante (23:59:59.999 AR) del día indicado. */
-export function arEndOfDay(year: number, month: number, day: number): Date {
-  return new Date(fromArLocal(year, month, day + 1, 0, 0, 0).getTime() - 1);
-}

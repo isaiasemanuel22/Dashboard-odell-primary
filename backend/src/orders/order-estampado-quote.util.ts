@@ -1,4 +1,4 @@
-import { ProductType, ServiceType } from '../common/enums';
+import { ServiceType } from '../common/enums';
 import { OrderItem } from '../common/interfaces';
 import {
   hasValidPrintSize,
@@ -36,21 +36,4 @@ export function isEstampadoQuoteConfigured(
   );
 
   return hasPrints || hasSupplies || hasPress;
-}
-
-export function buildEstampadoCostInput(
-  item: Pick<
-    OrderItem,
-    'estampadoPrints' | 'estampadoPressCycles' | 'estampadoSupplies'
-  >,
-) {
-  return {
-    type: ProductType.ESTAMPADO as const,
-    workTimeHours: 0,
-    estampadoPrints: normalizeEstampadoPrints(item.estampadoPrints),
-    estampadoPressCycles: normalizeEstampadoPressCycles(
-      item.estampadoPressCycles,
-    ),
-    estampadoSupplies: normalizeEstampadoSupplies(item.estampadoSupplies),
-  };
 }

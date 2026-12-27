@@ -12,16 +12,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import {
-  ADMIN_PERMISSION_ACTIONS,
-  PermissionAction,
-  WORK_PERMISSION_ACTIONS,
-} from '../enums';
-
-const ALL_PERMISSION_ACTIONS = [
-  ...WORK_PERMISSION_ACTIONS,
-  ...ADMIN_PERMISSION_ACTIONS,
-];
+import { PermissionAction } from '../enums';
 
 export class RolePermissionDto {
   @IsEnum(PermissionAction)
@@ -187,5 +178,3 @@ export class UpdateAppUserDto {
   @Type(() => UserPermissionOverrideDto)
   permissionOverrides?: UserPermissionOverrideDto[];
 }
-
-export { ALL_PERMISSION_ACTIONS };

@@ -38,15 +38,6 @@ export function calculatePaperCostFromReferenceSheet(
   return Math.round(printAreaCm2 * pricePerCm2);
 }
 
-/** Usa el $/m² guardado en configuración (fuente de verdad para costos). */
-export function calculatePaperCostFromSettings(
-  pricePerSqm: number,
-  widthCm: number,
-  lengthCm: number,
-): number {
-  return calculatePaperCostFromPricePerSqm(pricePerSqm, widthCm, lengthCm);
-}
-
 export function pricePerSqmFromReferenceSheet(
   sheet: PaperReferenceSheet,
 ): number {

@@ -208,10 +208,6 @@ export class SuppliesService {
     }
   }
 
-  increaseStock(supplyId: string, delta: number): Supply {
-    return this.recordPurchase(supplyId, { quantityDelta: delta });
-  }
-
   recordPurchase(
     supplyId: string,
     data: { quantityDelta: number; unitPrice?: number },

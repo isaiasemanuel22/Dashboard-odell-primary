@@ -215,11 +215,6 @@ export class OrderTasksService implements OnModuleInit {
     }
   }
 
-  /** Conservado por compatibilidad: el dominio operativo nunca borra historial. */
-  removeTasksForOrder(orderId: string): void {
-    this.archiveTasksForOrder(orderId);
-  }
-
   beforeStatusChange(
     job: PrintJob,
     next: PrintJobStatus,
@@ -556,60 +551,6 @@ export class OrderTasksService implements OnModuleInit {
       task.status === PrintJobStatus.EN_PROCESO ||
       task.status === PrintJobStatus.EN_REVISION
     );
-  }
-
-  private isTaskInProduction(task: PrintJob): boolean {
-    return this.isTaskInProgress(task);
-  }
-
-  private applyOrderStatusToTasks(order: Order): void {
-    const tasks = this.getTasksForOrder(order.id);
-
-    switch (order.status) {
-      case OrderStatus.CANCELADO:
-        for (const job of tasks) {
-          job.status = PrintJobStatus.CANCELADO;
-          job.active = false;
-        }
-        break;
-
-      case OrderStatus.COMPLETADO:
-        for (const job of tasks) {
-          if (job.status === PrintJobStatus.CANCELADO) continue;
-          job.status = PrintJobStatus.TERMINADO;
-          job.active = false;
-          job.completedAt = job.completedAt ?? new Date().toISOString();
-        }
-        break;
-
-      case OrderStatus.EN_PRODUCCION:
-        for (const job of tasks) {
-          if (
-            job.status === PrintJobStatus.CANCELADO ||
-            job.status === PrintJobStatus.TERMINADO
-          ) {
-            continue;
-          }
-          job.active = true;
-        }
-        break;
-
-      case OrderStatus.PENDIENTE:
-        for (const job of tasks) {
-          if (
-            job.status === PrintJobStatus.CANCELADO ||
-            job.status === PrintJobStatus.TERMINADO
-          ) {
-            continue;
-          }
-          job.active = false;
-          if (this.isTaskInProduction(job)) {
-            job.status = PrintJobStatus.POR_HACER;
-            job.startedAt = undefined;
-          }
-        }
-        break;
-    }
   }
 
   private finalizeCancelledTasks(order: Order): void {
@@ -1322,30 +1263,6 @@ export class OrderTasksService implements OnModuleInit {
     }
   }
 
-  private findTask(
-    orderId: string,
-    itemIndex: number,
-    item: OrderItem,
-  ): PrintJob | undefined {
-    const byIndex = this.store.printJobs.find(
-      (job) =>
-        job.orderId === orderId &&
-        job.orderItemIndex === itemIndex &&
-        !job.reprintOfJobId,
-    );
-    if (byIndex) return byIndex;
-
-    return this.store.printJobs.find(
-      (job) =>
-        job.orderId === orderId &&
-        job.orderItemIndex === undefined &&
-        !job.reprintOfJobId &&
-        job.type === item.serviceType &&
-        job.productName === item.productName &&
-        (item.productId ? job.productId === item.productId : !job.productId),
-    );
-  }
-
   private createTask(
     order: Order,
     item: OrderItem,
@@ -1835,16 +1752,6 @@ export class OrderTasksService implements OnModuleInit {
     job.priority = this.calcPriority(order.dueDate, job.priorityOverride);
     job.machine = this.defaultMachine(item, taskType);
     job.estimatedHours = this.estimateHours(item, taskType);
-  }
-
-  private removeStaleTasks(order: Order): void {
-    const validIndices = new Set(order.items.map((_, index) => index));
-
-    this.store.printJobs = this.store.printJobs.filter((job) => {
-      if (job.orderId !== order.id) return true;
-      if (job.orderItemIndex === undefined) return false;
-      return validIndices.has(job.orderItemIndex);
-    });
   }
 
   private calcPriority(

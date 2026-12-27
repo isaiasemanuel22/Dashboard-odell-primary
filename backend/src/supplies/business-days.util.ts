@@ -1,7 +1,6 @@
 import {
   AR_OFFSET_MS,
   arDateKey,
-  fromArLocal,
   toArParts,
 } from '../print-jobs/printer-schedule.util';
 
@@ -100,11 +99,6 @@ export function calendarDaysBetween(fromKey: string, toKey: string): number {
   const from = Date.UTC(fy, fm - 1, fd);
   const to = Date.UTC(ty, tm - 1, td);
   return Math.round((to - from) / (24 * 60 * 60 * 1000));
-}
-
-export function parseArDateKey(dateKey: string): Date {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return fromArLocal(y, m, d, 0, 0, 0);
 }
 
 export { AR_OFFSET_MS, toArParts, arDateKey };
