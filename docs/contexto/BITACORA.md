@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Limpieza, segunda tanda, y publicada la v72
+Rama: `fix/codigo-sin-uso` → main · Commit publicado: 61d07b3 · Heroku v72, sin cambio de esquema
+Hecho: fuera ~900 líneas de funciones y campos sin uso de pantallas activas y ~1.500 de estilos. Verificado: Karma 320/320, Jest 765/765, builds,
+CSS compilado antes/después (254 selectores quitados, ninguno en uso) y capturas contra la v71 (96 pantallas y 68 recorridos de formularios) sin
+diferencias por la limpieza. En producción: Dashboard, Pedidos, Ventas y Ajustes › Impresos abren bien (solo lectura).
+Se dejó: llamadas de `settings.service`, billetera y ferias que tienen servidor pero no pantalla; Chats.
+Visto al publicar: el proceso viejo tarda más de 30 s en cerrar por la conexión de sincronización abierta (R12/H18); la app siguió bien.
+
 ## 2026-12-27 · Limpieza de código sin uso, primera tanda
 Rama: `fix/codigo-sin-uso` · Sin publicar
 Hecho: fuera componentes viejos de Ventas, la pantalla vieja de Impresos, tarjeta de cliente, servicios y funciones sin uso (pantallas y servidor),
