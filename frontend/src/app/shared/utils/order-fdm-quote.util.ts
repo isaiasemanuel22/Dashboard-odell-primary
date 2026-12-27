@@ -1,4 +1,5 @@
 import {
+  CostBreakdown,
   EstampadoSupplyLine,
   FilamentType,
   GeneralSettings,
@@ -194,6 +195,66 @@ export function applyProductSpecsToFdmLine(
   }
 }
 
+export interface FdmQuoteSpecs {
+  productType: ProductType.FDM | ProductType.RESINA;
+  /** Solo resina. */
+  brand?: string;
+  resinType?: ResinType | string;
+  washMinutes?: number;
+  cureMinutes?: number;
+  preferredPrinterId?: string | null;
+}
+
+/**
+ * Costo del proceso 3D de una línea (filamento o resina); `null` si todavía
+ * faltan datos para costear. Lo usan el precio y todos los desgloses.
+ */
+export function fdmProcessBreakdown(
+  line: OrderLineDraft,
+  specs: FdmQuoteSpecs,
+  costCalculator: ProductCostCalculationService,
+  settings: GeneralSettings,
+  supplies?: Supply[],
+): CostBreakdown | null {
+  const isResin = specs.productType === ProductType.RESINA;
+  const grams = Number(line.grams) || 0;
+  const printTimeHours = Number(line.printTimeHours) || 0;
+  const ready = isResin
+    ? !!specs.resinType && (grams > 0 || printTimeHours > 0)
+    : isFdmQuoteConfigured(line);
+  if (!ready) return null;
+
+  const process = {
+    type: specs.productType,
+    grams,
+    printTimeHours,
+    workTimeHours: Number(line.workTimeHours) || 0,
+  };
+  // N1: FDM cotiza por promedio del tipo; no pasar marca de producto/filamento.
+  const filaments = (line.filaments ?? []).map((row) => ({
+    ...row,
+    brand: undefined,
+  }));
+  return costCalculator.calculateCost(
+    isResin
+      ? {
+          ...process,
+          brand: specs.brand,
+          resinType: specs.resinType,
+          washMinutes: specs.washMinutes,
+          cureMinutes: specs.cureMinutes,
+        }
+      : {
+          ...process,
+          purgeGrams: line.purgeGrams,
+          filamentType: line.filamentType as FilamentType,
+          filaments: filaments.length ? filaments : undefined,
+          preferredPrinterId: specs.preferredPrinterId,
+        },
+    { settings, supplies },
+  );
+}
+
 export function syncFdmQuotePricing(
   line: OrderLineDraft,
   settings: GeneralSettings,
@@ -217,43 +278,22 @@ export function syncFdmQuotePricing(
     options?.productType === ProductType.RESINA ||
     (!options?.productType &&
       (line.printProcess === 'resina' || !!options?.resinType || !!line.resinType));
-  const resinType = options?.resinType ?? line.resinType;
-  const resinReady =
-    isResin &&
-    !!resinType &&
-    ((Number(line.grams) || 0) > 0 || (Number(line.printTimeHours) || 0) > 0);
-  const processReady = isResin ? resinReady : isFdmQuoteConfigured(line);
-  const hasSupplies = lineHasCatalogSupplies(line);
-  if (!processReady && !hasSupplies) {
+  const processBreakdown = fdmProcessBreakdown(
+    line,
+    {
+      productType: isResin ? ProductType.RESINA : ProductType.FDM,
+      brand: options?.brand,
+      resinType: options?.resinType ?? line.resinType,
+      washMinutes: options?.washMinutes,
+      cureMinutes: options?.cureMinutes,
+    },
+    costCalculator,
+    settings,
+    options?.supplies,
+  );
+  if (!processBreakdown && !lineHasCatalogSupplies(line)) {
     return;
   }
-
-  const type = isResin ? ProductType.RESINA : ProductType.FDM;
-
-  // N1: FDM cotiza por promedio del tipo; no pasar marca de producto/filamento.
-  const filamentsForQuote = isResin
-    ? undefined
-    : (line.filaments ?? []).map((row) => ({ ...row, brand: undefined }));
-
-  const processBreakdown = processReady
-    ? costCalculator.calculateCost(
-        {
-          type,
-          grams: Number(line.grams) || 0,
-          printTimeHours: Number(line.printTimeHours) || 0,
-          workTimeHours: Number(line.workTimeHours) || 0,
-          filamentType: isResin
-            ? undefined
-            : (line.filamentType as FilamentType),
-          filaments: filamentsForQuote?.length ? filamentsForQuote : undefined,
-          brand: isResin ? options?.brand : undefined,
-          resinType: isResin ? resinType : undefined,
-          washMinutes: options?.washMinutes,
-          cureMinutes: options?.cureMinutes,
-        },
-        { settings, supplies: options?.supplies },
-      )
-    : null;
   const processCost = processBreakdown?.totalCost ?? 0;
   const laborCost = processBreakdown?.laborCost ?? 0;
   // El error del proceso va al precio sin el margen del área (§16.1.1).

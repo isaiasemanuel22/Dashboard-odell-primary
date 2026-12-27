@@ -1,4 +1,5 @@
 import {
+  CostBreakdown,
   EstampadoPressCycle,
   EstampadoPrintSpec,
   EstampadoSupplyLine,
@@ -116,6 +117,36 @@ export function hydrateEstampadoQuoteSpecs(
   }
 }
 
+/** Costo del proceso de estampado (impresos, plancha y mano de obra), sin insumos. */
+export function estampadoProcessBreakdown(
+  line: OrderLineDraft,
+  costCalculator: ProductCostCalculationService,
+  settings: GeneralSettings,
+  supplies?: Supply[],
+  impresos?: ImpresoWithCost[],
+): CostBreakdown {
+  return costCalculator.calculateCost(
+    {
+      type: ProductType.ESTAMPADO,
+      workTimeHours: Number(line.workTimeHours) || 0,
+      estampadoPrints: normalizeEstampadoPrints(
+        line.estampadoPrints,
+      ) as EstampadoPrintSpec[],
+      estampadoPressCycles: normalizeEstampadoPressCycles(
+        line.estampadoPressCycles,
+      ) as EstampadoPressCycle[],
+      estampadoSupplies: normalizeEstampadoSupplies(
+        line.estampadoSupplies,
+      ) as EstampadoSupplyLine[],
+    },
+    {
+      settings,
+      supplies,
+      impresos,
+    },
+  );
+}
+
 export function syncEstampadoQuotePricing(
   line: OrderLineDraft,
   settings: GeneralSettings,
@@ -133,25 +164,12 @@ export function syncEstampadoQuotePricing(
     return;
   }
 
-  const breakdown = costCalculator.calculateCost(
-    {
-      type: ProductType.ESTAMPADO,
-      workTimeHours: Number(line.workTimeHours) || 0,
-      estampadoPrints: normalizeEstampadoPrints(
-        line.estampadoPrints,
-      ) as EstampadoPrintSpec[],
-      estampadoPressCycles: normalizeEstampadoPressCycles(
-        line.estampadoPressCycles,
-      ) as EstampadoPressCycle[],
-      estampadoSupplies: normalizeEstampadoSupplies(
-        line.estampadoSupplies,
-      ) as EstampadoSupplyLine[],
-    },
-    {
-      settings,
-      supplies: options?.supplies,
-      impresos: options?.impresos,
-    },
+  const breakdown = estampadoProcessBreakdown(
+    line,
+    costCalculator,
+    settings,
+    options?.supplies,
+    options?.impresos,
   );
 
   if (line.productId?.trim()) {

@@ -12,7 +12,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
-  CostBreakdown,
   FdmFilamentLine,
   FilamentType,
   GeneralSettings,
@@ -32,17 +31,13 @@ import {
   normalizeFdmFilaments,
   totalFdmFilamentGrams,
 } from '../../shared/utils/fdm.helpers';
-import {
-  isFdmQuoteConfigured,
-  isResinQuoteLine,
-} from '../../shared/utils/order-fdm-quote.util';
+import { isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import {
   formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
-  resolveOrderQuoteCureMinutes,
-  resolveOrderQuoteWashMinutes,
 } from '../order-quote-composition.util';
+import { orderLine3dBreakdown } from '../order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-filaments',
@@ -131,7 +126,12 @@ export class OrderQuoteFilamentsComponent implements OnInit {
   }
 
   get materialCost(): number {
-    return this.fdmBreakdown()?.materialCost ?? 0;
+    const breakdown = orderLine3dBreakdown(this.line, this.product, {
+      calculator: this.costCalculator,
+      settings: this.generalSettings,
+      supplies: this.supplies,
+    });
+    return breakdown?.materialCost ?? 0;
   }
 
   onFilamentsChange(filaments: FdmFilamentLine[]): void {
@@ -142,29 +142,5 @@ export class OrderQuoteFilamentsComponent implements OnInit {
     )?.filamentType;
     this.changed.emit();
     this.cdr.markForCheck();
-  }
-
-  private fdmBreakdown(): CostBreakdown | null {
-    if (!this.generalSettings || !isFdmQuoteConfigured(this.line)) return null;
-    const filamentsForQuote = (this.line.filaments ?? []).map((row) => ({
-      ...row,
-      brand: undefined,
-    }));
-    return this.costCalculator.calculateCost(
-      {
-        type: ProductType.FDM,
-        grams: Number(this.line.grams) || 0,
-        printTimeHours: Number(this.line.printTimeHours) || 0,
-        workTimeHours: Number(this.line.workTimeHours) || 0,
-        filamentType: this.line.filamentType as FilamentType,
-        filaments: filamentsForQuote.length ? filamentsForQuote : undefined,
-        washMinutes: resolveOrderQuoteWashMinutes(this.line, this.product),
-        cureMinutes: resolveOrderQuoteCureMinutes(this.line, this.product),
-      },
-      {
-        settings: this.generalSettings,
-        supplies: this.supplies.length ? this.supplies : undefined,
-      },
-    );
   }
 }

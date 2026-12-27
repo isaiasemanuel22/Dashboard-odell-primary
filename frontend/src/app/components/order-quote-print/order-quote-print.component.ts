@@ -13,7 +13,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   CostBreakdown,
-  FilamentType,
   GeneralSettings,
   MachineProfileRole,
   OrderLineDraft,
@@ -32,18 +31,18 @@ import {
   getMachineProfilesForProductType,
   selectPrintProfileForCost,
 } from '../../shared/utils/machine-profile.util';
-import {
-  isFdmQuoteConfigured,
-  isResinQuoteLine,
-} from '../../shared/utils/order-fdm-quote.util';
+import { isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import {
   formatOrderQuoteMoney,
   formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
-  resolveOrderQuoteCureMinutes,
-  resolveOrderQuoteWashMinutes,
 } from '../order-quote-composition.util';
+import {
+  OrderLineCostContext,
+  orderLine3dBreakdown,
+  orderLineResinParts,
+} from '../order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-print',
@@ -159,86 +158,24 @@ export class OrderQuotePrintComponent implements OnInit {
     return fromProduct || null;
   }
 
-  private resolveResinType(): string | undefined {
-    if (this.product && 'resinType' in this.product && this.product.resinType) {
-      return this.product.resinType;
-    }
-    return this.line.resinType;
-  }
-
   private resinCostParts(): ResinCostParts | null {
-    if (!this.generalSettings || !this.isResin) return null;
-    const resinType = this.resolveResinType();
-    if (!resinType) return null;
-    return this.costCalculator.buildResinCostParts(
-      {
-        type: ProductType.RESINA,
-        grams: Number(this.line.grams) || 0,
-        printTimeHours: Number(this.line.printTimeHours) || 0,
-        workTimeHours: Number(this.line.workTimeHours) || 0,
-        brand:
-          this.product && 'brand' in this.product
-            ? this.product.brand
-            : undefined,
-        resinType,
-        washMinutes: resolveOrderQuoteWashMinutes(this.line, this.product),
-        cureMinutes: resolveOrderQuoteCureMinutes(this.line, this.product),
-      },
-      {
-        settings: this.generalSettings,
-        supplies: this.supplies.length ? this.supplies : undefined,
-      },
-    );
+    return orderLineResinParts(this.line, this.product, this.costContext);
   }
 
   private fdmBreakdown(): CostBreakdown | null {
-    if (!this.generalSettings) return null;
-    if (this.isResin) {
-      const resinType = this.resolveResinType();
-      const resinReady =
-        !!resinType &&
-        ((Number(this.line.grams) || 0) > 0 ||
-          (Number(this.line.printTimeHours) || 0) > 0);
-      if (!resinReady) return null;
-      return this.costCalculator.calculateCost(
-        {
-          type: ProductType.RESINA,
-          grams: Number(this.line.grams) || 0,
-          printTimeHours: Number(this.line.printTimeHours) || 0,
-          workTimeHours: Number(this.line.workTimeHours) || 0,
-          brand:
-            this.product && 'brand' in this.product
-              ? this.product.brand
-              : undefined,
-          resinType,
-          washMinutes: resolveOrderQuoteWashMinutes(this.line, this.product),
-          cureMinutes: resolveOrderQuoteCureMinutes(this.line, this.product),
-        },
-        {
-          settings: this.generalSettings,
-          supplies: this.supplies.length ? this.supplies : undefined,
-        },
-      );
-    }
-    if (!isFdmQuoteConfigured(this.line)) return null;
-    const filamentsForQuote = (this.line.filaments ?? []).map((row) => ({
-      ...row,
-      brand: undefined,
-    }));
-    return this.costCalculator.calculateCost(
-      {
-        type: ProductType.FDM,
-        grams: Number(this.line.grams) || 0,
-        printTimeHours: Number(this.line.printTimeHours) || 0,
-        workTimeHours: Number(this.line.workTimeHours) || 0,
-        filamentType: this.line.filamentType as FilamentType,
-        filaments: filamentsForQuote.length ? filamentsForQuote : undefined,
-        preferredPrinterId: this.resolvePreferredPrinterId(),
-      },
-      {
-        settings: this.generalSettings,
-        supplies: this.supplies.length ? this.supplies : undefined,
-      },
+    return orderLine3dBreakdown(
+      this.line,
+      this.product,
+      this.costContext,
+      this.resolvePreferredPrinterId(),
     );
+  }
+
+  private get costContext(): OrderLineCostContext {
+    return {
+      calculator: this.costCalculator,
+      settings: this.generalSettings,
+      supplies: this.supplies,
+    };
   }
 }

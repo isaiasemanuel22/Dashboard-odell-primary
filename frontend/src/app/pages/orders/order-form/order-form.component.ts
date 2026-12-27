@@ -35,7 +35,6 @@ import {
   CustomerType,
   FdmFilamentLine,
   FilamentType,
-  ProductType,
   Supply,
   GeneralSettings,
   ImpresoWithCost,
@@ -117,26 +116,13 @@ import {
   writeLineProfitToLine,
 } from './order-form-line-profit.util';
 import type { OrderSummaryRow } from './order-form-order-summary/order-form-order-summary.component';
-import {
-  calculateOrderLinesCost,
-  resolveProductUnitCost,
-} from '../../../shared/utils/product.helpers';
+import { calculateOrderLinesCost } from '../../../shared/utils/product.helpers';
 import {
   normalizeProfitMargins,
   priceFromCostAndMargin,
   getMarginForService,
 } from '../../../shared/utils/pricing.util';
 import { DEPOSIT_FACTOR } from '../../../shared/utils/quote-document.util';
-import {
-  normalizeEstampadoPrints,
-  normalizeEstampadoSupplies,
-  printQuantity,
-  resolvePrintDimensions,
-  totalEstampadoPressMinutes,
-} from '../../../shared/utils/estampado.helpers';
-import {
-  calculateMachineOverhead,
-} from '../../../shared/utils/machine-profile.util';
 import { plainTextFromHtml, hasRichTextContent, sanitizeRichTextHtml } from '../../../shared/utils/rich-text.util';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { DbFileUploadFn } from '../../../components/dashboard-form/db-file-upload/db-file-upload.types';
@@ -213,10 +199,6 @@ import {
   normalizeFdmFilaments,
 } from '../../../shared/utils/fdm.helpers';
 import { lineFromQuoteItem } from '../../../shared/utils/quote.helpers';
-import {
-  resolveOrderQuoteCureMinutes,
-  resolveOrderQuoteWashMinutes,
-} from '../../../components/order-quote-composition.util';
 import { OrderFormLineComponent } from './linea/order-form-line.component';
 import { OrderFormPartyComponent } from './order-form-party/order-form-party.component';
 import { OrderFormOrderSummaryComponent } from './order-form-order-summary/order-form-order-summary.component';
@@ -232,6 +214,11 @@ import { productSalePrice } from '../../../shared/utils/product-discount.util';
 export type OrderFormVariant = 'order' | 'quote';
 
 export type OrderFormSavePayload = CreateOrderPayload | CreateQuotePayload;
+import {
+  orderLine3dSpecs,
+  orderLineUnitCost,
+  resolveLineResinType,
+} from '../../../components/order-line-cost.util';
 
 @Component({
   selector: 'app-order-form',
@@ -1270,13 +1257,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     this.uiMetaChange.emit();
   }
 
-  get errorMarginPercent(): number {
-    return Math.min(
-      Math.max(Number(this.generalSettings?.errorMarginPercent) || 0, 0),
-      100,
-    );
-  }
-
   /** Catálogo RESINA o presupuesto manual en modo resina. */
   isResinProductLine(line: OrderLineDraft): boolean {
     return isResinQuoteLine(line, this.productForLine(line));
@@ -1298,88 +1278,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
   chargeModeFor(line: OrderLineDraft): 'hours' | 'fixed' {
     if (line.chargeMode) return line.chargeMode;
     return 'hours';
-  }
-
-  estampadoCosts(line: OrderLineDraft): {
-    prints: number;
-    supplies: number;
-    press: number;
-    labor: number;
-    errorMargin: number;
-    pressMinutes: number;
-    energy: number;
-    machine: number;
-  } {
-    const settings = this.generalSettings;
-    const pressMinutes = totalEstampadoPressMinutes(line.estampadoPressCycles);
-    if (!settings) {
-      return {
-        prints: 0,
-        supplies: 0,
-        press: 0,
-        labor: 0,
-        errorMargin: 0,
-        pressMinutes,
-        energy: 0,
-        machine: 0,
-      };
-    }
-    const prints = normalizeEstampadoPrints(line.estampadoPrints).reduce(
-      (sum, print) => {
-        const dims = resolvePrintDimensions(print, (id) =>
-          this.impresos.find((item) => item.id === id),
-        );
-        if (!dims) return sum;
-        return (
-          sum +
-          this.costCalculator.calculateImpresoPaperCost(
-            settings,
-            dims.paperType,
-            dims.widthCm,
-            dims.heightCm,
-          ) *
-            printQuantity(print)
-        );
-      },
-      0,
-    );
-    const supplies = normalizeEstampadoSupplies(line.estampadoSupplies).reduce(
-      (sum, entry) => {
-        const supply = this.supplies.find((item) => item.id === entry.supplyId);
-        return supply
-          ? sum + (Number(supply.unitPrice) || 0) * (Number(entry.quantity) || 0)
-          : sum;
-      },
-      0,
-    );
-    const overhead = calculateMachineOverhead(settings, ProductType.ESTAMPADO, {
-      printTimeHours: 0,
-      pressMinutes,
-    });
-    const labor = Math.round(
-      (Number(line.workTimeHours) || 0) *
-        (Number(settings.laborCostPerHour) || 0),
-    );
-    const percent = this.errorMarginPercent;
-    const suppliesRounded = Math.round(supplies);
-    const processError = percent
-      ? Math.round(
-          (prints + overhead.energyCost + overhead.machineCost) *
-            (percent / 100),
-        )
-      : 0;
-    return {
-      prints: Math.round(prints),
-      supplies: suppliesRounded,
-      press: overhead.energyCost + overhead.machineCost,
-      labor,
-      errorMargin:
-        processError +
-        (percent ? Math.round(suppliesRounded * (percent / 100)) : 0),
-      pressMinutes,
-      energy: overhead.energyCost,
-      machine: overhead.machineCost,
-    };
   }
 
   onLinkPrintChange(
@@ -1515,28 +1413,12 @@ export class OrderFormComponent implements OnChanges, OnInit {
   }
 
   lineUnitCost(line: OrderLineDraft): number {
-    // B3: si el desglose de estampado suma > 0 pero unitCost quedó en 0
-    // (sync temprano sin insumos/impresos), mostrar la suma del desglose.
-    if (
-      isEstampadoLine(line.serviceType) &&
-      isEstampadoQuoteConfigured(line)
-    ) {
-      if (line.unitCost != null && line.unitCost > 0) {
-        return line.unitCost;
-      }
-      const est = this.estampadoCosts(line);
-      const fromBreakdown =
-        est.prints +
-        est.supplies +
-        est.press +
-        est.labor +
-        est.errorMargin;
-      if (fromBreakdown > 0) return fromBreakdown;
-    }
-    if (line.unitCost != null && line.unitCost >= 0) {
-      return line.unitCost;
-    }
-    return this.productUnitCost(line);
+    return orderLineUnitCost(line, this.products, {
+      calculator: this.costCalculator,
+      settings: this.generalSettings,
+      supplies: this.supplies,
+      impresos: this.impresos,
+    });
   }
 
   setDiscountMode(mode: DiscountMode): void {
@@ -1683,16 +1565,6 @@ export class OrderFormComponent implements OnChanges, OnInit {
     start.setHours(12, 0, 0, 0);
     if (due < start) return 0;
     return Math.round((due.getTime() - start.getTime()) / 86_400_000);
-  }
-
-  productUnitCost(line: OrderLineDraft): number {
-    const product = this.products.find((p) => p.id === line.productId);
-    return resolveProductUnitCost(product, this.products, new Set(), {
-      laborCostPerHour: this.generalSettings?.laborCostPerHour,
-      supplyUnitPrice: (id) =>
-        Number(this.supplies.find((item) => item.id === id)?.unitPrice) || 0,
-      errorMarginPercent: this.generalSettings?.errorMarginPercent,
-    });
   }
 
   /** Reservas del pedido que se edita, por producto (el backend las excluye del disponible). */
@@ -2265,10 +2137,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
 
     const product = this.productForLine(line);
     const isResin = this.isResinProductLine(line);
-    const resinType =
-      product && 'resinType' in product && product.resinType
-        ? product.resinType
-        : line.resinType;
+    const resinType = resolveLineResinType(line, product);
     const resinConfigured = isResin && isResinQuoteConfigured({
       ...line,
       resinType,
@@ -2291,24 +2160,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
           preservePrice: options?.preservePrice || !!line.unitPriceManual,
           preserveCost: options?.preserveCost,
           supplies: this.supplies,
-          productType: isResin
-            ? ProductType.RESINA
-            : product?.type === ProductType.FDM ||
-                product?.type === ProductType.COMBO
-              ? product.type
-              : ProductType.FDM,
-          // N1: marca solo para resina de catálogo; FDM/manual por promedio.
-          brand:
-            isResin && product && 'brand' in product
-              ? product.brand
-              : undefined,
-          resinType: isResin ? resinType : undefined,
-          washMinutes: isResin
-            ? resolveOrderQuoteWashMinutes(line, product)
-            : undefined,
-          cureMinutes: isResin
-            ? resolveOrderQuoteCureMinutes(line, product)
-            : undefined,
+          ...orderLine3dSpecs(line, product),
         },
       );
       return;

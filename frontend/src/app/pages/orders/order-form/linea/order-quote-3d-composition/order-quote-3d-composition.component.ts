@@ -11,19 +11,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  CostBreakdown,
-  FilamentType,
   GeneralSettings,
   OrderLineDraft,
   Product,
-  ProductType,
   Supply,
 } from '../../../../../core/models';
 import { productUsesPieceAssembly } from '../../../../../shared/utils/product.helpers';
 import { ProductCostCalculationService } from '../../../../../core/services/product-cost-calculation.service';
 import { SuppliesService } from '../../../../../core/services/settings.service';
 import {
-  isFdmQuoteConfigured,
   isResinQuoteLine,
   lineSuppliesForDisplay,
 } from '../../../../../shared/utils/order-fdm-quote.util';
@@ -40,15 +36,13 @@ import { OrderQuoteResinAlcoholComponent } from '../../../../../components/order
 import { OrderQuoteResinCureComponent } from '../../../../../components/order-quote-resin-cure/order-quote-resin-cure.component';
 import { OrderQuoteResinMaterialComponent } from '../../../../../components/order-quote-resin-material/order-quote-resin-material.component';
 import { OrderQuoteResinWashComponent } from '../../../../../components/order-quote-resin-wash/order-quote-resin-wash.component';
+import { isOrderQuoteCatalogLocked } from '../../../../../components/order-quote-composition.util';
 import {
-  isOrderQuoteCatalogLocked,
-  resolveOrderQuoteCureMinutes,
-  resolveOrderQuoteWashMinutes,
-} from '../../../../../components/order-quote-composition.util';
-import {
+  clampErrorMarginPercent,
   supplyErrorFromValue,
   supplyLinesValue,
 } from '../../../../../shared/utils/supply-line-value.util';
+import { orderLine3dBreakdown } from '../../../../../components/order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-3d-composition',
@@ -117,9 +111,8 @@ export class OrderQuote3dCompositionComponent implements OnInit {
   }
 
   get errorMarginPercent(): number {
-    return Math.min(
-      Math.max(Number(this.generalSettings?.errorMarginPercent) || 0, 0),
-      100,
+    return clampErrorMarginPercent(
+      this.generalSettings?.errorMarginPercent ?? 0,
     );
   }
 
@@ -144,7 +137,12 @@ export class OrderQuote3dCompositionComponent implements OnInit {
   }
 
   get errorMarginCost(): number {
-    const processError = this.fdmBreakdown()?.errorMarginCost ?? 0;
+    const breakdown = orderLine3dBreakdown(this.line, this.product, {
+      calculator: this.costCalculator,
+      settings: this.generalSettings,
+      supplies: this.supplies,
+    });
+    const processError = breakdown?.errorMarginCost ?? 0;
     return processError + supplyErrorFromValue(this.suppliesCost, this.errorMarginPercent);
   }
 
@@ -195,58 +193,5 @@ export class OrderQuote3dCompositionComponent implements OnInit {
   onChildChanged(): void {
     this.changed.emit();
     this.cdr.markForCheck();
-  }
-
-  private resolveResinType(): string | undefined {
-    if (this.product && 'resinType' in this.product && this.product.resinType) {
-      return this.product.resinType;
-    }
-    return this.line.resinType;
-  }
-
-  private fdmBreakdown(): CostBreakdown | null {
-    if (!this.generalSettings) return null;
-    const isResin = this.isResin;
-    const resinType = this.resolveResinType();
-    const resinReady =
-      isResin &&
-      !!resinType &&
-      ((Number(this.line.grams) || 0) > 0 ||
-        (Number(this.line.printTimeHours) || 0) > 0);
-    if (!isResin && !isFdmQuoteConfigured(this.line)) return null;
-    if (isResin && !resinReady) return null;
-
-    const filamentsForQuote = isResin
-      ? undefined
-      : (this.line.filaments ?? []).map((row) => ({ ...row, brand: undefined }));
-
-    return this.costCalculator.calculateCost(
-      {
-        type: isResin ? ProductType.RESINA : ProductType.FDM,
-        grams: Number(this.line.grams) || 0,
-        purgeGrams: isResin ? undefined : this.line.purgeGrams,
-        printTimeHours: Number(this.line.printTimeHours) || 0,
-        workTimeHours: Number(this.line.workTimeHours) || 0,
-        filamentType: isResin
-          ? undefined
-          : (this.line.filamentType as FilamentType),
-        filaments: filamentsForQuote?.length ? filamentsForQuote : undefined,
-        brand:
-          isResin && this.product && 'brand' in this.product
-            ? this.product.brand
-            : undefined,
-        resinType: isResin ? resinType : undefined,
-        washMinutes: isResin
-          ? resolveOrderQuoteWashMinutes(this.line, this.product)
-          : undefined,
-        cureMinutes: isResin
-          ? resolveOrderQuoteCureMinutes(this.line, this.product)
-          : undefined,
-      },
-      {
-        settings: this.generalSettings,
-        supplies: this.supplies.length ? this.supplies : undefined,
-      },
-    );
   }
 }

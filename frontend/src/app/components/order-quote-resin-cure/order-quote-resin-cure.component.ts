@@ -33,8 +33,8 @@ import {
   formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
   resolveOrderQuoteCureMinutes,
-  resolveOrderQuoteWashMinutes,
 } from '../order-quote-composition.util';
+import { orderLineResinParts } from '../order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-resin-cure',
@@ -112,34 +112,10 @@ export class OrderQuoteResinCureComponent implements OnInit {
   }
 
   private resinCostParts(): ResinCostParts | null {
-    if (!this.generalSettings || !this.visible) return null;
-    const resinType = this.resolveResinType();
-    if (!resinType) return null;
-    return this.costCalculator.buildResinCostParts(
-      {
-        type: ProductType.RESINA,
-        grams: Number(this.line.grams) || 0,
-        printTimeHours: Number(this.line.printTimeHours) || 0,
-        workTimeHours: Number(this.line.workTimeHours) || 0,
-        brand:
-          this.product && 'brand' in this.product
-            ? this.product.brand
-            : undefined,
-        resinType,
-        washMinutes: resolveOrderQuoteWashMinutes(this.line, this.product),
-        cureMinutes: resolveOrderQuoteCureMinutes(this.line, this.product),
-      },
-      {
-        settings: this.generalSettings,
-        supplies: this.supplies.length ? this.supplies : undefined,
-      },
-    );
-  }
-
-  private resolveResinType(): string | undefined {
-    if (this.product && 'resinType' in this.product && this.product.resinType) {
-      return this.product.resinType;
-    }
-    return this.line.resinType;
+    return orderLineResinParts(this.line, this.product, {
+      calculator: this.costCalculator,
+      settings: this.generalSettings,
+      supplies: this.supplies,
+    });
   }
 }
