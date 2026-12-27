@@ -41,7 +41,7 @@ export class SettingsLayoutComponent {
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       startWith(null),
-      map(() => !!this.route.firstChild?.snapshot.data['adminOnly']),
+      map(() => !!this.route.firstChild?.snapshot?.data['adminOnly']),
     ),
     { initialValue: false },
   );
