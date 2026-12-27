@@ -1,0 +1,73 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { CreateRetailSalePayload, Product } from '../../../core/models';
+import { BreakpointService } from '../../../core/services/breakpoint.service';
+import { SaleCartService } from '../../../core/services/sale-cart.service';
+import { SettingsService } from '../../../core/services/settings.service';
+import { FormDialogService } from '../../../modals/form-dialog.service';
+import { SaleFormComponent } from './sale-form.component';
+
+describe('SaleFormComponent: comisión del cobro (E149)', () => {
+  const product = {
+    id: 'p1',
+    name: 'Producto',
+    price: 9000,
+    published: true,
+    stock: 5,
+    images: [],
+    components: [],
+  } as unknown as Product;
+  let fixture: ComponentFixture<SaleFormComponent>;
+  let component: SaleFormComponent;
+  let saved: CreateRetailSalePayload[];
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: BreakpointService, useValue: { isMobile: () => false } },
+        { provide: SettingsService, useValue: { peekGeneralSettings: () => null } },
+        { provide: FormDialogService, useValue: {} },
+      ],
+    });
+    TestBed.inject(SaleCartService).addProduct(product);
+    fixture = TestBed.createComponent(SaleFormComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('products', [product]);
+    fixture.componentRef.setInput('stockByProductId', {
+      p1: { physical: 5, reserved: 0, available: 5 },
+    });
+    saved = [];
+    component.save.subscribe((payload) => saved.push(payload));
+    fixture.detectChanges();
+  });
+
+  it('avisa y no deja cobrar si supera el total', () => {
+    component.onFeeInput(99999);
+    fixture.detectChanges();
+
+    expect(component.canCloseSale).toBeFalse();
+    expect(component.closeSaleMissingItems.map((item) => item.key)).toEqual(['fee']);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'La comisión no puede superar el total de la venta',
+    );
+    component.closeSale();
+    expect(saved).toEqual([]);
+  });
+
+  it('no acepta una comisión negativa', () => {
+    component.onFeeInput(-1);
+
+    expect(component.feeErrorMessage).toBe('La comisión no puede ser negativa');
+    expect(component.canCloseSale).toBeFalse();
+  });
+
+  it('acepta una comisión igual al total', () => {
+    component.onFeeInput(9000);
+
+    expect(component.feeErrorMessage).toBe('');
+    expect(component.canCloseSale).toBeTrue();
+    component.closeSale();
+    expect(saved.map((payload) => payload.fee)).toEqual([9000]);
+  });
+});

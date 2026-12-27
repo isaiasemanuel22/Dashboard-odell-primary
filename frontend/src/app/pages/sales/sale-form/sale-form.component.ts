@@ -272,6 +272,18 @@ export class SaleFormComponent implements OnChanges {
     this.feeInput = value === null || value === '' ? null : Number(value);
   }
 
+  /** Comisión entre 0 y el total de la venta, igual que el servidor (§29). */
+  get feeErrorMessage(): string {
+    if (!this.cart.length || this.feeValue === null) return '';
+    const fee = Number(this.feeValue);
+    if (!Number.isFinite(fee)) return 'Ingresá una comisión válida';
+    if (fee < 0) return 'La comisión no puede ser negativa';
+    if (Math.round(fee * 100) > Math.round(this.cartTotal * 100)) {
+      return 'La comisión no puede superar el total de la venta';
+    }
+    return '';
+  }
+
   get cartTotal(): number {
     const discount = discountPayloadFromMode(
       this.discountMode,
@@ -312,17 +324,25 @@ export class SaleFormComponent implements OnChanges {
     if (!this.cart.length) {
       return [{ label: 'productos en el carrito', key: 'cart' }];
     }
-    return this.cart
+    const missing: MissingSummaryItem[] = this.cart
       .filter((line) => line.quantity > this.availableStock(line.productId))
       .map((line) => ({
         label: `stock suficiente de ${line.productName}`,
         key: `stock:${line.productId}`,
       }));
+    if (this.feeErrorMessage) {
+      missing.push({ label: 'una comisión entre $ 0 y el total', key: 'fee' });
+    }
+    return missing;
   }
 
-  /** Lleva la vista al carrito y enfoca el primer campo editable. */
+  /** Lleva la vista al carrito (o a la comisión) y enfoca el primer campo editable. */
   goToMissing(item: MissingSummaryItem): void {
     const root = this.hostRef.nativeElement;
+    if (item.key === 'fee') {
+      scrollToField(root, '.sale-form__fee', { highlight: true });
+      return;
+    }
     scrollToField(root, 'app-sale-form-cart, db-select', { highlight: true });
   }
 
@@ -332,6 +352,7 @@ export class SaleFormComponent implements OnChanges {
   get canCloseSale(): boolean {
     return (
       !this.loading &&
+      !this.feeErrorMessage &&
       canCloseRetailSale(this.cart, (productId) =>
         this.availableStock(productId),
       )
@@ -551,7 +572,7 @@ export class SaleFormComponent implements OnChanges {
   }
 
   closeSale(): void {
-    if (!this.cart.length) return;
+    if (!this.cart.length || this.feeErrorMessage) return;
 
     // Venta a pérdida: el vendedor confirma y da un motivo (§16).
     const loss = detectLossSale(
