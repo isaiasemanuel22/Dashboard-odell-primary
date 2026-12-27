@@ -30,6 +30,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-27: publicado en la v71: `fix/prueba-v70` corrige E147–E149 y `feat/3mf-en-pedidos` (sale de esa rama) suma la carga de .3mf en pedidos y presupuestos
   (§30.1). Solo frontend, sin cambio de esquema. Ajustes, Atrasados (6) y la caja .3mf
   comprobados en producción; falta un .3mf multicolor real y la subida real del archivo.
+- 2026-12-27: `fix/codigo-sin-uso` (sale de `feat/3mf-en-pedidos`) saca ~3.000 líneas sin uso, 5 dependencias y restos. Sin cambio de
+  comportamiento ni de esquema. **Sin publicar: espera el OK de Isaías.** Quedan para otra tanda: estilos (~1.340 líneas) y miembros sin uso
+  de pantallas activas (~870), y unificar duplicados (costo 3D copiado en `order-form-line` sin purga; hoy no afecta precios).
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2

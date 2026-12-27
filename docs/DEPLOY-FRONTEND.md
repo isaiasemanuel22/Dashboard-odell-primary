@@ -42,8 +42,8 @@ Si cambia el dominio, hay que agregar los nuevos ahí; si no, Google responde `r
 
 ## Firebase Hosting (no se usa)
 
-El proyecto `dashboard-odell-2` quedó sin contenido en Hosting (da 404). `firebase.json` y
-`.firebaserc` son restos del esquema anterior y no se usan para publicar.
+El proyecto `dashboard-odell-2` quedó sin contenido en Hosting (da 404). La configuración vieja
+(`firebase.json` y `.firebaserc`) se quitó del repo el 2026-12-27.
 
 Esto no afecta a **Firebase Storage** ni a **Firebase Auth** del mismo proyecto: siguen en uso
 (archivos subidos, login). Ver `docs/FIREBASE.md`.

@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Limpieza de código sin uso, primera tanda
+Rama: `fix/codigo-sin-uso` · Sin publicar
+Hecho: fuera componentes viejos de Ventas, la pantalla vieja de Impresos, tarjeta de cliente, servicios y funciones sin uso (pantallas y servidor),
+la semilla aleatoria, `tesseract.js`, `uuid`, `ts-loader`, `source-map-support`, `@eslint/eslintrc`, tres archivos basura de `backend/` y la
+configuración de Firebase Hosting. Verificado: Karma 320/320, Jest 765/765, lint, los dos builds, `npm ci` con 10.9.9 y arranque en memoria.
+Se dejó a propósito: ferias, Chats/Meta, `resin-line-list`, funciones con tests propios, `mysql2` y las migraciones de una sola vez.
+Dudas para Isaías: ¿se sigue usando Cursor?, ¿alguien usa el manual PDF?, ¿se borran las maquetas ya hechas?, ¿la lista de resina es para algo?
+
 ## 2026-12-27 · Publicada la v71 (E147–E149 y .3mf en pedidos)
 Rama: `feat/3mf-en-pedidos` → main · Commit publicado: 3d3def2 · Heroku v71, sin cambio de esquema
 Hecho: push a GitHub y a Heroku. Comprobado con sesión, sin guardar nada: Ajustes abre desde el menú, Atrasados muestra 6 (con ord-7 y ord-17)

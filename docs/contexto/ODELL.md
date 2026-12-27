@@ -69,7 +69,6 @@ Monorepo: `backend/` (NestJS + Prisma) y `frontend/` (Angular + NgRx).
 - Backend y frontend: Heroku, app `odell-dashboard-api` (`Procfile`; el frontend se construye en
   `heroku-postbuild`). URL única: https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
 - Netlify: dado de baja el 2026-12-06 (se usa solo Heroku; la APK 1.0.1 abre Heroku).
-  `firebase.json` es un hosting alternativo que no se usa.
 - Archivos subidos: Firebase Storage.
 
 ## Cómo se trabaja
