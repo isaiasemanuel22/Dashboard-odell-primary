@@ -63,26 +63,6 @@
   @include screen.screen-search;
 }
 
-.data-table .num {
-  text-align: right;
-}
-
-.type-pill {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid $color-border-soft;
-  border-radius: $radius-pill;
-  padding: 0.12rem 0.55rem;
-  background: $color-surface;
-  color: $color-text-label;
-  font-size: $font-meta;
-  font-weight: 700;
-}
-
-.menu-cell {
-  @include screen.menu-cell;
-}
-
 .quick-form {
   display: grid;
   grid-template-columns: 1.3fr 0.9fr 0.9fr auto;

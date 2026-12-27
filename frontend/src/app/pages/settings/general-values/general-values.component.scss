@@ -72,19 +72,6 @@
   margin-bottom: 0.9rem;
 }
 
-.data-table {
-  small {
-    display: block;
-    margin-top: 0.15rem;
-    color: $color-text-muted;
-    font-size: $font-meta;
-  }
-
-  tr.is-selected td {
-    background: $color-surface-inset;
-  }
-}
-
 .role-chip,
 .type-chip {
   display: inline-flex;
@@ -111,10 +98,6 @@
 .type-chip--estampado {
   color: $color-area-print;
   border-color: $color-area-print-border;
-}
-
-.menu-cell {
-  @include screen.menu-cell(2.5rem, null);
 }
 
 .empty-group {

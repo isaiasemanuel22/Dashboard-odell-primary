@@ -71,12 +71,6 @@
   overflow-x: auto;
 }
 
-.panels {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
 .message {
   background: #ecfdf5;
   color: $color-success;
@@ -95,30 +89,4 @@
   p {
     margin-bottom: 1rem;
   }
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-
-  th,
-  td {
-    padding: 0.65rem 0.5rem;
-    text-align: left;
-    border-bottom: 1px solid $color-border;
-  }
-
-  th {
-    color: $color-text-muted;
-    font-weight: 600;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-}
-
-.save-row {
-  display: flex;
-  justify-content: flex-end;
 }

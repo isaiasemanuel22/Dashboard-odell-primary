@@ -86,21 +86,3 @@
     color: #b91c1c;
   }
 }
-
-.stock-alert {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.2rem 0.5rem;
-  border-radius: $radius-xs;
-
-  &.low,
-  &.alert {
-    background: #fee2e2;
-    color: #b91c1c;
-  }
-
-  &.ok {
-    background: #d1fae5;
-    color: #047857;
-  }
-}

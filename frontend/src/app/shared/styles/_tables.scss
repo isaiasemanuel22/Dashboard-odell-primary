@@ -34,19 +34,3 @@
     }
   }
 }
-
-.data-table tr.is-editing td {
-  vertical-align: middle;
-}
-
-.data-table tr.is-editing db-input,
-.data-table tr.is-editing db-select,
-.data-table tr.is-editing db-autocomplete {
-  min-width: 120px;
-}
-
-.mono {
-  font-family: ui-monospace, monospace;
-  font-size: 0.8rem;
-  color: $color-text-muted;
-}

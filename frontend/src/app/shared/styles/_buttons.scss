@@ -10,8 +10,7 @@
   font-family: inherit;
   transition: opacity 0.15s ease;
 
-  &.primary,
-  &--primary {
+  &.primary {
     background: linear-gradient(90deg, $color-primary, $color-primary-end);
     color: #fff;
 
@@ -21,25 +20,10 @@
     }
   }
 
-  &.secondary,
-  &--secondary {
+  &.secondary {
     background: $color-surface-subtle;
     color: $color-text-label;
     border: 1px solid $color-border;
-  }
-}
-
-.btn-icon {
-  background: none;
-  border: none;
-  font-size: 1.1rem;
-  cursor: pointer;
-  color: $color-text-muted;
-  line-height: 1;
-  padding: 0.25rem;
-
-  &:hover {
-    color: $color-text;
   }
 }
 

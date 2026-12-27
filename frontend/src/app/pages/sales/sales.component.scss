@@ -89,45 +89,10 @@
     color: mobile.$m-primary-dark !important;
   }
 
-  .sales-m__month {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-
-    b {
-      font-size: 15px;
-      font-weight: 700;
-      text-align: center;
-      flex: 1;
-      min-width: 0;
-    }
-  }
-
   .sales-m__state {
     margin: 0;
     color: mobile.$m-text-secondary;
     font-size: 14px;
-  }
-
-  .sales-m__kv {
-    font-size: 19px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: mobile.$m-text;
-
-    &--pos {
-      color: mobile.$m-positive;
-    }
-
-    &--neg {
-      color: #b91c1c;
-    }
-  }
-
-  .sales-m__ks {
-    font-size: 11px;
-    color: mobile.$m-text-secondary;
   }
 
   .sales-m__av {

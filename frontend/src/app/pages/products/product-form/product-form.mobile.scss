@@ -160,10 +160,7 @@
 
   .data-row,
   .measure-row,
-  .times-row,
   .armado-block__row,
-  .estampado-item__grid,
-  .estampado-size-fields,
   .media-grid {
     grid-template-columns: 1fr;
   }
@@ -178,7 +175,6 @@
     }
 
     table,
-    .odl-table-wrap,
     .db-data-table {
       min-width: 0 !important;
       max-width: 100%;

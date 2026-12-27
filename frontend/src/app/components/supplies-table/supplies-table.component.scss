@@ -10,19 +10,13 @@
   }
 }
 
-.supplies-table__menu,
-.supplies-table__menu-cell {
-  @include screen.menu-cell;
-}
-
 .supply-name {
   display: block;
   font-size: $font-emphasis;
   font-weight: 700;
 }
 
-.supply-meta,
-.stock-note {
+.supply-meta {
   display: block;
   margin-top: 0.12rem;
   font-size: $font-meta;
@@ -34,40 +28,14 @@
   @include screen.category-chip;
 }
 
-.color-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .color-swatch {
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
   border: 1px solid $color-border-soft;
-
-  &--empty {
-    background: $color-surface;
-  }
-}
-
-.stock-low,
-.price-missing {
-  color: $color-error;
-
-  strong,
-  .stock-note {
-    color: $color-error;
-    font-weight: 700;
-  }
 }
 
 .stock-pill {
-  @include screen.stock-pill;
-
-  &--low {
-    background: #ffedd5;
-    color: #c2410c;
-  }
-}
+  @include screen.stock-pill
+;}
 

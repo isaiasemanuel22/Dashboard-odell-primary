@@ -1,4 +1,3 @@
-
 @use '../../../shared/styles/variables' as *;
 @use '../../../shared/styles/mobile' as mobile;
 
@@ -61,8 +60,7 @@
 }
 
 @include mobile.mobile-only {
-  .category-form__group ::ng-deep .db-checkbox > label,
-  .category-form__group ::ng-deep .db-checkbox__label {
+  .category-form__group ::ng-deep .db-checkbox > label {
     display: inline-flex;
     align-items: center;
     margin: 0;

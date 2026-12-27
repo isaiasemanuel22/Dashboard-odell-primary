@@ -295,40 +295,6 @@
     color: mobile.$m-text;
   }
 
-  .qd-m__line-end {
-    flex: none;
-    font-size: 14px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: mobile.$m-text;
-    padding-top: 2px;
-  }
-
-  .qd-m__num {
-    font-size: 14px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: mobile.$m-text;
-
-    &--neg {
-      color: #b91c1c;
-    }
-
-    &--pos {
-      color: #166534;
-    }
-  }
-
-  .qd-m__total-row {
-    border-top: 1px solid mobile.$m-border;
-    padding-top: 8px;
-  }
-
-  .qd-m__total {
-    color: mobile.$m-primary;
-    font-size: 17px;
-  }
-
   .qd-m__rich {
     font-size: 14px;
     color: #33495a;

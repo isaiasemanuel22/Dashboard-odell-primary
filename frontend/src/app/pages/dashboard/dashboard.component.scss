@@ -487,43 +487,6 @@
     }
   }
 
-  .dash-m__period-label {
-    margin: 0;
-    font-size: 12px;
-    color: mobile.$m-text-secondary;
-  }
-
-  .dash-m__period {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1px solid mobile.$m-border-input;
-    border-radius: mobile.$m-radius-sm;
-    overflow: hidden;
-    background: mobile.$m-surface;
-  }
-
-  .dash-m__period-btn {
-    border: 0;
-    border-left: 1px solid mobile.$m-border-input;
-    background: mobile.$m-surface;
-    min-height: 40px;
-    padding: 0 6px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    color: mobile.$m-text-label;
-    cursor: pointer;
-
-    &:first-child {
-      border-left: 0;
-    }
-
-    &--on {
-      background: mobile.$m-primary;
-      color: #fff;
-    }
-  }
-
   .dash-m__kpi-link {
     text-decoration: none;
     color: inherit;
@@ -536,14 +499,6 @@
 
   .dash-m__kpi-hint {
     font-size: 11px;
-  }
-
-  .dash-m__pos {
-    color: #15803d;
-  }
-
-  .dash-m__neg {
-    color: #b91c1c;
   }
 
   .dash-m__warn {
@@ -692,12 +647,6 @@
     height: 100%;
     border-radius: 999px;
     background: #0e7aab;
-  }
-
-  .dash-m__channels-empty {
-    margin: 0;
-    font-size: 13px;
-    color: mobile.$m-text-secondary;
   }
 
   .dash-m__channels-link {

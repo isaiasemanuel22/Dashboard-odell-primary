@@ -68,35 +68,6 @@ $m-radius-lg: 20px;
   }
 }
 
-.mobile-fab {
-  display: none;
-
-  @include mobile-only {
-    display: flex;
-    position: fixed;
-    right: 1rem;
-    bottom: calc(#{$mobile-bottom-nav-height} + 1rem);
-    z-index: 90;
-    align-items: center;
-    justify-content: center;
-    min-height: 3rem;
-    padding: 0 1.1rem;
-    border: none;
-    border-radius: 999px;
-    background: linear-gradient(90deg, $color-primary, $color-primary-end);
-    color: #fff;
-    font: inherit;
-    font-weight: 600;
-    box-shadow: $shadow-primary;
-    cursor: pointer;
-    text-decoration: none;
-
-    &:active {
-      transform: scale(0.98);
-    }
-  }
-}
-
 @include mobile-only {
   .content {
     background: $m-bg;

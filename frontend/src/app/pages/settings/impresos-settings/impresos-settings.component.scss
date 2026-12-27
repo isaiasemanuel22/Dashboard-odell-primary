@@ -150,10 +150,6 @@
   }
 }
 
-.menu-cell {
-  @include screen.menu-cell(null);
-}
-
 .empty-group {
   @include screen.muted-empty;
 }

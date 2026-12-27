@@ -52,18 +52,6 @@
   }
 }
 
-.cdk-overlay-pane.form-dialog-panel--sm {
-  max-width: 420px;
-}
-
-.cdk-overlay-pane.form-dialog-panel--md {
-  max-width: 480px;
-}
-
-.cdk-overlay-pane.form-dialog-panel--ml {
-  max-width: 560px;
-}
-
 .cdk-overlay-pane.form-dialog-panel.form-dialog-panel--customer {
   max-width: 600px !important;
 
@@ -88,18 +76,6 @@
   .modal--xl {
     max-width: 1180px;
   }
-}
-
-.cdk-overlay-pane.form-dialog-panel--lg {
-  max-width: 640px;
-}
-
-.cdk-overlay-pane.form-dialog-panel--xl {
-  max-width: 1040px;
-}
-
-.cdk-overlay-pane.form-dialog-panel--wide {
-  max-width: 960px;
 }
 
 .modal-backdrop {
@@ -309,13 +285,7 @@
 
   .cdk-overlay-pane.form-dialog-panel,
   .cdk-overlay-pane.form-dialog-panel.form-dialog-panel--customer,
-  .cdk-overlay-pane.form-dialog-panel.form-dialog-panel--quote,
-  .cdk-overlay-pane.form-dialog-panel--sm,
-  .cdk-overlay-pane.form-dialog-panel--md,
-  .cdk-overlay-pane.form-dialog-panel--ml,
-  .cdk-overlay-pane.form-dialog-panel--lg,
-  .cdk-overlay-pane.form-dialog-panel--xl,
-  .cdk-overlay-pane.form-dialog-panel--wide {
+  .cdk-overlay-pane.form-dialog-panel.form-dialog-panel--quote {
     width: 100% !important;
     max-width: 100% !important;
     max-height: 92vh !important;

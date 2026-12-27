@@ -234,22 +234,6 @@
   color: $color-text;
 }
 
-.status-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: flex-end;
-
-  db-select {
-    flex: 1;
-    min-width: 200px;
-  }
-
-  .btn {
-    flex-shrink: 0;
-  }
-}
-
 .automatic-status {
   margin: 0;
   color: $color-text-muted;
@@ -299,12 +283,6 @@
     background: $color-status-danger-bg;
     color: $color-status-danger-text;
   }
-}
-
-.task-block-reason td {
-  padding-top: 0;
-  color: $color-error;
-  font-size: 0.8rem;
 }
 
 .description-panel__header {
@@ -450,7 +428,6 @@
   }
 }
 
-
 @include mobile.mobile-only {
   .od-m {
     display: flex;
@@ -554,28 +531,6 @@
     padding-top: 4px;
   }
 
-  .od-m__contact {
-    display: flex;
-    gap: 8px;
-  }
-
-  .od-m__contact-btn {
-    flex: 1;
-    min-height: 44px;
-    border-radius: 12px;
-    border: 1px solid mobile.$m-border-input;
-    background: mobile.$m-surface;
-    color: mobile.$m-text;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    box-sizing: border-box;
-  }
-
   .od-m__notice {
     display: grid;
     gap: 10px;
@@ -634,49 +589,6 @@
 
   .od-m__alert-extra {
     display: block;
-  }
-
-  .od-m__alerts-toggle {
-    justify-self: start;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 12px;
-    border: 1px solid mobile.$m-border-input;
-    background: #fff;
-    color: mobile.$m-text;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .od-m__money-cols {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    text-align: center;
-  }
-
-  .od-m__money-col {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .od-m__money-val {
-    font-size: 16px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: mobile.$m-text;
-
-    &--pos {
-      color: #15803d;
-    }
-
-    &--neg {
-      color: #b91c1c;
-    }
   }
 
   .od-m__track {
@@ -796,62 +708,6 @@
     margin: 0;
     font-size: 12px;
     color: mobile.$m-text-secondary;
-  }
-
-  .od-m__acc {
-    background: mobile.$m-surface;
-    border: 1px solid mobile.$m-border;
-    border-radius: 14px;
-    overflow: hidden;
-    // Margen para que el título quede visible al scrollear desde el dock.
-    scroll-margin-top: 72px;
-  }
-
-  .od-m__acc-btn {
-    width: 100%;
-    min-height: 52px;
-    padding: 12px 14px;
-    border: 0;
-    background: mobile.$m-surface;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-align: left;
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .od-m__acc-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: mobile.$m-text;
-    flex: none;
-  }
-
-  .od-m__acc-summary {
-    margin-left: auto;
-    font-size: 12px;
-    color: #5b7083;
-    text-align: right;
-    min-width: 0;
-  }
-
-  .od-m__chev {
-    flex: none;
-    display: block;
-    transition: transform 0.15s ease;
-
-    &--open {
-      transform: rotate(90deg);
-    }
-  }
-
-  .od-m__acc-body {
-    padding: 12px 14px 14px;
-    border-top: 1px solid #e3ecf2;
   }
 
   .od-m__tasks {

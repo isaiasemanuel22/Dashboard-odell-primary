@@ -61,23 +61,8 @@
   }
 }
 
-.price-margin__note {
-  margin: 0;
-  font-size: 0.75rem;
-  color: $color-text-muted;
-}
-
-.price-margin__sale strong {
-  font-size: 1.35rem;
-  color: $color-brand-deep;
-}
-
 .is-loss {
   color: $color-error;
-}
-
-.is-gain {
-  color: $color-success;
 }
 
 .unit-price {
@@ -261,11 +246,6 @@
 
 .price-margin--incomplete:not(.price-margin--loss) {
   background: #fef3c7;
-}
-
-.price-margin__list {
-  text-decoration: line-through;
-  color: $color-text-muted;
 }
 
 .price-note--strong {

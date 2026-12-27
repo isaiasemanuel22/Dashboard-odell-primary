@@ -1,27 +1,6 @@
 @use '../../../shared/styles/variables' as *;
 @use '../../../shared/styles/mobile' as mobile;
 
-.cart-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.5rem;
-}
-
-.stock-notice {
-  margin-bottom: 0.85rem;
-  padding: 0.75rem;
-  border: 1px solid $color-warning-accent;
-  border-radius: $radius-sm;
-  background: $color-warning-bg;
-  color: $color-warning-text;
-  font-size: 0.875rem;
-
-  a {
-    color: inherit;
-    font-weight: 700;
-  }
-}
-
 .sale-form__stock-hint {
   margin: 0;
   color: $color-error;

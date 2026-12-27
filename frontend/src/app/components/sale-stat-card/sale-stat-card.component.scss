@@ -22,22 +22,9 @@
     font-weight: 700;
   }
 
-  &__detail,
-  &__breakdown {
+  &__detail {
     font-size: $font-meta;
     color: $color-text-subtle;
-  }
-
-  &__breakdown {
-    margin-top: 0.2rem;
-    display: grid;
-    gap: 0.15rem;
-  }
-
-  &__breakdown-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
   }
 
   &--profit .sale-stat-card__value {

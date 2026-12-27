@@ -76,46 +76,6 @@
   .order-line__money-hint--warn {
     color: $color-area-print;
   }
-
-  .order-line__subtotal {
-    padding-top: 0;
-    gap: 0.6rem;
-  }
-
-  .order-line__subtotal-label {
-    font-size: 0.625rem;
-  }
-
-  .order-line__subtotal-value {
-    font-size: 1.35rem;
-  }
-}
-
-.order-line__subtotal {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: 0.35rem;
-  min-width: 0;
-  padding-top: 1.7rem;
-}
-
-.order-line__subtotal-label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: $color-text-muted;
-  white-space: nowrap;
-}
-
-.order-line__subtotal-value {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: $color-text;
-  line-height: 1.1;
-  white-space: nowrap;
 }
 
 .order-line__money-field {
@@ -211,12 +171,6 @@
         cursor: not-allowed;
         color: $color-text-muted;
       }
-    }
-
-    &.order-line__money-value--locked {
-      cursor: not-allowed;
-      background: $color-surface-muted;
-      opacity: 0.92;
     }
   }
 }
@@ -319,11 +273,6 @@
 
   .order-line__money-control {
     min-height: 2.75rem;
-  }
-
-  // El subtotal ya se muestra en la fila mobile de la línea.
-  .order-line__subtotal {
-    display: none;
   }
 
   .order-line__price-reset {

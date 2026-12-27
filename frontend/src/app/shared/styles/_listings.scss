@@ -10,20 +10,7 @@
   @include list-grid(300px);
 }
 
-.customers-grid {
-  @include list-grid(320px);
-}
-
-.jobs-grid {
-  @include list-grid(280px);
-}
-
-.low-stock {
-  background: #fffbeb;
-}
-
-.table-card .actions,
-.data-table .actions {
+.table-card .actions {
   text-align: right;
   white-space: nowrap;
 }
@@ -51,32 +38,12 @@
   color: $color-text-subtle;
 }
 
-.inline-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: flex-end;
-  margin-top: 1rem;
-
-  db-input,
-  db-select,
-  db-autocomplete {
-    flex: 1;
-    min-width: 140px;
-  }
-
-  .btn {
-    flex-shrink: 0;
-  }
-}
-
 .item-line {
   font-size: 0.8rem;
   color: $color-text-label;
 }
 
-.table-card small,
-.data-table small {
+.table-card small {
   display: block;
   color: $color-text-subtle;
   font-size: 0.75rem;
@@ -84,7 +51,6 @@
 }
 
 .order-link,
-.btn-link,
 .product-link {
   color: $color-primary;
   font-weight: 500;
@@ -100,9 +66,4 @@
   color: $color-text-subtle;
   font-size: 0.75rem;
   margin-right: 0.25rem;
-}
-
-.order-notes {
-  color: $color-text-subtle;
-  font-style: italic;
 }
