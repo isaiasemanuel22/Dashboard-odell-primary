@@ -14,6 +14,32 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Cargar un .3mf en pedidos y presupuestos
+Rama: `feat/3mf-en-pedidos` (sale de `fix/prueba-v70`) · Sin publicar
+Hecho: caja .3mf en cada línea 3D a medida: completa filamentos, colores, gramos y horas; una placa o todas sumadas; el archivo queda en Adjuntos (§30.1).
+Solo frontend, sin cambio de esquema. Karma 320/320 y build de producción OK. Probado en local (backend en memoria, almacenamiento simulado): pedido en
+escritorio sin guardar, presupuesto en celular guardado con gramos, horas, precio y adjunto.
+Decisiones: de Isaías: elegir una placa o sumarlas todas. De Claude: la purga se suma a los gramos de cada filamento, porque la línea no tiene dónde guardarla.
+Pendiente: probar con un .3mf multicolor real y la subida real a Firebase.
+
+## 2026-12-27 · Corregidos E147, E148 y E149
+Rama: `fix/prueba-v70` · Commits: 8916301, e4601e8, af4ee6f · Sin publicar
+Hecho: Ajustes abre desde el menú; «Atrasados» incluye los terminados sin entregar; la venta avisa si la comisión supera el total. Un test por falla,
+que falla con el código viejo. Los implementó Claude: `cursor-agent` no está instalado en esta PC.
+Corrección: en E149 el servidor no rechazaba nada; el formulario recortaba la comisión al total sin avisar.
+Entorno: el proyecto está en `D:`, muy lenta; `frontend/node_modules` estaba incompleto. Tests y builds se corrieron en una copia temporal en `C:`.
+Pendiente: E150 (ferias) y E151 (borrador de presupuesto).
+
+## 2026-12-27 · Prueba de la v70 en producción con sesión
+Rama: `fix/prueba-v70` · Commits: sin commit (solo docs)
+Hecho: recorrido de solo lectura con la sesión de Isaías, en escritorio (1366 px) y en parte de las pantallas en celular (375 px); no se guardó nada.
+Bien: login con Google, balance por área con bruto/comisiones/neto, ferias en el Calendario, margen del área en el producto, stock en
+mostrador, seña mayor al total, avisos de cambios sin guardar (pedido, venta, Ajustes), «Volver a borrador» en un Rechazado, gzip.
+Fallas: E147 (Ajustes en blanco al entrar por el menú, regresión de `7e7418b`), E148 (atrasados: 6 contra 4), E149 (comisión sin aviso).
+Decisiones: ninguna.
+Pendiente: corregir E147–E149. Sin probar: lo que exige guardar (cierre de feria, caja negativa, seña rechazada), un usuario
+que no sea admin, y «Atrás» en un Android real.
+
 ## 2026-12-13 · Arreglos de la auditoría y decisiones del área ejecutiva (Heroku v70)
 Rama: `release/2026-12-13` (une `fix/persistencia-carga-fallida`, `fix/compresion-gzip`, `fix/tareas-por-linea`,
 `fix/costo-ventas-y-comision`, `feat/mostrador-comision-billetera`, `feat/ferias-y-calendario`, `feat/permisos-admin`,

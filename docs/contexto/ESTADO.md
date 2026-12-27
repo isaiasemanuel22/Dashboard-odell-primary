@@ -1,4 +1,4 @@
-# Estado de Odell — al 2026-12-13
+# Estado de Odell — al 2026-12-27
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
@@ -10,8 +10,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
   Login con Google probado con sesión en Heroku el 2026-12-06 (14 pantallas OK). El cliente OAuth web
   de Google Cloud tiene el origen y `/__/auth/handler` de Heroku (cargados el 2026-12-06).
-- En producción ningún producto tiene el precio fijo guardado (antes no se persistía):
-  volver a marcarlos como «Fijo» y guardarlos antes de usar «Recalcular precios».
+- Precios: en producción el catálogo figura actualizado el 2026-12-21 y hay productos guardados como «Precio fijo»
+  (visto el 2026-12-27); quedan 7 debajo del calculado, los 7 con precio fijo.
 - Lockfile del backend: regenerarlo siempre con npm 10.9.9 (el de Heroku):
   `npx npm@10.9.9 install --package-lock-only --registry=https://registry.npmjs.org`.
   El npm local (11.x) y el registry configurado (almundo) rompen `npm ci` en Heroku.
@@ -25,8 +25,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   guarda vacía; guardado con timeout de 30 s), gzip, «Atrás» de Android, aviso de seña rechazada, costo guardado en Ventas,
   comisión de mostrador, tareas por contenido de línea, y las decisiones del área ejecutiva
   (`docs/DECISIONES-EJECUTIVAS-2026-12-13.md`, en BUSINESS-RULES): permisos de admin (hoy los 5 usuarios son admin), margen del
-  área como %, mostrador respeta reservas, ferias en Calendario, etc. Probado: tests y builds, API local. **Sin probar en navegador.**
-  Falta: «Actualizar precios» en la app; revisar en producción con sesión.
+  área como %, mostrador respeta reservas, ferias en Calendario, etc. Probado: tests y builds, API local. Probado en producción con sesión
+  el 2026-12-27 (solo lectura). **Falla grave en producción: Ajustes queda en blanco al entrar por el menú (E147)**; también E148 y E149.
+- 2026-12-27: `fix/prueba-v70` corrige E147–E149 y `feat/3mf-en-pedidos` (sale de esa rama) suma la carga de .3mf en pedidos y presupuestos
+  (§30.1). Solo frontend, sin cambio de esquema. **Sin publicar: espera el OK de Isaías.**
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
@@ -58,14 +60,13 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `product-detail`, `product-pricing` y márgenes por canal del Dashboard con otras fórmulas.
 - `feat/ferias` ya unida a `main` (publicada 2026-11-18). Falta probar
   Ferias en producción con sesión iniciada; sin UI para editar feria, fondo o gastos.
-- Producción con sesión iniciada sin revisar (el agente solo vio el login).
 - APK 1.0.1 (abre Heroku) en `~/Escritorio/Odell.apk`; falta probarla en un teléfono. Para regenerar:
   `android-twa/` + Bubblewrap; JDK, SDK y clave de firma en `~/.odell-android`
   (perder la clave = no se puede actualizar la app).
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
-- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21).
+- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 corregidos sin publicar; E150 y E151 pendientes.
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
