@@ -144,8 +144,12 @@ import {
 import { plainTextFromHtml, hasRichTextContent, sanitizeRichTextHtml } from '../../../shared/utils/rich-text.util';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { DbFileUploadFn } from '../../../components/dashboard-form/db-file-upload/db-file-upload.types';
+import { createProductAttachmentId } from '../../../shared/utils/product-attachment.helpers';
 import { firstValueFrom } from 'rxjs';
-import { DocumentAttachmentsComponent } from '../../../components/document-attachments/document-attachments.component';
+import {
+  DocumentAttachmentsComponent,
+  MAX_DOCUMENT_ATTACHMENTS,
+} from '../../../components/document-attachments/document-attachments.component';
 import {
   DiscountMode,
   DISCOUNT_PERCENT_MAX,
@@ -305,6 +309,40 @@ export class OrderFormComponent implements OnChanges, OnInit {
   dueDate = defaultDueDate();
   description = '';
   attachments: ProductAttachment[] = [];
+  /** .3mf subiéndose a Adjuntos: no se guarda hasta que termine. */
+  private pending3mfUploads = 0;
+
+  /** Guarda en Adjuntos el .3mf cargado en una línea (§30.1); devuelve el aviso si no pudo. */
+  readonly attach3mf = async (file: File): Promise<string | null> => {
+    this.userEdited = true;
+    const repeated = this.attachments.some(
+      (item) => item.name === file.name && item.size === file.size,
+    );
+    if (repeated) return null;
+    const full = `El archivo no quedó en Adjuntos: ya hay ${MAX_DOCUMENT_ATTACHMENTS}.`;
+    if (this.attachments.length >= MAX_DOCUMENT_ATTACHMENTS) return full;
+    this.pending3mfUploads++;
+    this.cdr.markForCheck();
+    try {
+      const meta = await firstValueFrom(
+        this.mediaUpload.uploadDocumentAttachment(
+          file,
+          this.isQuoteForm ? 'quotes' : 'orders',
+        ),
+      );
+      if (this.attachments.length >= MAX_DOCUMENT_ATTACHMENTS) return full;
+      this.attachments = [
+        ...this.attachments,
+        { id: createProductAttachmentId(), ...meta },
+      ];
+      return null;
+    } catch {
+      return 'El archivo no se pudo guardar en Adjuntos. Probá agregarlo desde ahí.';
+    } finally {
+      this.pending3mfUploads--;
+      this.cdr.markForCheck();
+    }
+  };
   notes = '';
   lines: OrderLineDraft[] = [createEmptyLine(ServiceType.IMPRESION_3D)];
   discountMode: DiscountMode = 'none';
@@ -460,6 +498,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
       return this.quoteSubmitMissing(false);
     }
     const missing: string[] = [];
+    if (this.pending3mfUploads) missing.push('que termine de subir el .3mf');
 
     if (!this.customerId.trim()) missing.push('cliente');
     if (!this.responsibleUserId.trim()) missing.push('responsable');
@@ -548,6 +587,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     // Un presupuesto Enviado conserva su estado: se valida completo.
     if (this.keepsQuoteStatus) asDraft = false;
     const missing: string[] = [];
+    if (this.pending3mfUploads) missing.push('que termine de subir el .3mf');
     const relevant = this.lines
       .map((line, index) => ({ line, index }))
       .filter(({ line }) => !isLineBlank(line));

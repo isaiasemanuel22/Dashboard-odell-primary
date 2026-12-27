@@ -25,6 +25,11 @@ import {
 } from '../../../../components/order-quote-composition.util';
 import { DbSelectOption } from '../../../../components/dashboard-form/db-select/db-select.types';
 import { OrderQuote3dCompositionComponent } from './order-quote-3d-composition/order-quote-3d-composition.component';
+import {
+  Attach3mfFn,
+  OrderLine3mfImportComponent,
+} from './order-line-3mf-import/order-line-3mf-import.component';
+import { OrderLine3mfData } from './order-line-3mf-import/order-line-3mf.util';
 import { OrderQuoteDesignCompositionComponent } from './order-quote-design-composition/order-quote-design-composition.component';
 import { OrderQuoteEstampadoCompositionComponent } from './order-quote-estampado-composition/order-quote-estampado-composition.component';
 import { OrderLinePricingComponent } from './order-line-pricing/order-line-pricing.component';
@@ -168,6 +173,7 @@ export type OrderFormLineVariant = 'quote' | 'order';
     DbIconTrashComponent,
     CurrencyArsPipe,
     OrderQuote3dCompositionComponent,
+    OrderLine3mfImportComponent,
     OrderQuoteEstampadoCompositionComponent,
     OrderQuoteDesignCompositionComponent,
     OrderLinePricingComponent,
@@ -208,6 +214,8 @@ export class OrderFormLineComponent implements OnInit {
   @Input() wholesaleDiscount: WholesaleDiscountSettings =
     normalizeWholesaleDiscount(null);
 
+  /** Guarda el .3mf cargado en los adjuntos del pedido o presupuesto. */
+  @Input() attach3mf: Attach3mfFn | null = null;
   @Output() remove = new EventEmitter<void>();
   @Output() linkPrintChange = new EventEmitter<boolean>();
   @Output() changed = new EventEmitter<void>();
@@ -1171,6 +1179,31 @@ export class OrderFormLineComponent implements OnInit {
       if (product) this.applyCatalogListPrice(product);
     }
     this.emitChanged();
+  }
+
+  /** Cambia al aplicar un .3mf: recrea el desglose, que es OnPush sobre la misma línea. */
+  import3mfVersion = 0;
+
+  get has3dPrintData(): boolean {
+    return (
+      (Number(this.line.grams) || 0) > 0 ||
+      (Number(this.line.printTimeHours) || 0) > 0
+    );
+  }
+
+  /** Completa la línea a medida con los datos del .3mf (§30.1). */
+  on3mfApplied(data: OrderLine3mfData): void {
+    if (this.line.productId?.trim()) return;
+    this.line.printProcess = 'fdm';
+    this.line.filaments = data.filaments;
+    this.line.filamentType = data.filaments[0]?.filamentType;
+    this.line.grams = totalFdmFilamentGrams(data.filaments);
+    this.line.printTimeHours = data.printTimeHours ?? 0;
+    this.import3mfVersion++;
+    // Con datos completos el desglose se contrae: se deja abierto para ver las placas.
+    this.costCompositionExpandedOverride = true;
+    this.onFdmQuoteChange();
+    this.cdr.markForCheck();
   }
 
   onFdmQuoteChange(): void {

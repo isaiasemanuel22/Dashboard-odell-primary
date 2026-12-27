@@ -2610,3 +2610,21 @@ Decidido por Isaías el 2026-11-21.
   **producto con piezas** (combo) con una unidad de cada placa, para revisar
   nombre, categoría, armado y precio antes de guardar. El producto final es la
   unión de todas las placas.
+
+### 30.1. El .3mf en pedidos y presupuestos
+
+Pedido por Isaías el 2026-12-27.
+
+- Cada línea de Impresión 3D **a medida** (sin producto del catálogo) y con
+  proceso Filamento permite cargar un `.3mf` laminado: completa filamentos,
+  colores, gramos y horas por unidad. Todo se puede corregir a mano y el precio
+  sigue las reglas de siempre (un precio puesto a mano no se pisa).
+- Si el archivo trae varias placas, se elige **una** o **todas sumadas** en la
+  misma línea.
+- Si la línea ya tenía gramos u horas, pide confirmación antes de reemplazarlos.
+- El archivo queda en «Adjuntos» del pedido o presupuesto (dentro del máximo
+  de 10).
+- La línea no guarda la purga aparte (como sí hace el producto): se suma a los
+  gramos de cada filamento en proporción a sus gramos, y la pantalla avisa
+  cuántos gramos son de purga. Así entra al costo y al descuento de stock.
+- Un `.3mf` sin laminar no trae gramos ni horas: avisa y no cambia la línea.

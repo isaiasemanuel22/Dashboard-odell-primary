@@ -1,0 +1,89 @@
+<section
+  class="mf3"
+  [class.mf3--drag]="dragOver"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <div class="mf3-card">
+    <span class="mf3-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" />
+      </svg>
+    </span>
+    <div class="mf3-card__body">
+      @if (fileName) {
+        <span class="mf3-card__name">{{ fileName }}</span>
+        <span class="mf3-card__summary">{{ summary }}</span>
+      } @else {
+        <p class="mf3-empty__title">
+          Cargá el .3mf de Bambu Studio para completar filamentos, colores, gramos y horas
+        </p>
+      }
+    </div>
+    <db-button
+      [label]="reading ? 'Leyendo…' : fileName ? 'Cambiar archivo' : 'Elegir archivo .3mf'"
+      variant="secondary"
+      format="solid"
+      [disabled]="reading"
+      (clicked)="fileInput.click()"
+    />
+  </div>
+
+  @if (plates.length > 1) {
+    <div class="mf3-plates" role="radiogroup" aria-label="Placa del archivo">
+      <p class="mf3-plates__hint">
+        El archivo tiene {{ plates.length }} placas. Usá una o sumá todas en esta línea.
+      </p>
+      <ul class="mf3-plates__list">
+        <li>
+          <button
+            type="button"
+            class="mf3-plate"
+            role="radio"
+            [class.mf3-plate--active]="selected === 'all'"
+            [attr.aria-checked]="selected === 'all'"
+            (click)="select('all')"
+          >
+            <span class="mf3-plate__title">Todas sumadas</span>
+            <span class="mf3-plate__detail">{{ plateDetail(plates) }}</span>
+          </button>
+        </li>
+        @for (plate of plates; track plate.plate) {
+          <li>
+            <button
+              type="button"
+              class="mf3-plate"
+              role="radio"
+              [class.mf3-plate--active]="selected === plate.plate"
+              [attr.aria-checked]="selected === plate.plate"
+              (click)="select(plate.plate)"
+            >
+              <span class="mf3-plate__title">{{ plateTitle(plate) }}</span>
+              <span class="mf3-plate__detail">{{ plateDetail([plate]) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (note) {
+    <div class="mf3-note mf3-note--ok" role="status"><span>{{ note }}</span></div>
+  }
+  @if (attachWarning) {
+    <div class="mf3-note mf3-note--warn" role="status"><span>{{ attachWarning }}</span></div>
+  }
+  @if (error) {
+    <p class="mf3-error" role="alert">{{ error }}</p>
+  }
+
+  <input
+    #fileInput
+    type="file"
+    accept=".3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
+    hidden
+    (change)="onFileInput($event)"
+    (cancel)="$event.stopPropagation()"
+  />
+</section>

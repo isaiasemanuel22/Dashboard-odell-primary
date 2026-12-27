@@ -446,15 +446,24 @@
             </button>
           </div>
         }
-        <app-order-quote-3d-composition
-          data-field="grams"
-          [line]="line"
-          [product]="product"
-          [lineIndex]="lineIndex"
-          [showProcessToggle]="false"
-          [printProcess]="line.printProcess"
-          (changed)="onFdmQuoteChange()"
-        />
+        @if (!line.productId && !isResinProcess()) {
+          <app-order-line-3mf-import
+            [hasData]="has3dPrintData"
+            [attachFile]="attach3mf"
+            (applied)="on3mfApplied($event)"
+          />
+        }
+        @for (version of [import3mfVersion]; track version) {
+          <app-order-quote-3d-composition
+            data-field="grams"
+            [line]="line"
+            [product]="product"
+            [lineIndex]="lineIndex"
+            [showProcessToggle]="false"
+            [printProcess]="line.printProcess"
+            (changed)="onFdmQuoteChange()"
+          />
+        }
       }
 
       @if (showEstampado()) {
