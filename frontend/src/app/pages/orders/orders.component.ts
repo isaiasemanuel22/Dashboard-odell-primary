@@ -158,7 +158,8 @@ export class OrdersComponent implements OnInit {
   private applyMobileQueryParams(): boolean {
     if (this.route.snapshot.queryParamMap.get('filtro') === 'atrasados') {
       this.overdueOnly = true;
-      this.statusFilter = 'abiertos';
+      // Trae todos: «abiertos» deja afuera los TERMINADO sin entregar, que también se atrasan.
+      this.statusFilter = 'all';
       this.mobileChip = 'atrasados';
       return true;
     }
