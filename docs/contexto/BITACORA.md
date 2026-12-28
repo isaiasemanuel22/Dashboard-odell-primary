@@ -14,6 +14,15 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Total del desglose y revisión de la v73 en producción
+Rama: `feat/total-desglose` · Commit: 37316f6 · Sin publicar
+Hecho: arriba de cada composición del costo (3D y estampado; pedidos, presupuestos y formulario de producto) va «Total del desglose», la suma de sus
+filas. En un producto armado con piezas aclara «sin las piezas». Diseño y Modelado no lo llevan: tienen una sola fila, que ya muestra el costo.
+Verificado: Karma 340/340, build y 40 comparaciones total = filas en la app local (escritorio y celular).
+Producción (v73, con sesión, sin guardar): la fila de purga sale en los 6 productos que tienen purga y las filas suman el costo. Salió E152.
+Decisiones: Isaías pidió el total del desglose, no el de la línea.
+Pendiente: OK para publicar; E152: ¿las horas se redondean a un decimal o no?
+
 ## 2026-12-27 · Publicada la v73 (costos por línea)
 Rama: `fix/costo-unico` → main · Commit publicado: ccd463d · Heroku v73, solo frontend, sin cambio de esquema
 Hecho: publicado el cálculo único de costo por línea, la impresora preferida y la purga en el margen de error, y la fila de purga. Comprobado sin

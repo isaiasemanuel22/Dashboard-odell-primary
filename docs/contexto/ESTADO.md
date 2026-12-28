@@ -34,7 +34,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   sin cambio de comportamiento ni de esquema. Propuesto, sin decidir: ordenar los componentes comunes en `shared/ui` dentro del mismo
   proyecto; tests y builds automáticos en cada push.
 - 2026-12-27: publicado en la v73 `fix/costo-unico`: un solo cálculo de costo por línea (`components/order-line-cost.util.ts`), mismos valores.
-  La impresora preferida y la purga del producto ya cuentan en el error y el «Calculado». El desglose muestra la fila de purga. Falta mirarlo en producción con sesión.
+  La impresora preferida y la purga del producto ya cuentan en el error y el «Calculado». El desglose muestra la fila de purga. Mirado en producción con sesión el 2026-12-27: bien; salió E152.
+- 2026-12-27: `feat/total-desglose` lista, sin publicar: «Total del desglose» arriba de la composición del costo (pedidos, presupuestos y
+  productos). Solo frontend. Falta el OK para publicar.
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
@@ -72,7 +74,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
-- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150 y E151 pendientes.
+- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150, E151 y E152 pendientes.
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
