@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Categorías unificadas con Tiendanube (primera parte)
+Rama: `feat/categorias` (sale de `feat/tiendanube-importar`) · Sin publicar. Cambia el esquema: columna `categories.parent_id` y tabla
+`tiendanube_category_links`.
+Hecho: subcategorías (un nivel), administrador «Categorías» en Productos (crear, editar, mover, unir, borrar), filtros y precios masivos que
+incluyen subcategorías, y «Actualizar» copia una vez las categorías de la tienda con la limpieza aprobada y completa los productos sin categoría.
+Corregido además el panel «Filtros», que abría corrido con el título tapado (ya pasaba). Probado: Jest 816, `ng test` 405; con la tienda real, en
+memoria desde cero (44 productos, 13 categorías) y en la base local; repetir no duplica; con la base sin actualizar la app anda y avisa.
+Decisiones: en categorías manda Odell; limpieza aprobada por Isaías. Supuestas: una categoría creada desde la tienda admite FDM y Resina, o
+Estampado, según sus productos; una nueva que aparezca después en la tienda se copia al próximo «Actualizar»; lo borrado no vuelve.
+Pendiente: OK para publicar; segunda parte (Odell escribe en la tienda, pide permiso y token nuevos).
+
 ## 2026-12-28 · Publicada la v79 (traer productos de Tiendanube)
 Rama: `feat/tiendanube-importar` → main · Commit publicado: ce4493b · Heroku v79, con cambio de esquema (tabla `tiendanube_product_links`)
 Hecho: publicado el botón «Actualizar» y aplicada la tabla sin pérdida de datos. Comprobado sin sesión: `/api/health` ok, la pantalla carga y las rutas

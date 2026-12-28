@@ -2631,6 +2631,12 @@ Decidido por Isaías el 2026-12-28.
   Infinito = Fidget Infinito.
 - En categorías manda Odell: las de la tienda se copian una sola vez y después los
   cambios van de Odell a la tienda.
+- Las categorías tienen un solo nivel de subcategorías. Filtrar por una principal
+  incluye sus subcategorías.
+- Al copiar: un producto que ya tiene categoría en Odell no se toca. «Deco» y
+  «Decoracion» quedan en «Decoración»; «Herramientas» y «Producto Prueba
+  cybermonday» no se traen; los productos sin categoría en la tienda van a
+  Juguetes, Juegos de mesa o Accesorios (lista en `category-cleanup.ts`).
 - **POR DEFINIR** (no confirmado): cómo se vinculan otros productos con nombre
   distinto, y el alcance de campañas, clientes y facturación.
 

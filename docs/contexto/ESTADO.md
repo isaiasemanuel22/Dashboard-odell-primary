@@ -21,6 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-28: lista sin publicar `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
+  en «Actualizar» (§29.6). Espera OK de Isaías; no tocar «Actualizar» en producción hasta publicarla. Segunda parte: Odell actualiza la tienda.
 - 2026-12-28: publicado en la v79 `feat/tiendanube-importar` (con cambio de esquema: tabla `tiendanube_product_links`):
   botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Falta que Isaías lo use en producción. Sigue la etapa 2: talles (9 remeras esperan).
 - 2026-12-28: publicado en la v76 `feat/tiendanube`: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
