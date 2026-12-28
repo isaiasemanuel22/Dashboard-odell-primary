@@ -258,6 +258,7 @@ export class FormDialogService {
   openCategory(
     presetProductType?: ProductType,
     category: Category | null = null,
+    presetParentId?: string,
   ): Observable<Category | undefined> {
     return from(
       import('./category-form-dialog/category-form-dialog.component'),
@@ -266,10 +267,23 @@ export class FormDialogService {
         ({ CategoryFormDialogComponent }): Observable<Category | undefined> =>
           this.open(
             CategoryFormDialogComponent,
-            { presetProductType, category },
+            { presetProductType, category, presetParentId },
             'md',
             { ariaLabel: category ? 'Editar categoría' : 'Nueva categoría' },
           ),
+      ),
+    );
+  }
+
+  openCategoryManager(): Observable<void | undefined> {
+    return from(
+      import('./category-manager-dialog/category-manager-dialog.component'),
+    ).pipe(
+      switchMap(
+        ({ CategoryManagerDialogComponent }): Observable<void | undefined> =>
+          this.open<null, void>(CategoryManagerDialogComponent, null, 'ml', {
+            ariaLabel: 'Categorías',
+          }),
       ),
     );
   }

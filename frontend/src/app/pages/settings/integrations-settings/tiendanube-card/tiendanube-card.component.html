@@ -43,6 +43,12 @@
           @if (missing.toLink.length) {
             <p><b>{{ products(missing.toLink.length, 'ya está en el dashboard y falta vincularlo', 'ya están en el dashboard y falta vincularlos') }}</b></p>
           }
+          @if (missing.categoriesToCopy?.length; as count) {
+            <p><b>{{ count === 1 ? '1 categoría de la tienda se va a copiar' : count + ' categorías de la tienda se van a copiar' }}</b></p>
+          }
+          @if (missing.toCategorize?.length; as count) {
+            <p><b>{{ products(count, 'del dashboard va a recibir categoría', 'del dashboard van a recibir categoría') }}</b></p>
+          }
           @if (allInDashboard) {
             <b>Todos los productos de la tienda están en el dashboard</b>
           } @else if (onlyWaitingSizes) {
@@ -65,6 +71,26 @@
             <summary>Ver cuáles se vinculan</summary>
             <ul>
               @for (item of missing.toLink; track item.storeProductId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (missing.categoriesToCopy?.length) {
+          <details>
+            <summary>Ver categorías a copiar</summary>
+            <ul>
+              @for (name of missing.categoriesToCopy; track $index) {
+                <li>{{ name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (missing.toCategorize?.length) {
+          <details>
+            <summary>Ver cuáles reciben categoría</summary>
+            <ul>
+              @for (item of missing.toCategorize; track item.productId) {
                 <li>{{ item.name }}</li>
               }
             </ul>
@@ -138,7 +164,33 @@
             Creados: {{ result.created.length }} · Vinculados: {{ result.linked.length }} ·
             No traídos: {{ result.skipped.length }}
           </p>
+          @if (result.categoriesCreated?.length || result.categorized?.length) {
+            <p>
+              Categorías copiadas: {{ result.categoriesCreated?.length ?? 0 }} · Productos con
+              categoría nueva: {{ result.categorized?.length ?? 0 }}
+            </p>
+          }
         </div>
+        @if (result.categoriesCreated?.length) {
+          <details>
+            <summary>Categorías copiadas</summary>
+            <ul>
+              @for (name of result.categoriesCreated; track $index) {
+                <li>{{ name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (result.categorized?.length) {
+          <details>
+            <summary>Con categoría nueva</summary>
+            <ul>
+              @for (item of result.categorized; track item.productId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+        }
         @if (result.created.length) {
           <details>
             <summary>Creados</summary>
@@ -176,7 +228,7 @@
   <p class="int-hint">
     La comparación empareja los productos por nombre exacto (sin distinguir mayúsculas ni
     tildes) y no cambia precios. La tienda no se modifica; «Actualizar» crea en el dashboard los
-    productos que faltan.
+    productos que faltan y copia sus categorías.
   </p>
 
   @if (isMobile()) {

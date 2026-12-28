@@ -18,6 +18,10 @@ import {
   DbSelectComponent,
 } from '@dashboard-form';
 import type { DbSelectOption } from '@dashboard-form';
+import {
+  categoryParent,
+  flattenCategoryTree,
+} from '../../../../shared/utils/category-tree.util';
 import { FormDialogService } from '../../../../modals/public-api';
 
 @Component({
@@ -111,9 +115,18 @@ export class ProductFormCategoriesSectionComponent implements OnInit, OnDestroy 
   }
 
   get unselectedCategoryOptions(): DbSelectOption[] {
-    return this.filteredCategoriesList
-      .filter((category) => !this.categoryIds.includes(category.id))
-      .map((category) => ({ value: category.id, label: category.name }));
+    const allowed = new Set(this.filteredCategoriesList.map((c) => c.id));
+    return flattenCategoryTree(this.categoriesList)
+      .filter(
+        ({ category }) =>
+          allowed.has(category.id) && !this.categoryIds.includes(category.id),
+      )
+      .map(({ category, label }) => ({ value: category.id, label }));
+  }
+
+  categoryLabel(category: Category): string {
+    const parent = categoryParent(category, this.categoriesList);
+    return parent ? `${parent.name} › ${category.name}` : category.name;
   }
 
   get selectedCategoriesList(): Category[] {

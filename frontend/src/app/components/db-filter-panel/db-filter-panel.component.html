@@ -28,8 +28,10 @@
   (overlayOutsideClick)="onOutside($event, trigger)"
   (overlayKeydown)="onKeydown($event)"
   (detach)="close()"
+  (attach)="onAttach()"
 >
   <div
+    #panel
     class="fp-panel"
     role="dialog"
     [attr.aria-labelledby]="uid + '-title'"

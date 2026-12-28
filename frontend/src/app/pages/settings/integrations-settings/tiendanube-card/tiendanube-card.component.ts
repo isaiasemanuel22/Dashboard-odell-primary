@@ -105,7 +105,14 @@ export class TiendanubeCardComponent implements OnInit {
 
   get canUpdate(): boolean {
     const m = this.missing;
-    return !!m && m.missing.length + m.toLink.length > 0;
+    return (
+      !!m &&
+      m.missing.length +
+        m.toLink.length +
+        (m.categoriesToCopy?.length ?? 0) +
+        (m.toCategorize?.length ?? 0) >
+        0
+    );
   }
 
   get allInDashboard(): boolean {
@@ -310,6 +317,22 @@ export class TiendanubeCardComponent implements OnInit {
           : `Se van a vincular ${link} productos que ya están en el dashboard.`,
       );
     }
+    const categories = missing.categoriesToCopy?.length ?? 0;
+    if (categories) {
+      parts.push(
+        categories === 1
+          ? 'Se va a copiar 1 categoría de la tienda.'
+          : `Se van a copiar ${categories} categorías de la tienda.`,
+      );
+    }
+    const categorize = missing.toCategorize?.length ?? 0;
+    if (categorize) {
+      parts.push(
+        categorize === 1
+          ? '1 producto del dashboard va a recibir categoría.'
+          : `${categorize} productos del dashboard van a recibir categoría.`,
+      );
+    }
     parts.push('La tienda no se modifica.');
     return parts.join(' ');
   }
@@ -338,6 +361,8 @@ export class TiendanubeCardComponent implements OnInit {
   /** También tras un error: puede haber creado una parte antes de cortarse. */
   private afterImport(): void {
     this.importing = false;
+    // Trae también las categorías nuevas.
+    this.catalog.load(true);
     this.catalog.loadProducts({ all: true, refresh: true });
     this.catalog.loadAllProducts(true);
     if (this.destroyed) return;

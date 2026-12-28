@@ -1,0 +1,84 @@
+@use '../../shared/styles/variables' as *;
+
+.cm-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.cm-error {
+  color: $color-danger-text;
+}
+
+.cm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cm-list--sub {
+  margin-left: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid $color-text-muted;
+}
+
+.cm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+
+  &:focus {
+    outline: 2px solid $color-brand-deep;
+    outline-offset: -2px;
+  }
+}
+
+.cm-row__actions {
+  display: flex;
+  gap: 0.15rem;
+
+  ::ng-deep .db-button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.cm-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  span {
+    font-size: 0.8rem;
+    color: $color-text-muted;
+  }
+}
+
+.cm-merge__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cm-merge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-bottom: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.cm-merge__actions {
+  justify-content: flex-end;
+}

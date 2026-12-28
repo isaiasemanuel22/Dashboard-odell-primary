@@ -5,8 +5,10 @@ import {
   DestroyRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnInit,
   Output,
+  SimpleChanges,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,6 +33,7 @@ import {
 } from '@general-components';
 import { FormDialogService } from '../../../modals/public-api';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
+import { flattenCategoryTree } from '../../../shared/utils/category-tree.util';
 import { filamentTypeOptions } from '../../../shared/utils/select-options';
 
 type RoundTo = BulkPricePayload['roundTo'];
@@ -49,7 +52,7 @@ type RoundTo = BulkPricePayload['roundTo'];
   styleUrl: './products-bulk-price.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProductsBulkPriceComponent implements OnInit {
+export class ProductsBulkPriceComponent implements OnChanges, OnInit {
   private readonly productsService = inject(ProductsService);
   private readonly formDialogs = inject(FormDialogService);
   private readonly destroyRef = inject(DestroyRef);
@@ -116,9 +119,9 @@ export class ProductsBulkPriceComponent implements OnInit {
   ];
 
   get categoryOptions(): DbSelectOption[] {
-    return this.categories.map((cat) => ({
-      value: cat.id,
-      label: cat.name,
+    return flattenCategoryTree(this.categories).map(({ category, label }) => ({
+      value: category.id,
+      label,
     }));
   }
 
@@ -141,6 +144,17 @@ export class ProductsBulkPriceComponent implements OnInit {
     return `Aplicar a ${this.previewCount} ${
       this.previewCount === 1 ? 'producto' : 'productos'
     }`;
+  }
+
+  /** Al unir o borrar categorías, la vista previa se vuelve a pedir. */
+  ngOnChanges(changes: SimpleChanges): void {
+    const change = changes['categories'];
+    if (!change || change.firstChange || !this.categoryId) return;
+    if (!this.categories.some((c) => c.id === this.categoryId)) {
+      this.categoryId = '';
+      this.preview = null;
+    }
+    this.queuePreview();
   }
 
   ngOnInit(): void {

@@ -10,6 +10,10 @@ import {
   DbButtonComponent,
   MobileChipGroupComponent,
 } from '@general-components';
+import {
+  categoryFilterOptionsFor,
+  productInCategory,
+} from '../shared/utils/category-tree.util';
 
 export type ProductSheetTypeFilter = ProductType | 'all';
 
@@ -45,21 +49,12 @@ export class ProductFiltersSheetComponent {
   readonly typeFilters = this.data.typeFilters;
 
   get categoryOptions(): { value: string; label: string }[] {
-    const visible =
-      this.draft.typeFilter === 'all'
-        ? this.categories
-        : this.categories.filter((cat) =>
-            cat.productTypes.includes(this.draft.typeFilter as ProductType),
-          );
-    return [
-      { value: 'all', label: 'Todas' },
-      ...visible.map((cat) => ({ value: cat.id, label: cat.name })),
-    ];
+    return categoryFilterOptionsFor(this.categories, this.draft.typeFilter);
   }
 
   get matchCount(): number {
     return this.data.products.filter((product) =>
-      matchesProductSheetFilters(product, this.draft),
+      matchesProductSheetFilters(product, this.draft, this.categories),
     ).length;
   }
 
@@ -116,12 +111,13 @@ export function countProductMobileSheetFilters(
 export function matchesProductSheetFilters(
   product: Product,
   filters: ProductMobileSheetFilters,
+  categories: Category[],
 ): boolean {
   const matchesType =
     filters.typeFilter === 'all' || product.type === filters.typeFilter;
   const matchesCategory =
     filters.categoryFilter === 'all' ||
-    product.categoryIds.includes(filters.categoryFilter);
+    productInCategory(product, filters.categoryFilter, categories);
   return matchesType && matchesCategory;
 }
 

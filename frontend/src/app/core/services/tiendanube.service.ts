@@ -57,6 +57,10 @@ export interface TiendanubeMissingProducts {
   toLink: (TiendanubeStoreProduct & { productId: string })[];
   waitingSizes: TiendanubeStoreProduct[];
   notImportable: (TiendanubeStoreProduct & { message: string })[];
+  /** Nombres de las categorías de la tienda que se van a copiar. */
+  categoriesToCopy?: string[];
+  /** Productos de Odell que van a recibir categoría. */
+  toCategorize?: { productId: string; name: string }[];
 }
 
 export interface TiendanubeImportResult {
@@ -67,9 +71,11 @@ export interface TiendanubeImportResult {
     reason: 'sizes' | 'ambiguous' | 'deleted' | 'error';
     message: string;
   })[];
+  categoriesCreated?: string[];
+  categorized?: { productId: string; name: string }[];
 }
 
-/** La tienda no se modifica (§29.6); la importación crea productos en Odell. */
+/** La tienda no se modifica (§29.6); la importación crea productos y categorías en Odell. */
 @Injectable({ providedIn: 'root' })
 export class TiendanubeService {
   private readonly http = inject(HttpClient);

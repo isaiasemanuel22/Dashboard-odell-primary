@@ -7,8 +7,10 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Category, ProductType } from '../../core/models';
+import { CatalogFacade } from '../../store/catalog/catalog.facade';
 import { CategoryCatalogService } from '../../core/services/category-catalog.service';
 import { ProductsService } from '../../core/services/products.service';
 import { FormDialogShellComponent } from '../form-dialog-shell/form-dialog-shell.component';
@@ -22,6 +24,8 @@ export interface CategoryFormDialogData {
   presetProductType?: ProductType;
   /** Categoría a editar (renombrar / cambiar tipos). */
   category?: Category | null;
+  /** «Nueva subcategoría»: principal ya elegida. */
+  presetParentId?: string;
 }
 
 @Component({
@@ -41,6 +45,8 @@ export interface CategoryFormDialogData {
         [loading]="loading"
         [error]="error"
         [presetProductType]="presetProductType"
+        [categories]="categories()"
+        [presetParentId]="presetParentId"
         (save)="save($event)"
         (cancel)="cancel()"
       />
@@ -63,16 +69,26 @@ export class CategoryFormDialogComponent implements OnInit {
   private confirmingDiscard = false;
 
   presetProductType?: ProductType;
+  presetParentId?: string;
+  readonly categories = toSignal(inject(CatalogFacade).categories$, {
+    initialValue: [] as Category[],
+  });
   loading = false;
   error = '';
 
   ngOnInit(): void {
     this.presetProductType = this.data.presetProductType;
+    this.presetParentId = this.data.presetParentId;
     this.category = this.data.category ?? null;
     guardDialogDismiss(this.dialogRef, this.destroyRef, () => this.cancel());
   }
 
-  save(data: { name: string; productTypes: ProductType[] }): void {
+  save(data: {
+    name: string;
+    productTypes: ProductType[];
+    parentId: string | null;
+  }): void {
+    if (this.loading) return;
     this.loading = true;
     this.error = '';
     this.cdr.markForCheck();

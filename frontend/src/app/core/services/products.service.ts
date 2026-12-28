@@ -110,15 +110,31 @@ export class ProductsService {
   createCategory(data: {
     name: string;
     productTypes: ProductType[];
+    parentId?: string | null;
   }): Observable<Category> {
     return this.http.post<Category>(`${this.baseUrl}/categories`, data);
   }
 
   updateCategory(
     id: string,
-    data: { name?: string; productTypes?: ProductType[] },
+    data: {
+      name?: string;
+      productTypes?: ProductType[];
+      parentId?: string | null;
+    },
   ): Observable<Category> {
     return this.http.patch<Category>(`${this.baseUrl}/categories/${id}`, data);
+  }
+
+  /** Pasa todo a `targetId`, borra la categoría y devuelve la destino. */
+  mergeCategory(id: string, targetId: string): Observable<Category> {
+    return this.http.post<Category>(`${this.baseUrl}/categories/${id}/merge`, {
+      targetId,
+    });
+  }
+
+  deleteCategory(id: string): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/categories/${id}`);
   }
 
   uploadImage(file: File): Observable<{ url: string }> {

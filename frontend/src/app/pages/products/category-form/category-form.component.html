@@ -1,4 +1,4 @@
-<db-form>
+<db-form [allowEnterSubmit]="true">
   <form class="category-form" (ngSubmit)="onSubmit()">
     <db-input
       label="Nombre"
@@ -6,6 +6,20 @@
       name="name"
       placeholder="Ej: Accesorios"
       [required]="true"
+    />
+
+    <db-select
+      label="Dentro de"
+      name="parentId"
+      [options]="parentOptions"
+      [disabled]="parentLocked"
+      [hint]="
+        parentLocked
+          ? 'Tiene subcategorías, así que se queda como principal'
+          : 'Elegí una principal para que sea su subcategoría'
+      "
+      [ngModel]="selectedParentId"
+      (ngModelChange)="parentId = $event"
     />
 
     <fieldset class="category-form__group">

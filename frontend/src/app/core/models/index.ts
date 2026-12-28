@@ -764,6 +764,8 @@ export interface ProductPricingFields {
 export interface Category {
   id: string;
   name: string;
+  /** Categoría principal; `null` o sin valor = es principal. */
+  parentId?: string | null;
   productTypes: ProductType[];
   createdAt: string;
 }

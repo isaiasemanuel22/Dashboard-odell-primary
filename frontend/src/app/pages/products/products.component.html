@@ -113,6 +113,13 @@
     <button
       type="button"
       class="m-sheet-action"
+      (click)="openCategoryManager()"
+    >
+      Categorías
+    </button>
+    <button
+      type="button"
+      class="m-sheet-action"
       (click)="openMobileBulkPrice()"
     >
       Actualizar precios en bloque
@@ -244,7 +251,7 @@
     [categoryOptionsForType]="categoryOptionsForType"
     [filterCountFn]="desktopFilterCount"
     (filtersApply)="applyDesktopFilters($event)"
-    (newCategory)="openCategoryForm()"
+    (manageCategories)="openCategoryManager()"
     (newProduct)="openCreateProduct()"
     (updatePrices)="scrollToBulkPrice()"
     (openCart)="openCart()"

@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
@@ -64,6 +66,7 @@ export class DbFilterPanelComponent {
   protected readonly uid = `db-fp-${nextId++}`;
   protected readonly open = signal(false);
   protected readonly draft = signal<FilterPanelValues>({});
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   protected readonly shownGroups = computed(() => {
     const fn = this.groupsFor();
@@ -112,6 +115,17 @@ export class DbFilterPanelComponent {
     }
     this.draft.set(draft);
     this.open.set(true);
+  }
+
+  /**
+   * El foco inicial cae en «Limpiar» antes de que el panel tenga posición y,
+   * si el contenido no entra, lo deja corrido con el título tapado.
+   */
+  protected onAttach(): void {
+    setTimeout(() => {
+      const panel = this.panel()?.nativeElement;
+      if (panel) panel.scrollTop = 0;
+    });
   }
 
   protected close(): void {

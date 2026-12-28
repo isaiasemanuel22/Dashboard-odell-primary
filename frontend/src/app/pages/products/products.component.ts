@@ -26,7 +26,6 @@ import {
   MOBILE_LIST_KEYS,
   injectMobileListPersistence,
 } from '../../core/services/mobile-list-state.service';
-import { CategoryCatalogService } from '../../core/services/category-catalog.service';
 import { ProductsService } from '../../core/services/products.service';
 import { RealtimeCatalogSyncService } from '../../core/services/realtime-catalog-sync.service';
 import { RealtimeService } from '../../core/services/realtime.service';
@@ -64,6 +63,10 @@ import {
   normalizeProfitMargins,
 } from '../../shared/utils/pricing.util';
 import { resolveCategoryNamesText } from '../../shared/utils/product.helpers';
+import {
+  categoryFilterOptionsFor,
+  productInCategory,
+} from '../../shared/utils/category-tree.util';
 import { productListStock } from '../../shared/utils/stock.helpers';
 import { normalizeWholesaleDiscount } from '../../shared/utils/wholesale-example.util';
 import { countProductMobileSheetFilters } from '../../modals/product-filters-sheet.component';
@@ -116,7 +119,6 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly suppliesService = inject(SuppliesService);
   private readonly settingsFacade = inject(SettingsFacade);
-  private readonly categoryCatalog = inject(CategoryCatalogService);
   private readonly catalogSync = inject(RealtimeCatalogSyncService);
   private readonly realtime = inject(RealtimeService);
   private readonly destroyRef = inject(DestroyRef);
@@ -205,6 +207,15 @@ export class ProductsComponent implements OnInit, OnDestroy {
         this.loading = loading;
         this.categories = categories;
         this.allProducts = allProducts;
+        // Una categoría unida o borrada no puede quedar filtrando.
+        if (
+          !loading &&
+          categories.length &&
+          this.categoryFilter !== 'all' &&
+          !categories.some((c) => c.id === this.categoryFilter)
+        ) {
+          this.categoryFilter = 'all';
+        }
         this.cdr.markForCheck();
         if (!loading) {
           this.listPersistence.onListReady();
@@ -507,20 +518,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  get visibleCategories(): Category[] {
-    if (this.typeFilter === 'all') return this.categories;
-    const type = this.typeFilter;
-    return this.categories.filter((c) => c.productTypes.includes(type));
-  }
-
   get categoryFilterOptions(): { value: string; label: string }[] {
-    return [
-      { value: 'all', label: 'Todas' },
-      ...this.visibleCategories.map((cat) => ({
-        value: cat.id,
-        label: cat.name,
-      })),
-    ];
+    return categoryFilterOptionsFor(this.categories, this.typeFilter);
   }
 
   get publishedCount(): number {
@@ -603,14 +602,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
   /** Categorías disponibles para un tipo de producto elegido en el panel. */
   readonly categoryOptionsForType = (
     type: string,
-  ): { value: string; label: string }[] => [
-    { value: 'all', label: 'Todas' },
-    ...this.categories
-      .filter(
-        (c) => type === 'all' || c.productTypes.includes(type as ProductType),
-      )
-      .map((c) => ({ value: c.id, label: c.name })),
-  ];
+  ): { value: string; label: string }[] =>
+    categoryFilterOptionsFor(this.categories, type as TypeFilter);
 
   applyDesktopFilters(values: Record<string, string>): void {
     this.listFilter = (values['list'] ?? 'all') as ListFilter;
@@ -827,13 +820,9 @@ export class ProductsComponent implements OnInit, OnDestroy {
     );
   }
 
-  openCategoryForm(): void {
-    this.formDialogs.openCategory().subscribe((category) => {
-      if (category) {
-        this.categoryCatalog.upsert(category);
-        this.cdr.markForCheck();
-      }
-    });
+  openCategoryManager(): void {
+    this.closeMobileMore();
+    this.formDialogs.openCategoryManager().subscribe();
   }
 
   private applyMobileQueryParams(): boolean {
@@ -868,7 +857,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
       ).includes(query);
     const matchesType = typeFilter === 'all' || product.type === typeFilter;
     const matchesCategory =
-      categoryFilter === 'all' || product.categoryIds.includes(categoryFilter);
+      categoryFilter === 'all' ||
+      productInCategory(product, categoryFilter, this.categories);
     return matchesSearch && matchesType && matchesCategory;
   }
 

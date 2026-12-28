@@ -32,7 +32,7 @@ export class ProductsToolbarComponent {
   @Input() categoryOptionsForType: (type: string) => { value: string; label: string }[] = () => [];
   @Input() filterCountFn: ((draft: FilterPanelValues) => number) | null = null;
   @Output() filtersApply = new EventEmitter<FilterPanelValues>();
-  @Output() newCategory = new EventEmitter<void>();
+  @Output() manageCategories = new EventEmitter<void>();
   @Output() newProduct = new EventEmitter<void>();
   @Output() updatePrices = new EventEmitter<void>();
   @Output() openCart = new EventEmitter<void>();

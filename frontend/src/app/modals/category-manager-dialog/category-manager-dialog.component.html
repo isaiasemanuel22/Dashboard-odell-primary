@@ -1,0 +1,134 @@
+<app-form-dialog-shell
+  title="Categorías"
+  subtitle="Principales y subcategorías de tus productos"
+  size="ml"
+  [stickyFooter]="true"
+  (close)="close()"
+>
+  @if (showError()) {
+    <p class="cm-error" role="alert">No se pudieron cargar las categorías.</p>
+    <db-button label="Reintentar" variant="secondary" format="solid" (clicked)="retry()" />
+  } @else if (showLoading()) {
+    <div role="status">
+      <db-state-message [loading]="true" loadingMessage="Cargando categorías..." />
+    </div>
+  } @else {
+    <div class="cm-top">
+      <db-button label="+ Nueva categoría" variant="primary" format="solid" (clicked)="create()" />
+    </div>
+
+    @if (!tree().length) {
+      <db-state-message [empty]="true" emptyMessage="Todavía no hay categorías." />
+    } @else {
+      <ul class="cm-list" [attr.aria-busy]="busy()">
+        @for (node of tree(); track node.category.id) {
+          <li>
+            <ng-container
+              *ngTemplateOutlet="row; context: { $implicit: node.category, root: true }"
+            />
+            @if (node.children.length) {
+              <ul class="cm-list cm-list--sub">
+                @for (child of node.children; track child.id) {
+                  <li>
+                    <ng-container
+                      *ngTemplateOutlet="row; context: { $implicit: child, root: false }"
+                    />
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</app-form-dialog-shell>
+
+<ng-template #row let-category let-root="root">
+  <div class="cm-row" tabindex="-1" [attr.data-category-id]="category.id">
+    <div class="cm-row__text">
+      <b>{{ category.name }}</b>
+      <span>{{ countLabel(category) }}</span>
+    </div>
+    <div class="cm-row__actions">
+      @if (root) {
+        <db-button
+          title="Nueva subcategoría"
+          [ariaLabel]="'Nueva subcategoría en ' + category.name"
+          variant="secondary"
+          format="icon"
+          [disabled]="busy()"
+          (clicked)="create(category)"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </db-button>
+      }
+      <db-button
+        title="Editar"
+        [ariaLabel]="'Editar ' + category.name"
+        variant="secondary"
+        format="icon"
+        [disabled]="busy()"
+        (clicked)="edit(category)"
+      >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+          </svg>
+      </db-button>
+      <db-button
+        title="Unir con otra"
+        [ariaLabel]="'Unir ' + category.name + ' con otra'"
+        variant="secondary"
+        format="icon"
+        [disabled]="busy() || !productsReady() || tree().length + (root ? 0 : 1) < 2"
+        (clicked)="startMerge(category)"
+      >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 4v4l6 6v6M18 4v4l-6 6" />
+          </svg>
+      </db-button>
+      <db-button
+        title="Borrar"
+        [ariaLabel]="'Borrar ' + category.name"
+        variant="delete"
+        format="icon"
+        [disabled]="busy() || !productsReady()"
+        (clicked)="remove(category)"
+      >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" />
+          </svg>
+      </db-button>
+    </div>
+  </div>
+
+  @if (mergingId() === category.id) {
+    <div class="cm-merge" #mergePanel>
+      @if (targetOptions().length) {
+        <db-select
+          [label]="'Unir «' + category.name + '» con'"
+          name="mergeTarget"
+          placeholder="Elegí la categoría destino"
+          [options]="targetOptions()"
+          [ngModel]="targetId()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="targetId.set($event)"
+        />
+      } @else {
+        <p>No hay otra categoría con la que unirla.</p>
+      }
+      <div class="cm-merge__actions">
+        <db-button label="Cancelar" variant="cancel" format="soft" (clicked)="cancelMerge()" />
+        <db-button
+          label="Continuar"
+          variant="primary"
+          format="solid"
+          [disabled]="!targetId() || busy()"
+          (clicked)="confirmMerge(category)"
+        />
+      </div>
+    </div>
+  }
+</ng-template>

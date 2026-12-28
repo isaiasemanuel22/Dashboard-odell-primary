@@ -85,6 +85,7 @@ describe('TiendanubeCardComponent', () => {
     admin = new BehaviorSubject(true);
     openConfirm = jasmine.createSpy('openConfirm').and.returnValue(of(true));
     catalog = jasmine.createSpyObj<CatalogFacade>('CatalogFacade', [
+      'load',
       'loadProducts',
       'loadAllProducts',
     ]);
@@ -295,5 +296,69 @@ describe('TiendanubeCardComponent', () => {
     fixture.detectChanges();
     flushMissing({ missing: items(2) });
     expect(text()).toContain('Solo administrador');
+  });
+});
+
+describe('TiendanubeCardComponent: categorías', () => {
+  const base = `${environment.apiUrl}/tiendanube`;
+  const load = jasmine.createSpy('load');
+  const openConfirm = jasmine.createSpy('openConfirm').and.returnValue(of(true));
+
+  it('con solo categorías por copiar deja actualizar y las cuenta', () => {
+    TestBed.configureTestingModule({
+      imports: [TiendanubeCardComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: UserAccessService, useValue: { adminAccess$: of(true) } },
+        { provide: FormDialogService, useValue: { openConfirm } },
+        {
+          provide: CatalogFacade,
+          useValue: { load, loadProducts() {}, loadAllProducts() {} },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(TiendanubeCardComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const text = (): string =>
+      fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+    const flushMissing = (patch: object): void => {
+      http.expectOne(`${base}/products/missing`).flush({
+        missing: [],
+        toLink: [],
+        waitingSizes: [],
+        notImportable: [],
+        ...patch,
+      });
+      fixture.detectChanges();
+    };
+    fixture.detectChanges();
+    http.expectOne(`${base}/status`).flush({ connected: true });
+    fixture.detectChanges();
+    flushMissing({ categoriesToCopy: ['Cocina', 'Deco'] });
+    expect(text()).toContain('2 categorías de la tienda se van a copiar');
+    expect(text()).toContain('Cocina');
+
+    Array.from<HTMLButtonElement>(
+      fixture.nativeElement.querySelectorAll('button'),
+    )
+      .find((b) => b.textContent!.trim() === 'Actualizar')!
+      .click();
+    expect(openConfirm.calls.mostRecent().args[0].message).toContain(
+      'Se van a copiar 2 categorías',
+    );
+    http.expectOne(`${base}/products/import`).flush({
+      importedAt: '2026-12-28T00:00:00Z',
+      created: [],
+      linked: [],
+      skipped: [],
+      categoriesCreated: ['Cocina', 'Deco'],
+      categorized: [{ productId: 'p1', name: 'Mate' }],
+    });
+    fixture.detectChanges();
+    flushMissing({});
+    expect(text()).toContain('Categorías copiadas: 2');
+    expect(load).toHaveBeenCalledWith(true);
+    http.verify();
   });
 });
