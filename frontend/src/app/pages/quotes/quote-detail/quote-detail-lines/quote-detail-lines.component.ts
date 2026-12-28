@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -141,9 +142,7 @@ export class QuoteDetailLinesComponent {
     return Number.isFinite(hours) && hours > 0 ? hours : null;
   }
 
-  formatPrintHours(hours: number): string {
-    return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(hours);
-  }
+  readonly formatDuration = formatDuration;
 
   printUnitPrice(item: QuoteItem): number {
     return resolveLinePrintUnitPrice(item);

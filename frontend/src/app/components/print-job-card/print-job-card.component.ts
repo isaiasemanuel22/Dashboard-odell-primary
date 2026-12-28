@@ -1,3 +1,4 @@
+import { formatDuration } from '../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -127,12 +128,13 @@ export class PrintJobCardComponent {
     return { text: this.formatEntregaShort(this.job.dueDate), overdue: false };
   }
 
+  readonly formatDuration = formatDuration;
+
   get stepLabel(): string {
     const kind = taskKindLabel(this.job);
     const hours = Number(this.job.estimatedHours);
     if (hours > 0) {
-      const h = Number.isInteger(hours) ? String(hours) : String(hours);
-      return `${kind} · ${h}\u00A0h`;
+      return `${kind} · ${formatDuration(hours).replace(/ /g, '\u00A0')}`;
     }
     return kind;
   }

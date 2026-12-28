@@ -6,6 +6,7 @@ export {
 export { DbFormFieldComponent } from './db-form-field/db-form-field.component';
 export { DbFormErrorComponent } from './db-form-error/db-form-error.component';
 export { DbInputComponent } from './db-input/db-input.component';
+export { DbDurationComponent } from './db-duration/db-duration.component';
 export { DbSelectComponent } from './db-select/db-select.component';
 export type { DbSelectOption } from './db-select/db-select.types';
 export { DbColorSelectComponent } from './db-color-select/db-color-select.component';

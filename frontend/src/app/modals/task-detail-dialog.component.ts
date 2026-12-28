@@ -18,6 +18,7 @@ import {
 } from '@general-components';
 import {
   DbCheckboxComponent,
+  DbDurationComponent,
   DbInputComponent,
   DbSelectComponent,
   DbSelectOption,
@@ -56,6 +57,7 @@ import {
   calcTaskPriority,
   priorityTierLabel,
 } from '../shared/utils/priority.helpers';
+import { formatDuration } from '../shared/utils/duration.util';
 import { formatDecimalHours } from '../pages/print-jobs/printer-queue-format.util';
 import { formatYmdWeekdayDdMm } from '../pages/print-jobs/printer-queue-format.util';
 import { formatSupplyQuantity } from '../shared/utils/supply-unit.util';
@@ -79,6 +81,7 @@ export interface TaskDetailDialogResult {
     FormDialogShellComponent,
     DbButtonComponent,
     DbInputComponent,
+    DbDurationComponent,
     DbSelectComponent,
     DbTextareaComponent,
     DbCheckboxComponent,
@@ -307,7 +310,7 @@ export class TaskDetailDialogComponent implements OnInit {
 
   get estimatedHint(): string {
     const hours = Number(this.job.estimatedHours) || 0;
-    return `Estimado: ${formatDecimalHours(hours)} h`;
+    return `Estimado: ${formatDuration(hours)}`;
   }
 
   get gramsPerUnit(): number | null {

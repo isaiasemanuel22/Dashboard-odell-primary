@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -158,12 +159,7 @@ export class OrderLine3mfImportComponent {
 
 function detail(grams: number, hours: number | null): string {
   const parts = [`${formatNumber(grams)} g`];
-  if (hours != null) {
-    const minutes = Math.round(hours * 60);
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    parts.push(h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`);
-  }
+  if (hours != null) parts.push(formatDuration(hours));
   return parts.join(' · ');
 }
 

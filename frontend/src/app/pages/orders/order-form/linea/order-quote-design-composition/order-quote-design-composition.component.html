@@ -39,18 +39,13 @@
   
       @if (chargeMode === 'hours') {
         <div class="design-detail">
-          <div class="cost-table__suffix design-detail__hours">
-            <db-input
-              label="Horas estimadas"
-              type="number"
-              [ngModel]="line.budgetedHours ?? 0"
-              (ngModelChange)="onBudgetedHoursChange($event)"
-              [name]="'hours-' + lineIndex"
-              [min]="0"
-              [step]="0.5"
-            />
-            <span>h</span>
-          </div>
+          <db-duration
+            class="design-detail__hours"
+            label="Tiempo estimado"
+            [ngModel]="line.budgetedHours ?? 0"
+            (ngModelChange)="onBudgetedHoursChange($event)"
+            [name]="'hours-' + lineIndex"
+          />
           <div class="design-detail__rate">
             <span class="design-detail__rate-label">Tarifa</span>
             <div class="design-detail__rate-value">

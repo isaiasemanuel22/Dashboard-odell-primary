@@ -25,17 +25,17 @@ import {
   ResinCostParts,
 } from '../../core/services/product-cost-calculation.service';
 import { SuppliesService } from '../../core/services/settings.service';
-import { DbInputComponent } from '../dashboard-form/db-input/db-input.component';
+import { DbDurationComponent } from '../dashboard-form/db-duration/db-duration.component';
 import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
 import {
   getMachineProfilesForProductType,
   selectPrintProfileForCost,
 } from '../../shared/utils/machine-profile.util';
+import { formatDuration } from '../../shared/utils/duration.util';
 import { isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import {
   formatOrderQuoteMoney,
-  formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
 import {
@@ -48,7 +48,7 @@ import {
 @Component({
   selector: 'app-order-quote-print',
   standalone: true,
-  imports: [FormsModule, DbInputComponent, CurrencyArsPipe],
+  imports: [FormsModule, DbDurationComponent, CurrencyArsPipe],
   templateUrl: './order-quote-print.component.html',
   styleUrl: './order-quote-print.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,7 +109,7 @@ export class OrderQuotePrintComponent implements OnInit {
     const profile = this.machineProfile(productType, MachineProfileRole.PRINT);
     const parts = [
       profile?.name ?? (this.isResin ? 'Impresora resina' : 'Impresora'),
-      `${formatOrderQuoteNumber(hours)} h`,
+      formatDuration(hours),
     ];
     if (this.isResin) {
       const resin = this.resinCostParts();
@@ -129,7 +129,7 @@ export class OrderQuotePrintComponent implements OnInit {
     return parts.join(' · ');
   }
 
-  onPrintHoursChange(raw: number | string): void {
+  onPrintHoursChange(raw: number | null): void {
     this.line.printTimeHours = Math.max(0, Number(raw) || 0);
     this.changed.emit();
     this.cdr.markForCheck();

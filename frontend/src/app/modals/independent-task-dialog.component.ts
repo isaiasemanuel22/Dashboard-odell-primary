@@ -7,6 +7,7 @@ import {
   DbFormGridComponent,
 } from '@general-components';
 import {
+  DbDurationComponent,
   DbInputComponent,
   DbSelectComponent,
   DbSelectOption,
@@ -46,6 +47,7 @@ const AREAS: ServiceType[] = [
     DbFormComponent,
     DbFormGridComponent,
     DbInputComponent,
+    DbDurationComponent,
     DbSelectComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,13 +122,10 @@ const AREAS: ServiceType[] = [
             name="taskDue"
             [(ngModel)]="dueDate"
           />
-          <db-input
-            label="Horas estimadas"
-            type="number"
+          <db-duration
+            label="Tiempo estimado"
             name="taskHours"
             [(ngModel)]="estimatedHours"
-            [min]="0"
-            [step]="0.5"
           />
         </db-form-grid>
         <db-select

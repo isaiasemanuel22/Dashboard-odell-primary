@@ -420,6 +420,7 @@
         hasCostComposition &&
         !costCompositionExpanded
       "
+      (focusin)="keepCostCompositionOpen()"
     >
       @if (showFdm()) {
         @if (!line.productId) {

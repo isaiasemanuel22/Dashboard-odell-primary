@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -324,7 +325,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
     if (plate.totalGrams != null)
       parts.push(`${formatNumber(plate.totalGrams)} g`);
     if (plate.printHours != null)
-      parts.push(formatHoursLabel(plate.printHours));
+      parts.push(formatDuration(plate.printHours));
     return parts.join(' · ') || 'Sin sliceo';
   }
 
@@ -470,7 +471,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
   private buildSummary(result: Bambu3mfParseResult): string {
     const parts: string[] = [];
     if (result.printHours != null) {
-      parts.push(formatHoursLabel(result.printHours));
+      parts.push(formatDuration(result.printHours));
     }
     if (result.totalGrams != null) {
       parts.push(`${formatNumber(result.totalGrams)} g`);
@@ -494,19 +495,10 @@ function buildSavedSummary(
   const n = Math.max(0, Math.trunc(Number(colorCount) || 0));
   if (h <= 0 && g <= 0 && n <= 0) return null;
   const parts: string[] = [];
-  if (h > 0) parts.push(formatHoursLabel(h));
+  if (h > 0) parts.push(formatDuration(h));
   if (g > 0) parts.push(`${formatNumber(g)} g`);
   if (n > 0) parts.push(`${n} ${n === 1 ? 'color' : 'colores'}`);
   return parts.length ? `Guardado: ${parts.join(' · ')}` : null;
-}
-
-function formatHoursLabel(hours: number): string {
-  const totalMinutes = Math.round(hours * 60);
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  if (h <= 0) return `${m} min`;
-  if (m <= 0) return `${h} h`;
-  return `${h} h ${m} min`;
 }
 
 function formatNumber(n: number): string {

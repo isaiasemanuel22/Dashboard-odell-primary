@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -18,7 +19,7 @@ import {
   ProductType,
 } from '../../../../core/models';
 import { ImpresosService } from '../../../../core/services/impresos.service';
-import { DecimalEsPipe, PaperTypeLabelPipe } from '../../../../shared/pipes/labels.pipe';
+import { PaperTypeLabelPipe } from '../../../../shared/pipes/labels.pipe';
 import {
   resolveColorHex,
   resolveColorLabel,
@@ -60,7 +61,7 @@ interface CycleRow {
 @Component({
   selector: 'app-product-detail-estampado',
   standalone: true,
-  imports: [DecimalEsPipe, PaperTypeLabelPipe],
+  imports: [PaperTypeLabelPipe],
   templateUrl: './product-detail-estampado.component.html',
   styleUrl: './product-detail-estampado.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -172,6 +173,8 @@ export class ProductDetailEstampadoComponent implements OnInit {
       };
     });
   }
+
+  readonly formatDuration = formatDuration;
 
   get workHours(): number {
     return Number(this.product.workTimeHours) || 0;

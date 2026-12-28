@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -100,7 +101,6 @@ import { resolveProfitArea } from '../../../shared/utils/profit-area.util';
 import {
   CurrencyArsPipe,
   DateShortPipe,
-  DecimalEsPipe,
   ProductTypeLabelPipe,
 } from '../../../shared/pipes/labels.pipe';
 import { Store } from '@ngrx/store';
@@ -139,7 +139,6 @@ import { UserAccessService } from '../../../core/services/user-access.service';
     RouterLink,
     CurrencyArsPipe,
     DateShortPipe,
-    DecimalEsPipe,
     ProductTypeLabelPipe,
     DbButtonComponent,
     DbAttachmentUploadComponent,
@@ -335,6 +334,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     if (!this.product3d) return 0;
     return resolveProductGrams(this.product3d, this.catalogProducts);
   }
+
+  readonly formatDuration = formatDuration;
 
   get printHours(): number {
     if (!this.product3d) return 0;

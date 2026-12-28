@@ -20,6 +20,7 @@ import {
 } from '../../../../../core/models';
 import { DbCheckboxComponent } from '../../../../../components/dashboard-form/db-checkbox/db-checkbox.component';
 import { DbInputComponent } from '../../../../../components/dashboard-form/db-input/db-input.component';
+import { DbDurationComponent } from '../../../../../components/dashboard-form/db-duration/db-duration.component';
 import { DbSelectComponent } from '../../../../../components/dashboard-form/db-select/db-select.component';
 import { DbSelectOption } from '../../../../../components/dashboard-form/db-select/db-select.types';
 import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
@@ -30,7 +31,7 @@ import {
   priceFromCostAndMargin,
 } from '../../../../../shared/utils/pricing.util';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
-import { formatOrderQuoteNumber } from '../../../../../components/order-quote-composition.util';
+import { formatDuration } from '../../../../../shared/utils/duration.util';
 import { combineLatest } from 'rxjs';
 
 @Component({
@@ -39,6 +40,7 @@ import { combineLatest } from 'rxjs';
   imports: [
     FormsModule,
     DbInputComponent,
+    DbDurationComponent,
     DbSelectComponent,
     DbCheckboxComponent,
     CurrencyArsPipe,
@@ -117,7 +119,7 @@ export class OrderQuoteDesignCompositionComponent implements OnInit {
       parts.push('Costo fijo');
     } else {
       parts.push(
-        `${formatOrderQuoteNumber(Number(this.line.budgetedHours) || 0)} h`,
+        formatDuration(this.line.budgetedHours),
       );
     }
     if (this.line.workKind?.trim()) parts.push(this.line.workKind.trim());
@@ -157,7 +159,7 @@ export class OrderQuoteDesignCompositionComponent implements OnInit {
       });
   }
 
-  onBudgetedHoursChange(raw: number | string): void {
+  onBudgetedHoursChange(raw: number | null): void {
     this.line.budgetedHours = Math.max(0, Number(raw) || 0);
     this.applyDesignBudget();
     this.emitChange();

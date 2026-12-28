@@ -448,7 +448,7 @@
             />
             @if (product.assemblyTimeHours > 0) {
               <p class="assembly-note">
-                Tiempo de armado: {{ product.assemblyTimeHours | decimalEs }} h
+                Tiempo de armado: {{ formatDuration(product.assemblyTimeHours) }}
               </p>
             }
           </section>

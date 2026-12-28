@@ -138,7 +138,7 @@
       @if (job.machine) {
         <span>{{ job.machine }}</span>
       }
-      <span>{{ job.estimatedHours }}h est.</span>
+      <span>{{ formatDuration(job.estimatedHours) }} est.</span>
     </div>
     @if (job.status === 'bloqueado') {
       <p class="blocked-message">

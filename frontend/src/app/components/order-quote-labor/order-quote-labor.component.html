@@ -7,19 +7,14 @@
   </summary>
   <div class="cost-composition__body cost-composition__body--fields">
     <div class="design-detail">
-      <div class="cost-table__suffix cost-composition__field">
-        <db-input
-          label="Horas"
-          type="number"
-          [ngModel]="line.workTimeHours ?? 0"
-          (ngModelChange)="onWorkHoursChange($event)"
-          [name]="'labor-hours-' + lineIndex"
-          [min]="0"
-          [step]="0.25"
-          [disabled]="catalogLocked"
-        />
-        <span>h</span>
-      </div>
+      <db-duration
+        class="design-detail__hours"
+        label="Tiempo"
+        [ngModel]="line.workTimeHours ?? 0"
+        (ngModelChange)="onWorkHoursChange($event)"
+        [name]="'labor-hours-' + lineIndex"
+        [disabled]="catalogLocked"
+      />
       <db-input
         label="Nota"
         [(ngModel)]="line.laborNote"

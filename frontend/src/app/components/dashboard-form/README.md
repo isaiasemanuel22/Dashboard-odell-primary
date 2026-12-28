@@ -21,6 +21,7 @@ import { DbInputComponent, DbSelectComponent } from '@dashboard-form';
 | `db-form-grid-full` | Celda ancho completo |
 | `db-form-field` | Label + hint + error + slot |
 | `db-input` | Input text/number/search (CVA) |
+| `db-duration` | Tiempo en tres cajas h : min : s; valor en horas decimales o `null` (CVA) |
 | `db-select` | Select con opciones (CVA) |
 | `db-textarea` | Textarea (CVA) |
 | `db-checkbox` | Checkbox (CVA o controlado) |

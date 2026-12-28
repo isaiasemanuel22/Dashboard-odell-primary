@@ -1,3 +1,4 @@
+import { formatDuration } from '../../../../shared/utils/duration.util';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import {
   ColorConfig,
@@ -8,7 +9,6 @@ import {
   ProductType,
 } from '../../../../core/models';
 import {
-  DecimalEsPipe,
   FilamentTypeLabelPipe,
   ResinTypeLabelPipe,
 } from '../../../../shared/pipes/labels.pipe';
@@ -24,7 +24,7 @@ import {
 @Component({
   selector: 'app-product-detail-production',
   standalone: true,
-  imports: [DecimalEsPipe, FilamentTypeLabelPipe, ResinTypeLabelPipe],
+  imports: [FilamentTypeLabelPipe, ResinTypeLabelPipe],
   templateUrl: './product-detail-production.component.html',
   styleUrl: './product-detail-production.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +43,8 @@ export class ProductDetailProductionComponent {
   get printHours(): number {
     return resolveProductPrintTimeHours(this.product, this.catalogProducts);
   }
+
+  readonly formatDuration = formatDuration;
 
   get workHours(): number {
     return resolveProductWorkTimeHours(this.product, this.catalogProducts);

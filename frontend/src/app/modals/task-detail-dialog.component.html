@@ -120,13 +120,10 @@
           [(ngModel)]="priority"
           [disabled]="!canEdit || saving"
         />
-        <db-input
-          label="Horas reales"
-          type="number"
+        <db-duration
+          label="Tiempo real"
           name="taskActualHours"
           [(ngModel)]="actualHours"
-          [min]="0"
-          [step]="0.1"
           [hint]="estimatedHint"
           [readonly]="!canEdit"
           [disabled]="saving"
@@ -159,14 +156,11 @@
               [step]="0.1"
               [disabled]="saving"
             />
-            <db-input
-              label="Horas perdidas"
-              type="number"
+            <db-duration
+              label="Tiempo perdido"
               name="failHours"
               [(ngModel)]="failureHours"
               (ngModelChange)="onFailureCostInputChange()"
-              [min]="0"
-              [step]="0.1"
               [disabled]="saving"
             />
             <db-select

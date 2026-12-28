@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DbCheckboxComponent, DbInputComponent } from '@dashboard-form';
+import { DbCheckboxComponent, DbDurationComponent } from '@dashboard-form';
 
 @Component({
   selector: 'app-product-form-assembly',
   standalone: true,
-  imports: [FormsModule, DbInputComponent, DbCheckboxComponent],
+  imports: [FormsModule, DbDurationComponent, DbCheckboxComponent],
   templateUrl: './product-form-assembly.component.html',
   styleUrl: '../../product-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

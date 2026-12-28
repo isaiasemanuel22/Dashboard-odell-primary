@@ -1,0 +1,40 @@
+@use '../../../shared/styles/variables' as *;
+@use '../styles/db-form';
+
+:host {
+  display: block;
+}
+
+.db-duration {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+
+  &__part {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 2.75rem;
+    max-width: 4.5rem;
+  }
+
+  .db-input {
+    padding-inline: 0.35rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__unit {
+    font-size: 0.6875rem;
+    line-height: 1;
+    color: $color-text-muted;
+  }
+
+  &__sep {
+    padding-top: 0.55rem;
+    font-weight: 600;
+    color: $color-text-muted;
+  }
+}

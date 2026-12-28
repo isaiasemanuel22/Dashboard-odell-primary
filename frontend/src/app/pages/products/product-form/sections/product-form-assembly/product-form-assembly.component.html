@@ -1,15 +1,12 @@
 <section class="form-block armado-block">
   <h4>Armado</h4>
   <div class="armado-block__row">
-    <db-input
-      label="Tiempo de armado (h)"
+    <db-duration
+      label="Tiempo de armado"
       name="assemblyTimeHours"
-      type="number"
       [ngModel]="assemblyTimeHours"
-      (ngModelChange)="assemblyTimeHoursChange.emit($event); changed.emit()"
+      (ngModelChange)="assemblyTimeHoursChange.emit($event ?? 0); changed.emit()"
       [ngModelOptions]="{ standalone: true }"
-      [min]="0"
-      [step]="0.05"
       [required]="true"
       [hint]="assemblyHint"
     />

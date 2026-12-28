@@ -1,3 +1,4 @@
+import { formatDuration } from '../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -190,7 +191,7 @@ export class ProductCardComponent {
         parts.push(`${this.formatQty(product.grams)} ${unit}`);
       }
       if (product.printTimeHours > 0) {
-        const hours = `${this.formatQty(product.printTimeHours)} h`;
+        const hours = formatDuration(product.printTimeHours);
         parts.push(size ? `${hours} imp.` : `${hours} impresión`);
       }
       return parts.join(' · ');

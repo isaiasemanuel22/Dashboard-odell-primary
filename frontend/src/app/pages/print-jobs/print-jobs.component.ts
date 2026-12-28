@@ -1,3 +1,4 @@
+import { formatDuration } from '../../shared/utils/duration.util';
 import {
   AfterViewChecked,
   ChangeDetectionStrategy,
@@ -749,7 +750,7 @@ export class PrintJobsComponent implements OnInit, AfterViewChecked {
     if (job.taskKind === TaskKind.PREPARE_ORDER && job.productName) {
       parts.push(job.productName);
     } else if (job.estimatedHours > 0) {
-      parts.push(`${job.estimatedHours}h est.`);
+      parts.push(`${formatDuration(job.estimatedHours)} est.`);
     }
     return parts.join(' · ');
   }

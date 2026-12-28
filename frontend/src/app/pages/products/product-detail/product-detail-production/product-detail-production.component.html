@@ -8,11 +8,11 @@
     </div>
     <div class="production-stat">
       <span class="production-stat__label">Impresión</span>
-      <strong class="production-stat__value">{{ printHours | decimalEs }} h</strong>
+      <strong class="production-stat__value">{{ formatDuration(printHours) }}</strong>
     </div>
     <div class="production-stat">
       <span class="production-stat__label">Mano de obra</span>
-      <strong class="production-stat__value">{{ workHours | decimalEs }} h</strong>
+      <strong class="production-stat__value">{{ formatDuration(workHours) }}</strong>
     </div>
     @if (product.washMinutes) {
       <div class="production-stat">

@@ -306,6 +306,11 @@ export class OrderFormLineComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
+  /** Con el primer dato la línea queda completa: no se pliega mientras se carga. */
+  keepCostCompositionOpen(): void {
+    this.costCompositionExpandedOverride ??= true;
+  }
+
   /** Datos suficientes para costear la composición (gramos, etc.). */
   get isCostCompositionReady(): boolean {
     if (this.line.productId?.trim()) return true;

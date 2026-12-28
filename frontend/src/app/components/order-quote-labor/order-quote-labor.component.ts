@@ -19,11 +19,12 @@ import {
   Product,
 } from '../../core/models';
 import { DbInputComponent } from '../dashboard-form/db-input/db-input.component';
+import { DbDurationComponent } from '../dashboard-form/db-duration/db-duration.component';
 import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { formatDuration } from '../../shared/utils/duration.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import {
   formatOrderQuoteMoney,
-  formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
 import { orderLineLaborCost } from '../order-line-cost.util';
@@ -31,7 +32,7 @@ import { orderLineLaborCost } from '../order-line-cost.util';
 @Component({
   selector: 'app-order-quote-labor',
   standalone: true,
-  imports: [FormsModule, DbInputComponent, CurrencyArsPipe],
+  imports: [FormsModule, DbInputComponent, DbDurationComponent, CurrencyArsPipe],
   templateUrl: './order-quote-labor.component.html',
   styleUrl: './order-quote-labor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +72,7 @@ export class OrderQuoteLaborComponent implements OnInit, AfterViewInit {
   get laborSummary(): string {
     const hours = Number(this.line.workTimeHours) || 0;
     const rate = Number(this.generalSettings?.laborCostPerHour) || 0;
-    const base = `${formatOrderQuoteNumber(hours)} h × ${formatOrderQuoteMoney(rate)}/h`;
+    const base = `${formatDuration(hours)} × ${formatOrderQuoteMoney(rate)}/h`;
     const note = this.line.laborNote?.trim();
     return note ? `${base} · ${note}` : base;
   }
@@ -81,7 +82,7 @@ export class OrderQuoteLaborComponent implements OnInit, AfterViewInit {
     return orderLineLaborCost(this.line, this.generalSettings);
   }
 
-  onWorkHoursChange(raw: number | string): void {
+  onWorkHoursChange(raw: number | null): void {
     this.line.workTimeHours = Math.max(0, Number(raw) || 0);
     this.changed.emit();
     this.cdr.markForCheck();

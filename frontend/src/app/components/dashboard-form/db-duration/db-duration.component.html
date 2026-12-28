@@ -1,0 +1,38 @@
+<db-form-field
+  [label]="label"
+  [hint]="hint"
+  [error]="error"
+  [required]="required"
+  [forId]="inputId"
+>
+  <div class="db-duration" role="group" [attr.aria-label]="label || null" (focusout)="onFocusOut($event)">
+    @for (box of boxes; track box.key; let i = $index; let last = $last) {
+      <span class="db-duration__part">
+        <input
+          #input
+          type="text"
+          class="db-input"
+          [class.db-input--error]="!!error"
+          [id]="i === 0 ? inputId : inputId + box.suffix"
+          [attr.name]="(name || inputId) + box.suffix"
+          [attr.aria-label]="label ? label + ': ' + box.aria : box.aria"
+          [attr.aria-invalid]="error ? 'true' : null"
+          [attr.aria-describedby]="describedBy"
+          [attr.inputmode]="i === 0 ? 'decimal' : 'numeric'"
+          autocomplete="off"
+          placeholder="0"
+          [readonly]="readonly"
+          [disabled]="disabled"
+          [value]="text[box.key]"
+          (focus)="onFocus(input)"
+          (input)="onInput(box.key, input)"
+          (keydown)="onKeydown($event, input)"
+        />
+        <span class="db-duration__unit" aria-hidden="true">{{ box.unit }}</span>
+      </span>
+      @if (!last) {
+        <span class="db-duration__sep" aria-hidden="true">:</span>
+      }
+    }
+  </div>
+</db-form-field>
