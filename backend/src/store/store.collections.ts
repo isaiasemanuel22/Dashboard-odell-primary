@@ -17,7 +17,8 @@ export type StoreCollection =
   | 'spools'
   | 'supplyMovements'
   | 'chatConversations'
-  | 'chatMessages';
+  | 'chatMessages'
+  | 'tiendanubeLinks';
 
 export const ALL_STORE_COLLECTIONS: StoreCollection[] = [
   'settings',
@@ -39,4 +40,5 @@ export const ALL_STORE_COLLECTIONS: StoreCollection[] = [
   'supplyMovements',
   'chatConversations',
   'chatMessages',
+  'tiendanubeLinks',
 ];

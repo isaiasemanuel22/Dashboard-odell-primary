@@ -1,6 +1,10 @@
 import { Product } from '../common/interfaces';
 import { productSalePrice } from '../common/utils/product-discount.util';
-import type { TiendanubeProduct, TiendanubeText } from './tiendanube.client';
+import type {
+  TiendanubeProduct,
+  TiendanubeText,
+  TiendanubeVariant,
+} from './tiendanube.client';
 
 export type PriceComparisonStatus =
   | 'equal'
@@ -75,12 +79,16 @@ function parsePrice(value: string | null | undefined): number | null {
   return Number.isFinite(price) ? price : null;
 }
 
-/** Precio vigente de cada variante: el promocional si es > 0, si no el de lista. */
+/** Precio vigente de la variante: el promocional si es > 0, si no el de lista. */
+export function variantPrice(variant: TiendanubeVariant): number | null {
+  const promotional = parsePrice(variant.promotional_price);
+  if (promotional !== null && promotional > 0) return promotional;
+  return parsePrice(variant.price);
+}
+
 function storePrices(product: TiendanubeProduct): number[] {
   return (product.variants ?? []).flatMap((variant) => {
-    const promotional = parsePrice(variant.promotional_price);
-    if (promotional !== null && promotional > 0) return [promotional];
-    const price = parsePrice(variant.price);
+    const price = variantPrice(variant);
     return price === null ? [] : [price];
   });
 }
@@ -131,67 +139,151 @@ function compareMatch(
   };
 }
 
-function groupByName<T>(
-  items: T[],
-  nameOf: (item: T) => string,
-): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const key = normalizeProductName(nameOf(item));
-    const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
-  }
-  return groups;
+/** El mismo producto con distinto nombre (§29.6): tienda → Odell. */
+const NAME_ALIASES = new Map<string, string>([
+  ['articulado dragon', 'dragon articulado'],
+  ['balance tetris', 'tetriz balancin eco'],
+  ['fidget infinito', 'cubo infinito'],
+]);
+
+export function storeProductName(
+  product: TiendanubeProduct,
+  language = 'es',
+): string {
+  return (
+    localizedText(product.name, language)?.trim() || `Producto ${product.id}`
+  );
 }
 
+export interface StoreLink {
+  id: string;
+  productId: string | null;
+}
+
+export type StoreMatch<T> = {
+  store: TiendanubeProduct;
+  name: string;
+  /** Nombre normalizado con el que se lo busca en Odell. */
+  key: string;
+} & (
+  | { kind: 'linked' | 'toLink'; product: T }
+  | { kind: 'ambiguous'; candidates: T[] }
+  | { kind: 'deleted' | 'new' }
+);
+
 /**
- * Compara precios de Odell contra la tienda (§29.6). Empareja solo por nombre
- * exacto normalizado y no guarda ningún vínculo.
+ * Empareja cada producto de la tienda (§29.6): primero por vínculo guardado,
+ * después por nombre normalizado y los pares confirmados.
  */
+export function matchStoreProducts<T extends { id: string; name: string }>(
+  odellProducts: T[],
+  storeProducts: TiendanubeProduct[],
+  links: StoreLink[] = [],
+  language = 'es',
+): StoreMatch<T>[] {
+  const byId = new Map(odellProducts.map((product) => [product.id, product]));
+  const byName = new Map<string, T[]>();
+  for (const product of odellProducts) {
+    const key = normalizeProductName(product.name);
+    byName.set(key, [...(byName.get(key) ?? []), product]);
+  }
+  const linkByStoreId = new Map(links.map((link) => [link.id, link]));
+  const linkedProduct = (store: TiendanubeProduct): T | undefined =>
+    byId.get(linkByStoreId.get(String(store.id))?.productId ?? '');
+
+  const entries = storeProducts.map((store) => {
+    const name = storeProductName(store, language);
+    const own = normalizeProductName(name);
+    const key = byName.has(own) ? own : (NAME_ALIASES.get(own) ?? own);
+    return { store, name, key };
+  });
+  const keyCount = new Map<string, number>();
+  for (const { key } of entries) {
+    keyCount.set(key, (keyCount.get(key) ?? 0) + 1);
+  }
+  const claimed = new Set(
+    storeProducts.flatMap((store) => linkedProduct(store)?.id ?? []),
+  );
+
+  return entries.map((entry): StoreMatch<T> => {
+    const linked = linkedProduct(entry.store);
+    if (linked) return { ...entry, kind: 'linked', product: linked };
+    const candidates = byName.get(entry.key) ?? [];
+    const repeated = (keyCount.get(entry.key) ?? 0) > 1;
+    if (
+      candidates.length === 1 &&
+      !repeated &&
+      !claimed.has(candidates[0].id)
+    ) {
+      return { ...entry, kind: 'toLink', product: candidates[0] };
+    }
+    if (candidates.length) {
+      return { ...entry, kind: 'ambiguous', candidates };
+    }
+    if (linkByStoreId.has(String(entry.store.id))) {
+      return { ...entry, kind: 'deleted' };
+    }
+    return repeated
+      ? { ...entry, kind: 'ambiguous', candidates }
+      : { ...entry, kind: 'new' };
+  });
+}
+
+/** Compara precios de Odell contra la tienda (§29.6). No guarda vínculos. */
 export function comparePrices(
   odellProducts: ComparableProduct[],
   storeProducts: TiendanubeProduct[],
   language = 'es',
+  links: StoreLink[] = [],
 ): PriceComparison {
-  const storeName = (product: TiendanubeProduct): string =>
-    localizedText(product.name, language) ?? `Producto ${product.id}`;
-  const odellByName = groupByName(odellProducts, (product) => product.name);
-  const storeByName = groupByName(storeProducts, storeName);
   const rows: PriceComparisonRow[] = [];
+  const used = new Set<string>();
+  const ambiguousKeys = new Set<string>();
 
-  for (const [key, odell] of odellByName) {
-    const store = storeByName.get(key) ?? [];
-    // Los internos sin par en la tienda no se informan.
-    const published = odell.some((product) => product.published !== false);
-    if (store.length === 0 && !published) continue;
-    if (odell.length > 1 || store.length > 1) {
-      rows.push(emptyRow('ambiguous', odell[0].name));
-    } else if (store.length === 1) {
-      rows.push(compareMatch(odell[0], store[0]));
+  for (const match of matchStoreProducts(
+    odellProducts,
+    storeProducts,
+    links,
+    language,
+  )) {
+    if (match.kind === 'linked' || match.kind === 'toLink') {
+      used.add(match.product.id);
+      rows.push(compareMatch(match.product, match.store));
+    } else if (match.kind === 'ambiguous') {
+      for (const product of match.candidates) used.add(product.id);
+      if (ambiguousKeys.has(match.key)) continue;
+      ambiguousKeys.add(match.key);
+      rows.push(emptyRow('ambiguous', match.candidates[0]?.name ?? match.name));
     } else {
+      const prices = storePrices(match.store);
       rows.push({
-        ...emptyRow('only_odell', odell[0].name),
-        odellProductId: odell[0].id,
-        odellPrice: productSalePrice(odell[0]),
+        ...emptyRow('only_store', match.name),
+        storeProductId: match.store.id,
+        storePriceMin: prices.length ? Math.min(...prices) : null,
+        storePriceMax: prices.length ? Math.max(...prices) : null,
+        storePublished: match.store.published ?? null,
       });
     }
   }
 
-  for (const [key, store] of storeByName) {
-    if (odellByName.has(key)) continue;
-    if (store.length > 1) {
-      rows.push(emptyRow('ambiguous', storeName(store[0])));
-      continue;
-    }
-    const prices = storePrices(store[0]);
-    rows.push({
-      ...emptyRow('only_store', storeName(store[0])),
-      storeProductId: store[0].id,
-      storePriceMin: prices.length ? Math.min(...prices) : null,
-      storePriceMax: prices.length ? Math.max(...prices) : null,
-      storePublished: store[0].published ?? null,
-    });
+  const odellOnly = new Map<string, ComparableProduct[]>();
+  for (const product of odellProducts) {
+    if (used.has(product.id)) continue;
+    const key = normalizeProductName(product.name);
+    odellOnly.set(key, [...(odellOnly.get(key) ?? []), product]);
+  }
+  for (const group of odellOnly.values()) {
+    // Los internos sin par en la tienda no se informan.
+    if (!group.some((product) => product.published !== false)) continue;
+    rows.push(
+      group.length > 1
+        ? emptyRow('ambiguous', group[0].name)
+        : {
+            ...emptyRow('only_odell', group[0].name),
+            odellProductId: group[0].id,
+            odellPrice: productSalePrice(group[0]),
+          },
+    );
   }
 
   rows.sort(

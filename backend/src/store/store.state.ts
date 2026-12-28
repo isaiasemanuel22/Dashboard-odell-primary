@@ -17,6 +17,7 @@ import {
   Supplier,
   Supply,
   SupplyMovement,
+  TiendanubeProductLink,
   TreasuryExpense,
 } from '../common/interfaces';
 
@@ -40,4 +41,5 @@ export interface StoreState {
   supplyMovements: SupplyMovement[];
   chatConversations: ChatConversation[];
   chatMessages: ChatMessage[];
+  tiendanubeLinks?: TiendanubeProductLink[];
 }

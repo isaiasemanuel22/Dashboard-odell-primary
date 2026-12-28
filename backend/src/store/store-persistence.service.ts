@@ -51,6 +51,8 @@ import {
   mapSupplyToDb,
   mapTreasuryExpenseFromDb,
   mapTreasuryExpenseToDb,
+  mapTiendanubeLinkFromDb,
+  mapTiendanubeLinkToDb,
 } from './mappers';
 import { adoptLegacyBrandNames } from './brand-link.util';
 import { adoptLegacySuppliers } from '../supplies/supplier-migration.util';
@@ -133,6 +135,8 @@ export class StorePersistenceService
       this.dbEnabled = true;
 
       if (await this.isEmptyDatabase()) {
+        // Marca la tabla de vínculos como no disponible si falta.
+        await this.loadTiendanubeLinks();
         if (this.config.autoSeed) {
           this.logger.log('Base de datos vacía: cargando datos iniciales…');
           this.store.applySeed();
@@ -191,6 +195,18 @@ export class StorePersistenceService
       : ALL_STORE_COLLECTIONS;
     this.dirtyCollections.clear();
     await this.persistNow(collections);
+  }
+
+  /** false si su tabla no se pudo leer al arrancar (no se guarda). */
+  isCollectionAvailable(collection: StoreCollection): boolean {
+    return !this.unloadedCollections.has(collection);
+  }
+
+  /** Guarda ya y espera el resultado; false si no quedó guardado. */
+  async persistAndConfirm(collections: StoreCollection[]): Promise<boolean> {
+    if (!this.dbEnabled) return true;
+    await this.persistNow(collections);
+    return this.healthy;
   }
 
   getStatus(): PersistenceStatus {
@@ -396,6 +412,19 @@ export class StorePersistenceService
     }
   }
 
+  private async loadTiendanubeLinks() {
+    try {
+      return await this.db.tiendanubeProductLink.findMany();
+    } catch (error) {
+      this.noteLoadFailure(
+        'tiendanubeLinks',
+        'los vínculos con Tiendanube',
+        error,
+      );
+      return [];
+    }
+  }
+
   private async loadState(): Promise<StoreState> {
     const [
       settingsRow,
@@ -417,6 +446,7 @@ export class StorePersistenceService
       supplyMovements,
       chatConversations,
       chatMessages,
+      tiendanubeLinks,
     ] = await Promise.all([
       this.db.appSettings.findUnique({ where: { id: 1 } }),
       this.db.brand.findMany(),
@@ -443,6 +473,7 @@ export class StorePersistenceService
       this.loadSupplyMovements(),
       this.loadChatConversations(),
       this.loadChatMessages(),
+      this.loadTiendanubeLinks(),
     ]);
 
     if (!settingsRow) {
@@ -479,6 +510,9 @@ export class StorePersistenceService
         mapChatConversationFromDb(row),
       ),
       chatMessages: chatMessages.map((row) => mapChatMessageFromDb(row)),
+      tiendanubeLinks: tiendanubeLinks.map((row) =>
+        mapTiendanubeLinkFromDb(row),
+      ),
     };
     adoptLegacyBrandNames(state);
     adoptLegacySuppliers(state);
@@ -768,6 +802,23 @@ export class StorePersistenceService
               `No se pudieron guardar los mensajes de chats (${this.errorMessage(error)}).`,
             );
           }
+        }
+        // Sin try: se guardan junto con los productos o no se guarda nada.
+        if (dirty.has('tiendanubeLinks')) {
+          await this.syncCollection(
+            tx,
+            state.tiendanubeLinks ?? [],
+            (ids) =>
+              tx.tiendanubeProductLink.deleteMany({
+                where: { storeProductId: { notIn: ids } },
+              }),
+            (row) =>
+              tx.tiendanubeProductLink.upsert({
+                where: { storeProductId: row.id },
+                create: mapTiendanubeLinkToDb(row),
+                update: mapTiendanubeLinkToDb(row),
+              }),
+          );
         }
       },
       { timeout: StorePersistenceService.PERSIST_TIMEOUT_MS },

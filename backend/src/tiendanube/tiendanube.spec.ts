@@ -28,9 +28,15 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     get: (key: string) => env[key],
   } as never);
   const client = new TiendanubeClient(config);
-  const controller = new TiendanubeController(config, client, {
-    findAll: () => [],
-  } as unknown as ProductRepository);
+  const controller = new TiendanubeController(
+    config,
+    client,
+    {
+      findAll: () => [],
+    } as unknown as ProductRepository,
+    { findAll: () => [] } as never,
+    {} as never,
+  );
   return { config, client, controller };
 }
 

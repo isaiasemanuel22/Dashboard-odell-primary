@@ -4,12 +4,23 @@ import {
   Controller,
   Get,
   Logger,
+  Post,
 } from '@nestjs/common';
+import { AdminOnly } from '../auth/admin-only.decorator';
 import { AppConfigService } from '../config/app-config.service';
-import { ProductRepository } from '../store/repositories';
+import {
+  ProductRepository,
+  TiendanubeLinkRepository,
+} from '../store/repositories';
 import { comparePrices, localizedText } from './price-comparison.util';
 import type { PriceComparison } from './price-comparison.util';
+import { TiendanubeImportService } from './tiendanube-import.service';
+import type {
+  ImportResult,
+  MissingProducts,
+} from './tiendanube-import.service';
 import { TiendanubeClient, TiendanubeError } from './tiendanube.client';
+import type { TiendanubeProduct } from './tiendanube.client';
 
 export interface TiendanubeStatus {
   connected: boolean;
@@ -24,7 +35,7 @@ export interface TiendanubeStatus {
 const NOT_CONFIGURED_MESSAGE =
   'Tiendanube no está configurada: faltan el token de acceso o el número de tienda (solo dígitos).';
 
-/** Tiendanube (§29.6), solo lectura: estado y comparación de precios. */
+/** Tiendanube (§29.6): a la tienda solo se la lee, nunca se la modifica. */
 @Controller('tiendanube')
 export class TiendanubeController {
   private readonly logger = new Logger(TiendanubeController.name);
@@ -33,6 +44,8 @@ export class TiendanubeController {
     private readonly config: AppConfigService,
     private readonly client: TiendanubeClient,
     private readonly products: ProductRepository,
+    private readonly links: TiendanubeLinkRepository,
+    private readonly importer: TiendanubeImportService,
   ) {}
 
   @Get('status')
@@ -73,20 +86,44 @@ export class TiendanubeController {
 
   @Get('price-comparison')
   async priceComparison(): Promise<{ comparedAt: string } & PriceComparison> {
+    const storeProducts = await this.listStoreProducts();
+    return {
+      comparedAt: new Date().toISOString(),
+      ...comparePrices(
+        this.products.findAll(),
+        storeProducts,
+        'es',
+        this.links.findAll(),
+      ),
+    };
+  }
+
+  @Get('products/missing')
+  async missingProducts(): Promise<MissingProducts> {
+    return this.importer.preview(await this.listStoreProducts());
+  }
+
+  @AdminOnly()
+  @Post('products/import')
+  async importProducts(): Promise<ImportResult> {
+    this.assertConfigured();
+    return this.importer.import(() => this.listStoreProducts());
+  }
+
+  private assertConfigured(): void {
     if (!this.config.tiendanubeConfigured) {
       throw new BadRequestException(NOT_CONFIGURED_MESSAGE);
     }
-    let storeProducts;
+  }
+
+  private async listStoreProducts(): Promise<TiendanubeProduct[]> {
+    this.assertConfigured();
     try {
-      storeProducts = await this.client.listProducts();
+      return await this.client.listProducts();
     } catch (error) {
       // Siempre 502: un 401/403 de la tienda no es una sesión vencida nuestra.
       throw new BadGatewayException(this.describe(error));
     }
-    return {
-      comparedAt: new Date().toISOString(),
-      ...comparePrices(this.products.findAll(), storeProducts),
-    };
   }
 
   private describe(error: unknown): string {

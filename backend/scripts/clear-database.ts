@@ -22,6 +22,7 @@ async function main(): Promise<void> {
       prisma.printJob.deleteMany(),
       prisma.order.deleteMany(),
       prisma.retailSale.deleteMany(),
+      prisma.tiendanubeProductLink.deleteMany(),
       prisma.product.deleteMany(),
       prisma.category.deleteMany(),
       prisma.customer.deleteMany(),

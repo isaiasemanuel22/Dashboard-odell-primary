@@ -484,6 +484,8 @@ export interface ProductComponent {
 }
 
 export interface ProductBase {
+  /** Vino de Tiendanube y falta completar el costo (§29.6). Solo lectura. */
+  costPending?: boolean;
   id: string;
   name: string;
   /** Texto libre del catálogo. No es obligatorio. */
@@ -1679,4 +1681,14 @@ export interface ChatDetail {
     lastOrder: { id: string; total: number; createdAt: string } | null;
     openQuotes: Array<{ id: string; status: QuoteStatus; total: number }>;
   } | null;
+}
+
+/** Vínculo tienda ↔ Odell (§29.6). `id` es el id del producto en la tienda. */
+export interface TiendanubeProductLink {
+  id: string;
+  variantId: string | null;
+  /** null = el producto se borró en Odell. */
+  productId: string | null;
+  imported: boolean;
+  createdAt: string;
 }

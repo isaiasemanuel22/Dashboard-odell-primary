@@ -99,6 +99,17 @@ export interface ProductMarginAlert {
   fixedPrice: boolean;
 }
 
+export interface ImportedProductData {
+  name: string;
+  description?: string;
+  images: string[];
+  price: number;
+  stock: number;
+  published: boolean;
+  type: ProductType.FDM | ProductType.ESTAMPADO;
+  categoryIds: string[];
+}
+
 export interface BulkPricePreviewItem {
   productId: string;
   name: string;
@@ -162,6 +173,16 @@ export class ProductsService {
 
   /** Costo de catálogo con la calculadora vigente. El precio de venta no se toca. */
   private withCurrentCost(product: Product): Product {
+    const priced = { ...this.withCalculatedCost(product) };
+    delete priced.costPending;
+    const imported = this.store.tiendanubeLinks.some(
+      (link) => link.imported && link.productId === product.id,
+    );
+    if (imported && !(Number(priced.cost) > 0)) priced.costPending = true;
+    return priced;
+  }
+
+  private withCalculatedCost(product: Product): Product {
     try {
       const result = this.pricing.resolvePricing(
         this.pricing.productToPricingInput(product),
@@ -242,6 +263,58 @@ export class ProductsService {
       catalogProducts: this.store.products.map((p) => this.withCurrentCost(p)),
       stock: buildProductStockOverview(this.store, id),
     };
+  }
+
+  /**
+   * Alta desde Tiendanube (§29.6, excepción a §3): sin costo, gramos, material
+   * ni categoría. Solo la usa la importación.
+   */
+  createImported(data: ImportedProductData): Product {
+    this.assertUniqueName(data.name);
+    const base = {
+      id: this.store.nextId('prod', this.store.products),
+      name: data.name,
+      description: data.description,
+      images: normalizeProductImages(data.images),
+      attachments: [],
+      updatedAt: new Date().toISOString(),
+      price: data.price,
+      cost: 0,
+      profit: data.price,
+      suggestedPrice: this.normalizeSuggestedPrice(data.price),
+      processMarginPercent: null,
+      discountPercent: null,
+      discountAmount: null,
+      categoryIds: data.categoryIds,
+      size: '',
+      published: data.published,
+      includesPieces: false,
+      components: [],
+      assemblyTimeHours: 0,
+      packagingSupplies: [],
+      sumPiecesPackaging: false,
+      stock: data.stock,
+    };
+    const product: Product =
+      data.type === ProductType.ESTAMPADO
+        ? {
+            ...base,
+            type: ProductType.ESTAMPADO,
+            workTimeHours: 0,
+            prints: [],
+            pressCycles: [],
+            supplies: [],
+          }
+        : {
+            ...base,
+            type: ProductType.FDM,
+            grams: 0,
+            printTimeHours: 0,
+            workTimeHours: 0,
+            filaments: [],
+            supplies: [],
+          };
+    return this.products.create(product);
   }
 
   create(data: CreateProductDto): Product {
@@ -751,6 +824,20 @@ export class ProductsService {
 
     this.assertNotInOpenDocuments(id);
     this.products.remove(id);
+    this.unlinkFromStore(id);
+  }
+
+  /**
+   * El vínculo con la tienda queda, sin producto: no se vuelve a importar y un
+   * producto nuevo que reuse el id no lo hereda (§29.6).
+   */
+  private unlinkFromStore(productId: string): void {
+    const links = this.store.tiendanubeLinks.filter(
+      (link) => link.productId === productId,
+    );
+    if (!links.length) return;
+    for (const link of links) link.productId = null;
+    this.storeChange.recordChange({ collections: ['tiendanubeLinks'] });
   }
 
   /** 409 si el producto figura en pedidos sin cerrar o presupuestos abiertos. */
@@ -1019,6 +1106,8 @@ export class ProductsService {
   private selectFixedPriceProducts(data: BulkPriceDto): Product[] {
     return this.store.products.filter((product) => {
       if (!this.hasFixedPrice(product)) return false;
+      // El precio traído de la tienda no se mueve hasta completar el costo.
+      if (this.withCurrentCost(product).costPending) return false;
 
       if (data.scope === 'category') {
         return (product.categoryIds ?? []).includes(data.categoryId!);

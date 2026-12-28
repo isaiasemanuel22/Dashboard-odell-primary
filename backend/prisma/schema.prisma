@@ -126,6 +126,19 @@ model Product {
   @@map("products")
 }
 
+/// Vínculo entre un producto de Tiendanube y uno de Odell (§29.6).
+model TiendanubeProductLink {
+  storeProductId String   @id @map("store_product_id") @db.VarChar(32)
+  storeVariantId String?  @map("store_variant_id") @db.VarChar(32)
+  /** null = el producto se borró en Odell; no se vuelve a crear. */
+  productId      String?  @map("product_id") @db.VarChar(64)
+  /** true = lo creó la importación (puede faltarle el costo). */
+  imported       Boolean  @default(false)
+  createdAt      DateTime @map("created_at")
+
+  @@map("tiendanube_product_links")
+}
+
 model Supply {
   id                String   @id @db.VarChar(64)
   name              String   @db.VarChar(255)

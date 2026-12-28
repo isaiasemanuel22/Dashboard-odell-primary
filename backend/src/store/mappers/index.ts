@@ -1,3 +1,4 @@
+export * from './tiendanube-link.mapper';
 export * from './settings.mapper';
 export * from './brand.mapper';
 export * from './category.mapper';

@@ -23,6 +23,12 @@ export interface TiendanubeVariant {
   promotional_price?: string | null;
   sku?: string | null;
   stock?: number | null;
+  values?: TiendanubeText[];
+}
+
+export interface TiendanubeImage {
+  src?: string | null;
+  position?: number;
 }
 
 export interface TiendanubeProduct {
@@ -30,6 +36,9 @@ export interface TiendanubeProduct {
   name?: TiendanubeText;
   published?: boolean;
   variants?: TiendanubeVariant[];
+  description?: TiendanubeText;
+  images?: TiendanubeImage[];
+  categories?: Array<{ name?: TiendanubeText }>;
 }
 
 /** Falla de la tienda. El mensaje es propio: nunca lleva el token ni el cuerpo. */
