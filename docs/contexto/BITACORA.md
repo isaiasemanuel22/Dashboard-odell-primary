@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Publicada la v75 (horas exactas y tiempo en h : min : s)
+Rama: `feat/tiempo-exacto` → main · Commit publicado: f376650 · Heroku v75, sin cambio de esquema
+Hecho: comprobado sin sesión: `/api/health` ok, dyno arriba, sin errores en los registros recientes y el código nuevo servido.
+Decisiones: Isaías dio el OK («Publicar»).
+Pendiente: mirarlo en producción con sesión.
+
 ## 2026-12-27 · Horas exactas y tiempo en h : min : s
 Rama: `feat/tiempo-exacto` · Commits: ef6e47d, f20e291 · Sin publicar, sin cambio de esquema
 Hecho: las horas de producción ya no se redondean a un decimal (E152) ni pierden segundos al leer un .3mf. Campo nuevo `db-duration` (horas : minutos :

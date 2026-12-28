@@ -3,8 +3,8 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `c1b27f1` (2026-12-27: estado de pedidos y presupuestos desde la etiqueta o el panel, total del desglose, reapertura de pedidos, Heroku v74; un solo cálculo de costo por línea, con impresora preferida y purga del producto en el margen de error, Heroku v73; limpieza de código sin uso, Heroku v72; E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v74 (dyno Basic, cuenta odellprint3d@gmail.com); último
+- GitHub `main` en `f376650` (2026-12-27: horas exactas y tiempo en h : min : s, Heroku v75; estado de pedidos y presupuestos desde la etiqueta o el panel, total del desglose, reapertura de pedidos, Heroku v74; un solo cálculo de costo por línea, con impresora preferida y purga del producto en el margen de error, Heroku v73; limpieza de código sin uso, Heroku v72; E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v75 (dyno Basic, cuenta odellprint3d@gmail.com); último
   cambio de esquema en v64 (`process_margin_percent`). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
@@ -35,8 +35,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   proyecto; tests y builds automáticos en cada push.
 - 2026-12-27: publicado en la v73 `fix/costo-unico`: un solo cálculo de costo por línea (`components/order-line-cost.util.ts`), mismos valores.
   La impresora preferida y la purga del producto ya cuentan en el error y el «Calculado». El desglose muestra la fila de purga. Mirado en producción con sesión el 2026-12-27: bien; salió E152.
-- 2026-12-27: `feat/tiempo-exacto`, sin publicar: horas exactas en Pedidos y Presupuestos (E152) y tiempo en tres cajas h : min : s
-  (`db-duration`). Sin cambio de esquema. Falta el OK de Isaías.
+- 2026-12-27: publicado en la v75 `feat/tiempo-exacto`: horas exactas en Pedidos y Presupuestos (E152) y tiempo en tres cajas h : min : s
+  (`db-duration`). Sin cambio de esquema. Falta mirarlo en producción con sesión.
 - 2026-12-27: publicado en la v74 `feat/estado-facil` (incluye `feat/total-desglose`): el estado de pedidos y presupuestos se cambia tocando su
   etiqueta o con los botones del panel desplegado, con íconos; en pedidos mueve sus tareas (§13). «Total del desglose» arriba de la composición del
   costo. Al reabrir un pedido vuelve su preparación. Sin cambio de esquema. Falta mirarlo en producción con sesión.
@@ -77,7 +77,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
-- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150 y E151 pendientes; E152 corregido en `feat/tiempo-exacto`, sin publicar.
+- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150 y E151 pendientes; E152 publicado en la v75.
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
