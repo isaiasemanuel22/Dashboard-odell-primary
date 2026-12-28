@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Publicada la v74 (cambio de estado y total del desglose)
+Rama: `feat/estado-facil` → main · Commit publicado: c1b27f1 · Heroku v74, sin cambio de esquema
+Hecho: publicados el menú, los botones y los íconos de estado, el arreglo de la reapertura de pedidos y el total del desglose. Comprobado sin
+sesión: `/api/health` ok, dyno arriba y sin errores en los registros recientes.
+Decisiones: Isaías dio el OK («Publicar todo»).
+Pendiente: mirarlo en producción con sesión. E152 y si «Abiertos» debe incluir los terminados sin entregar siguen sin decidir.
+
 ## 2026-12-27 · Íconos en los pasos de estado
 Rama: `feat/estado-facil` · Commit: 0fa29e7 · Sin publicar
 Hecho: cada paso de estado lleva un ícono junto al texto, en los botones del panel y en el menú de la etiqueta (`components/status-icon`). Un test
