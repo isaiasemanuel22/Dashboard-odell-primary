@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Publicada la v73 (costos por línea)
+Rama: `fix/costo-unico` → main · Commit publicado: ccd463d · Heroku v73, solo frontend, sin cambio de esquema
+Hecho: publicado el cálculo único de costo por línea, la impresora preferida y la purga en el margen de error, y la fila de purga. Comprobado sin
+sesión: `/api/health` ok, dyno arriba, sin errores en los registros recientes y el código nuevo servido.
+Pendiente: mirar un pedido y un presupuesto en producción con sesión iniciada.
+
 ## 2026-12-27 · Fila «Purga del AMS» en el desglose de la línea
 Rama: `fix/costo-unico` · Sin publicar
 Hecho: en pedidos y presupuestos, una línea de catálogo con purga muestra su fila (gramos y costo, solo lectura) entre Filamentos e Impresión; con ella
