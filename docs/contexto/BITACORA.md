@@ -14,6 +14,15 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Tiendanube: conexión y comparación de precios, solo lectura
+Rama: `feat/tiendanube` (sale de `f376650`, v75) · Commits: `30c478b` (backend y reglas), `6e99448` (pantalla). Sin publicar.
+Hecho: `GET /api/tiendanube/status` y `/price-comparison` (el cliente solo hace GET) y la tarjeta de Ajustes → Integraciones con el
+estado real y «Comparar precios». Empareja por nombre exacto; no guarda vínculos. Variables nuevas del servidor: `TIENDANUBE_ACCESS_TOKEN`
+y `TIENDANUBE_STORE_ID`. En la PC Windows se reinstaló `backend/node_modules` (estaba incompleto). Sin cambio de esquema.
+Decisiones: de Isaías: en precios manda Odell; la tienda muestra el stock de Odell menos lo reservado; cada venta se confirma antes de
+entrar como pedido; se empieza sin modificar la tienda; el código lo hacen los agentes y la conversación principal orquesta (§29.6).
+Pendiente: crear la aplicación a medida, cargar token y número de tienda, y probar contra la tienda real.
+
 ## 2026-12-27 · Horas exactas y tiempo en h : min : s
 Rama: `feat/tiempo-exacto` · Commits: ef6e47d, f20e291 · Sin publicar, sin cambio de esquema
 Hecho: las horas de producción ya no se redondean a un decimal (E152) ni pierden segundos al leer un .3mf. Campo nuevo `db-duration` (horas : minutos :
