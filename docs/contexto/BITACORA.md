@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Las tres ramas en GitHub, con tests automáticos en verde
+Ramas: `fix/guardado-seguro` (336b503), `feat/respaldo-diario` (defce44), `feat/tests-automaticos` (01f3394) · Subidas, sin publicar en Heroku
+Hecho: revisado que no hubiera secretos, subidas las tres y sumado el archivo de tests a las dos primeras. GitHub Actions pasó en las tres:
+lint, Jest (774, 805 y 767), Karma (369, 364 y 364) y builds, en unos dos minutos. Se unen entre sí sin conflictos.
+Decisiones: Isaías dio el OK para subir a GitHub; no para publicar.
+Pendiente: OK para publicar; `BACKUP_ENCRYPTION_KEY` en Heroku antes del respaldo; decidir si el repo pasa a privado.
+
 ## 2026-12-27 · Guardado seguro, respaldo diario y tests automáticos
 Ramas: `fix/guardado-seguro` (e0932e2), `feat/respaldo-diario` (c16a2ac), `feat/tests-automaticos` · Sin publicar ni subir, sin cambio de esquema
 Hecho: un guardado fallido se reintenta hasta lograrlo y la pantalla lo avisa (§25.12); copia diaria cifrada en Firebase con restauración

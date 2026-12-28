@@ -1,4 +1,4 @@
-# Estado de Odell — al 2026-12-27
+# Estado de Odell — al 2026-12-28
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
@@ -82,7 +82,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Pendientes
 - Ideas de la revisión de arquitectura (2026-12-27), en el orden de Isaías: 1 guardado seguro (`fix/guardado-seguro`), 2 respaldo
-  (`feat/respaldo-diario`) y 3 tests automáticos (`feat/tests-automaticos`) listos en local, sin subir. Siguen: 4 mismos casos de costo,
+  (`feat/respaldo-diario`) y 3 tests automáticos (`feat/tests-automaticos`) subidos a GitHub con los tests en verde (2026-12-28), sin publicar. Siguen: 4 mismos casos de costo,
   5 estimado contra real, 6 presupuestos por vencer en el email de los lunes, 7 lector .3mf para talleres.
 - El repo de GitHub es público: Isaías tiene que decidir si pasa a privado.
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
