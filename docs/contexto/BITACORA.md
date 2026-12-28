@@ -14,6 +14,23 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Guardado seguro, respaldo diario y tests automáticos
+Ramas: `fix/guardado-seguro` (e0932e2), `feat/respaldo-diario` (c16a2ac), `feat/tests-automaticos` · Sin publicar ni subir, sin cambio de esquema
+Hecho: un guardado fallido se reintenta hasta lograrlo y la pantalla lo avisa (§25.12); copia diaria cifrada en Firebase con restauración
+(`docs/RESPALDO.md`); GitHub Actions con tests, lint y builds. Verificado: Jest 774 y 805, Karma 369, y con un MySQL temporal: corte de una tabla,
+corte de la base entera y restauración idéntica fila por fila. El aviso, mirado en escritorio y celular.
+Decisiones: Isaías pidió las 7 ideas en orden y eligió Firebase Storage, cifrado, 30 diarias y 12 mensuales.
+Pendiente: OK para subir y publicar; cargar `BACKUP_ENCRYPTION_KEY` en Heroku y guardarla aparte; probar la subida real a Firebase; ver correr
+GitHub Actions. En el celular, los diálogos y chats a pantalla completa tapan el aviso. El disco D: es USB y lento: `npm ci` tarda ~30 min (en C:, 40 s).
+
+## 2026-12-27 · Revisión de arquitectura y propuesta de rumbo
+Rama: `feat/tiempo-exacto` · Sin commit, sin cambios de código
+Hecho: revisión de solo lectura. Recomendado: no a microfrontends; todavía no a npm; archivar `odell-bot/` (repite lo que hace `attendant/`) y
+dejar los agentes de desarrollo en el repo. Comprobado en el código: las colecciones secundarias no se vuelven a guardar si fallan, el frontend
+no muestra el aviso de guardado fallido (decisión 22), y editar, anular o borrar egresos y transferir no exigen admin. No hay CI.
+Decisiones: ninguna todavía.
+Pendiente: que Isaías elija por dónde empezar. Propuesto: guardado seguro, respaldo diario, CI, permisos, Mercado Pago, Ferias como primer módulo opcional.
+
 ## 2026-12-27 · Publicada la v75 (horas exactas y tiempo en h : min : s)
 Rama: `feat/tiempo-exacto` → main · Commit publicado: f376650 · Heroku v75, sin cambio de esquema
 Hecho: comprobado sin sesión: `/api/health` ok, dyno arriba, sin errores en los registros recientes y el código nuevo servido.

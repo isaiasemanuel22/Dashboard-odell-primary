@@ -81,6 +81,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
+- Ideas de la revisión de arquitectura (2026-12-27), en el orden de Isaías: 1 guardado seguro (`fix/guardado-seguro`), 2 respaldo
+  (`feat/respaldo-diario`) y 3 tests automáticos (`feat/tests-automaticos`) listos en local, sin subir. Siguen: 4 mismos casos de costo,
+  5 estimado contra real, 6 presupuestos por vencer en el email de los lunes, 7 lector .3mf para talleres.
+- El repo de GitHub es público: Isaías tiene que decidir si pasa a privado.
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
   permanente y variables META_* en Heroku (detalle en la bitácora).
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
