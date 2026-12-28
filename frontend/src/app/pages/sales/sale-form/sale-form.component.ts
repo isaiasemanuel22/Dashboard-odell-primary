@@ -199,11 +199,11 @@ export class SaleFormComponent implements OnChanges {
     return !this.showMobileSaleUi && this.layout === 'auto';
   }
 
-  readonly stockForFn = (productId: string): number =>
-    this.availableStock(productId);
+  // El carrito es OnPush: estas funciones se renuevan cuando cambian los
+  // productos para que vuelva a leer stock y fotos.
+  stockForFn = (productId: string): number => this.availableStock(productId);
 
-  readonly imageForFn = (line: SaleCartLine): string | null =>
-    this.lineImage(line);
+  imageForFn = (line: SaleCartLine): string | null => this.lineImage(line);
 
   get cart(): SaleCartLine[] {
     return this.isEditing ? this.editCart : this.saleCart.getLines();
@@ -431,6 +431,10 @@ export class SaleFormComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['sale'] || changes['products'] || changes['stockByProductId']) {
+      this.stockForFn = (productId) => this.availableStock(productId);
+      this.imageForFn = (line) => this.lineImage(line);
+    }
     if (changes['sale'] || changes['products']) {
       this.resetForm();
     } else if (changes['stockByProductId'] && !this.productId) {

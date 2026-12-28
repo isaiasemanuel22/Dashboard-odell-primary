@@ -42,6 +42,25 @@ describe('SaleFormComponent: comisión del cobro (E149)', () => {
     fixture.detectChanges();
   });
 
+  it('el carrito muestra el stock cuando los productos llegan después', () => {
+    fixture.componentRef.setInput('products', []);
+    fixture.componentRef.setInput('stockByProductId', {});
+    fixture.detectChanges();
+    const text = (): string =>
+      fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+    expect(text()).toContain('quedan 0');
+
+    fixture.componentRef.setInput('products', [product]);
+    fixture.componentRef.setInput('stockByProductId', {
+      p1: { physical: 5, reserved: 0, available: 5 },
+    });
+    fixture.detectChanges();
+
+    expect(text()).toContain('quedan 5');
+    const plus = fixture.nativeElement.querySelector('[aria-label="Sumar uno"]');
+    expect(plus.disabled).toBeFalse();
+  });
+
   it('avisa y no deja cobrar si supera el total', () => {
     component.onFeeInput(99999);
     fixture.detectChanges();
