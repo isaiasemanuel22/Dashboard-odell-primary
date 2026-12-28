@@ -584,6 +584,24 @@ export class OrderTasksService implements OnModuleInit {
     return Math.max(units, 1);
   }
 
+  /**
+   * Al reabrir un pedido cancelado, su preparación vuelve a quedar en espera.
+   * Las demás tareas las repone `syncOrderTasks` según los ítems vigentes.
+   */
+  reopenPrepareTask(orderId: string): void {
+    for (const task of this.getTasksForOrder(orderId)) {
+      if (
+        task.taskType !== TaskType.PREPARE_ORDER ||
+        task.status !== PrintJobStatus.CANCELADO
+      ) {
+        continue;
+      }
+      task.status = PrintJobStatus.BLOQUEADO;
+      task.blockedReason = 'Esperando inicio de preparación';
+      task.archived = false;
+    }
+  }
+
   private ensurePrepareTask(order: Order): void {
     const existing = this.store.printJobs.find(
       (job) =>

@@ -641,14 +641,7 @@ export class OrdersService {
     if (status === OrderStatus.CANCELADO) {
       this.orderTasks.releaseReservations(order);
     } else {
-      for (const task of this.printJobs.findByOrderId(order.id)) {
-        if (task.status !== PrintJobStatus.CANCELADO) continue;
-        task.status =
-          task.taskType === TaskType.PREPARE_ORDER
-            ? PrintJobStatus.BLOQUEADO
-            : PrintJobStatus.POR_HACER;
-        task.archived = false;
-      }
+      this.orderTasks.reopenPrepareTask(order.id);
     }
     this.orderTasks.syncOrderTasks(order);
     return this.orders.save(order);

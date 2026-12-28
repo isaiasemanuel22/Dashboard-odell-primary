@@ -321,6 +321,32 @@ describe('OrdersService.getOverview', () => {
     ]);
   });
 
+  it('al reabrir, «Preparar pedido» vuelve a quedar en espera (§13)', () => {
+    const order = store.orders[0];
+    order.items = [
+      {
+        productId: 'prod-1',
+        productName: 'Pieza',
+        serviceType: ServiceType.IMPRESION_3D,
+        quantity: 1,
+        unitPrice: 100,
+      },
+    ];
+    service.updateStatus(order.id, OrderStatus.CANCELADO);
+    service.updateStatus(order.id, OrderStatus.PENDIENTE);
+    const prepare = () =>
+      store.printJobs.find(
+        (job) =>
+          job.orderId === order.id && job.taskType === TaskType.PREPARE_ORDER,
+      );
+    expect(prepare()?.status).toBe(PrintJobStatus.BLOQUEADO);
+
+    service.updateStatus(order.id, OrderStatus.CANCELADO);
+    expect(prepare()?.status).toBe(PrintJobStatus.CANCELADO);
+    service.updateStatus(order.id, OrderStatus.PENDIENTE);
+    expect(prepare()?.status).toBe(PrintJobStatus.BLOQUEADO);
+  });
+
   it('entrega insumo suelto vinculado y descuenta stock', () => {
     store.supplies.push({
       id: 'sup-polimero',
