@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Íconos en los pasos de estado
+Rama: `feat/estado-facil` · Commit: 0fa29e7 · Sin publicar
+Hecho: cada paso de estado lleva un ícono junto al texto, en los botones del panel y en el menú de la etiqueta (`components/status-icon`). Un test
+avisa si se suma un paso sin ícono. Verificado: Karma 355/355, build y app local (escritorio y celular).
+Decisiones: Isaías pidió los íconos.
+Pendiente: OK para publicar.
+
 ## 2026-12-27 · Estado con botones en el panel desplegado
 Rama: `feat/estado-facil` · Commit: 1c1cd75 · Sin publicar
 Hecho: el panel que se abre en cada fila de Pedidos, Presupuestos y «pedidos recientes» del Dashboard muestra los pasos de estado como botones, con
