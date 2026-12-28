@@ -6,20 +6,20 @@ import {
   output,
 } from '@angular/core';
 import { DbButtonComponent } from '../db-button/db-button.component';
+import { StatusIconComponent } from '../status-icon/status-icon.component';
 import type { StatusMenuOption } from '../status-menu/status-menu.component';
 
 /** Pasos de estado como botones, para el panel desplegado de una fila. */
 @Component({
   selector: 'app-status-actions',
   standalone: true,
-  imports: [DbButtonComponent],
+  imports: [DbButtonComponent, StatusIconComponent],
   template: `
     @if (options().length) {
       <div class="status-actions" role="group" aria-label="Cambiar estado">
         <span class="status-actions__title">Cambiar estado</span>
         @for (option of options(); track option.id) {
           <db-button
-            [label]="option.label"
             [variant]="
               option.danger
                 ? 'delete'
@@ -31,7 +31,11 @@ import type { StatusMenuOption } from '../status-menu/status-menu.component';
             [disabled]="busy() || !!option.disabled"
             [attr.title]="option.hint ?? null"
             (clicked)="selected.emit(option.id)"
-          />
+          >
+            <span class="status-actions__label">
+              <app-status-icon [action]="option.id" />{{ option.label }}
+            </span>
+          </db-button>
         }
       </div>
       @if (blockedReason(); as reason) {
@@ -55,6 +59,11 @@ import type { StatusMenuOption } from '../status-menu/status-menu.component';
       font-size: 0.75rem;
       font-weight: 600;
       color: #64748b;
+    }
+    .status-actions__label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
     }
     .status-actions__reason {
       margin: 0.35rem 0 0;

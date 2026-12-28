@@ -61,9 +61,8 @@
 
 .status-menu__item {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  align-items: center;
+  gap: 0.65rem;
   min-height: 44px;
   padding: 0.45rem 0.7rem;
   border: 0;
@@ -112,4 +111,11 @@
     color: $color-text-muted;
     cursor: not-allowed;
   }
+}
+
+.status-menu__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }

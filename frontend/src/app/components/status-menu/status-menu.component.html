@@ -46,10 +46,13 @@
           [cdkMenuItemDisabled]="!!option.disabled"
           (cdkMenuItemTriggered)="choose(option)"
         >
-          <span>{{ option.label }}</span>
-          @if (option.hint) {
-            <small>{{ option.hint }}</small>
-          }
+          <app-status-icon [action]="option.id" />
+          <span class="status-menu__text">
+            <span>{{ option.label }}</span>
+            @if (option.hint) {
+              <small>{{ option.hint }}</small>
+            }
+          </span>
         </button>
       }
     </div>

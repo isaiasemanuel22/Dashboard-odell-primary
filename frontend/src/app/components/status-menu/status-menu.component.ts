@@ -14,6 +14,7 @@ import {
   CdkOverlayOrigin,
   ConnectedPosition,
 } from '@angular/cdk/overlay';
+import { StatusIconComponent } from '../status-icon/status-icon.component';
 
 export interface StatusMenuOption {
   id: string;
@@ -39,6 +40,7 @@ export interface StatusMenuOption {
     CdkOverlayOrigin,
     CdkMenu,
     CdkMenuItem,
+    StatusIconComponent,
   ],
   templateUrl: './status-menu.component.html',
   styleUrl: './status-menu.component.scss',

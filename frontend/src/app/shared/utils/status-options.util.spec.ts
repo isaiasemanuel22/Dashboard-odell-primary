@@ -1,4 +1,5 @@
 import { Order, OrderStatus, Quote, QuoteStatus } from '../../core/models';
+import { STATUS_ICON_PATHS } from '../../components/status-icon/status-icon.component';
 import { orderStatusOptions, quoteStatusOptions } from './status-options.util';
 
 const quote = (patch: Partial<Quote>): Quote =>
@@ -56,4 +57,12 @@ describe('orderStatusOptions', () => {
     expect(of(OrderStatus.CANCELADO)).toEqual(['reabrir']);
     expect(of(OrderStatus.ENTREGADO)).toEqual([]);
   });
+});
+
+it('cada paso de estado tiene su ícono', () => {
+  const steps = [
+    ...Object.values(OrderStatus).flatMap((status) => orderStatusOptions({ status } as Order)),
+    ...Object.values(QuoteStatus).flatMap((status) => quoteStatusOptions(quote({ status, orderId: 'ord-1' }))),
+  ];
+  expect(steps.filter((step) => !STATUS_ICON_PATHS[step.id]).map((step) => step.id)).toEqual([]);
 });
