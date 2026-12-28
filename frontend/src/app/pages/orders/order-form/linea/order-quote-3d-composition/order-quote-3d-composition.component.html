@@ -68,6 +68,16 @@
     >
       <ng-content select="[amsPurge]" />
     </app-order-quote-filaments>
+    @if (productPurgeGrams > 0) {
+      <div class="cost-composition__block cost-composition__block--static">
+        <div class="cost-composition__summary">
+          <span class="cost-composition__chevron cost-composition__chevron--none" aria-hidden="true"></span>
+          <span class="cost-composition__summary-title">Purga del AMS</span>
+          <span class="cost-composition__summary-meta">{{ purgeMeta }}</span>
+          <strong class="cost-composition__summary-cost">{{ purgeCost | currencyArs }}</strong>
+        </div>
+      </div>
+    }
   }
 
   @if (!isPieceCombo) {

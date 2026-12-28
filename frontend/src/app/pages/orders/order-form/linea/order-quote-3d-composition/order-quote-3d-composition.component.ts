@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  CostBreakdown,
   GeneralSettings,
   OrderLineDraft,
   Product,
@@ -26,6 +27,7 @@ import {
 import {
   defaultPricedResinTypeCode,
 } from '../../../../../shared/utils/resin-type.util';
+import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { OrderQuoteErrorMarginComponent } from '../../../../../components/order-quote-error-margin/order-quote-error-margin.component';
 import { OrderQuoteEstampadoSuppliesComponent } from '../../../../../components/order-quote-estampado-supplies/order-quote-estampado-supplies.component';
@@ -36,7 +38,10 @@ import { OrderQuoteResinAlcoholComponent } from '../../../../../components/order
 import { OrderQuoteResinCureComponent } from '../../../../../components/order-quote-resin-cure/order-quote-resin-cure.component';
 import { OrderQuoteResinMaterialComponent } from '../../../../../components/order-quote-resin-material/order-quote-resin-material.component';
 import { OrderQuoteResinWashComponent } from '../../../../../components/order-quote-resin-wash/order-quote-resin-wash.component';
-import { isOrderQuoteCatalogLocked } from '../../../../../components/order-quote-composition.util';
+import {
+  formatOrderQuoteNumber,
+  isOrderQuoteCatalogLocked,
+} from '../../../../../components/order-quote-composition.util';
 import {
   clampErrorMarginPercent,
   supplyErrorFromValue,
@@ -51,6 +56,7 @@ import {
   selector: 'app-order-quote-3d-composition',
   standalone: true,
   imports: [
+    CurrencyArsPipe,
     OrderQuoteResinMaterialComponent,
     OrderQuoteResinAlcoholComponent,
     OrderQuoteResinWashComponent,
@@ -139,8 +145,28 @@ export class OrderQuote3dCompositionComponent implements OnInit {
     });
   }
 
+  /** Purga del producto de catálogo. El formulario de producto trae su propia fila (`amsPurge`). */
+  get productPurgeGrams(): number {
+    return this.product && !this.isResin
+      ? resolveLinePurgeGrams(this.line, this.product)
+      : 0;
+  }
+
+  get purgeMeta(): string {
+    return `${formatOrderQuoteNumber(this.productPurgeGrams)} g · se descartan al cambiar de color`;
+  }
+
+  get purgeCost(): number {
+    return this.breakdown()?.purgeCost ?? 0;
+  }
+
   get errorMarginCost(): number {
-    const breakdown = orderLine3dBreakdown(
+    const processError = this.breakdown()?.errorMarginCost ?? 0;
+    return processError + supplyErrorFromValue(this.suppliesCost, this.errorMarginPercent);
+  }
+
+  private breakdown(): CostBreakdown | null {
+    return orderLine3dBreakdown(
       this.line,
       this.product,
       {
@@ -150,8 +176,6 @@ export class OrderQuote3dCompositionComponent implements OnInit {
       },
       this.preferredPrinterId,
     );
-    const processError = breakdown?.errorMarginCost ?? 0;
-    return processError + supplyErrorFromValue(this.suppliesCost, this.errorMarginPercent);
   }
 
   get errorMarginMeta(): string {

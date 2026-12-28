@@ -246,6 +246,30 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
       expect(costs.calculated).toBe(8350);
     });
 
+    it('tiene su fila: con ella, el desglose suma el costo', () => {
+      const composition = make(OrderQuote3dCompositionComponent, {
+        line: { ...line },
+        product: product(),
+        generalSettings: settings,
+        supplies,
+        costCalculator: calculator,
+        preferredPrinterId: null,
+      });
+      expect(composition.purgeCost).toBe(500);
+      expect(composition.purgeMeta).toBe('20 g · se descartan al cambiar de color');
+      const costs = quoteCosts({ ...line }, product(), calculator);
+      const labor = 1000;
+      expect(costs.material + composition.purgeCost + costs.print + costs.error + labor).toBe(4850);
+    });
+
+    it('no repite la fila en el formulario de producto, que ya tiene la suya', () => {
+      const composition = make(OrderQuote3dCompositionComponent, {
+        line: { ...fdm, purgeGrams: 20 },
+        product: null,
+      });
+      expect(composition.productPurgeGrams).toBe(0);
+    });
+
     it('la leyenda del margen de error la nombra', () => {
       const composition = make(OrderQuote3dCompositionComponent, {
         line: { ...line },
