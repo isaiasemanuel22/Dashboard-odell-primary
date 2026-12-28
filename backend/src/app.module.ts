@@ -32,6 +32,7 @@ import { AgentApprovalsModule } from './agent-approvals/agent-approvals.module';
 import { McpModule } from './mcp/mcp.module';
 import { MetaModule } from './meta/meta.module';
 import { AttendantModule } from './attendant/attendant.module';
+import { TiendanubeModule } from './tiendanube/tiendanube.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { AttendantModule } from './attendant/attendant.module';
     McpModule,
     MetaModule,
     AttendantModule,
+    TiendanubeModule,
   ],
 })
 export class AppModule {}

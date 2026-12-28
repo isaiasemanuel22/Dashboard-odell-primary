@@ -2568,8 +2568,8 @@ emisión por ARCA, una rama cada una.
   escritorio y mobile). Reúne la conexión con Meta (§28.1: webhook, canales
   WhatsApp, Instagram y Messenger con su estado, y plantillas) y las tarjetas
   de Mercado Pago, ARCA y Tiendanube.
-- Tiendanube mientras no esté conectada muestra «Sin conectar»; la conexión
-  queda «Próximamente».
+- Tiendanube mientras no esté conectada muestra «Sin conectar»; conectada,
+  la primera etapa es de solo lectura (§29.6).
 - Mercado Pago guarda la **comisión que descuenta (%)**: es el valor por
   defecto que se completa al registrar un cobro con Mercado Pago (pago de
   pedido, seña, venta de mostrador y de feria). En cada cobro se puede cambiar.
@@ -2612,6 +2612,18 @@ emisión por ARCA, una rama cada una.
   anual cargado en Integraciones.
 - «Exportar para el contador»: Excel (.xlsx) del mes elegido con fecha,
   venta, cliente, canal, total, medio de pago, comisión y factura.
+
+### 29.6 Tiendanube
+Decidido por Isaías el 2026-12-28.
+- En precios manda Odell: la tienda se actualiza desde Odell.
+- La tienda muestra el stock de Odell descontando lo reservado.
+- Cada venta de la tienda se confirma a mano antes de entrar como pedido.
+- Primera etapa: solo lectura (conectar y comparar precios, sin modificar nada
+  en la tienda).
+- **POR DEFINIR** (no confirmado): cómo se vinculan los productos en forma
+  definitiva (hoy por nombre exacto, sin tildes, mayúsculas ni espacios
+  repetidos), cómo se tratan las variantes, y el alcance de campañas, clientes
+  y facturación.
 
 ---
 

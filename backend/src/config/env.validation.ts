@@ -30,6 +30,10 @@ export interface AppEnv {
   /** Agente de atención (§28.3): API de Claude. */
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_MODEL?: string;
+  /** Tiendanube (§29.6): conexión de solo lectura. */
+  TIENDANUBE_ACCESS_TOKEN?: string;
+  TIENDANUBE_STORE_ID?: string;
+  TIENDANUBE_USER_AGENT?: string;
 }
 
 export function validateEnv(
@@ -94,6 +98,9 @@ export function validateEnv(
     INSTAGRAM_ACCOUNT_ID: optionalString(config.INSTAGRAM_ACCOUNT_ID),
     ANTHROPIC_API_KEY: optionalString(config.ANTHROPIC_API_KEY),
     ANTHROPIC_MODEL: optionalString(config.ANTHROPIC_MODEL),
+    TIENDANUBE_ACCESS_TOKEN: optionalString(config.TIENDANUBE_ACCESS_TOKEN),
+    TIENDANUBE_STORE_ID: optionalString(config.TIENDANUBE_STORE_ID),
+    TIENDANUBE_USER_AGENT: optionalString(config.TIENDANUBE_USER_AGENT),
   };
 }
 

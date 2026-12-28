@@ -123,6 +123,28 @@ export class AppConfigService {
     );
   }
 
+  get tiendanubeAccessToken(): string | undefined {
+    return this.config.get('TIENDANUBE_ACCESS_TOKEN', { infer: true });
+  }
+
+  /** Número de tienda; si no son solo dígitos cuenta como sin configurar. */
+  get tiendanubeStoreId(): string | undefined {
+    const storeId = this.config.get('TIENDANUBE_STORE_ID', { infer: true });
+    return storeId && /^\d+$/.test(storeId) ? storeId : undefined;
+  }
+
+  /** Obligatorio para la API de Tiendanube (sin él responde 400). */
+  get tiendanubeUserAgent(): string {
+    return (
+      this.config.get('TIENDANUBE_USER_AGENT', { infer: true }) ??
+      'Odell Dashboard (https://odellstore.mitiendanube.com)'
+    );
+  }
+
+  get tiendanubeConfigured(): boolean {
+    return !!this.tiendanubeAccessToken && !!this.tiendanubeStoreId;
+  }
+
   get whatsappConfigured(): boolean {
     return !!this.metaAccessToken && !!this.whatsappPhoneNumberId;
   }
