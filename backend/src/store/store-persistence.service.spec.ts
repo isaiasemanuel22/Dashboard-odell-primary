@@ -80,6 +80,8 @@ describe('StorePersistenceService con una colección que no cargó', () => {
   /** Cliente Prisma falso: toda tabla lee vacío y anota sus deleteMany. */
   function createDb(failingModel: string) {
     const deleted: string[] = [];
+    /** Modelos cuyo deleteMany falla mientras estén acá. */
+    const failingWrites = new Set<string>();
     const model = (name: string) => ({
       findMany: () =>
         name === failingModel
@@ -87,6 +89,9 @@ describe('StorePersistenceService con una colección que no cargó', () => {
           : Promise.resolve([]),
       findUnique: () => Promise.resolve(null),
       deleteMany: () => {
+        if (failingWrites.has(name)) {
+          return Promise.reject(new Error(`sin tabla ${name}`));
+        }
         deleted.push(name);
         return Promise.resolve({ count: 0 });
       },
@@ -104,11 +109,11 @@ describe('StorePersistenceService con una colección que no cargó', () => {
           name === '$transaction' ? $transaction : model(name),
       },
     );
-    return { db, deleted, $transaction };
+    return { db, deleted, failingWrites, $transaction };
   }
 
   async function bootWithFailing(failingModel: string) {
-    const { db, deleted, $transaction } = createDb(failingModel);
+    const { db, deleted, failingWrites, $transaction } = createDb(failingModel);
     const store = { toState: jest.fn() };
     const service = new StorePersistenceService(
       { prisma: db } as never,
@@ -122,7 +127,7 @@ describe('StorePersistenceService con una colección que no cargó', () => {
     };
     internals.dbEnabled = true;
     store.toState.mockReturnValue(await internals.loadState());
-    return { service, internals, deleted, $transaction };
+    return { service, internals, deleted, failingWrites, $transaction };
   }
 
   it('no borra ni guarda la tabla que falló al cargar', async () => {
@@ -153,6 +158,31 @@ describe('StorePersistenceService con una colección que no cargó', () => {
     expect($transaction).not.toHaveBeenCalled();
   });
 
+  it('una secundaria que falla al guardar se reintenta sola hasta andar', async () => {
+    jest.useFakeTimers();
+    const { service, internals, deleted, failingWrites, $transaction } =
+      await bootWithFailing('ninguno');
+    failingWrites.add('spool');
+
+    await internals.persistNow(['spools', 'fairs']);
+
+    expect(service.getStatus().healthy).toBe(false);
+    expect(service.getStatus().lastError).toContain('bobinas');
+    expect(deleted).toEqual(['fair']);
+
+    failingWrites.clear();
+    deleted.length = 0;
+    await jest.advanceTimersByTimeAsync(400);
+
+    expect($transaction).toHaveBeenCalledTimes(2);
+    expect(deleted).toEqual(['spool']);
+    expect(service.getStatus()).toMatchObject({
+      healthy: true,
+      lastError: null,
+      pending: false,
+    });
+  });
+
   it('la transacción de guardado usa un timeout de 30 s', async () => {
     const { internals, $transaction } = await bootWithFailing('fair');
 
@@ -160,6 +190,117 @@ describe('StorePersistenceService con una colección que no cargó', () => {
 
     expect($transaction).toHaveBeenCalledWith(expect.any(Function), {
       timeout: 30_000,
+    });
+  });
+});
+
+describe('StorePersistenceService reintentos', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const saved = (internals: Internals, call: number) => {
+    const calls = internals.saveStatePartial.mock.calls as [
+      unknown,
+      string[],
+    ][];
+    return [...calls[call][1]].sort();
+  };
+
+  it('guardar bien otra colección no borra el error de la que sigue fallando', async () => {
+    const { service, internals } = createService();
+    internals.saveStatePartial
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(undefined);
+
+    await internals.persistNow(['fairs']);
+    await internals.persistNow(['orders']);
+
+    expect(service.getStatus().healthy).toBe(false);
+    expect(service.getStatus().lastError).toBe('boom');
+
+    await jest.advanceTimersByTimeAsync(400);
+    expect(service.getStatus().healthy).toBe(true);
+    expect(service.getStatus().lastError).toBeNull();
+  });
+
+  it('sigue reintentando con esperas crecientes y 60 s como tope', async () => {
+    const { internals } = createService();
+    internals.saveStatePartial.mockRejectedValue(new Error('boom'));
+
+    await internals.persistNow(['orders']);
+
+    const delays = [400, 2_000, 10_000, 30_000, 60_000, 60_000, 60_000];
+    for (const [index, delay] of delays.entries()) {
+      await jest.advanceTimersByTimeAsync(delay - 1);
+      expect(internals.saveStatePartial).toHaveBeenCalledTimes(index + 1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(internals.saveStatePartial).toHaveBeenCalledTimes(index + 2);
+    }
+  });
+
+  it('la espera vuelve a 400 ms después de recuperarse', async () => {
+    const { internals } = createService();
+    internals.saveStatePartial
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(undefined);
+
+    await internals.persistNow(['orders']);
+    await jest.advanceTimersByTimeAsync(2_400);
+    expect(internals.saveStatePartial).toHaveBeenCalledTimes(3);
+
+    await internals.persistNow(['orders']);
+    await jest.advanceTimersByTimeAsync(400);
+    expect(internals.saveStatePartial).toHaveBeenCalledTimes(5);
+  });
+
+  it('un cambio nuevo no espera el reintento largo y va con lo pendiente', async () => {
+    const { service, internals } = createService();
+    internals.saveStatePartial.mockRejectedValue(new Error('boom'));
+    await internals.persistNow(['fairs']);
+    await jest.advanceTimersByTimeAsync(12_400);
+    expect(internals.saveStatePartial).toHaveBeenCalledTimes(4);
+    internals.saveStatePartial.mockResolvedValue(undefined);
+
+    service.schedulePersist(['orders']);
+    await jest.advanceTimersByTimeAsync(200);
+    service.schedulePersist(['quotes']);
+    await jest.advanceTimersByTimeAsync(200);
+
+    expect(internals.saveStatePartial).toHaveBeenCalledTimes(5);
+    expect(saved(internals, 4)).toEqual(['fairs', 'orders', 'quotes']);
+    expect(service.getStatus().healthy).toBe(true);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('al cerrar hace un último intento y no deja timers', async () => {
+    const { service, internals } = createService();
+    internals.saveStatePartial.mockRejectedValue(new Error('boom'));
+    await internals.persistNow(['orders']);
+
+    await service.onApplicationShutdown();
+    service.schedulePersist(['quotes']);
+
+    expect(internals.saveStatePartial).toHaveBeenCalledTimes(2);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('MySQL no disponible al arrancar queda unhealthy', async () => {
+    const service = new StorePersistenceService(
+      {
+        $connect: () => Promise.reject(new Error('ECONNREFUSED')),
+      } as never,
+      { applySeed: jest.fn() } as never,
+      { databaseUrl: 'mysql://x', requireDatabase: false } as never,
+    );
+
+    await service.onModuleInit();
+
+    expect(service.getStatus()).toMatchObject({
+      healthy: false,
+      lastError: 'ECONNREFUSED',
     });
   });
 });

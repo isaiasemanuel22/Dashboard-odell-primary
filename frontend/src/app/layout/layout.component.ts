@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../core/auth/auth.service';
 import { UserAccessService } from '../core/services/user-access.service';
 import { RealtimeService } from '../core/services/realtime.service';
+import { SaveStatusService } from '../core/services/save-status.service';
 import { ChatsUnreadService } from '../core/services/chats-unread.service';
 import { StoreBootstrapService } from '../store/store-bootstrap.service';
 import { SuppliesFacade } from '../store/supplies/supplies.facade';
@@ -45,6 +46,7 @@ type BottomNavSlot =
 })
 export class LayoutComponent implements OnInit {
   private readonly realtime = inject(RealtimeService);
+  readonly saveStatus = inject(SaveStatusService);
   private readonly storeBootstrap = inject(StoreBootstrapService);
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly auth = inject(AuthService);
@@ -117,6 +119,8 @@ export class LayoutComponent implements OnInit {
       this.suppliesFacade.refresh(),
     );
     this.destroyRef.onDestroy(() => this.realtime.disconnect());
+    this.saveStatus.start();
+    this.destroyRef.onDestroy(() => this.saveStatus.stop());
 
     this.lastNavUrl = this.router.url;
     this.applyRouteUi(this.router.url);

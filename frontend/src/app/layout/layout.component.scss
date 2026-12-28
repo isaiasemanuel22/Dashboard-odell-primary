@@ -151,6 +151,18 @@
   display: none;
 }
 
+// En el flujo (no fija): empuja el contenido y no tapa barras ni botones.
+.save-status__text {
+  margin: 0;
+  padding: 0.65rem 2rem;
+  background: $color-warning-bg;
+  color: $color-warning-text;
+  border-bottom: 1px solid $color-warning-border;
+  font-size: $font-body;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .content {
   flex: 1;
   min-width: 0;
@@ -252,6 +264,10 @@
 
   .mobile-header__spacer {
     flex: 1;
+  }
+
+  .save-status__text {
+    padding: 0.6rem 1rem;
   }
 
   .content {

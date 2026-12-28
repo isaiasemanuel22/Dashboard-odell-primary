@@ -89,6 +89,15 @@
       </header>
     }
 
+    <div class="save-status" role="status">
+      @if (saveStatus.failing()) {
+        <p class="save-status__text">
+          Hay cambios que no se están guardando. Si este aviso no se va en unos minutos, avisá al
+          administrador antes de seguir cargando datos.
+        </p>
+      }
+    </div>
+
     <main class="content">
       <router-outlet />
     </main>

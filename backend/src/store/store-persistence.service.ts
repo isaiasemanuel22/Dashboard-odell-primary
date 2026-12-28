@@ -65,6 +65,11 @@ import {
   syncSettings as syncSettingsRow,
 } from './store-document.sync';
 
+/** Esperas entre reintentos según los fallos seguidos; la última se repite. */
+const RETRY_DELAYS_MS = [400, 2_000, 10_000, 30_000, 60_000];
+/** Espera para agrupar los cambios del usuario antes de guardar. */
+const PERSIST_DEBOUNCE_MS = 400;
+
 export interface PersistenceStatus {
   dbEnabled: boolean;
   healthy: boolean;
@@ -79,11 +84,16 @@ export class StorePersistenceService
 {
   private readonly logger = new Logger(StorePersistenceService.name);
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
+  /** El timer pendiente es un reintento (puede ser largo). */
+  private retryPending = false;
+  private shuttingDown = false;
   private dbEnabled = false;
   private persistQueued = false;
   private healthy = true;
-  /** Fallo de una colección secundaria durante el guardado en curso. */
-  private secondaryError: string | null = null;
+  /** Fallos de colecciones secundarias durante el guardado en curso. */
+  private readonly secondaryFailures = new Map<StoreCollection, string>();
+  /** Colecciones cuyo último guardado falló; salen solo al guardarse bien. */
+  private readonly failedCollections = new Set<StoreCollection>();
   private lastError: string | null = null;
   private lastSuccessAt: string | null = null;
   /**
@@ -102,7 +112,6 @@ export class StorePersistenceService
   /** Cadena que serializa los guardados: nunca hay dos transacciones a la vez. */
   private persistChain: Promise<void> = Promise.resolve();
   private consecutiveFailures = 0;
-  private static readonly MAX_PERSIST_RETRIES = 3;
   private static readonly PERSIST_TIMEOUT_MS = 30_000;
 
   constructor(
@@ -175,10 +184,8 @@ export class StorePersistenceService
   }
 
   async onApplicationShutdown(): Promise<void> {
-    if (this.persistTimer) {
-      clearTimeout(this.persistTimer);
-      this.persistTimer = null;
-    }
+    this.shuttingDown = true;
+    this.clearPersistTimer();
 
     // Espera el guardado en curso; si falló, su reintento deja todo sucio.
     await this.persistChain;
@@ -225,12 +232,29 @@ export class StorePersistenceService
     }
 
     this.persistQueued = true;
-    if (this.persistTimer) return;
+    // Un cambio nuevo no espera un reintento largo.
+    if (this.retryPending) this.clearPersistTimer();
+    this.startPersistTimer(PERSIST_DEBOUNCE_MS);
+  }
 
+  /** No reinicia un timer ya puesto ni agenda nada durante el cierre. */
+  private startPersistTimer(delayMs: number, isRetry = false): void {
+    if (this.persistTimer || this.shuttingDown) return;
+
+    this.retryPending = isRetry;
     this.persistTimer = setTimeout(() => {
       this.persistTimer = null;
+      this.retryPending = false;
       void this.flushPersistQueue();
-    }, 400);
+    }, delayMs);
+  }
+
+  private clearPersistTimer(): void {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    this.retryPending = false;
   }
 
   private async flushPersistQueue(): Promise<void> {
@@ -260,38 +284,56 @@ export class StorePersistenceService
     if (!loaded.length) return;
 
     try {
-      this.secondaryError = null;
+      this.secondaryFailures.clear();
       await this.saveStatePartial(this.store.toState(), loaded);
-      if (this.secondaryError) {
-        // El guardado principal anduvo, pero una colección secundaria no.
-        this.markUnhealthy(this.secondaryError);
-        return;
-      }
-      this.healthy = true;
-      this.lastError = null;
-      this.lastSuccessAt = new Date().toISOString();
-      this.consecutiveFailures = 0;
     } catch (error) {
       const message = this.errorMessage(error);
-      this.markUnhealthy(message);
       this.logger.error(`Error al guardar en MySQL: ${message}`);
+      this.retryLater(loaded, message);
+      return;
+    }
 
-      for (const collection of collections) {
-        this.dirtyCollections.add(collection);
+    for (const collection of loaded) {
+      if (!this.secondaryFailures.has(collection)) {
+        this.failedCollections.delete(collection);
       }
-      this.persistQueued = true;
-      this.consecutiveFailures += 1;
-      if (
-        this.consecutiveFailures <= StorePersistenceService.MAX_PERSIST_RETRIES
-      ) {
-        this.schedulePersist(collections);
-      }
+    }
+
+    if (this.secondaryFailures.size) {
+      // El guardado principal anduvo, pero una colección secundaria no.
+      this.retryLater(
+        [...this.secondaryFailures.keys()],
+        [...this.secondaryFailures.values()].join(' '),
+      );
+      return;
+    }
+
+    this.lastSuccessAt = new Date().toISOString();
+    if (!this.failedCollections.size) {
+      this.healthy = true;
+      this.lastError = null;
+      this.consecutiveFailures = 0;
     }
   }
 
-  private noteSecondaryFailure(message: string): void {
+  private retryLater(collections: StoreCollection[], message: string): void {
+    this.markUnhealthy(message);
+    for (const collection of collections) {
+      this.failedCollections.add(collection);
+      this.dirtyCollections.add(collection);
+    }
+    this.persistQueued = true;
+    this.consecutiveFailures += 1;
+    const step = Math.min(this.consecutiveFailures, RETRY_DELAYS_MS.length) - 1;
+    this.startPersistTimer(RETRY_DELAYS_MS[step], true);
+  }
+
+  private noteSecondaryFailure(
+    collection: StoreCollection,
+    message: string,
+  ): void {
     this.logger.warn(message);
-    this.secondaryError = message;
+    this.secondaryFailures.set(collection, message);
   }
 
   private noteLoadFailure(
@@ -614,6 +656,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'treasuryExpenses',
               `No se pudieron guardar egresos de billetera (${this.errorMessage(error)}).`,
             );
           }
@@ -636,6 +679,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'calendarEntries',
               `No se pudieron guardar entradas de calendario (${this.errorMessage(error)}).`,
             );
           }
@@ -655,6 +699,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'fairs',
               `No se pudieron guardar las ferias (${this.errorMessage(error)}).`,
             );
           }
@@ -677,6 +722,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'suppliers',
               `No se pudieron guardar proveedores (${this.errorMessage(error)}).`,
             );
           }
@@ -699,6 +745,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'spools',
               `No se pudieron guardar bobinas (${this.errorMessage(error)}).`,
             );
           }
@@ -721,6 +768,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'supplyMovements',
               `No se pudieron guardar movimientos de stock (${this.errorMessage(error)}).`,
             );
           }
@@ -743,6 +791,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'chatConversations',
               `No se pudieron guardar las conversaciones (${this.errorMessage(error)}).`,
             );
           }
@@ -765,6 +814,7 @@ export class StorePersistenceService
             );
           } catch (error) {
             this.noteSecondaryFailure(
+              'chatMessages',
               `No se pudieron guardar los mensajes de chats (${this.errorMessage(error)}).`,
             );
           }
