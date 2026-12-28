@@ -14,6 +14,15 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Estado con botones en el panel desplegado
+Rama: `feat/estado-facil` · Commit: 1c1cd75 · Sin publicar
+Hecho: el panel que se abre en cada fila de Pedidos, Presupuestos y «pedidos recientes» del Dashboard muestra los pasos de estado como botones, con
+el motivo a la vista si alguno está bloqueado. La lista de Pedidos se actualiza sin cerrar los paneles. Se angostó la columna «Pedido» para que entre
+el botón «···» en ventanas de unos 1150 px.
+Verificado: Karma 354/354, build y app local.
+Decisiones: Isaías pidió las acciones ahí; el menú de la etiqueta se mantiene.
+Pendiente: OK para publicar. Al terminar un pedido, sale de la lista porque el filtro «Abiertos» no incluye los terminados (ya era así).
+
 ## 2026-12-27 · Cambiar el estado desde la etiqueta
 Rama: `feat/estado-facil` (sale de `feat/total-desglose`) · Commits: d4b89da, 544cb83 · Sin publicar, sin cambio de esquema
 Hecho: tocar la etiqueta de estado abre un menú con los pasos posibles, en lista y detalle de Presupuestos y Pedidos, escritorio y celular. El más
