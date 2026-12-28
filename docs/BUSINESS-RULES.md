@@ -2629,6 +2629,8 @@ Decidido por Isaías el 2026-12-28.
 - Son el mismo producto y se vinculan, no se duplican (Odell = tienda): Dragon
   articulado = Articulado Dragon; Tetriz Balancin Eco = Balance Tetris; Cubo
   Infinito = Fidget Infinito.
+- En categorías manda Odell: las de la tienda se copian una sola vez y después los
+  cambios van de Odell a la tienda.
 - **POR DEFINIR** (no confirmado): cómo se vinculan otros productos con nombre
   distinto, y el alcance de campañas, clientes y facturación.
 
