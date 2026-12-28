@@ -14,6 +14,15 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Tiendanube conectada en local
+Rama: `feat/tiendanube` · Sin cambios de código. Sin publicar.
+Hecho: Isaías creó la aplicación a medida «Odell Dashboard» y cargó el token en `backend/.env` (el número de tienda sale de la página pública, en
+`LS.store.id`). Conexión real probada: tienda «Odell», ARS, 54 productos leídos (3 sin precio, 11 ocultos). Tarjeta revisada con datos simulados en
+mobile y escritorio angosto: sin fallos. En la PC Windows la base local estaba sin tablas: se crearon con `prisma db push` y se cargó el ejemplo.
+Decisiones: ninguna nueva.
+Pendiente: la comparación con precios reales necesita publicar la rama y cargar las dos variables en Heroku (OK de Isaías). Mejoras de la tarjeta:
+aviso «Falta cargar…» muy técnico, aclarar la diferencia en productos con variantes y mostrar el error dentro de la tarjeta.
+
 ## 2026-12-28 · Tiendanube: conexión y comparación de precios, solo lectura
 Rama: `feat/tiendanube` (sale de `f376650`, v75) · Commits: `30c478b` (backend y reglas), `6e99448` (pantalla). Sin publicar.
 Hecho: `GET /api/tiendanube/status` y `/price-comparison` (el cliente solo hace GET) y la tarjeta de Ajustes → Integraciones con el

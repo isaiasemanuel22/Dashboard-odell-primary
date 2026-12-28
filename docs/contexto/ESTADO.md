@@ -22,8 +22,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2026-12-28: `feat/tiendanube` (sale de la v75), sin publicar: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
-  Falta que Isaías cree la aplicación a medida (Tiendanube → Aplicaciones → Aplicaciones a medida) y cargue `TIENDANUBE_ACCESS_TOKEN` y
-  `TIENDANUBE_STORE_ID`; después, probar contra la tienda real. Quiere gestionar productos, pedidos, clientes, campañas y facturación.
+  Conectada y probada en local con la tienda real (54 productos). Falta el OK para publicar y cargar `TIENDANUBE_ACCESS_TOKEN` y
+  `TIENDANUBE_STORE_ID` en Heroku; recién ahí se comparan precios reales. Quiere gestionar productos, pedidos, clientes, campañas y facturación.
 - 2026-12-13: publicado `release/2026-12-13` (Heroku v70, sin cambio de esquema): S2 (una tabla que no carga nunca se
   guarda vacía; guardado con timeout de 30 s), gzip, «Atrás» de Android, aviso de seña rechazada, costo guardado en Ventas,
   comisión de mostrador, tareas por contenido de línea, y las decisiones del área ejecutiva
@@ -126,6 +126,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 
 ## Entorno local
+- PC Windows: la base local se creó de cero el 2026-12-28 con datos de ejemplo; los datos de QA de abajo son de la otra PC.
 - Dev server: launch `odell-dev-4300` (el 4200 lo usa otro proyecto).
 - Base local `odell_dashboard` (compartida por todas las ramas; si se vuelve a usar un worktree
   con backend propio, ojo que comparten datos).
