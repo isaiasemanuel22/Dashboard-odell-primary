@@ -30,6 +30,8 @@ export interface AppEnv {
   /** Agente de atención (§28.3): API de Claude. */
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_MODEL?: string;
+  /** Clave (32 bytes en base64) que cifra el respaldo diario. */
+  BACKUP_ENCRYPTION_KEY?: string;
 }
 
 export function validateEnv(
@@ -94,6 +96,7 @@ export function validateEnv(
     INSTAGRAM_ACCOUNT_ID: optionalString(config.INSTAGRAM_ACCOUNT_ID),
     ANTHROPIC_API_KEY: optionalString(config.ANTHROPIC_API_KEY),
     ANTHROPIC_MODEL: optionalString(config.ANTHROPIC_MODEL),
+    BACKUP_ENCRYPTION_KEY: optionalString(config.BACKUP_ENCRYPTION_KEY),
   };
 }
 

@@ -2552,8 +2552,10 @@ son la sección Chats (v7). Tokens y llaves nunca en el repo: van en variables d
   Incluye lo mismo que el indicador del Dashboard: pedidos entregados con
   saldo (sin préstamos).
 - Los avisos arrancan prendidos (2026-11-18).
-- Copia de seguridad en Google Drive y «Presupuesto por vencer» al cliente:
-  quedan para después.
+- Copia de seguridad diaria y cifrada en Firebase Storage: a las 3:30, quedan
+  30 diarias y 12 mensuales. Reemplaza a la de Google Drive (Isaías,
+  2026-12-27). Cómo funciona y cómo restaurar: `docs/RESPALDO.md`.
+- «Presupuesto por vencer» al cliente: queda para después.
 
 ---
 

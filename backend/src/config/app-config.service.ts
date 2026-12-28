@@ -123,6 +123,10 @@ export class AppConfigService {
     );
   }
 
+  get backupEncryptionKey(): string | undefined {
+    return this.config.get('BACKUP_ENCRYPTION_KEY', { infer: true });
+  }
+
   get whatsappConfigured(): boolean {
     return !!this.metaAccessToken && !!this.whatsappPhoneNumberId;
   }
