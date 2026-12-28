@@ -26,6 +26,7 @@ import {
   ProductPricingFields,
   UpdateProductDto,
 } from '../common/interfaces';
+import { withCostPending } from './cost-pending.util';
 import { ProductPricingService } from './product-pricing.service';
 import {
   normalizeProductDiscount,
@@ -173,13 +174,10 @@ export class ProductsService {
 
   /** Costo de catálogo con la calculadora vigente. El precio de venta no se toca. */
   private withCurrentCost(product: Product): Product {
-    const priced = { ...this.withCalculatedCost(product) };
-    delete priced.costPending;
-    const imported = this.store.tiendanubeLinks.some(
-      (link) => link.imported && link.productId === product.id,
+    return withCostPending(
+      this.withCalculatedCost(product),
+      this.store.tiendanubeLinks,
     );
-    if (imported && !(Number(priced.cost) > 0)) priced.costPending = true;
-    return priced;
   }
 
   private withCalculatedCost(product: Product): Product {
