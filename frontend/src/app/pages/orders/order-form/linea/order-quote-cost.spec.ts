@@ -226,22 +226,48 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
     expect([errorWith(0), errorWith(7.5), errorWith(150)]).toEqual([0, 225, 3000]);
   });
 
-  /**
-   * Fija lo que pasa hoy, no lo que debería: la fila «Impresión» usa la impresora
-   * preferida del producto, pero el error de la línea sale del perfil por defecto.
-   */
-  it('impresora preferida: cambia la impresión mostrada, no el error de la línea', () => {
-    const product = {
-      id: 'prod-1',
-      type: ProductType.FDM,
-      name: 'Soporte',
-      cost: 5180,
-      price: 8980,
-      preferredPrinterId: 'fdm-2',
-    } as unknown as Product;
-    const costs = quoteCosts({ ...fdm, productId: 'prod-1' }, product, calculator);
+  describe('impresora preferida del producto (FDM)', () => {
+    const productWith = (preferredPrinterId: string | null) =>
+      ({
+        id: 'prod-1',
+        type: ProductType.FDM,
+        name: 'Soporte',
+        cost: 5180,
+        price: 8980,
+        preferredPrinterId,
+      }) as unknown as Product;
+    const costsWith = (preferredPrinterId: string | null) =>
+      quoteCosts(
+        { ...fdm, productId: 'prod-1', unitCost: 5180 },
+        productWith(preferredPrinterId),
+        calculator,
+      );
 
-    expect(costs.print).toBe(1400);
-    expect(costs.error).toBe(300);
+    it('usa su luz y máquina en la impresión, el error y el calculado', () => {
+      const costs = costsWith('fdm-2');
+      // 2.400 de material + 1.400 de la X1 + 380 de error + 1.000 de mano de obra = 5.180.
+      expect([costs.material, costs.print, costs.error]).toEqual([2400, 1400, 380]);
+      expect(costs.calculated).toBe(8980);
+    });
+
+    it('en el formulario de producto vale la elegida, aunque no esté guardada', () => {
+      const fields = {
+        line: { ...fdm },
+        product: null,
+        generalSettings: settings,
+        supplies,
+        costCalculator: calculator,
+        preferredPrinterId: 'fdm-2',
+      };
+      expect(make(OrderQuotePrintComponent, fields).printCost).toBe(1400);
+      expect(make(OrderQuote3dCompositionComponent, fields).errorMarginCost).toBe(380);
+    });
+
+    it('sin preferida, o si ya no existe, usa la impresora por defecto', () => {
+      for (const id of [null, 'borrada']) {
+        const costs = costsWith(id);
+        expect([costs.print, costs.error]).toEqual([600, 300]);
+      }
+    });
   });
 });

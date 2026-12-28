@@ -202,6 +202,7 @@ export interface FdmQuoteSpecs {
   resinType?: ResinType | string;
   washMinutes?: number;
   cureMinutes?: number;
+  /** Solo FDM: su luz y máquina reemplazan a las del perfil por defecto. */
   preferredPrinterId?: string | null;
 }
 
@@ -269,6 +270,7 @@ export function syncFdmQuotePricing(
     resinType?: ResinType | string;
     washMinutes?: number;
     cureMinutes?: number;
+    preferredPrinterId?: string | null;
     supplies?: Supply[];
   },
 ): void {
@@ -286,6 +288,7 @@ export function syncFdmQuotePricing(
       resinType: options?.resinType ?? line.resinType,
       washMinutes: options?.washMinutes,
       cureMinutes: options?.cureMinutes,
+      preferredPrinterId: options?.preferredPrinterId,
     },
     costCalculator,
     settings,

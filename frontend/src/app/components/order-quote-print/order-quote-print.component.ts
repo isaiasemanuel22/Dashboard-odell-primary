@@ -42,6 +42,7 @@ import {
   OrderLineCostContext,
   orderLine3dBreakdown,
   orderLineResinParts,
+  resolveLinePreferredPrinterId,
 } from '../order-line-cost.util';
 
 @Component({
@@ -61,9 +62,10 @@ export class OrderQuotePrintComponent implements OnInit {
 
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
+  /** Elegida en el formulario de producto; si falta, la del producto. */
+  @Input() preferredPrinterId: string | null = null;
   @Input({ required: true }) lineIndex!: number;
   /** Preferida del formulario de producto (si no hay `product` cargado). */
-  @Input() preferredPrinterId: string | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;
@@ -139,23 +141,13 @@ export class OrderQuotePrintComponent implements OnInit {
       return selectPrintProfileForCost(
         this.generalSettings,
         productType,
-        this.resolvePreferredPrinterId(),
+        resolveLinePreferredPrinterId(this.product, this.preferredPrinterId),
       );
     }
     return getMachineProfilesForProductType(
       this.generalSettings,
       productType,
     ).find((profile) => profile.role === role);
-  }
-
-  private resolvePreferredPrinterId(): string | null {
-    const fromInput = this.preferredPrinterId?.trim();
-    if (fromInput) return fromInput;
-    const fromProduct =
-      this.product && 'preferredPrinterId' in this.product
-        ? this.product.preferredPrinterId?.trim()
-        : undefined;
-    return fromProduct || null;
   }
 
   private resinCostParts(): ResinCostParts | null {
@@ -167,7 +159,7 @@ export class OrderQuotePrintComponent implements OnInit {
       this.line,
       this.product,
       this.costContext,
-      this.resolvePreferredPrinterId(),
+      this.preferredPrinterId,
     );
   }
 

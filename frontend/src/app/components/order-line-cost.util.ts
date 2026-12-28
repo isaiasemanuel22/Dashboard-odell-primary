@@ -67,13 +67,37 @@ export function resolveLineResinType(
     : line.resinType;
 }
 
+/**
+ * Impresora preferida; `null` = «Cualquiera». `chosenId` es la elegida en el
+ * formulario de producto, que todavía no está guardada.
+ */
+export function resolveLinePreferredPrinterId(
+  product: LineProduct,
+  chosenId?: string | null,
+): string | null {
+  return (
+    chosenId?.trim() ||
+    (product &&
+      'preferredPrinterId' in product &&
+      product.preferredPrinterId?.trim()) ||
+    null
+  );
+}
+
 /** Datos de costeo 3D de la línea, según sea filamento o resina. */
 export function orderLine3dSpecs(
   line: OrderLineDraft,
   product: LineProduct,
+  chosenPrinterId?: string | null,
 ): FdmQuoteSpecs {
   if (!isResinQuoteLine(line, product ?? undefined)) {
-    return { productType: ProductType.FDM };
+    return {
+      productType: ProductType.FDM,
+      preferredPrinterId: resolveLinePreferredPrinterId(
+        product,
+        chosenPrinterId,
+      ),
+    };
   }
   return {
     productType: ProductType.RESINA,
@@ -90,12 +114,12 @@ export function orderLine3dBreakdown(
   line: OrderLineDraft,
   product: LineProduct,
   context: OrderLineCostContext,
-  preferredPrinterId?: string | null,
+  chosenPrinterId?: string | null,
 ): CostBreakdown | null {
   if (!context.settings) return null;
   return fdmProcessBreakdown(
     line,
-    { ...orderLine3dSpecs(line, product), preferredPrinterId },
+    orderLine3dSpecs(line, product, chosenPrinterId),
     context.calculator,
     context.settings,
     context.supplies,

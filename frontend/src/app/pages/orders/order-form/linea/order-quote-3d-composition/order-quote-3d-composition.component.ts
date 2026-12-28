@@ -137,11 +137,16 @@ export class OrderQuote3dCompositionComponent implements OnInit {
   }
 
   get errorMarginCost(): number {
-    const breakdown = orderLine3dBreakdown(this.line, this.product, {
-      calculator: this.costCalculator,
-      settings: this.generalSettings,
-      supplies: this.supplies,
-    });
+    const breakdown = orderLine3dBreakdown(
+      this.line,
+      this.product,
+      {
+        calculator: this.costCalculator,
+        settings: this.generalSettings,
+        supplies: this.supplies,
+      },
+      this.preferredPrinterId,
+    );
     const processError = breakdown?.errorMarginCost ?? 0;
     return processError + supplyErrorFromValue(this.suppliesCost, this.errorMarginPercent);
   }
