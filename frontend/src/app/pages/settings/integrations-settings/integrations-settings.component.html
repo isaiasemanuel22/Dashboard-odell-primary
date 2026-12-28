@@ -55,14 +55,7 @@
       }
 
       <h2 class="m-sec-t">Tiendanube</h2>
-      <div class="m-card">
-        <div class="int-head">
-          <span class="int-logo int-logo--tn" aria-hidden="true">TN</span>
-          <div class="int-head__text"><b>Tiendanube</b><span>Tu tienda online</span></div>
-          <span class="int-pill int-pill--warn">Sin conectar</span>
-        </div>
-        <button type="button" class="int-btn" disabled>Próximamente</button>
-      </div>
+      <app-tiendanube-card />
 
       <h2 class="m-sec-t">Mercado Pago</h2>
       <div class="m-card">
@@ -169,16 +162,7 @@
     </div>
 
     <div class="int-grid">
-      <section class="settings-card int-card" aria-labelledby="int-tn">
-        <div class="int-head">
-          <span class="int-logo int-logo--tn" aria-hidden="true">TN</span>
-          <div class="int-head__text"><h3 id="int-tn">Tiendanube</h3><span>Tu tienda online</span></div>
-          <span class="int-pill int-pill--warn">Sin conectar</span>
-        </div>
-        <div class="int-actions">
-          <db-button label="Próximamente" variant="secondary" format="solid" [disabled]="true" />
-        </div>
-      </section>
+      <app-tiendanube-card />
 
       <section class="settings-card int-card" aria-labelledby="int-mp">
         <div class="int-head">

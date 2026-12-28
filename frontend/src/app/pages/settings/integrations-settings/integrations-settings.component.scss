@@ -2,8 +2,10 @@
 @use '../../../shared/styles/screen' as screen;
 @use '../../../shared/styles/mobile' as mobile;
 @use '../settings-mobile' as st;
+@use './integrations-cards' as cards;
 
 @include st.settings-mobile;
+@include cards.integration-card;
 
 .int-toolbar {
   display: flex;
@@ -34,97 +36,10 @@
   align-items: start;
 }
 
-.int-card {
-  @include screen.settings-card-shell;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-
-  h3 {
-    margin: 0;
-    font-size: $font-amount;
-    font-weight: 700;
-  }
-}
-
-.int-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.int-head__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-
-  span {
-    color: $color-text-muted;
-    font-size: $font-meta;
-  }
-}
-
-.int-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 12px;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-
-  &--tn { background: #2c3357; }
-  &--mp { background: #009ee3; }
-  &--whatsapp { background: #15803d; }
-  &--instagram { background: #c13584; }
-  &--messenger { background: #0866ff; }
-  &--ar { background: #4b5563; }
-}
-
-.int-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-
-  &--ok {
-    background: $color-status-success-bg;
-    color: $color-status-success-text;
-  }
-
-  &--warn {
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  &--danger {
-    background: $color-status-danger-bg;
-    color: $color-status-danger-text;
-  }
-
-  &--neutral {
-    background: $color-status-neutral-bg;
-    color: $color-text-label;
-  }
-}
-
 .int-sub {
   font-size: 12px;
   font-weight: 500;
   color: $color-text-muted;
-}
-
-.int-actions {
-  display: flex;
-  gap: 0.6rem;
 }
 
 .int-tpl__row {
@@ -135,21 +50,6 @@
   font-size: 13px;
 }
 
-.int-btn {
-  min-height: 44px;
-  border-radius: 10px;
-  border: 1px solid #c9d8e3;
-  background: #fff;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  color: #33495a;
-
-  &:disabled {
-    opacity: 0.55;
-  }
-}
-
 .int-card--wide {
   grid-column: 1 / -1;
 }
@@ -158,13 +58,6 @@
   margin: 1.5rem 0 0.75rem;
   font-size: $font-amount;
   font-weight: 700;
-}
-
-.int-hint {
-  display: block;
-  margin: 0;
-  color: $color-text-muted;
-  font-size: $font-meta;
 }
 
 .webhook-url {

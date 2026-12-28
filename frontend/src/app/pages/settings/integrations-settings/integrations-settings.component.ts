@@ -29,6 +29,7 @@ import {
   SettingsEditBaseline,
   SettingsUnsavedChanges,
 } from '../settings-unsaved-changes';
+import { TiendanubeCardComponent } from './tiendanube-card/tiendanube-card.component';
 
 interface ChannelCard {
   key: 'whatsapp' | 'instagram' | 'messenger';
@@ -57,7 +58,7 @@ interface IntegrationsDraft {
 /**
  * Ajustes → Integraciones (§29.1): conexión con Meta (§28.1, solo lectura:
  * los ids y tokens van en variables de entorno) y las tarjetas editables de
- * Mercado Pago y ARCA, más Tiendanube sin conectar.
+ * Mercado Pago y ARCA. Tiendanube va en su propio componente.
  */
 @Component({
   selector: 'app-integrations-settings',
@@ -71,6 +72,7 @@ interface IntegrationsDraft {
     DbStateMessageComponent,
     MobileFieldGroupComponent,
     MobileSettingsPageComponent,
+    TiendanubeCardComponent,
   ],
   templateUrl: './integrations-settings.component.html',
   styleUrl: './integrations-settings.component.scss',

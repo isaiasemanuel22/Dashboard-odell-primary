@@ -1,0 +1,103 @@
+<section
+  [class]="isMobile() ? 'm-card' : 'settings-card int-card'"
+  aria-labelledby="int-tn"
+>
+  <div class="int-head">
+    <span class="int-logo int-logo--tn" aria-hidden="true">TN</span>
+    <div class="int-head__text">
+      @if (isMobile()) {
+        <b id="int-tn">Tiendanube</b>
+      } @else {
+        <h3 id="int-tn">Tiendanube</h3>
+      }
+      <span>{{ detail }}</span>
+    </div>
+    <span [class]="'int-pill int-pill--' + pill.tone" role="status">{{ pill.label }}</span>
+  </div>
+
+  @if (!statusLoading) {
+    @if (missingConfig) {
+      <p class="int-hint">Falta cargar {{ missingConfig }} en el servidor.</p>
+    } @else if (connectionError) {
+      <p class="int-hint tn-error" role="alert">{{ connectionError }}</p>
+      <button type="button" class="int-btn" (click)="loadStatus()">Reintentar</button>
+    }
+  }
+
+  <p class="int-hint">
+    La comparación empareja los productos por nombre exacto (sin distinguir mayúsculas ni
+    tildes) y no modifica nada, ni en la tienda ni en Odell.
+  </p>
+
+  @if (isMobile()) {
+    <button type="button" class="int-btn" [disabled]="!connected || comparing" (click)="compare()">
+      {{ comparing ? 'Comparando…' : 'Comparar precios' }}
+    </button>
+  } @else {
+    <div class="int-actions">
+      <db-button
+        [label]="comparing ? 'Comparando…' : 'Comparar precios'"
+        variant="secondary"
+        format="solid"
+        [disabled]="!connected || comparing"
+        (clicked)="compare()"
+      />
+    </div>
+  }
+</section>
+
+@if (comparing) {
+  <div role="status">
+    <db-state-message [loading]="true" loadingMessage="Comparando precios..." />
+  </div>
+} @else if (compareError) {
+  <p class="int-hint tn-error" role="alert">{{ compareError }}</p>
+} @else if (comparison) {
+  <section
+    [class]="isMobile() ? 'm-card' : 'settings-card int-card'"
+    aria-label="Comparación de precios"
+  >
+    <dl class="tn-summary" role="status">
+      <div><dt>Coinciden de precio</dt><dd>{{ count('equal') }}</dd></div>
+      <div><dt>Distintos</dt><dd>{{ count('different') }}</dd></div>
+      <div><dt>Solo en Odell</dt><dd>{{ count('only_odell') }}</dd></div>
+      <div><dt>Solo en la tienda</dt><dd>{{ count('only_store') }}</dd></div>
+      <div><dt>Nombre repetido</dt><dd>{{ count('ambiguous') }}</dd></div>
+    </dl>
+
+    @if (comparison.rows.length === 0) {
+      <db-state-message [empty]="true" emptyMessage="No hay productos para comparar." />
+    } @else {
+      <db-pill-group
+        ariaLabel="Filtrar por estado"
+        [options]="filterOptions"
+        [value]="filter"
+        (valueChange)="filter = $event"
+      />
+      @if (visibleRows.length === 0) {
+        <db-state-message [empty]="true" emptyMessage="No hay productos en este estado." />
+      } @else {
+        <ul class="tn-list">
+          @for (row of visibleRows; track $index) {
+            <li class="tn-row">
+              <div class="tn-row__name">
+                <b>{{ row.name }}</b>
+                <span [class]="'int-pill int-pill--' + rowStatus[row.status].tone">{{
+                  rowStatus[row.status].label
+                }}</span>
+                @if (row.storePublished === false) {
+                  <span class="int-hint">No publicado en la tienda</span>
+                }
+              </div>
+              <dl class="tn-row__prices">
+                <div><dt>En Odell</dt><dd>{{ price(row.odellPrice) }}</dd></div>
+                <div><dt>En la tienda</dt><dd>{{ storePrice(row) }}</dd></div>
+                <div><dt>Diferencia (tienda − Odell)</dt><dd>{{ difference(row) }}</dd></div>
+              </dl>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}
