@@ -14,6 +14,21 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Botón «Actualizar»: traer productos de Tiendanube
+Rama: `feat/tiendanube-importar` (sale de `feat/tiendanube`) · Commits: `1019801` (servidor) y los siguientes de la rama. Sin publicar.
+Hecho: la tarjeta de Integraciones avisa cuántos productos de la tienda faltan y «Actualizar» (solo administrador) los crea con nombre, descripción,
+fotos, precio y stock, vincula los que ya están y los 3 pares de §29.6, y explica los no traídos. Marca «Falta completar costo» en productos, pedidos y
+presupuestos en vez de una ganancia falsa. Vínculos en la tabla nueva `tiendanube_product_links`; a la tienda solo se la lee. Corregido además el
+carrito de mostrador de escritorio, que quedaba en «quedan 0» hasta escribir en el buscador (ya pasaba antes).
+Probado en local con la tienda real: 54 leídos, 45 creados o vinculados, 9 remeras esperan talles; repetir no duplica; un borrado no vuelve; sin la
+tabla nueva la app arranca y guarda, y el botón avisa que falta actualizar la base.
+Decisiones: Isaías eligió empezar por el botón y dejar los talles para después. Supuestas: el precio (promocional si hay) y el stock se toman una sola
+vez y el precio queda fijo; ocultos y sin precio entran sin publicar; stock sin límite entra en 0; salvo remeras y cuadros, todo entra como
+impresión 3D; lo borrado en Odell no se vuelve a crear.
+Pendiente: publicar (cambia el esquema: `db:push:heroku` y reiniciar). Un producto traído no deja guardar ni el stock hasta completarlo. El detalle de
+un pedido con líneas sin costo corta 16 px del Total a 1366 px. Una línea cuyo producto se borró sigue mostrando ganancia con costo 0; Ventas y
+Dashboard con productos sin costo, sin revisar. Etapa 2: talles.
+
 ## 2026-12-28 · Primera comparación real con Tiendanube
 Rama: `feat/tiendanube` · Sin cambios de código.
 Hecho: Isaías cargó las variables en Heroku; mirado en producción con sesión (solo lectura): «Conectada». Coinciden Cuatro en linea y Helicoptero;

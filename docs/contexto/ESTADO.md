@@ -21,9 +21,11 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-28: `feat/tiendanube-importar` terminada y probada en local, **sin publicar** (espera OK; cambia el esquema: tabla `tiendanube_product_links`):
+  botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Sigue la etapa 2: talles (9 remeras esperan).
 - 2026-12-28: publicado en la v76 `feat/tiendanube`: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
   Conectada en producción (2026-12-28): solo 3 productos se emparejan por nombre (1 distinto), 71 solo en Odell y 51 solo en la tienda.
-  Por definir: cómo vincular productos y qué hacer con los 51 de la tienda. Quiere gestionar productos, pedidos, clientes, campañas y facturación.
+  Quiere gestionar productos, pedidos, clientes, campañas y facturación.
 - 2026-12-13: publicado `release/2026-12-13` (Heroku v70, sin cambio de esquema): S2 (una tabla que no carga nunca se
   guarda vacía; guardado con timeout de 30 s), gzip, «Atrás» de Android, aviso de seña rechazada, costo guardado en Ventas,
   comisión de mostrador, tareas por contenido de línea, y las decisiones del área ejecutiva
@@ -107,6 +109,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.
 - ¿Aviso al salir de Ajustes con cambios sin guardar? (Integraciones ya avisa, también en escritorio.)
+- ¿Se puede cambiar el stock de un producto traído de Tiendanube sin completar su costo? Hoy no.
 - ¿Responsable obligatorio al crear un pedido? (desde presupuesto se crea sin, E139.)
 - ¿El balance por área descuenta comisiones? (E140)
 - ¿Se puede editar un pedido ENTREGADO o CANCELADO (ítems, total)? Hoy sí; solo se
