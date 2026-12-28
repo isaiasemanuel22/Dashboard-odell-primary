@@ -144,7 +144,7 @@ T0
   </plate>
   <plate>
     <metadata key="index" value="3"/>
-    <metadata key="prediction" value="1800"/>
+    <metadata key="prediction" value="1810"/>
     <metadata key="weight" value="5"/>
     <filament id="1" type="PLA" color="#00FF00" used_g="5" used_m="1"/>
   </plate>
@@ -184,7 +184,7 @@ M620 S0
       expect(result.plateCount).toBe(3);
       expect(result.plates.map((p) => p.plate)).toEqual([1, 2, 3]);
       expect(result.plates.map((p) => p.totalGrams)).toEqual([10, 20, 5]);
-      expect(result.plates.map((p) => p.printHours)).toEqual([1, 2, 0.5]);
+      expect(result.plates.map((p) => p.printHours)).toEqual([1, 2, 1810 / 3600]);
       const second = result.plates[1];
       expect(second.filaments.map((f) => f.grams)).toEqual([12, 8]);
       expect(second.purgeGrams).toBe(4.2);

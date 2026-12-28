@@ -578,9 +578,12 @@ function isProduct3DType(type: ProductType | undefined): boolean {
   return type === ProductType.FDM || type === ProductType.RESINA;
 }
 
-/** Redondea horas de producción a un decimal. */
-export function roundProductionHours(value: number): number {
-  return Math.round(Math.max(0, Number(value) || 0) * 10) / 10;
+/**
+ * Horas de producción exactas, sin redondear: Pedidos y Presupuestos tienen
+ * que calcular el mismo costo (E152).
+ */
+export function exactProductionHours(value: number): number {
+  return Math.max(0, Number(value) || 0);
 }
 
 export function resolveProductGrams(
@@ -637,7 +640,7 @@ export function resolveProductPrintTimeHours(
     catalog,
   );
   if (!productUsesPieceAssembly(product) || components.length === 0) {
-    return roundProductionHours(Number(product.printTimeHours) || 0);
+    return exactProductionHours(Number(product.printTimeHours) || 0);
   }
 
   if (!isProduct3DType(product.type)) {
@@ -652,7 +655,7 @@ export function resolveProductPrintTimeHours(
   }, 0);
   visiting.delete(product.id);
 
-  return roundProductionHours(total);
+  return exactProductionHours(total);
 }
 
 function resolveProductPrintTimeHoursRaw(
@@ -703,7 +706,7 @@ export function resolveProductWorkTimeHours(
   catalog: Product[],
   visiting: Set<string> = new Set(),
 ): number {
-  return roundProductionHours(
+  return exactProductionHours(
     resolveProductWorkTimeHoursRaw(product, catalog, visiting),
   );
 }
@@ -768,8 +771,8 @@ export function sumComponentsProductionMetrics(
 
   return {
     grams,
-    printTimeHours: roundProductionHours(printTimeHours),
-    workTimeHours: roundProductionHours(
+    printTimeHours: exactProductionHours(printTimeHours),
+    workTimeHours: exactProductionHours(
       (Number(options?.assemblyTimeHours) || 0) + partsWork,
     ),
   };

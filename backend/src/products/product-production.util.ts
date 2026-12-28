@@ -12,9 +12,12 @@ function isProduct3D(product: Product): product is Product3D {
   );
 }
 
-/** Redondea horas de producción a un decimal. */
-export function roundProductionHours(value: number): number {
-  return Math.round(Math.max(0, Number(value) || 0) * 10) / 10;
+/**
+ * Horas de producción exactas, sin redondear: Pedidos y Presupuestos tienen
+ * que calcular el mismo costo (E152).
+ */
+export function exactProductionHours(value: number): number {
+  return Math.max(0, Number(value) || 0);
 }
 
 export function resolveProductGrams(
@@ -102,7 +105,7 @@ export function resolveProductPrintTimeHours(
   productId: string,
   visiting: Set<string> = new Set(),
 ): number {
-  return roundProductionHours(
+  return exactProductionHours(
     resolveProductPrintTimeHoursRaw(store, productId, visiting),
   );
 }
@@ -152,7 +155,7 @@ export function resolveProductWorkTimeHours(
   productId: string,
   visiting: Set<string> = new Set(),
 ): number {
-  return roundProductionHours(
+  return exactProductionHours(
     resolveProductWorkTimeHoursRaw(store, productId, visiting),
   );
 }
@@ -180,8 +183,8 @@ export function sumComponentsProductionMetrics(
 
   return {
     grams,
-    printTimeHours: roundProductionHours(printTimeHours),
-    workTimeHours: roundProductionHours(
+    printTimeHours: exactProductionHours(printTimeHours),
+    workTimeHours: exactProductionHours(
       (Number(options?.assemblyTimeHours) || 0) + partsWork,
     ),
   };
@@ -207,8 +210,8 @@ export function withResolvedProductionMetrics(
   if (!productUsesPieceAssembly(product) || components.length === 0) {
     return {
       ...product,
-      printTimeHours: roundProductionHours(Number(product.printTimeHours) || 0),
-      workTimeHours: roundProductionHours(Number(product.workTimeHours) || 0),
+      printTimeHours: exactProductionHours(Number(product.printTimeHours) || 0),
+      workTimeHours: exactProductionHours(Number(product.workTimeHours) || 0),
     };
   }
 

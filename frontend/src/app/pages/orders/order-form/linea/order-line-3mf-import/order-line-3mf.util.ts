@@ -49,7 +49,7 @@ export function platesToOrderLineData(
   }));
   return {
     filaments: rows.length ? bambuFilamentsToFdmLines(rows, catalog) : [],
-    printTimeHours: hours === null ? null : round2(hours),
+    printTimeHours: hours,
     purgeGrams: round2(purgeTotal),
   };
 }

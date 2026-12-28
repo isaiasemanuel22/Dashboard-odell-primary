@@ -3,8 +3,9 @@ import {
   resolveProductGrams,
   resolveProductPrintTimeHours,
   resolveProductWorkTimeHours,
-  roundProductionHours,
+  exactProductionHours,
   sumComponentsProductionMetrics,
+  withResolvedProductionMetrics,
 } from './product-production.util';
 import { StoreService } from '../store/store.service';
 import { createEmptyState } from '../store/store.seed';
@@ -34,10 +35,24 @@ function baseProduct(overrides: Record<string, unknown> = {}) {
 }
 
 describe('product-production.util', () => {
-  it('redondea horas de producción a un decimal', () => {
-    expect(roundProductionHours(13.54)).toBe(13.5);
-    expect(roundProductionHours(13.55)).toBe(13.6);
-    expect(roundProductionHours(3.166)).toBe(3.2);
+  it('no redondea las horas de producción (E152)', () => {
+    expect(exactProductionHours(13.54)).toBe(13.54);
+    expect(exactProductionHours(13.55)).toBe(13.55);
+    expect(exactProductionHours(3.166)).toBe(3.166);
+  });
+
+  it('el listado de productos entrega las horas tal como se guardaron', () => {
+    const store = new StoreService();
+    store.applyState(createEmptyState());
+    const product = {
+      id: 'p',
+      ...baseProduct({ printTimeHours: 0.45, workTimeHours: 1 / 3 }),
+    };
+    store.products.push(product);
+    expect(withResolvedProductionMetrics(store, product)).toMatchObject({
+      printTimeHours: 0.45,
+      workTimeHours: 1 / 3,
+    });
   });
 
   it('suma gramos y horas de impresión de las piezas', () => {
@@ -108,7 +123,7 @@ describe('product-production.util', () => {
       },
     );
 
-    expect(resolveProductWorkTimeHours(store, 'combo')).toBe(3.2);
+    expect(resolveProductWorkTimeHours(store, 'combo')).toBeCloseTo(3.2, 10);
   });
 
   it('devuelve los valores propios cuando el producto no tiene piezas', () => {
@@ -150,7 +165,7 @@ describe('product-production.util', () => {
     ).toEqual({
       grams: 10 * 2 + 5 * 3,
       printTimeHours: 3.5,
-      workTimeHours: 1.9,
+      workTimeHours: expect.closeTo(1.9, 10),
     });
   });
 });

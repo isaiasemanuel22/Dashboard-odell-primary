@@ -221,7 +221,7 @@ function readPlates(
       sliced: true,
       printHours:
         plate.predictionSeconds != null
-          ? roundHours(plate.predictionSeconds / 3600)
+          ? plate.predictionSeconds / 3600
           : null,
       totalGrams,
       filaments,
@@ -626,10 +626,6 @@ function normalizeHex(value: string): string {
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
-}
-
-function roundHours(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /** Mapea el tipo de Bambu al FilamentType del catálogo (código). */
