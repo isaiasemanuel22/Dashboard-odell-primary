@@ -14,6 +14,16 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Cambiar el estado desde la etiqueta
+Rama: `feat/estado-facil` (sale de `feat/total-desglose`) · Commits: d4b89da, 544cb83 · Sin publicar, sin cambio de esquema
+Hecho: tocar la etiqueta de estado abre un menú con los pasos posibles, en lista y detalle de Presupuestos y Pedidos, escritorio y celular. El más
+común va destacado y lo que no se puede dice por qué. En pedidos, Empezar y Terminar mueven las tareas por la misma API que la Cola de trabajo
+(permisos, insumos, reemplazos y avisos de stock). Salen los botones de estado del detalle de presupuesto.
+Corregido de paso (backend): al reabrir un pedido cancelado, «Preparar pedido» quedaba cancelada; ahora vuelve a quedar en espera.
+Verificado: Karma 354/354, Jest 766/766, build y recorrido en la app local (empezar, terminar, entregar, cancelar, reabrir, enviar, rechazar, aceptar).
+Decisiones: Isaías eligió que en pedidos el menú mueva las tareas y respete §13. Supuesto: «Enviado» también ofrece «Volver a borrador» (ya existía en celular).
+Pendiente: OK para publicar.
+
 ## 2026-12-27 · Total del desglose y revisión de la v73 en producción
 Rama: `feat/total-desglose` · Commit: 37316f6 · Sin publicar
 Hecho: arriba de cada composición del costo (3D y estampado; pedidos, presupuestos y formulario de producto) va «Total del desglose», la suma de sus

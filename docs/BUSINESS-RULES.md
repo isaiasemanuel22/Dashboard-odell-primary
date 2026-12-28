@@ -887,6 +887,11 @@ Los estados normales del pedido se calculan automáticamente a partir de sus
 tareas y entregas. Los usuarios no los cambian manualmente. `CANCELADO` es la
 excepción y se origina mediante una acción manual autorizada.
 
+La etiqueta de estado del pedido es un atajo (Isaías, 2026-12-27): «Empezar» y
+«Terminar» mueven las **tareas** del pedido, y «Entregar todo» registra la
+entrega. El estado se sigue calculando solo y valen los mismos controles que
+en la Cola de trabajo (§12.1, §12.2, insumos y avisos de stock).
+
 Cuando coinciden condiciones de distintos estados, se aplica esta prioridad:
 
 ```text
@@ -1900,6 +1905,8 @@ Reglas codificadas:
 - Un presupuesto **cerrado** (aceptado, rechazado o cancelado) no se puede
   editar ni cambiar de estado, con una excepción: uno **rechazado** puede
   volver a borrador; uno **cancelado**, no (área ejecutiva, 2026-12-13, por delegación de Isaías).
+- El estado se cambia tocando su etiqueta, en el listado y en el detalle
+  (Isaías, 2026-12-27). Aceptar y cancelar piden confirmación.
 - Un presupuesto **aceptado** no se puede eliminar.
 - Desde un presupuesto **aceptado** se puede generar **un pedido** (si aún
   no tiene uno vinculado).

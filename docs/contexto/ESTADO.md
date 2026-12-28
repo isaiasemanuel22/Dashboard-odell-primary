@@ -37,6 +37,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   La impresora preferida y la purga del producto ya cuentan en el error y el «Calculado». El desglose muestra la fila de purga. Mirado en producción con sesión el 2026-12-27: bien; salió E152.
 - 2026-12-27: `feat/total-desglose` lista, sin publicar: «Total del desglose» arriba de la composición del costo (pedidos, presupuestos y
   productos). Solo frontend. Falta el OK para publicar.
+- 2026-12-27: `feat/estado-facil` lista, sin publicar (incluye la anterior): el estado de pedidos y presupuestos se cambia tocando su etiqueta;
+  en pedidos mueve sus tareas (§13). Corrige la reapertura de pedidos (backend). Sin cambio de esquema.
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
