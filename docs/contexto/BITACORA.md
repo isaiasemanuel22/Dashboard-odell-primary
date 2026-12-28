@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Publicada la v79 (traer productos de Tiendanube)
+Rama: `feat/tiendanube-importar` → main · Commit publicado: ce4493b · Heroku v79, con cambio de esquema (tabla `tiendanube_product_links`)
+Hecho: publicado el botón «Actualizar» y aplicada la tabla sin pérdida de datos. Comprobado sin sesión: `/api/health` ok, la pantalla carga y las rutas
+nuevas piden sesión (401). El primer `db:push:heroku` falló en Windows por el espacio en «Program Files» (sin cambios en la base); anduvo llamando a
+Heroku por `client/bin/node.exe client/bin/run`.
+Decisiones: Isaías dio el OK («Publicalo»).
+Pendiente: que Isaías toque «Actualizar» en producción y mirar el resultado con sesión.
+
 ## 2026-12-28 · Botón «Actualizar»: traer productos de Tiendanube
 Rama: `feat/tiendanube-importar` (sale de `feat/tiendanube`) · Commits: `1019801` (servidor) y los siguientes de la rama. Sin publicar.
 Hecho: la tarjeta de Integraciones avisa cuántos productos de la tienda faltan y «Actualizar» (solo administrador) los crea con nombre, descripción,
