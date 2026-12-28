@@ -4,6 +4,8 @@ import {
   OrderItemPayload,
   OrderLineDraft,
   OrderStatus,
+  PrintJob,
+  PrintJobStatus,
   Product,
   ProductStockOverview,
   ProductType,
@@ -11,6 +13,7 @@ import {
 } from '../../core/models';
 import { ListFilterOption } from '../../components/db-list-toolbar/db-list-toolbar.component';
 import { ORDER_STATUS_LABELS, SERVICE_TYPE_LABELS } from '../constants/labels';
+import { formatCurrencyArs } from './currency-ars.util';
 import { labelsToSelectOptions } from './select-options';
 import { productStockOverview } from './stock.helpers';
 import {
@@ -901,6 +904,28 @@ export const DUE_DATE_AFTER_TODAY_MESSAGE =
   'La fecha de entrega tiene que ser posterior a hoy';
 
 /** El botón dice cancelar: no borra el pedido (§13.6) y avisa si hay plata (§20). */
+/** Tarea que todavía cuenta para el pedido: ni terminada, ni cancelada, ni archivada. */
+export function isOpenTask(task: Pick<PrintJob, 'status' | 'archived'>): boolean {
+  return (
+    !task.archived &&
+    task.status !== PrintJobStatus.TERMINADO &&
+    task.status !== PrintJobStatus.CANCELADO
+  );
+}
+
+export function deliverAllConfirmMessage(
+  order: Order,
+  hasOpenTasks: boolean,
+): string {
+  const message = hasOpenTasks
+    ? 'Se marcará todo como entregado, aunque haya tareas de producción sin terminar. Esas tareas se archivan.'
+    : 'Se marcará todo como entregado.';
+  const balance = orderBalanceAmount(order);
+  return balance > 0
+    ? `${message} Queda un saldo de ${formatCurrencyArs(balance)} sin cobrar: se anota como deuda del cliente.`
+    : message;
+}
+
 export function cancelOrderConfirmMessage(order: {
   id: string;
   status: OrderStatus;

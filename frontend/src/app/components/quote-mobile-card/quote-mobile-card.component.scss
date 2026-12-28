@@ -5,6 +5,7 @@
 }
 
 .qmc {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -15,6 +16,20 @@
   text-decoration: none;
   color: inherit;
   box-sizing: border-box;
+}
+
+// Toda la tarjeta lleva al detalle; el menú de estado queda por encima.
+.qmc__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.qmc__menu {
+  z-index: 2;
+  flex: none;
+  position: relative;
 }
 
 .qmc__row {

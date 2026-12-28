@@ -5,6 +5,7 @@
 }
 
 .omc {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -19,6 +20,20 @@
   &--overdue {
     border-color: #f3b4b4;
   }
+}
+
+// Toda la tarjeta lleva al detalle; el menú de estado queda por encima.
+.omc__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.omc__menu {
+  z-index: 2;
+  flex: none;
+  position: relative;
 }
 
 .omc__row {

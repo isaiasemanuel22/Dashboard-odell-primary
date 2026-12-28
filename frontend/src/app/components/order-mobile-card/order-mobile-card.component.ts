@@ -1,10 +1,14 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
+  output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { orderStatusOptions } from '../../shared/utils/status-options.util';
+import { StatusMenuComponent } from '../status-menu/status-menu.component';
 import { Order, OrderStatus } from '../../core/models';
 import { ORDER_STATUS_LABELS, serviceTypeLabel } from '../../shared/constants/labels';
 import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
@@ -28,13 +32,21 @@ export type OrderMobilePaymentLine =
 @Component({
   selector: 'app-order-mobile-card',
   standalone: true,
-  imports: [RouterLink, CurrencyArsPipe],
+  imports: [NgTemplateOutlet, RouterLink, CurrencyArsPipe, StatusMenuComponent],
   templateUrl: './order-mobile-card.component.html',
   styleUrl: './order-mobile-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderMobileCardComponent {
   readonly order = input.required<Order>();
+  /** Hay un cambio de estado en curso para esta tarjeta. */
+  readonly statusBusy = input(false);
+  /** Paso elegido en el menú de la etiqueta de estado. */
+  readonly statusAction = output<string>();
+
+  protected readonly statusOptions = computed(() =>
+    orderStatusOptions(this.order()),
+  );
 
   protected readonly overdue = computed(() => {
     const order = this.order();

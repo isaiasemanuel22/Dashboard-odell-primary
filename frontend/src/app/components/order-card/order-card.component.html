@@ -36,9 +36,16 @@
         }
       </span>
       <span>
-        <span class="status-chip" [class]="'status-chip--' + order.status">
-          {{ order.status | orderStatusLabel }}
-        </span>
+        <app-status-menu
+          [options]="statusOptions"
+          [statusLabel]="order.status | orderStatusLabel"
+          [busy]="statusBusy"
+          (selected)="statusAction.emit($event)"
+        >
+          <span class="status-chip" [class]="'status-chip--' + order.status">
+            {{ order.status | orderStatusLabel }}
+          </span>
+        </app-status-menu>
       </span>
       <span class="order-line__total">{{ order.total | currencyArs }}</span>
       <span class="order-line__menu-cell">
@@ -116,9 +123,16 @@
       }
     </td>
     <td>
-      <span class="status-chip" [class]="'status-chip--' + order.status">
-        {{ order.status | orderStatusLabel }}
-      </span>
+      <app-status-menu
+        [options]="statusOptions"
+        [statusLabel]="order.status | orderStatusLabel"
+        [busy]="statusBusy"
+        (selected)="statusAction.emit($event)"
+      >
+        <span class="status-chip" [class]="'status-chip--' + order.status">
+          {{ order.status | orderStatusLabel }}
+        </span>
+      </app-status-menu>
     </td>
     <td class="order-line__total">{{ order.total | currencyArs }}</td>
     <td class="order-line__menu-cell">

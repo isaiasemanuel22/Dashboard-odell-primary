@@ -18,7 +18,6 @@ import {
   OrderItem,
   OrderStatus,
   PrintJob,
-  PrintJobStatus,
   TaskKind,
 } from '../../../../core/models';
 import { OrdersService } from '../../../../core/services/orders.service';
@@ -34,10 +33,11 @@ import {
   DateTimePipe,
 } from '../../../../shared/pipes/labels.pipe';
 import {
+  deliverAllConfirmMessage,
+  isOpenTask,
   orderBalanceAmount,
   pluralize,
 } from '../../../../shared/utils/order.helpers';
-import { formatCurrencyArs } from '../../../../shared/utils/currency-ars.util';
 import { isAreaService } from '../../../../shared/utils/service-type.util';
 
 @Component({
@@ -102,12 +102,7 @@ export class OrderDetailDeliveriesComponent implements OnChanges {
   }
 
   get hasOpenTasks(): boolean {
-    return this.tasks.some(
-      (task) =>
-        !task.archived &&
-        task.status !== PrintJobStatus.TERMINADO &&
-        task.status !== PrintJobStatus.CANCELADO,
-    );
+    return this.tasks.some(isOpenTask);
   }
 
   /** Hay pendientes pero ninguna unidad lista: explica por qué no se puede entregar. */
@@ -199,18 +194,10 @@ export class OrderDetailDeliveriesComponent implements OnChanges {
   /** Confirmación + entrega forzada de todo lo pendiente (también usable desde el dock). */
   confirmDeliverAll(): void {
     if (!this.canMarkDelivered) return;
-    const openTasks = this.hasOpenTasks;
-    const balance = this.unpaidBalance;
-    let message = openTasks
-      ? 'Se marcará todo como entregado, aunque haya tareas de producción sin terminar. Esas tareas se archivan.'
-      : 'Se marcará todo como entregado.';
-    if (balance > 0) {
-      message += ` Queda un saldo de ${formatCurrencyArs(balance)} sin cobrar: se anota como deuda del cliente.`;
-    }
     this.formDialogs
       .openConfirm({
         title: '¿Marcar todo como entregado?',
-        message,
+        message: deliverAllConfirmMessage(this.order, this.hasOpenTasks),
         confirmLabel: 'Marcar todo entregado',
         cancelLabel: 'Cancelar',
       })

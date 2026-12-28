@@ -67,7 +67,11 @@
   } @else {
     <div class="quotes-m__list">
       @for (quote of mobileFilteredQuotes; track quote.id) {
-        <app-quote-mobile-card [quote]="quote" />
+        <app-quote-mobile-card
+          [quote]="quote"
+          [statusBusy]="statusBusyId === quote.id"
+          (statusAction)="onStatusAction(quote, $event)"
+        />
       }
     </div>
   }
@@ -121,6 +125,18 @@
       (action)="onAction($event)"
       (emptyAction)="openCreateQuote()"
     >
+      <ng-template odlCell="status" let-quote>
+        <app-status-menu
+          [options]="statusOptions(quote)"
+          [statusLabel]="statusBadge(quote).label"
+          [busy]="statusBusyId === quote.id"
+          (selected)="onStatusAction(quote, $event)"
+        >
+          <span [class]="'status-badge status-badge--' + statusBadge(quote).tone">{{
+            statusBadge(quote).label
+          }}</span>
+        </app-status-menu>
+      </ng-template>
       <ng-template odlRowDetail let-quote>
         <app-quote-card layout="detail" [quote]="quote" (edit)="openEditQuote($event)" />
       </ng-template>

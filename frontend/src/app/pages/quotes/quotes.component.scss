@@ -26,3 +26,21 @@
     color: mobile.$m-primary;
   }
 }
+
+// Misma etiqueta que la tabla (`.odl-badge`), que acá va dentro del menú de estado.
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &--pending { background: #fef3c7; color: #92400e; }
+  &--ok      { background: #dcfce7; color: #166534; }
+  &--danger  { background: #fee2e2; color: #b91c1c; }
+  &--info    { background: #dbeafe; color: #1e40af; }
+  &--neutral { background: #e8eef3; color: #334b5c; }
+}

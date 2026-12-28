@@ -1,0 +1,59 @@
+<ng-template #chip><ng-content /></ng-template>
+
+@if (options().length) {
+  <button
+    #trigger
+    #origin="cdkOverlayOrigin"
+    cdkOverlayOrigin
+    type="button"
+    class="status-menu__trigger"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="'Estado: ' + statusLabel() + '. Cambiar estado'"
+    [attr.aria-busy]="busy()"
+    [disabled]="busy()"
+    title="Cambiar estado"
+    (click)="toggle($event)"
+  >
+    <ng-container [ngTemplateOutlet]="chip" />
+    <svg class="status-menu__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayPositions]="positions"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    (attach)="onAttach()"
+    (backdropClick)="close()"
+    (overlayKeydown)="onKeydown($event)"
+    (detach)="close()"
+  >
+    <div class="status-menu" cdkMenu aria-label="Cambiar estado">
+      @for (option of options(); track option.id) {
+        <button
+          type="button"
+          class="status-menu__item"
+          [class.status-menu__item--primary]="option.primary && !option.disabled"
+          [class.status-menu__item--danger]="option.danger"
+          cdkMenuItem
+          [cdkMenuItemDisabled]="!!option.disabled"
+          (cdkMenuItemTriggered)="choose(option)"
+        >
+          <span>{{ option.label }}</span>
+          @if (option.hint) {
+            <small>{{ option.hint }}</small>
+          }
+        </button>
+      }
+    </div>
+  </ng-template>
+} @else {
+  <ng-container [ngTemplateOutlet]="chip" />
+}

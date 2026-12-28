@@ -20,6 +20,11 @@ import {
 } from '../../shared/pipes/labels.pipe';
 import { orderIsOverdue } from '../../shared/utils/order.helpers';
 import { DbButtonComponent } from '../db-button/db-button.component';
+import {
+  StatusMenuComponent,
+  type StatusMenuOption,
+} from '../status-menu/status-menu.component';
+import { orderStatusOptions } from '../../shared/utils/status-options.util';
 import { DbServiceBadgeComponent } from '../db-service-badge/db-service-badge.component';
 
 @Component({
@@ -34,6 +39,7 @@ import { DbServiceBadgeComponent } from '../db-service-badge/db-service-badge.co
     PlainTextPipe,
     DbButtonComponent,
     DbServiceBadgeComponent,
+    StatusMenuComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-card.component.html',
@@ -46,12 +52,20 @@ export class OrderCardComponent {
   @Input({ required: true }) order!: Order;
   /** card: ficha suelta. table: fila. detail: solo el panel expandido. */
   @Input() layout: 'table' | 'card' | 'detail' = 'table';
+  /** Hay un cambio de estado en curso para este pedido. */
+  @Input() statusBusy = false;
+  /** Paso elegido en el menú de la etiqueta de estado. */
+  @Output() statusAction = new EventEmitter<string>();
   @Output() edit = new EventEmitter<Order>();
   @Output() delete = new EventEmitter<Order>();
 
   expanded = false;
   menuOpen = false;
   menuUp = false;
+
+  get statusOptions(): StatusMenuOption[] {
+    return orderStatusOptions(this.order);
+  }
 
   get summaryLabel(): string {
     const products = this.order.items.length;

@@ -1,10 +1,14 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
+  output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { quoteStatusOptions } from '../../shared/utils/status-options.util';
+import { StatusMenuComponent } from '../status-menu/status-menu.component';
 import { Quote } from '../../core/models';
 import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
 import {
@@ -18,13 +22,21 @@ import { isQuoteExpired } from '../../shared/utils/quote-validity.util';
 @Component({
   selector: 'app-quote-mobile-card',
   standalone: true,
-  imports: [RouterLink, CurrencyArsPipe],
+  imports: [NgTemplateOutlet, RouterLink, CurrencyArsPipe, StatusMenuComponent],
   templateUrl: './quote-mobile-card.component.html',
   styleUrl: './quote-mobile-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuoteMobileCardComponent {
   readonly quote = input.required<Quote>();
+  /** Hay un cambio de estado en curso para esta tarjeta. */
+  readonly statusBusy = input(false);
+  /** Paso elegido en el menú de la etiqueta de estado. */
+  readonly statusAction = output<string>();
+
+  protected readonly statusOptions = computed(() =>
+    quoteStatusOptions(this.quote()),
+  );
 
   protected readonly metaLabel = computed(() => quoteLinesMetaLabel(this.quote()));
 

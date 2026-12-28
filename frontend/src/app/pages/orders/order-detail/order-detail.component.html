@@ -66,9 +66,16 @@
       <section class="m-card od-m__summary" aria-label="Resumen del pedido">
         <div class="m-ln">
           <div class="od-m__status-row">
-            <span [class]="statusPillClass(order.status)">{{
-              order.status | orderStatusLabel
-            }}</span>
+            <app-status-menu
+              [options]="statusOptions"
+              [statusLabel]="order.status | orderStatusLabel"
+              [busy]="statusLoading"
+              (selected)="onStatusAction($event)"
+            >
+              <span [class]="statusPillClass(order.status)">{{
+                order.status | orderStatusLabel
+              }}</span>
+            </app-status-menu>
             @if (isOrderOverdue) {
               <span class="m-pill m-pill--d">{{ overdueLabel }}</span>
             }
@@ -547,10 +554,17 @@
         <a routerLink="/pedidos" class="back-link">← Pedidos</a>
         <div class="title-row">
           <h2>Pedido {{ order.id }}</h2>
-          <db-status-badge
-            [statusClass]="order.status"
-            [label]="order.status | orderStatusLabel"
-          />
+          <app-status-menu
+            [options]="statusOptions"
+            [statusLabel]="order.status | orderStatusLabel"
+            [busy]="statusLoading"
+            (selected)="onStatusAction($event)"
+          >
+            <db-status-badge
+              [statusClass]="order.status"
+              [label]="order.status | orderStatusLabel"
+            />
+          </app-status-menu>
           @if (salesChannelName) {
             <span class="channel-pill">{{ salesChannelName }}</span>
           }
@@ -813,7 +827,8 @@
         <section class="panel status-panel">
           <h3>Estado del pedido</h3>
           <p class="automatic-status">
-            El estado se calcula automáticamente desde las tareas y entregas.
+            Se calcula solo desde las tareas y entregas. Para avanzarlo, tocá la
+            etiqueta de estado de arriba: mueve sus tareas.
           </p>
         </section>
 

@@ -16,6 +16,7 @@ import {
   MOBILE_LIST_KEYS,
   injectMobileListPersistence,
 } from '../../core/services/mobile-list-state.service';
+import { OrderStatusActionsService } from '../../core/services/order-status-actions.service';
 import { OrdersService } from '../../core/services/orders.service';
 import { RealtimeCatalogSyncService } from '../../core/services/realtime-catalog-sync.service';
 import { RealtimeService } from '../../core/services/realtime.service';
@@ -85,6 +86,7 @@ interface OrdersMobileListState {
 })
 export class OrdersComponent implements OnInit {
   private readonly ordersService = inject(OrdersService);
+  private readonly statusActions = inject(OrderStatusActionsService);
   private readonly catalogSync = inject(RealtimeCatalogSyncService);
   private readonly realtime = inject(RealtimeService);
   private readonly formDialogs = inject(FormDialogService);
@@ -101,6 +103,8 @@ export class OrdersComponent implements OnInit {
 
   orders: Order[] = [];
   loading = true;
+  /** Pedido con un cambio de estado en curso. */
+  statusBusyId: string | null = null;
   search = '';
   statusFilter: OrderStatusFilter = 'abiertos';
   serviceFilter: OrderServiceFilter = 'all';
@@ -434,6 +438,17 @@ export class OrdersComponent implements OnInit {
   onOrderSaved(_saved: Order): void {
     // Reaplica filtros activos (estado/área): la fila nueva no debe verse si no calza.
     this.loadOrders();
+  }
+
+  /** Cambio de estado desde la etiqueta del pedido. */
+  async onStatusAction(order: Order, action: string): Promise<void> {
+    if (this.statusBusyId) return;
+    this.statusBusyId = order.id;
+    this.cdr.markForCheck();
+    const changed = await this.statusActions.run(order, action);
+    this.statusBusyId = null;
+    this.cdr.markForCheck();
+    if (changed) this.loadOrders();
   }
 
   deleteOrder(order: Order): void {

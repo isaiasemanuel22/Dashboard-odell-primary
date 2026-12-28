@@ -37,7 +37,11 @@
   } @else {
     <div class="orders-m__list">
       @for (order of mobileFilteredOrders; track order.id) {
-        <app-order-mobile-card [order]="order" />
+        <app-order-mobile-card
+          [order]="order"
+          [statusBusy]="statusBusyId === order.id"
+          (statusAction)="onStatusAction(order, $event)"
+        />
       }
     </div>
   }
@@ -111,6 +115,8 @@
             [order]="order"
             (edit)="openEditOrder($event)"
             (delete)="deleteOrder($event)"
+            [statusBusy]="statusBusyId === order.id"
+            (statusAction)="onStatusAction(order, $event)"
           />
         }
       </div>

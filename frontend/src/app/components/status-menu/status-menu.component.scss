@@ -1,0 +1,115 @@
+@use '../../shared/styles/variables' as *;
+
+:host {
+  display: inline-flex;
+}
+
+.status-menu__trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: $color-text-muted;
+  font: inherit;
+  cursor: pointer;
+
+  // Zona de toque de 44px sin agrandar la etiqueta.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 50% -0.5rem auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  &:hover {
+    color: $color-text;
+    filter: brightness(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-primary;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+}
+
+.status-menu__chevron {
+  flex: none;
+}
+
+.status-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 14rem;
+  max-width: min(20rem, calc(100vw - 16px));
+  padding: 0.35rem;
+  border: 1px solid #d5e3ec;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(15 35 50 / 18%);
+}
+
+.status-menu__item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: $color-text;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  small {
+    color: $color-text-muted;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background: #eef5f9;
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px $color-primary;
+  }
+
+  &--primary {
+    background: #e3f2fa;
+    color: #0b5f86;
+
+    &:hover,
+    &:focus-visible {
+      background: #d3eaf6;
+    }
+  }
+
+  &--danger {
+    color: #b91c1c;
+  }
+
+  &[aria-disabled='true'] {
+    background: transparent;
+    color: $color-text-muted;
+    cursor: not-allowed;
+  }
+}

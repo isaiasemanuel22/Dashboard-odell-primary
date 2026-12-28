@@ -1,22 +1,25 @@
-<a
+<article
   class="omc"
   [class.omc--overdue]="overdue()"
-  [routerLink]="['/pedidos', order().id]"
-  [attr.aria-label]="accessibleName()"
 >
+  <a
+    class="omc__link"
+    [routerLink]="['/pedidos', order().id]"
+    [attr.aria-label]="accessibleName()"
+  ></a>
   <div class="omc__row">
     <span class="omc__meta">{{ summaryMeta() }}</span>
     @if (overdue()) {
       <span class="m-pill m-pill--d">{{ overdueLabel() }}</span>
     } @else {
-      <span [class]="statusPillClass()">{{ statusLabel() }}</span>
+      <ng-container [ngTemplateOutlet]="status" />
     }
   </div>
 
   <div class="omc__row omc__row--customer">
     <strong class="omc__customer">{{ order().customerName }}</strong>
     @if (overdue()) {
-      <span [class]="statusPillClass()">{{ statusLabel() }}</span>
+      <ng-container [ngTemplateOutlet]="status" />
     }
   </div>
 
@@ -54,4 +57,16 @@
       }
     </span>
   </div>
-</a>
+</article>
+
+<ng-template #status>
+  <app-status-menu
+    class="omc__menu"
+    [options]="statusOptions()"
+    [statusLabel]="statusLabel()"
+    [busy]="statusBusy()"
+    (selected)="statusAction.emit($event)"
+  >
+    <span [class]="statusPillClass()">{{ statusLabel() }}</span>
+  </app-status-menu>
+</ng-template>

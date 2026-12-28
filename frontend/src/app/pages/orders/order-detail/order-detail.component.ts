@@ -30,6 +30,8 @@ import {
 import { RealtimeEvent } from '../../../core/models/realtime.model';
 import { UserAccessService } from '../../../core/services/user-access.service';
 import { SuppliesService } from '../../../core/services/supplies.service';
+import { OrderStatusActionsService } from '../../../core/services/order-status-actions.service';
+import { orderStatusOptions } from '../../../shared/utils/status-options.util';
 import { OrdersService } from '../../../core/services/orders.service';
 import { PrintJobsService } from '../../../core/services/print-jobs.service';
 import { CustomerCatalogService } from '../../../core/services/customer-catalog.service';
@@ -61,7 +63,6 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error';
 import {
   ORDER_DESCRIPTION_MAX_LENGTH,
   calculateOrderDiscount,
-  cancelOrderConfirmMessage,
   formatOrderMobileDeliveryLabel,
   isDesignService,
   orderBalanceAmount,
@@ -112,6 +113,10 @@ import {
   salesChannelLabel,
   treasuryAccountLabel,
 } from '../../../shared/utils/v1-labels.util';
+import {
+  StatusMenuComponent,
+  type StatusMenuOption,
+} from '../../../components/status-menu/status-menu.component';
 import { OrderDetailHistoryComponent } from './order-detail-history/order-detail-history.component';
 import { OrderDetailInvoiceComponent } from './order-detail-invoice/order-detail-invoice.component';
 import { OrderDetailPaymentsComponent } from './order-detail-payments/order-detail-payments.component';
@@ -138,6 +143,7 @@ type MobileAccordionKey =
   selector: 'app-order-detail',
   standalone: true,
   imports: [
+    StatusMenuComponent,
     CdkTrapFocus,
     LossSaleNoticeComponent,
     DocumentAttachmentsViewComponent,
@@ -176,6 +182,7 @@ type MobileAccordionKey =
 })
 export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
+  private readonly statusActions = inject(OrderStatusActionsService);
   private readonly ordersService = inject(OrdersService);
   private readonly userAccess = inject(UserAccessService);
   private readonly printJobsService = inject(PrintJobsService);
@@ -1098,56 +1105,24 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
       });
   }
 
-  cancelOrder(): void {
+  get statusOptions(): StatusMenuOption[] {
+    return this.order ? orderStatusOptions(this.order) : [];
+  }
+
+  /** Cambio de estado desde la etiqueta del pedido. */
+  async onStatusAction(action: string): Promise<void> {
     if (!this.order || this.statusLoading) return;
-    if (this.order.status === OrderStatus.CANCELADO) return;
-
     const orderId = this.order.id;
-    this.formDialogs
-      .openConfirm({
-        title: 'Cancelar pedido',
-        message: cancelOrderConfirmMessage(this.order),
-        confirmLabel: 'Cancelar pedido',
-        cancelLabel: 'Volver',
-        confirmVariant: 'delete',
-      })
-      .subscribe((confirmed) => {
-        if (!confirmed || !this.order || this.order.id !== orderId) return;
+    this.statusLoading = true;
+    this.cdr.markForCheck();
+    const changed = await this.statusActions.run(this.order, action);
+    this.statusLoading = false;
+    this.cdr.markForCheck();
+    if (changed && this.order?.id === orderId) this.loadOrder(orderId);
+  }
 
-        const previousStatus = this.order.status;
-        this.statusLoading = true;
-        this.cdr.markForCheck();
-
-        this.ordersService
-          .updateOrderStatus(orderId, OrderStatus.CANCELADO)
-          .subscribe({
-            next: (updated) => {
-              this.statusLoading = false;
-              this.order = updated;
-              this.tasks = [];
-              this.loadOrder(updated.id);
-              this.cdr.markForCheck();
-            },
-            error: (err) => {
-              this.statusLoading = false;
-              if (this.order?.id === orderId) {
-                this.order = { ...this.order, status: previousStatus };
-              }
-              this.cdr.markForCheck();
-              this.formDialogs
-                .openConfirm({
-                  title: 'No se pudo cancelar',
-                  message: extractApiErrorMessage(
-                    err,
-                    'No se pudo cancelar el pedido',
-                  ),
-                  confirmLabel: 'Entendido',
-                  alertOnly: true,
-                })
-                .subscribe();
-            },
-          });
-      });
+  cancelOrder(): void {
+    void this.onStatusAction('cancelar');
   }
 
   openEdit(): void {

@@ -1,11 +1,14 @@
-<a
+<article
   class="qmc"
-  [routerLink]="['/presupuestos', quote().id]"
-  [attr.aria-label]="accessibleName()"
 >
+  <a
+    class="qmc__link"
+    [routerLink]="['/presupuestos', quote().id]"
+    [attr.aria-label]="accessibleName()"
+  ></a>
   <div class="qmc__row">
     <span class="qmc__meta">{{ metaLabel() }}</span>
-    <span [class]="statusPillClass()">{{ statusLabel() }}</span>
+    <ng-container [ngTemplateOutlet]="status" />
   </div>
 
   <div class="qmc__row qmc__row--customer">
@@ -19,4 +22,16 @@
     <span class="qmc__hint">{{ contextHint() }}</span>
     <strong class="qmc__total">{{ quote().total | currencyArs }}</strong>
   </div>
-</a>
+</article>
+
+<ng-template #status>
+  <app-status-menu
+    class="qmc__menu"
+    [options]="statusOptions()"
+    [statusLabel]="statusLabel()"
+    [busy]="statusBusy()"
+    (selected)="statusAction.emit($event)"
+  >
+    <span [class]="statusPillClass()">{{ statusLabel() }}</span>
+  </app-status-menu>
+</ng-template>

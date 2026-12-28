@@ -20,6 +20,12 @@ import {
 } from '../../../core/models';
 import { CustomersService } from '../../../core/services/customers.service';
 import { QuotesService } from '../../../core/services/quotes.service';
+import { QuoteStatusActionsService } from '../../../core/services/quote-status-actions.service';
+import { quoteStatusOptions } from '../../../shared/utils/status-options.util';
+import {
+  StatusMenuComponent,
+  type StatusMenuOption,
+} from '../../../components/status-menu/status-menu.component';
 import { RealtimeService } from '../../../core/services/realtime.service';
 import { FormDialogService } from '../../../modals/public-api';
 import {
@@ -79,7 +85,7 @@ import {
 import { resolveLinePrintUnitPrice } from '../../../shared/utils/design-print.util';
 import { DEPOSIT_FACTOR } from '../../../shared/utils/quote-document.util';
 import { salesChannelLabel } from '../../../shared/utils/v1-labels.util';
-import { QUOTE_STATUS_LABELS, serviceTypeLabel } from '../../../shared/constants/labels';
+import { serviceTypeLabel } from '../../../shared/constants/labels';
 import {
   CurrencyArsPipe,
   DateShortPipe,
@@ -93,6 +99,7 @@ import { DocumentAttachmentsViewComponent } from '../../../components/document-a
   selector: 'app-quote-detail',
   standalone: true,
   imports: [
+    StatusMenuComponent,
     LossSaleNoticeComponent,
     DocumentAttachmentsViewComponent,
     WhatsAppNotifyComponent,
@@ -121,6 +128,7 @@ export class QuoteDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly quotesService = inject(QuotesService);
+  private readonly quoteStatusActions = inject(QuoteStatusActionsService);
   private readonly customersService = inject(CustomersService);
   private readonly formDialogs = inject(FormDialogService);
   private readonly realtime = inject(RealtimeService);
@@ -192,14 +200,6 @@ export class QuoteDetailComponent implements OnInit {
   readonly noLinesHint =
     'Sin líneas todavía — editá el borrador para agregarlas';
 
-  /** Pasar a Enviado o Aceptado exige al menos una línea. */
-  statusNeedsLines(status: QuoteStatus): boolean {
-    return (
-      this.hasNoLines &&
-      (status === QuoteStatus.ENVIADO || status === QuoteStatus.ACEPTADO)
-    );
-  }
-
   get expired(): boolean {
     return !!this.quote && isQuoteExpired(this.quote);
   }
@@ -211,20 +211,6 @@ export class QuoteDetailComponent implements OnInit {
 
   get statusLabel(): string {
     return this.quote ? quoteStatusLabelFor(this.quote) : '';
-  }
-
-  /** Aceptar bloqueado: sin líneas o vencido. */
-  acceptBlocked(status: QuoteStatus): boolean {
-    return (
-      this.statusNeedsLines(status) ||
-      (status === QuoteStatus.ACEPTADO && this.expired)
-    );
-  }
-
-  statusBlockedHint(status: QuoteStatus): string | null {
-    if (this.statusNeedsLines(status)) return this.noLinesHint;
-    if (status === QuoteStatus.ACEPTADO && this.expired) return this.expiredHint;
-    return null;
   }
 
   get whatsappHref(): string {
@@ -582,47 +568,6 @@ export class QuoteDetailComponent implements OnInit {
     }
   }
 
-  /** Opciones del selector de estado (actual + transiciones, sin cancelado). */
-  mobileStatusOptions(): Array<{ status: QuoteStatus; label: string }> {
-    if (!this.quote || !this.editable) return [];
-    const current = this.quote.status;
-    const allowed = new Set<QuoteStatus>([
-      current,
-      ...this.statusActions()
-        .map((a) => a.status)
-        .filter((s) => s !== QuoteStatus.CANCELADO),
-    ]);
-    const order = [
-      QuoteStatus.BORRADOR,
-      QuoteStatus.ENVIADO,
-      QuoteStatus.ACEPTADO,
-      QuoteStatus.RECHAZADO,
-    ];
-    return order
-      .filter((status) => allowed.has(status))
-      .map((status) => ({
-        status,
-        label: QUOTE_STATUS_LABELS[status],
-      }));
-  }
-
-  statusActions(): Array<{ status: QuoteStatus; label: string }> {
-    if (!this.quote || !this.editable) return [];
-    return (
-      [
-        QuoteStatus.ENVIADO,
-        QuoteStatus.ACEPTADO,
-        QuoteStatus.RECHAZADO,
-        QuoteStatus.CANCELADO,
-      ] as const
-    )
-      .filter((status) => status !== this.quote!.status)
-      .map((status) => ({
-        status,
-        label: QUOTE_STATUS_LABELS[status],
-      }));
-  }
-
   readonly wholesaleFloorNote = WHOLESALE_FLOOR_NOTE;
 
   lineWholesaleFloored(item: QuoteItem): boolean {
@@ -712,60 +657,24 @@ export class QuoteDetailComponent implements OnInit {
       return;
     }
     if (this.editable && !this.expired) {
-      this.updateStatus(QuoteStatus.ACEPTADO);
+      void this.updateStatus(QuoteStatus.ACEPTADO);
     }
   }
 
-  updateStatus(status: QuoteStatus): void {
-    if (!this.quote || this.statusLoading) return;
-    if (status === this.quote.status) return;
-    if (this.acceptBlocked(status)) return;
-    if (status === QuoteStatus.ACEPTADO) {
-      const createsProduct = this.quote.items.some((item) => !item.productId);
-      const message = createsProduct
-        ? 'Aceptar crea el pedido y, si la línea no tiene producto de catálogo, un producto sin publicar. ¿Seguir?'
-        : 'Aceptar crea el pedido a partir de este presupuesto. ¿Seguir?';
-      this.formDialogs
-        .openConfirm({
-          title: 'Aceptar presupuesto',
-          message,
-          confirmLabel: 'Aceptar',
-        })
-        .subscribe((confirmed) => {
-          if (confirmed) this.applyStatus(status);
-        });
-      return;
-    }
-    this.applyStatus(status);
+  get statusOptions(): StatusMenuOption[] {
+    return this.quote ? quoteStatusOptions(this.quote) : [];
   }
 
-  private applyStatus(status: QuoteStatus): void {
+  /** Cambio de estado desde la etiqueta o el menú «Más acciones». */
+  async updateStatus(action: string): Promise<void> {
     if (!this.quote || this.statusLoading) return;
+    const quoteId = this.quote.id;
     this.statusLoading = true;
     this.cdr.markForCheck();
-
-    this.quotesService.updateQuoteStatus(this.quote.id, status).subscribe({
-      next: (updated) => {
-        this.quote = updated;
-        this.statusLoading = false;
-        this.cdr.markForCheck();
-        if (updated.orderId) {
-          void this.router.navigate(['/pedidos', updated.orderId]);
-        }
-      },
-      error: (err) => {
-        this.statusLoading = false;
-        this.cdr.markForCheck();
-        this.formDialogs
-          .openConfirm({
-            title: 'No se pudo actualizar',
-            message: extractApiErrorMessage(err, 'No se pudo actualizar el estado'),
-            confirmLabel: 'Entendido',
-            alertOnly: true,
-          })
-          .subscribe();
-      },
-    });
+    const updated = await this.quoteStatusActions.run(this.quote, action);
+    this.statusLoading = false;
+    if (updated && this.quote?.id === quoteId) this.quote = updated;
+    this.cdr.markForCheck();
   }
 
   deleteQuote(): void {
@@ -813,12 +722,12 @@ export class QuoteDetailComponent implements OnInit {
 
   onMobileReturnToDraft(): void {
     this.closeMobileActions();
-    this.updateStatus(QuoteStatus.BORRADOR);
+    void this.updateStatus(QuoteStatus.BORRADOR);
   }
 
   onMobileCancelStatus(): void {
     this.closeMobileActions();
-    this.updateStatus(QuoteStatus.CANCELADO);
+    void this.updateStatus(QuoteStatus.CANCELADO);
   }
 
   onMobileDelete(): void {

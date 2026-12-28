@@ -21,6 +21,9 @@ import {
   injectMobileListPersistence,
 } from '../../core/services/mobile-list-state.service';
 import { QuotesService } from '../../core/services/quotes.service';
+import { QuoteStatusActionsService } from '../../core/services/quote-status-actions.service';
+import { quoteStatusOptions } from '../../shared/utils/status-options.util';
+import { StatusMenuComponent } from '../../components/status-menu/status-menu.component';
 import { RealtimeService } from '../../core/services/realtime.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { removeById, upsertById } from '../../core/utils/replace-in-store';
@@ -87,6 +90,7 @@ interface QuotesMobileListState {
     MobileListToolbarComponent,
     QuoteCardComponent,
     QuoteMobileCardComponent,
+    StatusMenuComponent,
     ...DB_DATA_TABLE,
   ],
   templateUrl: './quotes.component.html',
@@ -95,6 +99,7 @@ interface QuotesMobileListState {
 })
 export class QuotesComponent implements OnInit {
   private readonly quotesService = inject(QuotesService);
+  private readonly statusActions = inject(QuoteStatusActionsService);
   private readonly realtime = inject(RealtimeService);
   private readonly formDialogs = inject(FormDialogService);
   private readonly destroyRef = inject(DestroyRef);
@@ -108,6 +113,9 @@ export class QuotesComponent implements OnInit {
   quotes: Quote[] = [];
   loadError = false;
   loading = true;
+  /** Presupuesto con un cambio de estado en curso. */
+  statusBusyId: string | null = null;
+  readonly statusOptions = quoteStatusOptions;
   search = '';
   mobileChip: QuoteMobileChip = 'abiertos';
   mobileSheetFilters: QuoteMobileSheetFilters = emptyQuoteMobileSheetFilters();
@@ -247,7 +255,18 @@ export class QuotesComponent implements OnInit {
     });
   }
 
-  private statusBadge(quote: Quote): OdlBadge {
+  /** Cambio de estado desde la etiqueta del presupuesto. */
+  async onStatusAction(quote: Quote, action: string): Promise<void> {
+    if (this.statusBusyId) return;
+    this.statusBusyId = quote.id;
+    this.cdr.markForCheck();
+    const updated = await this.statusActions.run(quote, action);
+    this.statusBusyId = null;
+    if (updated) this.onQuoteSaved(updated);
+    this.cdr.markForCheck();
+  }
+
+  protected statusBadge(quote: Quote): OdlBadge {
     return isQuoteExpired(quote)
       ? { label: QUOTE_EXPIRED_LABEL, tone: 'danger' }
       : quoteStatusBadge(quote.status);

@@ -52,7 +52,14 @@
     <div class="m-body qd-m__body" [class.m-has-dock]="showMobileDock">
       <section class="m-card" aria-label="Resumen del presupuesto">
         <div class="m-ln">
-          <span [class]="statusPillClass">{{ statusLabel }}</span>
+          <app-status-menu
+            [options]="statusOptions"
+            [statusLabel]="statusLabel"
+            [busy]="statusLoading || generatingOrder"
+            (selected)="updateStatus($event)"
+          >
+            <span [class]="statusPillClass">{{ statusLabel }}</span>
+          </app-status-menu>
           <span class="m-lbl">{{ mobileValidityLabel }}</span>
         </div>
 
@@ -89,21 +96,6 @@
           </div>
         }
 
-        @if (mobileStatusOptions().length) {
-          <div class="qd-m__seg" role="group" aria-label="Cambiar estado">
-            @for (opt of mobileStatusOptions(); track opt.status) {
-              <button
-                type="button"
-                [class.on]="quote.status === opt.status"
-                [disabled]="statusLoading || acceptBlocked(opt.status)"
-                [attr.title]="statusBlockedHint(opt.status)"
-                (click)="updateStatus(opt.status)"
-              >
-                {{ opt.label }}
-              </button>
-            }
-          </div>
-        }
       </section>
 
       <h2 class="m-sec-t">Líneas</h2>
@@ -297,10 +289,17 @@
         <a routerLink="/presupuestos" class="back-link">← Presupuestos</a>
         <div class="title-row">
           <h2>Presupuesto {{ quote.id }}</h2>
-          <db-status-badge
-            [statusClass]="statusBadgeClass"
-            [label]="statusLabel"
-          />
+          <app-status-menu
+            [options]="statusOptions"
+            [statusLabel]="statusLabel"
+            [busy]="statusLoading || generatingOrder"
+            (selected)="updateStatus($event)"
+          >
+            <db-status-badge
+              [statusClass]="statusBadgeClass"
+              [label]="statusLabel"
+            />
+          </app-status-menu>
         </div>
         <p class="meta-line">
           Fecha: {{ quote.quotedAt | dateShort }} · Creado: {{ quote.createdAt | dateShort }}
@@ -444,25 +443,6 @@
                 variant="secondary"
                 format="soft"
                 (clicked)="openEdit()"
-              />
-              @for (action of statusActions(); track action.status) {
-                <db-button
-                  [label]="action.label"
-                  variant="primary-outline"
-                  format="soft"
-                  [disabled]="statusLoading || acceptBlocked(action.status)"
-                  [attr.title]="statusBlockedHint(action.status)"
-                  (clicked)="updateStatus(action.status)"
-                />
-              }
-            }
-            @if (quote.status === QuoteStatus.RECHAZADO) {
-              <db-button
-                label="Volver a borrador"
-                variant="primary-outline"
-                format="soft"
-                [disabled]="statusLoading"
-                (clicked)="updateStatus(QuoteStatus.BORRADOR)"
               />
             }
             @if (quote.status !== 'aceptado') {
