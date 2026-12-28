@@ -74,7 +74,13 @@ const PATH_RULES: PathRule[] = [
   {
     matches: (path) => path.includes('/tiendanube/products'),
     meta: {
-      collections: ['products', 'brands', 'tiendanubeLinks'],
+      collections: [
+        'categories',
+        'products',
+        'brands',
+        'tiendanubeLinks',
+        'tiendanubeCategoryLinks',
+      ],
       scopes: ['products'],
       entity: 'product',
     },
@@ -90,7 +96,7 @@ const PATH_RULES: PathRule[] = [
   {
     matches: (path) => path.includes('/categories'),
     meta: {
-      collections: ['categories', 'products'],
+      collections: ['categories', 'products', 'tiendanubeCategoryLinks'],
       scopes: ['products'],
       entity: 'category',
     },

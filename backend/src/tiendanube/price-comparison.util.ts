@@ -1,4 +1,5 @@
 import { Product } from '../common/interfaces';
+import { normalizeName } from '../common/utils/normalize-name.util';
 import { productSalePrice } from '../common/utils/product-discount.util';
 import type {
   TiendanubeProduct,
@@ -54,16 +55,7 @@ const STATUS_ORDER: PriceComparisonStatus[] = [
   'equal',
 ];
 
-/** Sin tildes, mayúsculas ni espacios repetidos. La ñ se conserva. */
-export function normalizeProductName(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/(?!(?<=n)\u0303)\p{Diacritic}/giu, '')
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export const normalizeProductName = normalizeName;
 
 export function localizedText(
   text: TiendanubeText | undefined,

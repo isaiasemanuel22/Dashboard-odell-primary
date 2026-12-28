@@ -39,6 +39,8 @@ export interface Category {
   id: string;
   name: string;
   productTypes: ProductType[];
+  /** Categoría principal; hay un solo nivel. */
+  parentId?: string | null;
   createdAt: string;
 }
 
@@ -1690,5 +1692,13 @@ export interface TiendanubeProductLink {
   /** null = el producto se borró en Odell. */
   productId: string | null;
   imported: boolean;
+  createdAt: string;
+}
+
+/** Categoría de la tienda ya copiada. `id` es el id en la tienda (§29.6). */
+export interface TiendanubeCategoryLink {
+  id: string;
+  /** null = la categoría se borró en Odell. */
+  categoryId: string | null;
   createdAt: string;
 }

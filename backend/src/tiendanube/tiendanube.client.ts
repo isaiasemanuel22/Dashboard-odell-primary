@@ -38,7 +38,14 @@ export interface TiendanubeProduct {
   variants?: TiendanubeVariant[];
   description?: TiendanubeText;
   images?: TiendanubeImage[];
-  categories?: Array<{ name?: TiendanubeText }>;
+  categories?: TiendanubeCategory[];
+}
+
+export interface TiendanubeCategory {
+  id?: number;
+  name?: TiendanubeText;
+  /** Id de la categoría madre; null o 0 en las principales. */
+  parent?: number | null;
 }
 
 /** Falla de la tienda. El mensaje es propio: nunca lleva el token ni el cuerpo. */
@@ -83,13 +90,29 @@ export class TiendanubeClient {
     if (!Array.isArray(data)) throw new TiendanubeError(response.status);
   }
 
-  async listProducts(): Promise<TiendanubeProduct[]> {
-    const products: TiendanubeProduct[] = [];
+  listProducts(): Promise<TiendanubeProduct[]> {
+    return this.listAll<TiendanubeProduct>(
+      'products',
+      'La tienda tiene demasiados productos para compararlos de una vez.',
+    );
+  }
+
+  listCategories(): Promise<TiendanubeCategory[]> {
+    return this.listAll<TiendanubeCategory>(
+      'categories',
+      'La tienda tiene demasiadas categorías para copiarlas de una vez.',
+    );
+  }
+
+  private async listAll<T>(resource: string, tooMany: string): Promise<T[]> {
+    const items: T[] = [];
     let page = 1;
     for (let request = 0; request < MAX_PAGES; request++) {
       let result: { response: Response; data: unknown };
       try {
-        result = await this.get(`/products?page=${page}&per_page=${PER_PAGE}`);
+        result = await this.get(
+          `/${resource}?page=${page}&per_page=${PER_PAGE}`,
+        );
       } catch (error) {
         // Pasada la última página puede contestar 404: es el fin.
         if (
@@ -97,21 +120,19 @@ export class TiendanubeClient {
           error instanceof TiendanubeError &&
           error.status === 404
         ) {
-          return products;
+          return items;
         }
         throw error;
       }
       const { response, data } = result;
       if (!Array.isArray(data)) throw new TiendanubeError(response.status);
-      products.push(...(data as TiendanubeProduct[]));
-      const next = nextPage(response, page, data.length, products.length);
-      if (next === null) return products;
+      items.push(...(data as T[]));
+      const next = nextPage(response, page, data.length, items.length);
+      if (next === null) return items;
       page = next;
     }
-    // Mejor fallar que comparar contra un catálogo recortado.
-    throw new Error(
-      'La tienda tiene demasiados productos para compararlos de una vez.',
-    );
+    // Mejor fallar que trabajar con un listado recortado.
+    throw new Error(tooMany);
   }
 
   private async get(

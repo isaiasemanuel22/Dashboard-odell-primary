@@ -120,6 +120,7 @@ export function createEmptyState(): StoreState {
     chatConversations: [],
     chatMessages: [],
     tiendanubeLinks: [],
+    tiendanubeCategoryLinks: [],
   };
 }
 
@@ -1146,6 +1147,7 @@ export function createSeedState(): StoreState {
     chatConversations: seedChats.chatConversations,
     chatMessages: seedChats.chatMessages,
     tiendanubeLinks: [],
+    tiendanubeCategoryLinks: [],
   };
   adoptLegacyBrandNames(state);
   adoptLegacySuppliers(state);

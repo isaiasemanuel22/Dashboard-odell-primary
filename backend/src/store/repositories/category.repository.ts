@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ProductType } from '../../common/enums';
 import { Category } from '../../common/interfaces';
+import { normalizeName } from '../../common/utils/normalize-name.util';
 import { StoreService } from '../store.service';
 
 @Injectable()
@@ -17,17 +18,26 @@ export class CategoryRepository {
   }
 
   nameExists(name: string, excludeId?: string): boolean {
-    const normalized = name.toLowerCase();
+    const normalized = normalizeName(name);
     return this.store.categories.some(
-      (c) => c.name.toLowerCase() === normalized && c.id !== excludeId,
+      (c) => normalizeName(c.name) === normalized && c.id !== excludeId,
     );
   }
 
-  create(data: { name: string; productTypes: ProductType[] }): Category {
+  childrenOf(id: string): Category[] {
+    return this.store.categories.filter((c) => c.parentId === id);
+  }
+
+  create(data: {
+    name: string;
+    productTypes: ProductType[];
+    parentId?: string | null;
+  }): Category {
     const category: Category = {
       id: this.store.nextId('cat', this.store.categories),
       name: data.name,
       productTypes: data.productTypes,
+      parentId: data.parentId ?? null,
       createdAt: new Date().toISOString(),
     };
     this.store.categories.push(category);

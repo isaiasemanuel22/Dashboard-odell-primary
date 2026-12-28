@@ -18,6 +18,7 @@ import {
   Supply,
   SupplyMovement,
   TiendanubeProductLink,
+  TiendanubeCategoryLink,
   TreasuryExpense,
 } from '../common/interfaces';
 
@@ -42,4 +43,5 @@ export interface StoreState {
   chatConversations: ChatConversation[];
   chatMessages: ChatMessage[];
   tiendanubeLinks?: TiendanubeProductLink[];
+  tiendanubeCategoryLinks?: TiendanubeCategoryLink[];
 }

@@ -5,22 +5,39 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type { Category, Product } from '../common/interfaces';
 import { ProductsService } from '../products/products.service';
-import { TiendanubeLinkRepository } from '../store/repositories';
+import {
+  TiendanubeCategoryLinkRepository,
+  TiendanubeLinkRepository,
+} from '../store/repositories';
 import { StorePersistenceService } from '../store/store-persistence.service';
 import { StoreService } from '../store/store.service';
-import { matchStoreProducts } from './price-comparison.util';
+import { cleanupKey, IGNORED_PRODUCTS } from './category-cleanup';
+import { matchStoreProducts, storeProductName } from './price-comparison.util';
 import type { StoreMatch } from './price-comparison.util';
-import { toImportedProduct } from './store-product.util';
-import type { TiendanubeProduct } from './tiendanube.client';
+import { copyStoreCategories, needsCategories } from './store-categories.util';
+import type { CategoryUser } from './store-categories.util';
+import { storeProductType, toImportedProduct } from './store-product.util';
+import type {
+  TiendanubeCategory,
+  TiendanubeProduct,
+} from './tiendanube.client';
 
 type SkipReason = 'sizes' | 'ambiguous' | 'deleted' | 'error';
+
+export interface StoreCatalog {
+  products: TiendanubeProduct[];
+  categories: TiendanubeCategory[];
+}
 
 export interface MissingProducts {
   missing: { storeProductId: number; name: string }[];
   toLink: { storeProductId: number; productId: string; name: string }[];
   waitingSizes: { storeProductId: number; name: string }[];
   notImportable: { storeProductId: number; name: string; message: string }[];
+  categoriesToCopy: string[];
+  toCategorize: { productId: string; name: string }[];
 }
 
 export interface ImportResult {
@@ -33,6 +50,8 @@ export interface ImportResult {
     reason: SkipReason;
     message: string;
   }[];
+  categoriesCreated: string[];
+  categorized: { productId: string; name: string }[];
 }
 
 const SKIP_MESSAGES = {
@@ -50,16 +69,12 @@ const NOT_SAVED_MESSAGE =
   'Los productos no se pudieron guardar. Probá de nuevo en un momento.';
 
 type Plan = Array<
-  | { action: 'none' }
-  | {
-      action: 'link';
-      match: StoreMatch<{ id: string; name: string }>;
-      productId: string;
-    }
-  | { action: 'create'; match: StoreMatch<{ id: string; name: string }> }
+  | { action: 'none'; match: StoreMatch<Product>; product: Product }
+  | { action: 'link'; match: StoreMatch<Product>; product: Product }
+  | { action: 'create'; match: StoreMatch<Product> }
   | {
       action: 'skip';
-      match: StoreMatch<{ id: string; name: string }>;
+      match: StoreMatch<Product>;
       reason: SkipReason;
       message: string;
     }
@@ -75,6 +90,16 @@ function looseName(name: string): string {
     .toLowerCase();
 }
 
+/** El producto de la tienda con el tipo que tiene o tendrá en Odell. */
+function user(step: Plan[number]): CategoryUser {
+  const product = step.match.store;
+  const type =
+    step.action === 'none' || step.action === 'link'
+      ? step.product.type
+      : storeProductType(product);
+  return { product, type };
+}
+
 /** Trae a Odell los productos de la tienda que faltan (§29.6). */
 @Injectable()
 export class TiendanubeImportService {
@@ -84,18 +109,42 @@ export class TiendanubeImportService {
   constructor(
     private readonly store: StoreService,
     private readonly links: TiendanubeLinkRepository,
+    private readonly categoryLinks: TiendanubeCategoryLinkRepository,
     private readonly products: ProductsService,
     private readonly persistence: StorePersistenceService,
   ) {}
 
-  preview(storeProducts: TiendanubeProduct[]): MissingProducts {
+  preview(catalog: StoreCatalog): MissingProducts {
     const result: MissingProducts = {
       missing: [],
       toLink: [],
       waitingSizes: [],
       notImportable: [],
+      categoriesToCopy: [],
+      toCategorize: [],
     };
-    for (const step of this.plan(storeProducts)) {
+    const plan = this.plan(catalog.products);
+    // Sobre copias: la vista previa no cambia nada.
+    const copy = this.copyCategories(
+      catalog,
+      plan,
+      this.store.categories.map((category) => ({ ...category })),
+      [...this.categoryLinks.findAll()],
+      new Date().toISOString(),
+    );
+    const categorized = new Set<string>();
+    for (const step of plan) {
+      if (step.action === 'create') copy.categoryIdsFor(user(step));
+      if (step.action !== 'none' && step.action !== 'link') continue;
+      const { id, name } = step.product;
+      if (categorized.has(id) || !needsCategories(step.product)) continue;
+      if (!copy.categoryIdsFor(user(step)).length) continue;
+      categorized.add(id);
+      result.toCategorize.push({ productId: id, name });
+    }
+    result.categoriesToCopy = copy.createdNames();
+
+    for (const step of plan) {
       if (step.action === 'none') continue;
       const item = {
         storeProductId: step.match.store.id,
@@ -103,7 +152,7 @@ export class TiendanubeImportService {
       };
       if (step.action === 'create') result.missing.push(item);
       else if (step.action === 'link') {
-        result.toLink.push({ ...item, productId: step.productId });
+        result.toLink.push({ ...item, productId: step.product.id });
       } else if (step.reason === 'sizes') result.waitingSizes.push(item);
       else if (step.reason !== 'deleted') {
         result.notImportable.push({ ...item, message: step.message });
@@ -113,33 +162,59 @@ export class TiendanubeImportService {
   }
 
   assertReady(): void {
-    if (!this.persistence.isCollectionAvailable('tiendanubeLinks')) {
+    const collections = [
+      'categories',
+      'tiendanubeLinks',
+      'tiendanubeCategoryLinks',
+    ] as const;
+    if (!collections.every((c) => this.persistence.isCollectionAvailable(c))) {
       throw new BadRequestException(NOT_READY_MESSAGE);
     }
   }
 
   /** Un pedido simultáneo recibe el resultado del que ya está corriendo. */
-  import(load: () => Promise<TiendanubeProduct[]>): Promise<ImportResult> {
+  import(load: () => Promise<StoreCatalog>): Promise<ImportResult> {
     this.running ??= this.run(load).finally(() => {
       this.running = null;
     });
     return this.running;
   }
 
-  private async run(
-    load: () => Promise<TiendanubeProduct[]>,
-  ): Promise<ImportResult> {
+  private async run(load: () => Promise<StoreCatalog>): Promise<ImportResult> {
     this.assertReady();
-    const storeProducts = await load();
+    const catalog = await load();
     const now = new Date().toISOString();
     const result: ImportResult = {
       importedAt: now,
       created: [],
       linked: [],
       skipped: [],
+      categoriesCreated: [],
+      categorized: [],
     };
+    const plan = this.plan(catalog.products);
+    const copy = this.copyCategories(
+      catalog,
+      plan,
+      this.store.categories,
+      this.categoryLinks.findAll(),
+      now,
+    );
 
-    for (const step of this.plan(storeProducts)) {
+    for (const step of plan) {
+      if (step.action === 'none' || step.action === 'link') {
+        const { product } = step;
+        const categoryIds = needsCategories(product)
+          ? copy.categoryIdsFor(user(step))
+          : [];
+        if (categoryIds.length) {
+          product.categoryIds = categoryIds;
+          result.categorized.push({
+            productId: product.id,
+            name: product.name,
+          });
+        }
+      }
       if (step.action === 'none') continue;
       const { store, name } = step.match;
       const link = {
@@ -161,14 +236,14 @@ export class TiendanubeImportService {
       } else if (step.action === 'link') {
         this.links.save({
           ...link,
-          productId: step.productId,
+          productId: step.product.id,
           imported: false,
         });
-        result.linked.push({ productId: step.productId, name });
+        result.linked.push({ productId: step.product.id, name });
       } else {
         try {
           const product = this.products.createImported(
-            toImportedProduct(store, this.store.categories),
+            toImportedProduct(store, copy.categoryIdsFor(user(step))),
           );
           this.links.save({ ...link, productId: product.id, imported: true });
           result.created.push({ productId: product.id, name: product.name });
@@ -185,19 +260,44 @@ export class TiendanubeImportService {
       }
     }
 
+    result.categoriesCreated = copy.createdNames();
+
     const saved = await this.persistence.persistAndConfirm([
+      'categories',
       'products',
       'brands',
       'tiendanubeLinks',
+      'tiendanubeCategoryLinks',
     ]);
     if (!saved) throw new ServiceUnavailableException(NOT_SAVED_MESSAGE);
     return result;
   }
 
+  private copyCategories(
+    catalog: StoreCatalog,
+    plan: Plan,
+    categories: Category[],
+    links: ReturnType<TiendanubeCategoryLinkRepository['findAll']>,
+    now: string,
+  ) {
+    return copyStoreCategories({
+      storeCategories: catalog.categories,
+      users: plan
+        .filter((step) => step.action !== 'skip' || step.reason !== 'deleted')
+        .map(user),
+      categories,
+      links,
+      nextId: (list) => this.store.nextId('cat', list),
+      now,
+    });
+  }
+
   private plan(storeProducts: TiendanubeProduct[]): Plan {
-    const matches = matchStoreProducts<{ id: string; name: string }>(
+    const matches = matchStoreProducts<Product>(
       this.store.products,
-      storeProducts,
+      storeProducts.filter(
+        (p) => !IGNORED_PRODUCTS.has(cleanupKey(storeProductName(p))),
+      ),
       this.links.findAll(),
     );
     const taken = new Map<string, number>();
@@ -219,9 +319,9 @@ export class TiendanubeImportService {
       });
       switch (match.kind) {
         case 'linked':
-          return { action: 'none' };
+          return { action: 'none', match, product: match.product };
         case 'toLink':
-          return { action: 'link', match, productId: match.product.id };
+          return { action: 'link', match, product: match.product };
         case 'ambiguous':
           return skip('ambiguous', SKIP_MESSAGES.ambiguous);
         case 'deleted':

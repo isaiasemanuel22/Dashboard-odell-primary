@@ -18,6 +18,7 @@ import { TiendanubeImportService } from './tiendanube-import.service';
 import type {
   ImportResult,
   MissingProducts,
+  StoreCatalog,
 } from './tiendanube-import.service';
 import { TiendanubeClient, TiendanubeError } from './tiendanube.client';
 import type { TiendanubeProduct } from './tiendanube.client';
@@ -100,14 +101,14 @@ export class TiendanubeController {
 
   @Get('products/missing')
   async missingProducts(): Promise<MissingProducts> {
-    return this.importer.preview(await this.listStoreProducts());
+    return this.importer.preview(await this.loadStoreCatalog());
   }
 
   @AdminOnly()
   @Post('products/import')
   async importProducts(): Promise<ImportResult> {
     this.assertConfigured();
-    return this.importer.import(() => this.listStoreProducts());
+    return this.importer.import(() => this.loadStoreCatalog());
   }
 
   private assertConfigured(): void {
@@ -116,10 +117,21 @@ export class TiendanubeController {
     }
   }
 
-  private async listStoreProducts(): Promise<TiendanubeProduct[]> {
+  private listStoreProducts(): Promise<TiendanubeProduct[]> {
+    return this.read(() => this.client.listProducts());
+  }
+
+  private async loadStoreCatalog(): Promise<StoreCatalog> {
+    // De a una, para no chocar con el límite de consultas de la tienda.
+    const products = await this.listStoreProducts();
+    const categories = await this.read(() => this.client.listCategories());
+    return { products, categories };
+  }
+
+  private async read<T>(request: () => Promise<T>): Promise<T> {
     this.assertConfigured();
     try {
-      return await this.client.listProducts();
+      return await request();
     } catch (error) {
       // Siempre 502: un 401/403 de la tienda no es una sesión vencida nuestra.
       throw new BadGatewayException(this.describe(error));

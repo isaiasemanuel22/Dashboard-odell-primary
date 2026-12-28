@@ -17,4 +17,10 @@ export class UpdateCategoryDto {
   @IsArray()
   @IsEnum(ProductType, { each: true })
   productTypes?: ProductType[];
+
+  /** null la vuelve principal; omitido no cambia. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  parentId?: string | null;
 }

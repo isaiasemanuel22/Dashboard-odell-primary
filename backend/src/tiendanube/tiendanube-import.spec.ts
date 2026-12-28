@@ -1,7 +1,7 @@
 import { BadRequestException, Logger } from '@nestjs/common';
 import { ADMIN_ONLY_KEY } from '../auth/admin-only.decorator';
 import { ProductType } from '../common/enums';
-import { Category, Product } from '../common/interfaces';
+import { Product } from '../common/interfaces';
 import { PricingSyncService } from '../pricing/pricing-sync.service';
 import { ProductPricingService } from '../products/product-pricing.service';
 import { ProductsService } from '../products/products.service';
@@ -10,6 +10,7 @@ import {
   OrderRepository,
   ProductRepository,
   QuoteRepository,
+  TiendanubeCategoryLinkRepository,
   TiendanubeLinkRepository,
 } from '../store/repositories';
 import { StorePersistenceService } from '../store/store-persistence.service';
@@ -18,7 +19,10 @@ import { StoreService } from '../store/store.service';
 import { comparePrices } from './price-comparison.util';
 import { htmlToText, toImportedProduct } from './store-product.util';
 import { TiendanubeImportService } from './tiendanube-import.service';
-import type { TiendanubeProduct } from './tiendanube.client';
+import type {
+  TiendanubeCategory,
+  TiendanubeProduct,
+} from './tiendanube.client';
 import { TiendanubeController } from './tiendanube.controller';
 
 function item(
@@ -65,6 +69,8 @@ function setup(products: Product[] = [], ready = true) {
     orders: [],
     quotes: [],
     tiendanubeLinks: [],
+    categories: [],
+    tiendanubeCategoryLinks: [],
   });
   const calculator = new CostCalculatorService(store);
   const pricing = new ProductPricingService(calculator, store);
@@ -94,11 +100,18 @@ function setup(products: Product[] = [], ready = true) {
   const importer = new TiendanubeImportService(
     store,
     links,
+    new TiendanubeCategoryLinkRepository(store),
     service,
     persistence as unknown as StorePersistenceService,
   );
-  const run = (list: TiendanubeProduct[]) =>
-    importer.import(() => Promise.resolve(list));
+  const run = (
+    list: TiendanubeProduct[],
+    categories: TiendanubeCategory[] = [],
+  ) => importer.import(() => Promise.resolve({ products: list, categories }));
+  const preview = (
+    list: TiendanubeProduct[],
+    categories: TiendanubeCategory[] = [],
+  ) => importer.preview({ products: list, categories });
   return {
     store,
     service,
@@ -108,6 +121,7 @@ function setup(products: Product[] = [], ready = true) {
     importer,
     links,
     run,
+    preview,
   };
 }
 
@@ -126,21 +140,7 @@ describe('Importar de Tiendanube (§29.6)', () => {
     ).toBe('Título\nUno dos – é\n\n- A\n- B');
   });
 
-  it('convierte los campos, el tipo y las categorías', () => {
-    const categories: Category[] = [
-      {
-        id: 'c1',
-        name: 'Decoración',
-        productTypes: [ProductType.ESTAMPADO],
-        createdAt: '',
-      },
-      {
-        id: 'c2',
-        name: 'Gaming',
-        productTypes: [ProductType.FDM],
-        createdAt: '',
-      },
-    ];
+  it('convierte los campos y el tipo', () => {
     const data = toImportedProduct(
       item(1, 'Cuadro Luna', {
         description: { es: `<p>${'x'.repeat(2500)}</p>` },
@@ -158,7 +158,7 @@ describe('Importar de Tiendanube (§29.6)', () => {
           { id: 1, price: '900', promotional_price: '750', stock: null },
         ],
       }),
-      categories,
+      ['c1'],
     );
     expect(data).toMatchObject({
       type: ProductType.ESTAMPADO,
@@ -169,13 +169,10 @@ describe('Importar de Tiendanube (§29.6)', () => {
       published: true,
     });
     expect(data.description).toHaveLength(2000);
-    expect(toImportedProduct(item(2, 'Mate'), categories).type).toBe(
-      ProductType.FDM,
-    );
+    expect(toImportedProduct(item(2, 'Mate')).type).toBe(ProductType.FDM);
     expect(
       toImportedProduct(
         item(3, 'Azul', { categories: [{ name: { es: 'Remeras' } }] }),
-        categories,
       ).type,
     ).toBe(ProductType.ESTAMPADO);
   });
@@ -234,8 +231,8 @@ describe('Importar de Tiendanube (§29.6)', () => {
         ],
       }),
     ];
-    const { run, importer, service, store } = setup(products);
-    expect(importer.preview(list).toLink).toHaveLength(4);
+    const { run, preview, service, store } = setup(products);
+    expect(preview(list).toLink).toHaveLength(4);
     const result = await run(list);
     expect(result.linked.map((l) => l.productId)).toEqual([
       'prod-1',
@@ -266,7 +263,7 @@ describe('Importar de Tiendanube (§29.6)', () => {
   });
 
   it('saltea variantes, ambiguos y sin nombre', async () => {
-    const { run, importer, store } = setup([own('prod-1', 'Año')]);
+    const { run, preview: previewOf, store } = setup([own('prod-1', 'Año')]);
     const list = [
       item(1, 'Talles', {
         variants: [
@@ -279,7 +276,7 @@ describe('Importar de Tiendanube (§29.6)', () => {
       item(4, 'Ano'),
       item(5, ''),
     ];
-    const preview = importer.preview(list);
+    const preview = previewOf(list);
     expect(preview.missing).toEqual([]);
     expect(preview.waitingSizes).toEqual([
       { storeProductId: 1, name: 'Talles' },
@@ -299,7 +296,7 @@ describe('Importar de Tiendanube (§29.6)', () => {
   });
 
   it('lo borrado no vuelve, ni su vínculo pasa a un id reusado', async () => {
-    const { run, importer, service, store } = setup();
+    const { run, preview, service, store } = setup();
     const list = [item(1, 'Mate')];
     const { created } = await run(list);
     service.remove(created[0].productId);
@@ -308,11 +305,13 @@ describe('Importar de Tiendanube (§29.6)', () => {
     ]);
     store.products.push(own(created[0].productId, 'Nuevo'));
     expect(service.findOne(created[0].productId).costPending).toBeUndefined();
-    expect(importer.preview(list)).toEqual({
+    expect(preview(list)).toEqual({
       missing: [],
       toLink: [],
       waitingSizes: [],
       notImportable: [],
+      categoriesToCopy: [],
+      toCategorize: [],
     });
     expect((await run(list)).skipped).toEqual([
       expect.objectContaining({ reason: 'deleted' }),
@@ -384,6 +383,150 @@ describe('Importar de Tiendanube (§29.6)', () => {
   });
 });
 
+describe('Categorías de Tiendanube (§29.6)', () => {
+  const cat = (id: number, name: string, parent = 0): TiendanubeCategory => ({
+    id,
+    name: { es: name },
+    parent,
+  });
+  const storeCategories = [
+    cat(1, 'Deco'),
+    cat(2, 'Decoracion'),
+    cat(3, 'Herramientas'),
+    cat(4, 'Cutie Desing', 5),
+    cat(5, 'colaboraciónes'),
+    cat(6, 'Gaming'),
+    cat(7, 'Moda'),
+    cat(8, 'juguetes'),
+  ];
+  const inCategories = (...ids: number[]) => ({
+    categories: storeCategories.filter((c) => ids.includes(c.id!)),
+  });
+  const list = [
+    item(1, 'Mate', inCategories(1, 2, 3, 4)),
+    item(2, 'Pez diablo'),
+    item(3, 'Auriculares'),
+    item(4, 'Producto Prueba cybermonday'),
+    item(5, 'Buzo', {
+      ...inCategories(7),
+      variants: [
+        { id: 1, price: '1' },
+        { id: 2, price: '2' },
+      ],
+    }),
+    item(6, 'Cuadro', inCategories(6)),
+    item(7, 'Viejo', inCategories(6)),
+    item(8, 'Con categoria', inCategories(6)),
+  ];
+
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const odell = () =>
+    setup([
+      own('prod-1', 'Viejo'),
+      { ...own('prod-2', 'Con categoria'), categoryIds: ['cat-90'] },
+    ]);
+  const names = (store: StoreService, ids: string[]) =>
+    ids.map((id) => store.categories.find((c) => c.id === id)?.name);
+
+  it('copia con la limpieza, categoriza y la vista previa coincide', async () => {
+    const { run, preview, store } = odell();
+    const before = JSON.stringify([store.categories, store.products]);
+    const seen = preview(list, storeCategories);
+    expect(JSON.stringify([store.categories, store.products])).toBe(before);
+    expect(store.tiendanubeCategoryLinks).toHaveLength(0);
+
+    const result = await run(list, storeCategories);
+
+    expect(result.categoriesCreated).toEqual(seen.categoriesToCopy);
+    expect([...result.categoriesCreated].sort()).toEqual([
+      'Accesorios',
+      'Colaboraciones',
+      'Colaboraciones → Cutie Desing',
+      'Decoración',
+      'Gaming',
+      'Moda',
+      'juguetes',
+    ]);
+    expect(result.categorized).toEqual([
+      { productId: 'prod-1', name: 'Viejo' },
+    ]);
+    expect(seen.toCategorize).toEqual(result.categorized);
+    expect(seen.missing.map((m) => m.storeProductId)).toEqual([1, 2, 3, 6]);
+    const of = (name: string) =>
+      names(store, store.products.find((p) => p.name === name)!.categoryIds);
+    expect(of('Mate')).toEqual(['Decoración', 'Cutie Desing']);
+    expect(of('Pez diablo')).toEqual(['juguetes']);
+    expect(of('Auriculares')).toEqual(['Accesorios']);
+    expect(of('Viejo')).toEqual(['Gaming']);
+    expect(store.getProductById('prod-2')?.categoryIds).toEqual(['cat-90']);
+    const types = (name: string) =>
+      store.categories.find((c) => c.name === name)!.productTypes;
+    expect(types('Decoración')).toEqual([ProductType.FDM, ProductType.RESINA]);
+    expect(types('Gaming')).toEqual([
+      ProductType.ESTAMPADO,
+      ProductType.FDM,
+      ProductType.RESINA,
+    ]);
+    expect(types('Moda')).toEqual([ProductType.FDM, ProductType.RESINA]);
+    expect(types('juguetes')).toHaveLength(3);
+  });
+
+  it('repetir no duplica, ni recrea ni mueve lo que se cambió en Odell', async () => {
+    const { run, store } = odell();
+    await run(list, storeCategories);
+    const moda = store.categories.find((c) => c.name === 'Moda')!;
+    const child = store.categories.find((c) => c.name === 'Cutie Desing')!;
+    child.parentId = null;
+    child.name = 'Cutie';
+    store.removeCategory(moda.id);
+    store.tiendanubeCategoryLinks.find((l) => l.id === '7')!.categoryId = null;
+    const count = store.categories.length;
+
+    const again = await run(list, storeCategories);
+
+    expect(again.categoriesCreated).toEqual([]);
+    expect(again.categorized).toEqual([]);
+    expect(store.categories).toHaveLength(count);
+    expect(child.parentId).toBeNull();
+  });
+
+  it('empareja con una existente: suma tipos y cuelga solo si está suelta', async () => {
+    const { run, store } = setup();
+    store.categories.push(
+      {
+        id: 'cat-1',
+        name: 'Cutie desing',
+        productTypes: [ProductType.ESTAMPADO],
+        createdAt: '',
+      },
+      {
+        id: 'cat-2',
+        name: 'Gaming',
+        productTypes: [ProductType.FDM],
+        parentId: 'cat-1',
+        createdAt: '',
+      },
+    );
+    await run(
+      [item(1, 'Mate', inCategories(4))],
+      [cat(5, 'Colaboraciones'), cat(4, 'Cutie Desing', 5)],
+    );
+    // Tiene una hija: no se mueve.
+    expect(store.categories[0]).toMatchObject({
+      productTypes: [
+        ProductType.ESTAMPADO,
+        ProductType.FDM,
+        ProductType.RESINA,
+      ],
+    });
+    expect(store.categories[0].parentId).toBeUndefined();
+  });
+});
+
 describe('Vínculos sin tabla en la base', () => {
   it('arranca, lee y guarda productos y no guarda vínculos', async () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
@@ -391,7 +534,7 @@ describe('Vínculos sin tabla en la base', () => {
     const upsert = jest.fn();
     const missing = () => Promise.reject(new Error('table does not exist'));
     const model = (name: string) =>
-      name === 'tiendanubeProductLink'
+      name === 'tiendanubeProductLink' || name === 'tiendanubeCategoryLink'
         ? { findMany: missing, upsert: missing, deleteMany: missing }
         : {
             findMany: () => Promise.resolve([]),
@@ -423,6 +566,54 @@ describe('Vínculos sin tabla en la base', () => {
     ).resolves.toBe(true);
     expect(upsert).toHaveBeenCalled();
     expect(persistence.isCollectionAvailable('tiendanubeLinks')).toBe(false);
+    expect(persistence.isCollectionAvailable('tiendanubeCategoryLinks')).toBe(
+      false,
+    );
+    jest.restoreAllMocks();
+  });
+
+  it('sin la columna parent_id lee las categorías y no las guarda', async () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const writes = jest.fn();
+    const row = {
+      id: 'cat-1',
+      name: 'Gaming',
+      productTypes: ['fdm'],
+      createdAt: new Date(),
+    };
+    const model = (name: string) => ({
+      findMany: (args?: { select?: unknown }) => {
+        if (name !== 'category') return Promise.resolve([]);
+        return args?.select
+          ? Promise.resolve([row])
+          : Promise.reject(new Error('unknown column parent_id'));
+      },
+      findUnique: () => Promise.resolve(null),
+      count: () => Promise.resolve(name === 'category' ? 1 : 0),
+      deleteMany: name === 'category' ? writes : () => Promise.resolve(),
+      upsert: name === 'category' ? writes : () => Promise.resolve(),
+    });
+    const tx = new Proxy({}, { get: (_t, name: string) => model(name) });
+    const prisma = new Proxy(
+      {
+        $transaction: (run: (client: unknown) => Promise<void>) => run(tx),
+      },
+      {
+        get: (target, name: string) =>
+          (target as Record<string, unknown>)[name] ?? model(name),
+      },
+    );
+    const store = new StoreService();
+    const persistence = new StorePersistenceService(
+      { $connect: () => Promise.resolve(), prisma } as never,
+      store,
+      { databaseUrl: 'mysql://x', requireDatabase: true } as never,
+    );
+    await persistence.onModuleInit();
+    await persistence.persistAndConfirm(['categories', 'products']);
+    expect(persistence.isCollectionAvailable('categories')).toBe(false);
+    expect(writes).not.toHaveBeenCalled();
     jest.restoreAllMocks();
   });
 });

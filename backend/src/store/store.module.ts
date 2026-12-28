@@ -10,6 +10,7 @@ import {
   QuoteRepository,
   RetailSaleRepository,
   SupplyRepository,
+  TiendanubeCategoryLinkRepository,
   TiendanubeLinkRepository,
   TreasuryExpenseRepository,
 } from './repositories';
@@ -35,6 +36,7 @@ import { StoreService } from './store.service';
     SupplyRepository,
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,
+    TiendanubeCategoryLinkRepository,
   ],
   exports: [
     StoreService,
@@ -51,6 +53,7 @@ import { StoreService } from './store.service';
     SupplyRepository,
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,
+    TiendanubeCategoryLinkRepository,
   ],
 })
 export class StoreModule {}

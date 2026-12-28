@@ -132,6 +132,11 @@ export class CreateCategoryDto {
   @IsArray()
   @IsEnum(ProductType, { each: true })
   productTypes!: ProductType[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  parentId?: string | null;
 }
 
 export class CreateProductDto {

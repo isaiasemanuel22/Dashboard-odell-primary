@@ -1,5 +1,4 @@
 import { ProductType } from '../common/enums';
-import type { Category } from '../common/interfaces';
 import { isPersistableProductImageUrl } from '../products/product-image.util';
 import type { ImportedProductData } from '../products/products.service';
 import {
@@ -12,7 +11,6 @@ import type { TiendanubeProduct } from './tiendanube.client';
 
 const NAME_MAX = 255;
 const DESCRIPTION_MAX = 2000;
-const CATEGORIES_MAX = 5;
 const STAMPED = /(^|[^\p{L}])(remeras?|cuadros?)($|[^\p{L}])/u;
 
 const ENTITIES: Record<string, string> = {
@@ -79,23 +77,30 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** Datos con los que se crea en Odell un producto de la tienda (§29.6). */
-export function toImportedProduct(
+/** Área en Odell de un producto de la tienda: remeras y cuadros, Estampado. */
+export function storeProductType(
   product: TiendanubeProduct,
-  categories: Category[],
   language = 'es',
-): ImportedProductData {
+): ImportedProductData['type'] {
   const name = storeProductName(product, language);
   const storeCategories = (product.categories ?? []).flatMap((category) => {
     const text = localizedText(category.name, language);
     return text ? [normalizeProductName(text)] : [];
   });
-  const type = [normalizeProductName(name), ...storeCategories].some((text) =>
+  return [normalizeProductName(name), ...storeCategories].some((text) =>
     STAMPED.test(text),
   )
     ? ProductType.ESTAMPADO
     : ProductType.FDM;
+}
 
+/** Datos con los que se crea en Odell un producto de la tienda (§29.6). */
+export function toImportedProduct(
+  product: TiendanubeProduct,
+  categoryIds: string[] = [],
+  language = 'es',
+): ImportedProductData {
+  const name = storeProductName(product, language);
   const variant = product.variants?.[0];
   const price = Math.max(0, (variant && variantPrice(variant)) || 0);
   const stock = Number(variant?.stock ?? 0);
@@ -116,14 +121,7 @@ export function toImportedProduct(
     price,
     stock: Number.isFinite(stock) ? Math.max(0, Math.trunc(stock)) : 0,
     published: product.published !== false && price > 0,
-    type,
-    categoryIds: categories
-      .filter(
-        (category) =>
-          category.productTypes.includes(type) &&
-          storeCategories.includes(normalizeProductName(category.name)),
-      )
-      .slice(0, CATEGORIES_MAX)
-      .map((category) => category.id),
+    type: storeProductType(product, language),
+    categoryIds,
   };
 }

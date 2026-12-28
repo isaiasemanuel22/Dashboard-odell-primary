@@ -1,4 +1,5 @@
 export * from './tiendanube-link.repository';
+export * from './tiendanube-category-link.repository';
 export { CategoryRepository } from './category.repository';
 export { ChatRepository } from './chat.repository';
 export { CustomerRepository } from './customer.repository';

@@ -1102,13 +1102,20 @@ export class ProductsService {
   }
 
   private selectFixedPriceProducts(data: BulkPriceDto): Product[] {
+    // Una categoría principal incluye sus subcategorías.
+    const categoryIds = new Set([
+      data.categoryId,
+      ...this.store.categories
+        .filter((category) => category.parentId === data.categoryId)
+        .map((category) => category.id),
+    ]);
     return this.store.products.filter((product) => {
       if (!this.hasFixedPrice(product)) return false;
       // El precio traído de la tienda no se mueve hasta completar el costo.
       if (this.withCurrentCost(product).costPending) return false;
 
       if (data.scope === 'category') {
-        return (product.categoryIds ?? []).includes(data.categoryId!);
+        return (product.categoryIds ?? []).some((id) => categoryIds.has(id));
       }
 
       if (data.scope === 'filament_type') {

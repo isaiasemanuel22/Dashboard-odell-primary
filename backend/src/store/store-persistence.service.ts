@@ -53,6 +53,8 @@ import {
   mapTreasuryExpenseToDb,
   mapTiendanubeLinkFromDb,
   mapTiendanubeLinkToDb,
+  mapTiendanubeCategoryLinkFromDb,
+  mapTiendanubeCategoryLinkToDb,
 } from './mappers';
 import { adoptLegacyBrandNames } from './brand-link.util';
 import { adoptLegacySuppliers } from '../supplies/supplier-migration.util';
@@ -137,6 +139,7 @@ export class StorePersistenceService
       if (await this.isEmptyDatabase()) {
         // Marca la tabla de vínculos como no disponible si falta.
         await this.loadTiendanubeLinks();
+        await this.loadTiendanubeCategoryLinks();
         if (this.config.autoSeed) {
           this.logger.log('Base de datos vacía: cargando datos iniciales…');
           this.store.applySeed();
@@ -425,6 +428,35 @@ export class StorePersistenceService
     }
   }
 
+  private async loadTiendanubeCategoryLinks() {
+    try {
+      return await this.db.tiendanubeCategoryLink.findMany();
+    } catch (error) {
+      this.noteLoadFailure(
+        'tiendanubeCategoryLinks',
+        'las categorías copiadas de Tiendanube',
+        error,
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Sin la columna `parent_id` (falta el db push) se leen las columnas viejas
+   * para que la app funcione, pero las categorías no se guardan.
+   */
+  private async loadCategories() {
+    try {
+      return await this.db.category.findMany();
+    } catch (error) {
+      const rows = await this.db.category.findMany({
+        select: { id: true, name: true, productTypes: true, createdAt: true },
+      });
+      this.noteLoadFailure('categories', 'las categorías completas', error);
+      return rows.map((row) => ({ ...row, parentId: null }));
+    }
+  }
+
   private async loadState(): Promise<StoreState> {
     const [
       settingsRow,
@@ -447,10 +479,11 @@ export class StorePersistenceService
       chatConversations,
       chatMessages,
       tiendanubeLinks,
+      tiendanubeCategoryLinks,
     ] = await Promise.all([
       this.db.appSettings.findUnique({ where: { id: 1 } }),
       this.db.brand.findMany(),
-      this.db.category.findMany(),
+      this.loadCategories(),
       this.db.customer.findMany(),
       this.db.product.findMany(),
       this.db.supply.findMany(),
@@ -474,6 +507,7 @@ export class StorePersistenceService
       this.loadChatConversations(),
       this.loadChatMessages(),
       this.loadTiendanubeLinks(),
+      this.loadTiendanubeCategoryLinks(),
     ]);
 
     if (!settingsRow) {
@@ -512,6 +546,9 @@ export class StorePersistenceService
       chatMessages: chatMessages.map((row) => mapChatMessageFromDb(row)),
       tiendanubeLinks: tiendanubeLinks.map((row) =>
         mapTiendanubeLinkFromDb(row),
+      ),
+      tiendanubeCategoryLinks: tiendanubeCategoryLinks.map((row) =>
+        mapTiendanubeCategoryLinkFromDb(row),
       ),
     };
     adoptLegacyBrandNames(state);
@@ -817,6 +854,22 @@ export class StorePersistenceService
                 where: { storeProductId: row.id },
                 create: mapTiendanubeLinkToDb(row),
                 update: mapTiendanubeLinkToDb(row),
+              }),
+          );
+        }
+        if (dirty.has('tiendanubeCategoryLinks')) {
+          await this.syncCollection(
+            tx,
+            state.tiendanubeCategoryLinks ?? [],
+            (ids) =>
+              tx.tiendanubeCategoryLink.deleteMany({
+                where: { storeCategoryId: { notIn: ids } },
+              }),
+            (row) =>
+              tx.tiendanubeCategoryLink.upsert({
+                where: { storeCategoryId: row.id },
+                create: mapTiendanubeCategoryLinkToDb(row),
+                update: mapTiendanubeCategoryLinkToDb(row),
               }),
           );
         }

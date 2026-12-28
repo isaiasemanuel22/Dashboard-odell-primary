@@ -19,6 +19,7 @@ import {
   Supply,
   SupplyMovement,
   TiendanubeProductLink,
+  TiendanubeCategoryLink,
   TreasuryExpense,
 } from '../common/interfaces';
 import { createSeedState } from './store.seed';
@@ -50,6 +51,7 @@ export class StoreService {
   chatConversations: ChatConversation[] = [];
   chatMessages: ChatMessage[] = [];
   tiendanubeLinks: TiendanubeProductLink[] = [];
+  tiendanubeCategoryLinks: TiendanubeCategoryLink[] = [];
 
   private categoryIndexLen = -1;
   private productIndexLen = -1;
@@ -92,6 +94,7 @@ export class StoreService {
     this.chatConversations = state.chatConversations ?? [];
     this.chatMessages = state.chatMessages ?? [];
     this.tiendanubeLinks = state.tiendanubeLinks ?? [];
+    this.tiendanubeCategoryLinks = state.tiendanubeCategoryLinks ?? [];
     this.invalidateIndexes();
   }
 
@@ -117,6 +120,7 @@ export class StoreService {
       chatConversations: this.chatConversations,
       chatMessages: this.chatMessages,
       tiendanubeLinks: this.tiendanubeLinks,
+      tiendanubeCategoryLinks: this.tiendanubeCategoryLinks,
     };
   }
 

@@ -48,6 +48,8 @@ model Category {
   id           String   @id @db.VarChar(64)
   name         String   @db.VarChar(255)
   productTypes Json     @map("product_types")
+  /// Categoría principal (un solo nivel).
+  parentId     String?  @map("parent_id") @db.VarChar(64)
   createdAt    DateTime @map("created_at")
 
   @@map("categories")
@@ -137,6 +139,16 @@ model TiendanubeProductLink {
   createdAt      DateTime @map("created_at")
 
   @@map("tiendanube_product_links")
+}
+
+/// Categoría de Tiendanube ya copiada a Odell (§29.6).
+model TiendanubeCategoryLink {
+  storeCategoryId String   @id @map("store_category_id") @db.VarChar(32)
+  /** null = la categoría se borró en Odell; no se vuelve a crear. */
+  categoryId      String?  @map("category_id") @db.VarChar(64)
+  createdAt       DateTime @map("created_at")
+
+  @@map("tiendanube_category_links")
 }
 
 model Supply {

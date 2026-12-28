@@ -543,6 +543,39 @@ describe('ProductsService', () => {
     );
   });
 
+  it('el precio masivo de una principal incluye sus subcategorías', () => {
+    const store = new StoreService();
+    seedStore(store, [
+      baseProduct({
+        id: 'both',
+        suggestedPrice: 1000,
+        categoryIds: ['cat-1', 'cat-2'],
+      }),
+      baseProduct({
+        id: 'child',
+        name: 'Hija',
+        suggestedPrice: 1000,
+        categoryIds: ['cat-2'],
+      }),
+    ]);
+    store.categories.push({
+      ...store.categories[0],
+      id: 'cat-2',
+      parentId: 'cat-1',
+    });
+    const preview = createService(store).previewBulkPrice({
+      scope: 'category',
+      categoryId: 'cat-1',
+      percent: 10,
+      roundTo: 0,
+    });
+
+    expect(preview.items.map((item) => item.productId)).toEqual([
+      'both',
+      'child',
+    ]);
+  });
+
   it('valida categoryId y filamentType en bulk price', () => {
     const store = new StoreService();
     seedStore(store, [baseProduct({ suggestedPrice: 1000 })]);
