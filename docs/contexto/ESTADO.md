@@ -34,7 +34,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   sin cambio de comportamiento ni de esquema. Propuesto, sin decidir: ordenar los componentes comunes en `shared/ui` dentro del mismo
   proyecto; tests y builds automáticos en cada push.
 - 2026-12-27: `fix/costo-unico` lista, sin publicar: un solo cálculo de costo por línea (`components/order-line-cost.util.ts`), mismos valores.
-  La impresora preferida del producto ya cuenta en el error y el «Calculado». Por decidir: lo mismo con la purga del producto (hoy no llega).
+  La impresora preferida y la purga del producto ya cuentan en el error y el «Calculado». Falta el OK para publicar.
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2

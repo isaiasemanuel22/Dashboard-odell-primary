@@ -1087,6 +1087,11 @@ precio del proceso = (material + purga + luz + máquina) × (1 + margen del áre
 costo del proceso  = material + purga + luz + máquina + error del proceso + mano de obra
 ```
 
+Todo el gasto de filamento, incluida la purga, entra a la base del margen de
+error (confirmado por Isaías el 2026-12-27). Vale también en la línea de
+pedido o presupuesto de un producto del catálogo, que toma la purga y la
+impresora preferida del producto.
+
 El **costo no cambia**: sigue incluyendo el margen de error y la mano de obra
 (para costo, ganancia y margen real). Al cerrar un pedido, el margen de error
 queda como costo (como hasta ahora): no se devuelve como ganancia aunque no

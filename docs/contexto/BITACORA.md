@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · La purga del producto entra al margen de error de la línea
+Rama: `fix/costo-unico` · Sin publicar
+Hecho: en pedidos y presupuestos, la purga guardada en el producto (FDM, sin piezas) suma a la base del margen de error y al «Calculado»; la leyenda la
+nombra. Verificado: 3 tests (Karma 332/332), build y 600 líneas al azar: solo cambian las que tienen purga, y en ninguna el costo ni el precio guardado.
+Decisiones: Isaías (2026-12-27): todo el gasto de filamento, incluida la purga, va al margen de error (§16.1.1).
+Pendiente: el desglose de la línea no muestra una fila con el costo de la purga; el costo total sí la incluye.
+
 ## 2026-12-27 · La impresora preferida cuenta en todo el costo de la línea
 Rama: `fix/costo-unico` · Sin publicar
 Hecho: en pedidos y presupuestos, el margen de error y el «Calculado» usan la luz y la máquina de la impresora preferida del producto, igual que la fila
