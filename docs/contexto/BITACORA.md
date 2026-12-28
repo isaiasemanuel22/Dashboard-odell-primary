@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Publicada la v76 (Tiendanube en solo lectura)
+Rama: `feat/tiendanube` → main · Commit publicado: e256ea4 · Heroku v76, sin cambio de esquema
+Hecho: publicadas la conexión y la comparación de precios. Comprobado sin sesión: `/api/health` ok, la pantalla carga y
+`/api/tiendanube/status` pide sesión (401).
+Decisiones: Isaías dio el OK («Publicalo»).
+Pendiente: que Isaías cargue las dos variables en Heroku y mirar la comparación con precios reales.
+
 ## 2026-12-28 · Tiendanube conectada en local
 Rama: `feat/tiendanube` · Sin cambios de código. Sin publicar.
 Hecho: Isaías creó la aplicación a medida «Odell Dashboard» y cargó el token en `backend/.env` (el número de tienda sale de la página pública, en
