@@ -165,7 +165,7 @@ describe('product-production.util', () => {
     ).toEqual({
       grams: 10 * 2 + 5 * 3,
       printTimeHours: 3.5,
-      workTimeHours: expect.closeTo(1.9, 10),
+      workTimeHours: expect.closeTo(1.9, 10) as number,
     });
   });
 });
