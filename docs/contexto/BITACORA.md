@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Fila «Purga del AMS» en el desglose de la línea
+Rama: `fix/costo-unico` · Sin publicar
+Hecho: en pedidos y presupuestos, una línea de catálogo con purga muestra su fila (gramos y costo, solo lectura) entre Filamentos e Impresión; con ella
+las filas suman el costo del producto. El formulario de producto sigue con la suya. Verificado: 2 tests (Karma 334/334), build y la app local en
+escritorio y celular (Nuevo presupuesto, producto con 20 g de purga: 810 + 360 + 561 + 400 + 87 = 2.218, el costo del producto).
+Pendiente: OK para publicar la rama.
+
 ## 2026-12-27 · La purga del producto entra al margen de error de la línea
 Rama: `fix/costo-unico` · Sin publicar
 Hecho: en pedidos y presupuestos, la purga guardada en el producto (FDM, sin piezas) suma a la base del margen de error y al «Calculado»; la leyenda la
