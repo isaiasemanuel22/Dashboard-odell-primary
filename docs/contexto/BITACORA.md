@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · La impresora preferida cuenta en todo el costo de la línea
+Rama: `fix/costo-unico` · Sin publicar
+Hecho: en pedidos y presupuestos, el margen de error y el «Calculado» usan la luz y la máquina de la impresora preferida del producto, igual que la fila
+«Impresión». También la fila de error del formulario de producto, con la impresora elegida. Sin preferida, o si ya no existe, todo sigue igual.
+Verificado: 3 tests (Karma 329/329), build y 600 líneas al azar: solo cambian las que tienen preferida, y en ninguna el costo ni el precio guardado.
+Decisiones: Isaías pidió aplicar la regla en la línea (2026-12-27).
+Pendiente: la purga guardada en el producto no llega a la línea de catálogo, así que su error y su «Calculado» no la incluyen (la regla sí la suma).
+
 ## 2026-12-27 · Un solo cálculo de costo por línea de pedido y presupuesto
 Rama: `fix/costo-unico` · Sin publicar
 Hecho: el costo de la línea se armaba por separado en la línea, el formulario, los desgloses de 3D y estampado, y las filas de filamento, impresión y
