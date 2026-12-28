@@ -44,6 +44,29 @@ describe('QuoteDetailLinesComponent: costo, % y total (§16.6)', () => {
     expect(summary.finalProfit).toBe(70);
   });
 
+  it('con un producto sin costo no muestra la ganancia y avisa', () => {
+    const fixture = create(false);
+    fixture.componentRef.setInput('quote', {
+      id: 'q2',
+      status: QuoteStatus.BORRADOR,
+      items: [{ ...item, productId: 'p1', unitCost: 0 }],
+      total: 300,
+    } as unknown as Quote);
+    fixture.componentRef.setInput('products', [{ id: 'p1', costPending: true }]);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+    expect(text).toContain('la ganancia no se puede calcular completa');
+    expect(text).toContain('Ganancia final —');
+  });
+
+  it('sin el producto en el catálogo queda como estaba', () => {
+    const { componentInstance } = create(false);
+    expect(
+      componentInstance.lineCostPending({ ...item, productId: 'p9', unitCost: 0 }),
+    ).toBeFalse();
+  });
+
   it('emite la línea con el % nuevo aplicado', () => {
     const { componentInstance } = create(true);
     const emitted: unknown[] = [];

@@ -80,3 +80,29 @@ dd {
   gap: 0.5rem;
   overflow-wrap: anywhere;
 }
+
+.tn-missing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+details ul {
+  max-height: 14rem;
+  overflow-y: auto;
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+  font-size: $font-meta;
+}
+
+summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+
+  &:focus-visible {
+    outline: 2px solid $color-brand-deep;
+    outline-offset: 2px;
+  }
+}

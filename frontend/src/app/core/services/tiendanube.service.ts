@@ -46,7 +46,30 @@ export interface TiendanubePriceComparison {
   rows: TiendanubePriceRow[];
 }
 
-/** Solo lectura: en esta etapa no se modifica la tienda ni los productos. */
+export interface TiendanubeStoreProduct {
+  storeProductId: number;
+  name: string;
+}
+
+export interface TiendanubeMissingProducts {
+  missing: TiendanubeStoreProduct[];
+  /** Ya están en Odell y falta vincularlos. */
+  toLink: (TiendanubeStoreProduct & { productId: string })[];
+  waitingSizes: TiendanubeStoreProduct[];
+  notImportable: (TiendanubeStoreProduct & { message: string })[];
+}
+
+export interface TiendanubeImportResult {
+  importedAt: string;
+  created: { productId: string; name: string }[];
+  linked: { productId: string; name: string }[];
+  skipped: (TiendanubeStoreProduct & {
+    reason: 'sizes' | 'ambiguous' | 'deleted' | 'error';
+    message: string;
+  })[];
+}
+
+/** La tienda no se modifica (§29.6); la importación crea productos en Odell. */
 @Injectable({ providedIn: 'root' })
 export class TiendanubeService {
   private readonly http = inject(HttpClient);
@@ -59,6 +82,20 @@ export class TiendanubeService {
   priceComparison(): Observable<TiendanubePriceComparison> {
     return this.http.get<TiendanubePriceComparison>(
       `${this.baseUrl}/price-comparison`,
+    );
+  }
+
+  missingProducts(): Observable<TiendanubeMissingProducts> {
+    return this.http.get<TiendanubeMissingProducts>(
+      `${this.baseUrl}/products/missing`,
+    );
+  }
+
+  /** Solo administrador. */
+  importProducts(): Observable<TiendanubeImportResult> {
+    return this.http.post<TiendanubeImportResult>(
+      `${this.baseUrl}/products/import`,
+      null,
     );
   }
 }

@@ -76,3 +76,12 @@
 .quote-detail-totals__neg td {
   color: $color-error;
 }
+
+.qd-cost-pending {
+  display: block;
+  white-space: normal; // en celdas nowrap ensanchaba la tabla
+  margin: 0;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+}

@@ -94,6 +94,9 @@
           } @else {
             <span class="m-pill">Producto interno</span>
           }
+          @if (product.costPending) {
+            <app-cost-pending-tag />
+          }
         </div>
         <b class="pd-m__name">{{ product.name }}</b>
         @if (product.description) {
@@ -125,8 +128,13 @@
         </div>
         <div class="m-kpi">
           <span class="m-lbl">Costo</span>
-          <span class="pd-m__kv">{{ displayCost | currencyArs }}</span>
-          <span class="pd-m__ks">{{ mobileMarginLine }}</span>
+          @if (product.costPending) {
+            <span class="pd-m__kv">—</span>
+            <span class="pd-m__ks">Editá el producto para completarlo</span>
+          } @else {
+            <span class="pd-m__kv">{{ displayCost | currencyArs }}</span>
+            <span class="pd-m__ks">{{ mobileMarginLine }}</span>
+          }
         </div>
       </div>
 
@@ -305,7 +313,14 @@
               <span class="pd-discount-tag">{{ discountTag }}</span>
             </p>
           }
+          @if (product.costPending) {
+            <app-cost-pending-tag />
+            <p class="pd-wholesale">
+              Editá el producto para completar el costo y ver la ganancia.
+            </p>
+          }
           <app-product-pricing
+            [costPending]="!!product.costPending"
             layout="grid"
             [price]="displayPrice"
             [cost]="displayCost"

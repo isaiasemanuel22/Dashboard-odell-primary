@@ -19,7 +19,14 @@
             @for (row of rows; track $index) {
               <tr>
                 <td class="order-resumen__line-name">{{ row.label }}</td>
-                <td class="num">{{ row.cost | currencyArs }}</td>
+                <td class="num">
+                  @if (row.costPending) {
+                    —
+                    <small class="order-resumen__pending">Falta completar costo</small>
+                  } @else {
+                    {{ row.cost | currencyArs }}
+                  }
+                </td>
                 <td class="num">
                   <db-inline-number
                     kind="percent"
@@ -45,9 +52,9 @@
           <tfoot>
             <tr>
               <td>Subtotal</td>
-              <td class="num">{{ totalCost | currencyArs }}</td>
+              <td class="num">{{ costPending ? '—' : (totalCost | currencyArs) }}</td>
               <td class="num">
-                @if (subtotalPercent !== null) {
+                @if (!costPending && subtotalPercent !== null) {
                   {{ subtotalPercent.toLocaleString('es-AR', { maximumFractionDigits: 1 }) }} %
                 }
               </td>
@@ -104,21 +111,30 @@
 
       <p
         class="order-resumen__row"
-        [class.order-resumen__row--loss]="profit < 0"
+        [class.order-resumen__row--loss]="!costPending && profit < 0"
       >
         <span>Ganancia final</span>
         <strong
           class="order-resumen__pos order-resumen__amount"
-          [class.order-resumen__neg]="profit < 0"
+          [class.order-resumen__neg]="!costPending && profit < 0"
         >
-          {{ profit | currencyArs }}
-          @if (costIncomplete) {
-            · costo incompleto
-          } @else if (totalCost > 0) {
-            · {{ profitPercentLabel }}
+          @if (costPending) {
+            —
+          } @else {
+            {{ profit | currencyArs }}
+            @if (costIncomplete) {
+              · costo incompleto
+            } @else if (totalCost > 0) {
+              · {{ profitPercentLabel }}
+            }
           }
         </strong>
       </p>
+      @if (costPending) {
+        <p class="order-resumen__pending" role="status">
+          Falta completar costo: la ganancia no se puede calcular completa.
+        </p>
+      }
 
       @if (resellerSavings > 0) {
         <p class="order-resumen__row desktop-only">
@@ -129,7 +145,7 @@
 
       <p class="order-resumen__row desktop-only">
         <span>A precio de lista ganarías</span>
-        <span class="order-resumen__amount">{{ listProfit | currencyArs }}</span>
+        <span class="order-resumen__amount">{{ costPending ? '—' : (listProfit | currencyArs) }}</span>
       </p>
 
       <p class="order-resumen__row order-resumen__row--total">

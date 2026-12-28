@@ -25,6 +25,7 @@ import {
   OrderPriceNotice,
   PrintJob,
   Customer,
+  Product,
   ServiceProfitMargins,
 } from '../../../core/models';
 import { RealtimeEvent } from '../../../core/models/realtime.model';
@@ -95,6 +96,12 @@ import {
   type DocumentProfitSummary,
   type LineProfit,
 } from '../../../shared/utils/line-profit.util';
+import {
+  COST_PENDING_HINT,
+  COST_PENDING_NOTE,
+  isLineCostPending,
+} from '../order-form/order-form-line-profit.util';
+import { CatalogFacade } from '../../../store/catalog/catalog.facade';
 import {
   detectLossSale,
   lossSaleSignature,
@@ -195,6 +202,8 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly breakpoint = inject(BreakpointService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly catalog = inject(CatalogFacade);
+  private products: Product[] = [];
   private readonly currencyArs = inject(CurrencyArsPipe);
 
   @ViewChild('paymentSheet')
@@ -726,6 +735,14 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.catalog.allProducts$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((products) => {
+        this.products = products;
+        this.cdr.markForCheck();
+      });
+    this.catalog.loadAllProducts();
+
     this.customerCatalog
       .getCustomers()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -884,6 +901,18 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
 
   lineHasListPrice(item: OrderItem): boolean {
     return this.hasWholesalePrice(item);
+  }
+
+  readonly costPendingHint = COST_PENDING_HINT;
+  readonly costPendingNote = COST_PENDING_NOTE;
+
+  /** Producto sin costo cargado (§29.6): costo y ganancia van como «—». */
+  lineCostPending(item: OrderItem): boolean {
+    return isLineCostPending(item, this.products, lineCost(item));
+  }
+
+  get costPending(): boolean {
+    return !!this.order?.items?.some((item) => this.lineCostPending(item));
   }
 
   /** Costo, % y total de la línea (§16.6). */

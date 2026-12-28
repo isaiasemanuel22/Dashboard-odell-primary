@@ -31,7 +31,7 @@ import {
   normalizeFdmFilaments,
   totalFdmFilamentGrams,
 } from '../../shared/utils/fdm.helpers';
-import { isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
+import { hasNoMaterial, isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import {
   formatOrderQuoteNumber,
@@ -116,11 +116,13 @@ export class OrderQuoteFilamentsComponent implements OnInit {
     const types = [
       ...new Set(counted.map((row) => row.filamentType).filter(Boolean)),
     ];
-    const typeLabel = types.length
-      ? types.map((type) => FILAMENT_TYPE_LABELS[type]).join(' · ')
-      : this.line.filamentType
-        ? FILAMENT_TYPE_LABELS[this.line.filamentType]
-        : 'Sin material';
+    const typeLabel = hasNoMaterial(this.line, this.product ?? undefined)
+      ? 'Sin material'
+      : types.length
+        ? types.map((type) => FILAMENT_TYPE_LABELS[type]).join(' · ')
+        : this.line.filamentType
+          ? FILAMENT_TYPE_LABELS[this.line.filamentType]
+          : 'Sin material';
     const noun = count === 1 ? 'filamento' : 'filamentos';
     return `${count} ${noun} · ${formatOrderQuoteNumber(grams)} g · ${typeLabel}`;
   }

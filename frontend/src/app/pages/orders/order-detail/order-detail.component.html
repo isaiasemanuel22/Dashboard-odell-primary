@@ -269,7 +269,12 @@
             <div class="od-m__line-profit">
               <div class="od-m__profit-cell">
                 <span class="od-m__profit-label">Costo</span>
-                <span class="od-m__profit-value">{{ lineCostOf(item) | currencyArs }}</span>
+                @if (lineCostPending(item)) {
+                  <span class="od-m__profit-value">—</span>
+                  <small class="od-cost-pending">{{ costPendingHint }}</small>
+                } @else {
+                  <span class="od-m__profit-value">{{ lineCostOf(item) | currencyArs }}</span>
+                }
               </div>
               <div class="od-m__profit-cell">
                 <span class="od-m__profit-label">% ganancia</span>
@@ -321,16 +326,19 @@
           <div class="od-m__line-top">
             <span class="od-m__line-name">
               Ganancia final
-              @if (profitSummary.finalPercent !== null) {
+              @if (!costPending && profitSummary.finalPercent !== null) {
                 ({{ formatPercent(profitSummary.finalPercent) }} %)
               }
             </span>
             <strong
               class="od-m__line-sub"
-              [class.od-m__line-sub--neg]="profitSummary.finalProfit < 0"
-              >{{ profitSummary.finalProfit | currencyArs }}</strong
+              [class.od-m__line-sub--neg]="!costPending && profitSummary.finalProfit < 0"
+              >{{ costPending ? '—' : (profitSummary.finalProfit | currencyArs) }}</strong
             >
           </div>
+          @if (costPending) {
+            <p class="od-cost-pending" role="status">{{ costPendingNote }}</p>
+          }
           <div class="od-m__line-top">
             <strong class="od-m__line-name">Total</strong>
             <strong class="od-m__line-sub">{{ profitSummary.total | currencyArs }}</strong>
@@ -710,7 +718,12 @@
               }
             </ng-template>
             <ng-template odlCell="cost" let-item>
-              {{ lineCostOf(item) | currencyArs }}
+              @if (lineCostPending(item)) {
+                —
+                <small class="od-cost-pending">{{ costPendingHint }}</small>
+              } @else {
+                {{ lineCostOf(item) | currencyArs }}
+              }
             </ng-template>
             <ng-template odlCell="percent" let-item>
               @if (linePercentEditable(item)) {
@@ -769,20 +782,23 @@
                 <dd>-{{ orderDiscount | currencyArs }}</dd>
               </div>
             }
-            <div class="order-totals__profit" [class.order-totals__profit--neg]="profitSummary.finalProfit < 0">
+            <div class="order-totals__profit" [class.order-totals__profit--neg]="!costPending && profitSummary.finalProfit < 0">
               <dt>
                 Ganancia final
-                @if (profitSummary.finalPercent !== null) {
+                @if (!costPending && profitSummary.finalPercent !== null) {
                   ({{ formatPercent(profitSummary.finalPercent) }} %)
                 }
               </dt>
-              <dd>{{ profitSummary.finalProfit | currencyArs }}</dd>
+              <dd>{{ costPending ? '—' : (profitSummary.finalProfit | currencyArs) }}</dd>
             </div>
             <div class="order-totals__total">
               <dt>Total</dt>
               <dd>{{ order.total | currencyArs }}</dd>
             </div>
           </dl>
+          @if (costPending) {
+            <p class="od-cost-pending" role="status">{{ costPendingNote }}</p>
+          }
         </section>
 
         @if (!isMobile()) {

@@ -797,6 +797,8 @@ export interface ProductBase {
   processMarginPercent?: number | null;
   cost: number;
   profit: number;
+  /** Vino de Tiendanube y falta completar el costo (§29.6). */
+  costPending?: boolean;
   /** Costo del proceso que lleva el margen (sin error, mano de obra, insumos ni packaging); lo manda el backend. */
   processCost?: number;
   /** Mano de obra + error del proceso + precio de insumos y de packaging; lo manda el backend. */

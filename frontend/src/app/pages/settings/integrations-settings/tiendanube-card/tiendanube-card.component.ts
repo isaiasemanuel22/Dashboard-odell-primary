@@ -6,7 +6,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   DbButtonComponent,
   DbPillGroupComponent,
@@ -14,7 +14,12 @@ import {
   DbStateMessageComponent,
 } from '@general-components';
 import { BreakpointService } from '../../../../core/services/breakpoint.service';
+import { UserAccessService } from '../../../../core/services/user-access.service';
+import { FormDialogService } from '../../../../modals/public-api';
+import { CatalogFacade } from '../../../../store/catalog/catalog.facade';
 import {
+  TiendanubeImportResult,
+  TiendanubeMissingProducts,
   TiendanubePriceComparison,
   TiendanubePriceRow,
   TiendanubePriceStatus,
@@ -42,7 +47,8 @@ const STATUS_ORDER = Object.keys(ROW_STATUS) as TiendanubePriceStatus[];
 
 /**
  * Tarjeta Tiendanube de Ajustes → Integraciones (§29.1), escritorio y mobile.
- * Solo lectura: muestra la conexión y compara precios a pedido.
+ * Muestra la conexión, compara precios a pedido y trae a Odell los productos
+ * de la tienda que faltan (§29.6). La tienda no se modifica.
  */
 @Component({
   selector: 'app-tiendanube-card',
@@ -56,6 +62,14 @@ export class TiendanubeCardComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly formDialogs = inject(FormDialogService);
+  private readonly catalog = inject(CatalogFacade);
+  private destroyed = false;
+
+  /** La importación es solo de administrador (§22). */
+  readonly adminAccess = toSignal(inject(UserAccessService).adminAccess$, {
+    initialValue: false,
+  });
   readonly isMobile = inject(BreakpointService).isMobile;
   readonly rowStatus = ROW_STATUS;
 
@@ -69,6 +83,15 @@ export class TiendanubeCardComponent implements OnInit {
   filter: TiendanubePriceStatus = 'different';
   filterOptions: DbPillOption<TiendanubePriceStatus>[] = [];
 
+  missing: TiendanubeMissingProducts | null = null;
+  missingLoading = false;
+  missingError = '';
+
+  confirming = false;
+  importing = false;
+  importResult: TiendanubeImportResult | null = null;
+  importError = '';
+
   /** Con resultados a la vista, la tarjeta ocupa todo el ancho de la grilla. */
   @HostBinding('class.tn--wide')
   get wide(): boolean {
@@ -76,7 +99,40 @@ export class TiendanubeCardComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
     this.loadStatus();
+  }
+
+  get canUpdate(): boolean {
+    const m = this.missing;
+    return !!m && m.missing.length + m.toLink.length > 0;
+  }
+
+  get allInDashboard(): boolean {
+    const m = this.missing;
+    return (
+      !!m &&
+      !m.missing.length &&
+      !m.toLink.length &&
+      !m.waitingSizes.length &&
+      !m.notImportable.length
+    );
+  }
+
+  /** Lo único pendiente son los que esperan los talles. */
+  get onlyWaitingSizes(): boolean {
+    const m = this.missing;
+    return (
+      !!m?.waitingSizes.length &&
+      !m.missing.length &&
+      !m.toLink.length &&
+      !m.notImportable.length
+    );
+  }
+
+  /** «1 producto …» / «3 productos …». */
+  products(count: number, singular: string, plural: string): string {
+    return count === 1 ? `1 producto ${singular}` : `${count} productos ${plural}`;
   }
 
   get connected(): boolean {
@@ -147,6 +203,7 @@ export class TiendanubeCardComponent implements OnInit {
         next: (status) => {
           this.status = status;
           this.statusLoading = false;
+          if (status.connected) this.loadMissing();
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -189,5 +246,103 @@ export class TiendanubeCardComponent implements OnInit {
           this.cdr.markForCheck();
         },
       });
+  }
+
+  loadMissing(): void {
+    this.missingLoading = true;
+    this.missingError = '';
+    this.missing = null;
+    this.tiendanube
+      .missingProducts()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (missing) => {
+          this.missing = missing;
+          this.missingLoading = false;
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.missingError = extractApiErrorMessage(
+            err,
+            'No se pudo revisar qué productos faltan',
+          );
+          this.missingLoading = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /** Pide confirmación y trae los productos que faltan. */
+  update(): void {
+    const missing = this.missing;
+    if (!missing || !this.canUpdate || !this.adminAccess()) return;
+    if (this.confirming || this.importing) return;
+    this.confirming = true;
+    this.formDialogs
+      .openConfirm({
+        title: 'Actualizar productos',
+        message: this.confirmMessage(missing),
+        confirmLabel: 'Actualizar',
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        this.confirming = false;
+        if (confirmed) this.runImport();
+        this.cdr.markForCheck();
+      });
+  }
+
+  private confirmMessage(missing: TiendanubeMissingProducts): string {
+    const create = missing.missing.length;
+    const link = missing.toLink.length;
+    const parts: string[] = [];
+    if (create) {
+      parts.push(
+        create === 1
+          ? 'Se va a crear 1 producto en el dashboard, marcado «Falta completar costo».'
+          : `Se van a crear ${create} productos en el dashboard, marcados «Falta completar costo».`,
+      );
+    }
+    if (link) {
+      parts.push(
+        link === 1
+          ? 'Se va a vincular 1 producto que ya está en el dashboard.'
+          : `Se van a vincular ${link} productos que ya están en el dashboard.`,
+      );
+    }
+    parts.push('La tienda no se modifica.');
+    return parts.join(' ');
+  }
+
+  private runImport(): void {
+    this.importing = true;
+    this.importResult = null;
+    this.importError = '';
+    // Sin takeUntilDestroyed: si se sale de la pantalla, el servidor sigue
+    // creando productos y el catálogo igual tiene que refrescarse.
+    this.tiendanube.importProducts().subscribe({
+      next: (result) => {
+        this.importResult = result;
+        this.afterImport();
+      },
+      error: (err) => {
+        this.importError = extractApiErrorMessage(
+          err,
+          'No se pudo completar la actualización',
+        );
+        this.afterImport();
+      },
+    });
+  }
+
+  /** También tras un error: puede haber creado una parte antes de cortarse. */
+  private afterImport(): void {
+    this.importing = false;
+    this.catalog.loadProducts({ all: true, refresh: true });
+    this.catalog.loadAllProducts(true);
+    if (this.destroyed) return;
+    this.loadMissing();
+    if (this.comparison) this.compare();
+    this.cdr.markForCheck();
   }
 }

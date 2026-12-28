@@ -27,6 +27,9 @@ import {
           }
         }
       </p>
+      @if (note) {
+        <p class="missing__note">{{ note }}</p>
+      }
     }
   `,
   styles: [
@@ -45,6 +48,12 @@ import {
         line-height: 1.4;
         font-weight: 600;
         color: #c0392b;
+      }
+      .missing__note {
+        margin: 2px 0 0;
+        font-size: 12px;
+        line-height: 1.4;
+        color: #92400e;
       }
       .missing--banner {
         padding: 10px 12px;
@@ -75,5 +84,7 @@ import {
 export class ProductFormMissingSummaryComponent {
   @Input() items: readonly string[] = [];
   @Input() banner = false;
+  /** Aclaración debajo de los faltantes. */
+  @Input() note = '';
   @Output() readonly select = new EventEmitter<string>();
 }

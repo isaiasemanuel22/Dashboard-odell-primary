@@ -317,7 +317,7 @@ export class ProductFormStateManagerService {
     state.type = product.type;
     state.name = product.name;
     state.description = product.description ?? '';
-    this.applySizeFieldsFromString(state, product.size);
+    this.applySizeFieldsFromString(state, product.size ?? '');
     state.cost = product.cost;
     // Solo un precio fijo guardado queda como manual; si no, el precio se
     // recalcula con el costo y el margen vigentes.
@@ -334,7 +334,7 @@ export class ProductFormStateManagerService {
       Number(product.discountPercent) > 0 ? Number(product.discountPercent) : null;
     state.discountAmount =
       Number(product.discountAmount) > 0 ? Number(product.discountAmount) : null;
-    state.categoryIds = [...product.categoryIds];
+    state.categoryIds = [...(product.categoryIds ?? [])];
     state.packagingLines = structuredClone(product.packagingSupplies ?? []).map(
       (line) => ({ ...line, colorId: normalizeColorId(line.colorId) }),
     );

@@ -123,6 +123,7 @@ import {
   PriceRowsResult,
   buildPriceRows,
 } from '../../../shared/utils/product-price-rows.util';
+import { CostPendingTagComponent } from '../../../components/cost-pending-tag/cost-pending-tag.component';
 import { PriceItemsTableComponent } from '../../../components/price-items-table/price-items-table.component';
 import {
   hasProductDiscount,
@@ -149,6 +150,7 @@ import { UserAccessService } from '../../../core/services/user-access.service';
     MobileDockComponent,
     MobileSheetComponent,
     ProductBadgesComponent,
+    CostPendingTagComponent,
     ProductImageCarouselComponent,
     ProductPricingComponent,
     PriceItemsTableComponent,
@@ -455,7 +457,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   get priceTable(): PriceRowsResult | null {
     const product = this.product;
     const settings = this.generalSettings;
-    if (!product || !settings) return null;
+    // Sin costo cargado la composición mostraría toda la venta como ganancia.
+    if (!product || !settings || product.costPending) return null;
     const unitPriceOf = this.supplyUnitPrice;
     const errorPercent = Number(settings.errorMarginPercent) || 0;
     const supplyLines = normalizeEstampadoSupplies(

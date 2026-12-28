@@ -60,6 +60,18 @@ describe('OrderDetailComponent: costo, % y total por línea (§16.6)', () => {
     expect(component.canEditLines).toBeFalse();
   });
 
+  it('marca el costo pendiente solo con costo 0 y producto sin costo', () => {
+    (component as unknown as { products: unknown[] }).products = [
+      { id: 'p1', costPending: true },
+    ];
+    const line = (unitCost: number) =>
+      ({ ...item(150, unitCost), productId: 'p1' }) as OrderItem;
+    component.order = order(OrderStatus.PENDIENTE, [line(0)]);
+    expect(component.costPending).toBeTrue();
+    expect(component.lineCostPending(line(100))).toBeFalse();
+    expect(component.lineCostPending(item(150, 0))).toBeFalse();
+  });
+
   it('el resumen separa subtotal, descuento y ganancia final', () => {
     component.order = {
       ...order(OrderStatus.PENDIENTE, [item(1000, 400, 1)]),

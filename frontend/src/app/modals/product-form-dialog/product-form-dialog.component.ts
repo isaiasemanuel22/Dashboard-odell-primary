@@ -78,6 +78,7 @@ export interface ProductFormDialogData {
             <div dockHint data-discard-safe>
               <app-product-form-missing-summary
                 [items]="missingItems"
+                [note]="form?.missingNote ?? ''"
                 (select)="form?.goToMissing($event)"
               />
               @if (priceHint) {

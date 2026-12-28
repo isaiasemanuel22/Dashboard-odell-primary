@@ -244,6 +244,13 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     return missing;
   }
 
+  /** Traído de la tienda (§29.6): ni el stock se guarda hasta completarlo. */
+  get missingNote(): string {
+    return this.product?.costPending
+      ? 'Para guardar cambios, incluido el stock, hay que completar el producto.'
+      : '';
+  }
+
   /** Hay obligatorios sin completar: el botón de guardar queda deshabilitado. */
   get canSave(): boolean {
     return this.missingFields.length === 0;

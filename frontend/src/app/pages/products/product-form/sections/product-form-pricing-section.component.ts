@@ -347,7 +347,11 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     cost: number,
     laborCost = 0,
   ): string {
-    const calculated = this.calculatedFor(calculatedPrice);
+    // Sin costo calculable (§29.6) el «calculado» sería el precio de la tienda.
+    const calculated =
+      this.facade.product?.costPending && !(cost > 0)
+        ? 0
+        : this.calculatedFor(calculatedPrice);
     const calculatedLabel =
       calculated > 0
         ? `Calculado ${this.money(calculated)}`

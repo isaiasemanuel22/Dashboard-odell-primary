@@ -21,6 +21,9 @@
       }
     </div>
     <p class="pmc__sub">{{ subtitle() }}</p>
+    @if (product().costPending) {
+      <app-cost-pending-tag />
+    }
 
     <div class="pmc__prices">
       <div class="pmc__price">
@@ -44,7 +47,9 @@
       }
       <div class="pmc__price">
         <span class="pmc__price-label">Costo</span>
-        <strong class="pmc__price-value">{{ product().cost | currencyArs }}</strong>
+        <strong class="pmc__price-value">{{
+          product().costPending ? '—' : (product().cost | currencyArs)
+        }}</strong>
       </div>
     </div>
 

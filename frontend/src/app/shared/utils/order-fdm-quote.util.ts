@@ -122,6 +122,23 @@ export function resolveQuoteLaborHoursFromProduct(
   return Math.max(0, work) + Math.max(0, assembly);
 }
 
+/**
+ * El producto no tiene material cargado y en la línea tampoco hay gramos: el
+ * tipo de filamento es solo el valor inicial del selector y no se muestra.
+ */
+export function hasNoMaterial(
+  line: OrderLineDraft,
+  product: Product | undefined,
+): boolean {
+  if (!product) return false;
+  const own = product as { filamentType?: unknown; filaments?: unknown[] };
+  if (own.filamentType || own.filaments?.length) return false;
+  const grams = line.filaments?.length
+    ? line.filaments.reduce((sum, row) => sum + (Number(row.grams) || 0), 0)
+    : Number(line.grams) || 0;
+  return !(grams > 0);
+}
+
 /** Completa campos vacíos / specs de la línea con los del producto de catálogo. */
 export function applyProductSpecsToFdmLine(
   line: OrderLineDraft,

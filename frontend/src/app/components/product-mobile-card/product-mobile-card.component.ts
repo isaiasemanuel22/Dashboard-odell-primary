@@ -35,11 +35,12 @@ import {
   normalizeWholesaleDiscount,
   wholesalePriceFromList,
 } from '../../shared/utils/wholesale-example.util';
+import { CostPendingTagComponent } from '../cost-pending-tag/cost-pending-tag.component';
 
 @Component({
   selector: 'app-product-mobile-card',
   standalone: true,
-  imports: [RouterLink, CurrencyArsPipe, MediaUrlPipe],
+  imports: [RouterLink, CurrencyArsPipe, MediaUrlPipe, CostPendingTagComponent],
   templateUrl: './product-mobile-card.component.html',
   styleUrl: './product-mobile-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,7 +131,9 @@ export class ProductMobileCardComponent {
 
   /** Margen total (§16.1.1): (precio de venta − costo total) ÷ costo total. */
   protected readonly totalMargin = computed(() =>
-    totalMarginPercentRounded(this.salePrice(), this.product().cost),
+    this.product().costPending
+      ? null
+      : totalMarginPercentRounded(this.salePrice(), this.product().cost),
   );
 
   /** «−28 %» / «45 %» con menos tipográfico si es negativo. */
@@ -156,6 +159,7 @@ export class ProductMobileCardComponent {
       `${this.hasDiscount() ? 'venta' : 'lista'} ${list}`,
     ];
     if (margin) parts.push(`margen total ${margin}`);
+    if (product.costPending) parts.push('falta completar costo');
     return parts.join(', ');
   });
 

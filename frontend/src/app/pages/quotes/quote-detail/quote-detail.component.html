@@ -135,7 +135,12 @@
             <div class="qd-m__line-profit">
               <div class="qd-m__profit-cell">
                 <span class="qd-m__profit-label">Costo</span>
-                <span class="qd-m__profit-value">{{ lineCostOf(item) | currencyArs }}</span>
+                @if (lineCostPending(item)) {
+                  <span class="qd-m__profit-value">—</span>
+                  <small class="qd-cost-pending">{{ costPendingHint }}</small>
+                } @else {
+                  <span class="qd-m__profit-value">{{ lineCostOf(item) | currencyArs }}</span>
+                }
               </div>
               <div class="qd-m__profit-cell">
                 <span class="qd-m__profit-label">% ganancia</span>
@@ -171,6 +176,9 @@
         ariaLabel="Totales"
         [rows]="mobileTotalRows"
       />
+      @if (costPending) {
+        <p class="qd-cost-pending" role="status">{{ costPendingNote }}</p>
+      }
 
       <h2 class="m-sec-t">Avisar por WhatsApp</h2>
       <section class="m-card">
@@ -421,6 +429,7 @@
 
         <app-quote-detail-lines
           [quote]="quote"
+          [products]="products"
           [editable]="editable && !lineSaving"
           (lineChange)="saveLineChange($event)"
         />

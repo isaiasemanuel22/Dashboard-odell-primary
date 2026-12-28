@@ -227,6 +227,7 @@
           <div data-discard-safe>
             <app-product-form-missing-summary
               [items]="missingFields"
+              [note]="missingNote"
               (select)="goToMissing($event)"
             />
           </div>

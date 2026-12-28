@@ -7,7 +7,7 @@ import {
   Output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Quote, QuoteItem } from '../../../../core/models';
+import { Product, Quote, QuoteItem } from '../../../../core/models';
 import {
   DB_DATA_TABLE,
   DbInlineNumberComponent,
@@ -27,6 +27,11 @@ import {
   type DocumentProfitSummary,
   type LineProfit,
 } from '../../../../shared/utils/line-profit.util';
+import {
+  COST_PENDING_HINT,
+  COST_PENDING_NOTE,
+  isLineCostPending,
+} from '../../../orders/order-form/order-form-line-profit.util';
 import { formatFdmFilamentsSummary } from '../../../../shared/utils/fdm.helpers';
 import { isImpresion3DLine } from '../../../../shared/utils/order-fdm-quote.util';
 import { resolveLinePrintUnitPrice } from '../../../../shared/utils/design-print.util';
@@ -57,6 +62,8 @@ export class QuoteDetailLinesComponent {
   @Input({ required: true }) quote!: Quote;
   /** % y total editables (borrador o enviado, §16.6). */
   @Input() editable = false;
+  /** Catálogo, para saber qué líneas no tienen costo (§29.6). */
+  @Input() products: Product[] = [];
   @Output() readonly lineChange = new EventEmitter<QuoteLineEdit>();
 
   readonly isDesignService = isDesignService;
@@ -76,6 +83,18 @@ export class QuoteDetailLinesComponent {
     { key: 'percent', header: '%', align: 'end' },
     { key: 'total', header: 'Total', align: 'end' },
   ];
+
+  readonly costPendingHint = COST_PENDING_HINT;
+  readonly costPendingNote = COST_PENDING_NOTE;
+
+  /** Producto sin costo cargado (§29.6): costo y ganancia van como «—». */
+  lineCostPending(item: QuoteItem): boolean {
+    return isLineCostPending(item, this.products, lineCost(item));
+  }
+
+  get costPending(): boolean {
+    return !!this.quote.items?.some((item) => this.lineCostPending(item));
+  }
 
   lineProfitOf(item: QuoteItem): LineProfit {
     return lineProfit(item);

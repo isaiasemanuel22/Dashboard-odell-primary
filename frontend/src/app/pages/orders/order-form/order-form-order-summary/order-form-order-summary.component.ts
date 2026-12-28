@@ -33,6 +33,8 @@ export interface OrderSummaryRow {
   total: number;
   percentEditable: boolean;
   negative: boolean;
+  /** Producto sin costo cargado (§29.6): no se muestra costo ni margen. */
+  costPending?: boolean;
 }
 
 export type OrderFormDepositMode = 'editable' | 'info' | 'none';
@@ -89,6 +91,8 @@ export class OrderFormOrderSummaryComponent {
   @Input() profit = 0;
   /** Hay líneas de Servicio/Diseño/Modelado sin costo: la ganancia no es real. */
   @Input() costIncomplete = false;
+  /** Alguna línea es de un producto sin costo (§29.6): no hay ganancia total. */
+  @Input() costPending = false;
   @Input() profitPercentOnCost: number | null = null;
   @Input() listProfit = 0;
 

@@ -18,6 +18,8 @@ export class ProductPricingComponent {
   @Input() targetMarginPercent: number | null = null;
   /** Mano de obra incluida en el costo: no lleva margen y se descuenta de la base del %. */
   @Input() laborCost = 0;
+  /** Falta completar el costo: se muestra solo el precio. */
+  @Input() costPending = false;
   /** Margen del proceso (§16.1.1). Si viene, se muestra en vez del margen sin mano de obra. */
   @Input() processMarginPercent: number | null = null;
   /** Margen total sobre el costo total. Solo se muestra junto al del proceso. */

@@ -1,4 +1,4 @@
-import { OrderLineDraft } from '../../../core/models';
+import { OrderLineDraft, Product } from '../../../core/models';
 import { LineProfitInput } from '../../../shared/utils/line-profit.util';
 import {
   isDesignService,
@@ -10,6 +10,23 @@ import {
  * (`shared/utils/line-profit.util`). Lo usan la caja de cada línea y la tabla
  * del resumen, así los dos leen y escriben la misma línea.
  */
+
+export const COST_PENDING_HINT = 'Falta completar costo';
+export const COST_PENDING_NOTE =
+  'Falta completar costo: la ganancia no se puede calcular completa.';
+
+/**
+ * La línea es de un producto traído de la tienda sin costo (§29.6) y nadie lo
+ * cargó en la línea: ni el costo ni la ganancia se pueden mostrar.
+ */
+export function isLineCostPending(
+  line: Pick<OrderLineDraft, 'productId'>,
+  products: Product[],
+  unitCost: number,
+): boolean {
+  if (!line.productId?.trim() || unitCost > 0) return false;
+  return !!products.find((item) => item.id === line.productId)?.costPending;
+}
 
 /**
  * Línea en el formato de line-profit. `unitCost` es el costo unitario vigente

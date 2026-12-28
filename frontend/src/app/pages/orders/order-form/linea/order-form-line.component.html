@@ -546,7 +546,7 @@
       [quoteVariant]="variant === 'quote'"
       [quantity]="line.quantity"
       [lineIndex]="lineIndex"
-      [usePlainCostPrefix]="usePlainCostPrefix"
+      [usePlainCostPrefix]="usePlainCostPrefix && !costPending"
       [unitCostFormatted]="unitCostFormatted"
       [unitCostHint]="unitCostHint"
       [unitCostEditable]="unitCostEditable"

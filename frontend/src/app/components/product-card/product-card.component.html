@@ -34,6 +34,10 @@
       <p class="product-card__draft">No publicado</p>
     }
 
+    @if (product.costPending) {
+      <div class="product-card__flags"><app-cost-pending-tag /></div>
+    }
+
     @if (hasFixedPrice || piecesSum != null) {
       <div class="product-card__flags">
         @if (hasFixedPrice) {
@@ -85,7 +89,11 @@
       </div>
       <div>
         <small>Costo</small>
-        <strong>{{ product.cost | currencyArs }}</strong>
+        @if (product.costPending) {
+          <strong class="product-card__na">—</strong>
+        } @else {
+          <strong>{{ product.cost | currencyArs }}</strong>
+        }
       </div>
     </div>
 

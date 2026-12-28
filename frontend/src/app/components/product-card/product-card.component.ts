@@ -48,6 +48,7 @@ import {
 } from '../../shared/utils/product-discount.util';
 import { ProductImageCarouselComponent } from '../product-image-carousel/product-image-carousel.component';
 import { DbRowMenuComponent } from '../db-row-menu/db-row-menu.component';
+import { CostPendingTagComponent } from '../cost-pending-tag/cost-pending-tag.component';
 
 @Component({
   selector: 'app-product-card',
@@ -59,6 +60,7 @@ import { DbRowMenuComponent } from '../db-row-menu/db-row-menu.component';
     ProductTypeLabelPipe,
     ProductImageCarouselComponent,
     DbRowMenuComponent,
+    CostPendingTagComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-card.component.html',
@@ -157,6 +159,7 @@ export class ProductCardComponent {
 
   /** Margen total (§16.1.1): (precio de venta − costo total) ÷ costo total. */
   get totalMargin(): number | null {
+    if (this.product.costPending) return null;
     return totalMarginPercentRounded(this.salePrice, this.product.cost);
   }
 

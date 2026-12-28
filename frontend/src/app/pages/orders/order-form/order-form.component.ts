@@ -112,6 +112,7 @@ import {
   LineProfitInput,
 } from '../../../shared/utils/line-profit.util';
 import {
+  isLineCostPending,
   toLineProfitInput,
   writeLineProfitToLine,
 } from './order-form-line-profit.util';
@@ -1008,7 +1009,8 @@ export class OrderFormComponent implements OnChanges, OnInit {
     const titles = lines.map((line) =>
       this.lineTitle(line, this.lines.indexOf(line)),
     );
-    const key = JSON.stringify([inputs, options, titles]);
+    const pending = lines.map((line) => this.isLineCostPending(line));
+    const key = JSON.stringify([inputs, options, titles, pending]);
     if (this.summaryCache?.key === key) return this.summaryCache;
     const summary = documentProfitSummary(inputs, options);
     const rows: OrderSummaryRow[] = summary.lines.map((entry, index) => ({
@@ -1017,10 +1019,20 @@ export class OrderFormComponent implements OnChanges, OnInit {
       percent: entry.percent,
       total: entry.total,
       percentEditable: isLinePercentEditable(inputs[index]),
-      negative: entry.profit < 0,
+      negative: !pending[index] && entry.profit < 0,
+      costPending: pending[index],
     }));
     this.summaryCache = { key, summary, rows };
     return this.summaryCache;
+  }
+
+  private isLineCostPending(line: OrderLineDraft): boolean {
+    return isLineCostPending(line, this.products, this.lineUnitCost(line));
+  }
+
+  /** Alguna línea no tiene costo cargado (§29.6). */
+  get costPending(): boolean {
+    return this.billableLines.some((line) => this.isLineCostPending(line));
   }
 
   get summaryRows(): OrderSummaryRow[] {

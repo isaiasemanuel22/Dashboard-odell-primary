@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Quote,
+  Product,
   QuoteItem,
   QuoteStatus,
 } from '../../../core/models';
@@ -53,6 +54,12 @@ import {
   type DocumentProfitSummary,
   type LineProfit,
 } from '../../../shared/utils/line-profit.util';
+import {
+  COST_PENDING_HINT,
+  COST_PENDING_NOTE,
+  isLineCostPending,
+} from '../../orders/order-form/order-form-line-profit.util';
+import { CatalogFacade } from '../../../store/catalog/catalog.facade';
 import {
   detectLossSale,
   lossSaleSignature,
@@ -135,6 +142,8 @@ export class QuoteDetailComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly currencyArs = inject(CurrencyArsPipe);
+  private readonly catalog = inject(CatalogFacade);
+  products: Product[] = [];
 
   quote: Quote | null = null;
   loading = true;
@@ -153,6 +162,14 @@ export class QuoteDetailComponent implements OnInit {
   readonly isDesignService = isDesignService;
 
   ngOnInit(): void {
+    this.catalog.allProducts$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((products) => {
+        this.products = products;
+        this.cdr.markForCheck();
+      });
+    this.catalog.loadAllProducts();
+
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -351,6 +368,18 @@ export class QuoteDetailComponent implements OnInit {
     });
   }
 
+  readonly costPendingHint = COST_PENDING_HINT;
+  readonly costPendingNote = COST_PENDING_NOTE;
+
+  /** Producto sin costo cargado (§29.6): costo y ganancia van como «—». */
+  lineCostPending(item: QuoteItem): boolean {
+    return isLineCostPending(item, this.products, lineCost(item));
+  }
+
+  get costPending(): boolean {
+    return !!this.quote?.items?.some((item) => this.lineCostPending(item));
+  }
+
   lineProfitOf(item: QuoteItem): LineProfit {
     return lineProfit(item);
   }
@@ -473,20 +502,23 @@ export class QuoteDetailComponent implements OnInit {
     }
     const summary = this.profitSummary;
     const percentLabel =
-      summary.finalPercent !== null
+      !this.costPending && summary.finalPercent !== null
         ? ` (${summary.finalPercent.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %)`
         : '';
     rows.push(
       {
         label: `Ganancia final${percentLabel}`,
-        value: this.quoteHasLoadedCost
-          ? this.currencyArs.transform(summary.finalProfit)
-          : 'Sin costo cargado',
-        tone: this.quoteHasLoadedCost
-          ? summary.finalProfit >= 0
-            ? 'success'
-            : 'danger'
-          : 'default',
+        value: this.costPending
+          ? '—'
+          : this.quoteHasLoadedCost
+            ? this.currencyArs.transform(summary.finalProfit)
+            : 'Sin costo cargado',
+        tone:
+          this.costPending || !this.quoteHasLoadedCost
+            ? 'default'
+            : summary.finalProfit >= 0
+              ? 'success'
+              : 'danger',
       },
       {
         label: 'Total',

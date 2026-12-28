@@ -17,16 +17,166 @@
 
   @if (!statusLoading) {
     @if (missingConfig) {
-      <p class="int-hint">Falta cargar {{ missingConfig }} en el servidor.</p>
+      <p class="int-hint">
+        La tienda todavía no está conectada: faltan cargar sus datos de acceso en el
+        servidor. Pedíselo a quien administra la aplicación (dato técnico:
+        {{ missingConfig }}).
+      </p>
     } @else if (connectionError) {
       <p class="int-hint tn-error" role="alert">{{ connectionError }}</p>
       <button type="button" class="int-btn" (click)="loadStatus()">Reintentar</button>
     }
   }
 
+  @if (connected) {
+    <div class="tn-missing" [attr.aria-busy]="missingLoading || importing">
+      @if (missingLoading) {
+        <p class="int-hint" role="status">Revisando los productos de la tienda…</p>
+      } @else if (missingError) {
+        <p class="int-hint tn-error" role="alert">{{ missingError }}</p>
+        <button type="button" class="int-btn" (click)="loadMissing()">Reintentar</button>
+      } @else if (missing) {
+        <div role="status">
+          @if (missing.missing.length) {
+            <p><b>{{ products(missing.missing.length, 'de la tienda no está en el dashboard', 'de la tienda no están en el dashboard') }}</b></p>
+          }
+          @if (missing.toLink.length) {
+            <p><b>{{ products(missing.toLink.length, 'ya está en el dashboard y falta vincularlo', 'ya están en el dashboard y falta vincularlos') }}</b></p>
+          }
+          @if (allInDashboard) {
+            <b>Todos los productos de la tienda están en el dashboard</b>
+          } @else if (onlyWaitingSizes) {
+            <b>Los demás productos de la tienda ya están en el dashboard</b>
+          }
+        </div>
+
+        @if (missing.missing.length) {
+          <details>
+            <summary>Ver cuáles faltan</summary>
+            <ul>
+              @for (item of missing.missing; track item.storeProductId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (missing.toLink.length) {
+          <details>
+            <summary>Ver cuáles se vinculan</summary>
+            <ul>
+              @for (item of missing.toLink; track item.storeProductId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (missing.waitingSizes.length) {
+          <details>
+            <summary>{{ products(missing.waitingSizes.length, 'espera los talles', 'esperan los talles') }}</summary>
+            <ul>
+              @for (item of missing.waitingSizes; track item.storeProductId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+          <p class="int-hint">
+            Todavía no se pueden traer porque el dashboard no maneja talles.
+          </p>
+        }
+        @if (missing.notImportable.length) {
+          <details>
+            <summary>{{ products(missing.notImportable.length, 'no se puede traer', 'no se pueden traer') }}</summary>
+            <ul>
+              @for (item of missing.notImportable; track item.storeProductId) {
+                <li><b>{{ item.name }}</b>: {{ item.message }}</li>
+              }
+            </ul>
+          </details>
+        }
+      }
+
+      @if (importing || canUpdate) {
+        @if (!adminAccess()) {
+          <p class="int-hint">Solo un administrador puede actualizar los productos.</p>
+        } @else if (isMobile()) {
+          <button type="button" class="int-btn" [disabled]="importing" (click)="update()">
+            {{ importing ? 'Actualizando…' : 'Actualizar' }}
+          </button>
+        } @else {
+          <div class="int-actions">
+            <db-button
+              [label]="importing ? 'Actualizando…' : 'Actualizar'"
+              variant="primary"
+              format="solid"
+              [disabled]="importing"
+              (clicked)="update()"
+            />
+          </div>
+        }
+      }
+
+      @if (importing) {
+        <p class="int-hint" role="status">
+          Trayendo los productos de la tienda. Puede tardar un poco.
+        </p>
+      }
+      @if (importError) {
+        <div role="alert">
+          <p class="int-hint tn-error">{{ importError }}</p>
+          <p class="int-hint">
+            Puede que una parte se haya creado: la lista de arriba muestra lo que todavía falta.
+          </p>
+        </div>
+        @if (adminAccess() && canUpdate) {
+          <button type="button" class="int-btn" (click)="update()">Reintentar</button>
+        }
+      }
+      @if (importResult; as result) {
+        <div role="status">
+          <b>Resultado de la actualización</b>
+          <p>
+            Creados: {{ result.created.length }} · Vinculados: {{ result.linked.length }} ·
+            No traídos: {{ result.skipped.length }}
+          </p>
+        </div>
+        @if (result.created.length) {
+          <details>
+            <summary>Creados</summary>
+            <ul>
+              @for (item of result.created; track item.productId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (result.linked.length) {
+          <details>
+            <summary>Vinculados</summary>
+            <ul>
+              @for (item of result.linked; track item.productId) {
+                <li>{{ item.name }}</li>
+              }
+            </ul>
+          </details>
+        }
+        @if (result.skipped.length) {
+          <details open>
+            <summary>No traídos</summary>
+            <ul>
+              @for (item of result.skipped; track $index) {
+                <li><b>{{ item.name }}</b>: {{ item.message }}</li>
+              }
+            </ul>
+          </details>
+        }
+      }
+    </div>
+  }
+
   <p class="int-hint">
     La comparación empareja los productos por nombre exacto (sin distinguir mayúsculas ni
-    tildes) y no modifica nada, ni en la tienda ni en Odell.
+    tildes) y no cambia precios. La tienda no se modifica; «Actualizar» crea en el dashboard los
+    productos que faltan.
   </p>
 
   @if (isMobile()) {

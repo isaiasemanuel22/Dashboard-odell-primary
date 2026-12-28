@@ -96,6 +96,7 @@ import {
 } from '../../../../shared/utils/order-estampado-quote.util';
 import {
   applyProductSpecsToFdmLine,
+  hasNoMaterial,
   impresion3DMargin,
   isFdmQuoteConfigured,
   isImpresion3DLine,
@@ -120,6 +121,8 @@ import {
   LineProfitInput,
 } from '../../../../shared/utils/line-profit.util';
 import {
+  COST_PENDING_HINT,
+  isLineCostPending,
   toLineProfitInput,
   writeLineProfitToLine,
 } from '../order-form-line-profit.util';
@@ -553,8 +556,14 @@ export class OrderFormLineComponent implements OnInit {
     return orderLineUnitCost(this.line, this.products, this.costContext);
   }
 
+  /** Producto sin costo cargado (§29.6): costo y ganancia van como «—». */
+  get costPending(): boolean {
+    return isLineCostPending(this.line, this.products, this.unitCost);
+  }
+
   /** Costo de la línea completa (costo unitario × cantidad, §16.6). */
   get unitCostFormatted(): string {
+    if (this.costPending) return '—';
     const cost = Math.round(this.lineProfitView.cost);
     if (this.variant === 'quote' || isDesignService(this.line.serviceType)) {
       return this.plainAmount(cost);
@@ -586,6 +595,7 @@ export class OrderFormLineComponent implements OnInit {
   }
 
   get profitHint(): string {
+    if (this.costPending) return 'gana —';
     const { profit } = this.lineProfitView;
     return profit < 0
       ? `pierde ${this.money(Math.abs(profit))}`
@@ -622,10 +632,16 @@ export class OrderFormLineComponent implements OnInit {
     }
     if (this.variant === 'quote') {
       const bits = this.quoteCostFoldBits;
+      if (this.costPending) {
+        return [`Cotización: ${COST_PENDING_HINT}`, ...bits].join(' · ');
+      }
       if (bits.length) {
         return `Cotización: ${bits.join(' · ')}`;
       }
       return `Cotización · ${this.unitCostFormatted} c/u`;
+    }
+    if (this.costPending) {
+      return `Composición del costo · ${COST_PENDING_HINT}`;
     }
     let label = `Composición del costo · ${this.unitCostFormatted} c/u`;
     if (this.lineMarginPercent != null) {
@@ -650,7 +666,9 @@ export class OrderFormLineComponent implements OnInit {
       const hours = Number(this.line.printTimeHours) || 0;
       if (hours > 0) bits.push(`${this.formatNumber(hours)} h`);
       const type = this.line.filamentType || this.line.filaments?.[0]?.filamentType;
-      if (type) bits.push(filamentTypeDisplayLabel(String(type)));
+      if (type && !hasNoMaterial(this.line, this.product ?? undefined)) {
+        bits.push(filamentTypeDisplayLabel(String(type)));
+      }
       return bits;
     }
     if (isEstampadoLine(this.line.serviceType)) {
@@ -669,6 +687,7 @@ export class OrderFormLineComponent implements OnInit {
   }
 
   get unitCostHint(): string {
+    if (this.costPending) return COST_PENDING_HINT;
     if (this.unitCostEditable) {
       const qty = Math.max(1, Number(this.line.quantity) || 1);
       if (isThirdPartyService(this.line.serviceType) && !(this.unitCost > 0)) {
@@ -1002,6 +1021,7 @@ export class OrderFormLineComponent implements OnInit {
   }
 
   get wholesaleMarginHint(): string {
+    if (this.costPending) return COST_PENDING_HINT;
     const margin = this.wholesaleMarginOnCostPercent;
     const profit = this.money(this.wholesaleUnitProfit);
     return `Margen por mayor ${margin}% · gana ${profit} / u`;
