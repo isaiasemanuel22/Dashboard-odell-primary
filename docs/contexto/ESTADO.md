@@ -35,6 +35,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   proyecto; tests y builds automáticos en cada push.
 - 2026-12-27: publicado en la v73 `fix/costo-unico`: un solo cálculo de costo por línea (`components/order-line-cost.util.ts`), mismos valores.
   La impresora preferida y la purga del producto ya cuentan en el error y el «Calculado». El desglose muestra la fila de purga. Mirado en producción con sesión el 2026-12-27: bien; salió E152.
+- 2026-12-27: `feat/tiempo-exacto`, sin publicar: horas exactas en Pedidos y Presupuestos (E152) y tiempo en tres cajas h : min : s
+  (`db-duration`). Sin cambio de esquema. Falta el OK de Isaías.
 - 2026-12-27: publicado en la v74 `feat/estado-facil` (incluye `feat/total-desglose`): el estado de pedidos y presupuestos se cambia tocando su
   etiqueta o con los botones del panel desplegado, con íconos; en pedidos mueve sus tareas (§13). «Total del desglose» arriba de la composición del
   costo. Al reabrir un pedido vuelve su preparación. Sin cambio de esquema. Falta mirarlo en producción con sesión.
@@ -75,7 +77,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
-- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150, E151 y E152 pendientes.
+- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150 y E151 pendientes; E152 corregido en `feat/tiempo-exacto`, sin publicar.
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes

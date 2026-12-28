@@ -313,6 +313,11 @@ línea cuando el pedido cotiza impresión 3D):
   (bloqueados como el resto de la composición). En el formulario, lavado,
   curado y alcohol se muestran como renglones aparte del material de
   resina y de la impresión.
+- **Tiempos exactos** (confirmado por Isaías el 2026-12-27). Las horas de
+  impresión y de mano de obra no se redondean: Pedidos y Presupuestos calculan
+  el mismo costo. Los tiempos que se cargan en horas (impresión, mano de obra,
+  diseño y modelado, armado y tareas) se escriben en tres cajas, horas :
+  minutos : segundos. Lavado, curado y prensa siguen en minutos.
 - **Producto compuesto con piezas.** La mano de obra del presupuesto es solo
   el tiempo de **armado** del producto. No se suman las horas de mano de obra
   de las piezas. El precio de lista del catálogo se mantiene; las piezas ya

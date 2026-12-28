@@ -14,6 +14,15 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Horas exactas y tiempo en h : min : s
+Rama: `feat/tiempo-exacto` · Commits: ef6e47d, f20e291 · Sin publicar, sin cambio de esquema
+Hecho: las horas de producción ya no se redondean a un decimal (E152) ni pierden segundos al leer un .3mf. Campo nuevo `db-duration` (horas : minutos :
+segundos) en impresión, mano de obra, diseño y modelado, armado, tiempo real y perdido de tareas y tarea nueva; las pantallas muestran «2 h 30 min».
+En el celular el desglose ya no se pliega mientras se carga. Verificado: Karma 364/364, Jest 767/767, build y app local (escritorio y celular).
+Decisiones: Isaías pidió horas exactas en los dos y las tres cajas. Supuesto: lavado, curado y prensa siguen en minutos.
+Pendiente: OK para publicar. Los tiempos reales que calcula la app al terminar una tarea siguen a 1 decimal (§12) y la duración de las tareas de
+impresión se redondea a horas enteras (§25). Productos guardados antes con horas redondeadas quedan así hasta corregirlos.
+
 ## 2026-12-27 · Publicada la v74 (cambio de estado y total del desglose)
 Rama: `feat/estado-facil` → main · Commit publicado: c1b27f1 · Heroku v74, sin cambio de esquema
 Hecho: publicados el menú, los botones y los íconos de estado, el arreglo de la reapertura de pedidos y el total del desglose. Comprobado sin
