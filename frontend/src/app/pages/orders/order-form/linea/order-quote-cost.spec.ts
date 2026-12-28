@@ -226,6 +226,43 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
     expect([errorWith(0), errorWith(7.5), errorWith(150)]).toEqual([0, 225, 3000]);
   });
 
+  describe('purga del producto (FDM)', () => {
+    const product = (data: object = {}) =>
+      ({
+        id: 'prod-1',
+        type: ProductType.FDM,
+        name: 'Soporte',
+        cost: 4850,
+        price: 8350,
+        purgeGrams: 20,
+        ...data,
+      }) as unknown as Product;
+    const line = { ...fdm, productId: 'prod-1', unitCost: 4850 };
+
+    it('entra al margen de error y al calculado', () => {
+      const costs = quoteCosts({ ...line }, product(), calculator);
+      // 2.400 de material + 500 de purga + 600 de luz y máquina = 3.500; error 350.
+      expect([costs.material, costs.print, costs.error]).toEqual([2400, 600, 350]);
+      expect(costs.calculated).toBe(8350);
+    });
+
+    it('la leyenda del margen de error la nombra', () => {
+      const composition = make(OrderQuote3dCompositionComponent, {
+        line: { ...line },
+        product: product(),
+        generalSettings: settings,
+        supplies,
+      });
+      expect(composition.errorMarginMeta).toBe('10% sobre material, purga, luz y máquina');
+    });
+
+    it('no cuenta en un producto armado con piezas ni en una línea sin producto', () => {
+      const armado = product({ includesPieces: true, components: [{ productId: 'x', quantity: 1 }] });
+      expect(quoteCosts({ ...line }, armado, calculator).error).toBe(300);
+      expect(quoteCosts({ ...fdm }, null, calculator).error).toBe(300);
+    });
+  });
+
   describe('impresora preferida del producto (FDM)', () => {
     const productWith = (preferredPrinterId: string | null) =>
       ({

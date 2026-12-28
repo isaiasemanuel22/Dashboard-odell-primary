@@ -23,7 +23,10 @@ import {
   fdmProcessBreakdown,
   isResinQuoteLine,
 } from '../shared/utils/order-fdm-quote.util';
-import { resolveProductUnitCost } from '../shared/utils/product.helpers';
+import {
+  productUsesPieceAssembly,
+  resolveProductUnitCost,
+} from '../shared/utils/product.helpers';
 import { supplyErrorFromValue } from '../shared/utils/supply-line-value.util';
 import {
   resolveOrderQuoteCureMinutes,
@@ -84,6 +87,27 @@ export function resolveLinePreferredPrinterId(
   );
 }
 
+/**
+ * Gramos de purga por unidad: los de la línea o los del producto. Un producto
+ * armado con piezas no purga: el gasto de cada pieza ya está en su costo.
+ */
+export function resolveLinePurgeGrams(
+  line: OrderLineDraft,
+  product: LineProduct,
+): number {
+  if (line.purgeGrams != null) {
+    return Math.max(0, Number(line.purgeGrams) || 0);
+  }
+  if (
+    !product ||
+    !('purgeGrams' in product) ||
+    productUsesPieceAssembly(product)
+  ) {
+    return 0;
+  }
+  return Math.max(0, Number(product.purgeGrams) || 0);
+}
+
 /** Datos de costeo 3D de la línea, según sea filamento o resina. */
 export function orderLine3dSpecs(
   line: OrderLineDraft,
@@ -93,6 +117,7 @@ export function orderLine3dSpecs(
   if (!isResinQuoteLine(line, product ?? undefined)) {
     return {
       productType: ProductType.FDM,
+      purgeGrams: resolveLinePurgeGrams(line, product),
       preferredPrinterId: resolveLinePreferredPrinterId(
         product,
         chosenPrinterId,

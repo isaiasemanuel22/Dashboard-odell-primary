@@ -42,7 +42,10 @@ import {
   supplyErrorFromValue,
   supplyLinesValue,
 } from '../../../../../shared/utils/supply-line-value.util';
-import { orderLine3dBreakdown } from '../../../../../components/order-line-cost.util';
+import {
+  orderLine3dBreakdown,
+  resolveLinePurgeGrams,
+} from '../../../../../components/order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-3d-composition',
@@ -153,7 +156,9 @@ export class OrderQuote3dCompositionComponent implements OnInit {
 
   get errorMarginMeta(): string {
     if (!this.generalSettings) return 'Cargando Ajustes…';
-    const purge = Math.max(0, Number(this.line.purgeGrams) || 0);
+    const purge = this.isResin
+      ? 0
+      : resolveLinePurgeGrams(this.line, this.product);
     // Verificar presencia de insumos (no solo costo, que depende de que los precios estén cargados).
     const displayedSupplies = lineSuppliesForDisplay(this.line, this.product);
     const hasSupplies = displayedSupplies.some(

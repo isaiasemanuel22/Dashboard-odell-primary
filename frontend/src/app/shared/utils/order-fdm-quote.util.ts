@@ -202,6 +202,8 @@ export interface FdmQuoteSpecs {
   resinType?: ResinType | string;
   washMinutes?: number;
   cureMinutes?: number;
+  /** Solo FDM: gramos por unidad; entran a la base del margen de error. */
+  purgeGrams?: number;
   /** Solo FDM: su luz y máquina reemplazan a las del perfil por defecto. */
   preferredPrinterId?: string | null;
 }
@@ -247,7 +249,7 @@ export function fdmProcessBreakdown(
         }
       : {
           ...process,
-          purgeGrams: line.purgeGrams,
+          purgeGrams: specs.purgeGrams,
           filamentType: line.filamentType as FilamentType,
           filaments: filaments.length ? filaments : undefined,
           preferredPrinterId: specs.preferredPrinterId,
@@ -270,6 +272,7 @@ export function syncFdmQuotePricing(
     resinType?: ResinType | string;
     washMinutes?: number;
     cureMinutes?: number;
+    purgeGrams?: number;
     preferredPrinterId?: string | null;
     supplies?: Supply[];
   },
@@ -288,6 +291,7 @@ export function syncFdmQuotePricing(
       resinType: options?.resinType ?? line.resinType,
       washMinutes: options?.washMinutes,
       cureMinutes: options?.cureMinutes,
+      purgeGrams: options?.purgeGrams ?? line.purgeGrams ?? undefined,
       preferredPrinterId: options?.preferredPrinterId,
     },
     costCalculator,
