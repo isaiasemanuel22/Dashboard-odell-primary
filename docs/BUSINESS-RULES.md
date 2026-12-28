@@ -2620,10 +2620,17 @@ Decidido por Isaías el 2026-12-28.
 - Cada venta de la tienda se confirma a mano antes de entrar como pedido.
 - Primera etapa: solo lectura (conectar y comparar precios, sin modificar nada
   en la tienda).
-- **POR DEFINIR** (no confirmado): cómo se vinculan los productos en forma
-  definitiva (hoy por nombre exacto, sin tildes, mayúsculas ni espacios
-  repetidos), cómo se tratan las variantes, y el alcance de campañas, clientes
-  y facturación.
+- Integraciones avisa cuántos productos de la tienda no están en Odell; el botón
+  «Actualizar» los crea a todos en Odell. No modifica la tienda.
+- Los traídos sin costo, gramos o material se crean igual, marcados «Falta
+  completar costo» (excepción a §3).
+- Los cuadros y las remeras son del área Estampado.
+- Un producto puede tener **talles**, cada uno con su precio y su stock.
+- Son el mismo producto y se vinculan, no se duplican (Odell = tienda): Dragon
+  articulado = Articulado Dragon; Tetriz Balancin Eco = Balance Tetris; Cubo
+  Infinito = Fidget Infinito.
+- **POR DEFINIR** (no confirmado): cómo se vinculan otros productos con nombre
+  distinto, y el alcance de campañas, clientes y facturación.
 
 ---
 
