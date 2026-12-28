@@ -226,6 +226,70 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
     expect([errorWith(0), errorWith(7.5), errorWith(150)]).toEqual([0, 225, 3000]);
   });
 
+  describe('total del desglose', () => {
+    const composition = (
+      type: { prototype: unknown },
+      line: OrderLineDraft,
+      product: Product | null = null,
+    ) =>
+      make(type, {
+        line,
+        product,
+        generalSettings: settings,
+        supplies,
+        impresos,
+        costCalculator: calculator,
+        preferredPrinterId: null,
+      });
+    const total3d = (line: OrderLineDraft, product: Product | null = null) =>
+      composition(OrderQuote3dCompositionComponent, line, product).totalCost;
+    const conInsumo = { estampadoSupplies: [{ id: 's', supplyId: 'iman', quantity: 1 }] };
+
+    it('filamento: suma todas las filas, con insumos y packaging', () => {
+      expect(total3d({ ...fdm })).toBe(4300);
+      // + 150 de insumo + 15 de su error + 800 de cajas.
+      expect(total3d({ ...fdm, ...conCajas, ...conInsumo })).toBe(4300 + 150 + 15 + 800);
+    });
+
+    it('filamento: incluye la purga del producto', () => {
+      const product = { id: 'prod-1', type: ProductType.FDM, purgeGrams: 20 } as unknown as Product;
+      expect(total3d({ ...fdm, productId: 'prod-1' }, product)).toBe(4850);
+    });
+
+    it('producto armado con piezas: suma solo las filas que muestra', () => {
+      const combo = {
+        id: 'combo',
+        type: ProductType.FDM,
+        includesPieces: true,
+        components: [{ productId: 'pieza', quantity: 2 }],
+      } as unknown as Product;
+      const line = { ...conInsumo, ...conCajas, productId: 'combo', workTimeHours: 0.5 };
+      // 150 de insumo + 15 de su error + 800 de cajas + 1.000 de mano de obra.
+      expect(total3d(draft(line), combo)).toBe(1965);
+      // Con los gramos de las piezas en la línea, solo cambia la fila del error (+300).
+      expect(total3d({ ...fdm, ...line }, combo)).toBe(2265);
+    });
+
+    it('es la suma del desglose, no el costo guardado de la línea', () => {
+      expect(total3d({ ...fdm, unitCost: 9999 })).toBe(4300);
+    });
+
+    it('resina: suma material, alcohol, impresión, lavado, curado, error y mano de obra', () => {
+      expect(total3d({ ...resina })).toBe(5480);
+    });
+
+    it('sin material ni horas de impresión suma la mano de obra', () => {
+      expect(total3d(draft({ workTimeHours: 0.5 }))).toBe(1000);
+    });
+
+    it('estampado: suma impresos, insumos, plancha, mano de obra, error y packaging', () => {
+      const total = (line: OrderLineDraft) =>
+        composition(OrderQuoteEstampadoCompositionComponent, line).totalCost;
+      expect(total({ ...estampado })).toBe(4763);
+      expect(total({ ...estampado, ...conCajas })).toBe(5563);
+    });
+  });
+
   describe('purga del producto (FDM)', () => {
     const product = (data: object = {}) =>
       ({

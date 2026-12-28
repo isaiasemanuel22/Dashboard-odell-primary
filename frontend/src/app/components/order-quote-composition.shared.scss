@@ -35,6 +35,29 @@
     color: $color-text-muted;
   }
 
+  &__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0 0.8rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: $color-text;
+
+    small {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: $color-text-muted;
+    }
+
+    strong {
+      font-size: 0.9375rem;
+      white-space: nowrap;
+    }
+  }
+
   &__block {
     border: 1px solid #e3ecf2;
     border-radius: 0.6rem;

@@ -13,6 +13,11 @@
     </p>
   </header>
 
+  <p class="cost-composition__total">
+    <span>Total del desglose</span>
+    <strong>{{ totalCost | currencyArs }}</strong>
+  </p>
+
   <app-order-quote-estampado-prints
     [line]="line"
     [product]="product"

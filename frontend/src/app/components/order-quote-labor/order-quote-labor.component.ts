@@ -26,6 +26,7 @@ import {
   formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
+import { orderLineLaborCost } from '../order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-labor',
@@ -77,9 +78,7 @@ export class OrderQuoteLaborComponent implements OnInit, AfterViewInit {
 
   /** Misma fórmula en FDM, resina y estampado: horas × tarifa de Ajustes. */
   get laborCost(): number {
-    const hours = Number(this.line.workTimeHours) || 0;
-    const rate = Number(this.generalSettings?.laborCostPerHour) || 0;
-    return Math.round(hours * rate);
+    return orderLineLaborCost(this.line, this.generalSettings);
   }
 
   onWorkHoursChange(raw: number | string): void {

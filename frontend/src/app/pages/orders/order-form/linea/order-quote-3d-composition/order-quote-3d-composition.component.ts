@@ -48,7 +48,10 @@ import {
   supplyLinesValue,
 } from '../../../../../shared/utils/supply-line-value.util';
 import {
+  OrderLineCostContext,
   orderLine3dBreakdown,
+  orderLineLaborCost,
+  orderLineResinParts,
   resolveLinePurgeGrams,
 } from '../../../../../components/order-line-cost.util';
 
@@ -165,15 +168,52 @@ export class OrderQuote3dCompositionComponent implements OnInit {
     return processError + supplyErrorFromValue(this.suppliesCost, this.errorMarginPercent);
   }
 
+  /** Suma de las filas del desglose, por unidad. */
+  get totalCost(): number {
+    return (
+      this.processCost +
+      this.suppliesCost +
+      this.packagingCost +
+      orderLineLaborCost(this.line, this.generalSettings) +
+      this.errorMarginCost
+    );
+  }
+
+  /** Material e impresión, sin mano de obra ni margen de error. */
+  private get processCost(): number {
+    if (this.isResin) {
+      const parts = orderLineResinParts(this.line, this.product, this.costContext);
+      return parts
+        ? parts.resinCost +
+            parts.washSupplyCost +
+            (this.isPieceCombo ? 0 : parts.printCost) +
+            parts.washMachineCost +
+            parts.cureMachineCost
+        : 0;
+    }
+    // Con piezas no hay filas de filamento ni de impresión.
+    const breakdown = this.isPieceCombo ? null : this.breakdown();
+    return breakdown
+      ? breakdown.materialCost +
+          (breakdown.purgeCost ?? 0) +
+          breakdown.energyCost +
+          breakdown.machineCost
+      : 0;
+  }
+
+  private get costContext(): OrderLineCostContext {
+    return {
+      calculator: this.costCalculator,
+      settings: this.generalSettings,
+      supplies: this.supplies,
+    };
+  }
+
   private breakdown(): CostBreakdown | null {
     return orderLine3dBreakdown(
       this.line,
       this.product,
-      {
-        calculator: this.costCalculator,
-        settings: this.generalSettings,
-        supplies: this.supplies,
-      },
+      this.costContext,
       this.preferredPrinterId,
     );
   }

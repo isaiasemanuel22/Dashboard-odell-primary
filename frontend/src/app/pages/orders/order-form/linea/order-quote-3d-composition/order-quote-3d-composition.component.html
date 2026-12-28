@@ -13,6 +13,16 @@
     </p>
   </header>
 
+  <p class="cost-composition__total">
+    <span>
+      Total del desglose
+      @if (isPieceCombo) {
+        <small>· sin las piezas</small>
+      }
+    </span>
+    <strong>{{ totalCost | currencyArs }}</strong>
+  </p>
+
   @if (showProcessToggle && !line.productId) {
     <div class="discount-segments cost-composition__process" role="group" aria-label="Proceso de impresión">
       <button

@@ -180,6 +180,17 @@ export function orderLineResinParts(
   );
 }
 
+/** Mano de obra de la línea, por unidad. */
+export function orderLineLaborCost(
+  line: OrderLineDraft,
+  settings: GeneralSettings | null | undefined,
+): number {
+  return Math.round(
+    (Number(line.workTimeHours) || 0) *
+      (Number(settings?.laborCostPerHour) || 0),
+  );
+}
+
 /** Desglose de una línea de estampado: impresos, insumos, plancha, mano de obra y error. */
 export function orderLineEstampadoCosts(
   line: OrderLineDraft,
