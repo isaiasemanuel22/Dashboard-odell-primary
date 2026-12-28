@@ -37,6 +37,7 @@ import {
   CurrencyArsPipe,
   ServiceTypeLabelPipe,
 } from '../../shared/pipes/labels.pipe';
+import { OrderStatusActionsService } from '../../core/services/order-status-actions.service';
 import { FormDialogService } from '../../modals/public-api';
 import { extractApiErrorMessage } from '../../shared/utils/api-error';
 import { cancelOrderConfirmMessage } from '../../shared/utils/order.helpers';
@@ -119,6 +120,9 @@ const DEBT_RECENT_DAYS = 15;
 export class DashboardComponent implements OnInit {
   private readonly dashboard = inject(DashboardService);
   private readonly ordersService = inject(OrdersService);
+  private readonly statusActions = inject(OrderStatusActionsService);
+  /** Pedido con un cambio de estado en curso. */
+  statusBusyId: string | null = null;
   private readonly productsService = inject(ProductsService);
   private readonly realtime = inject(RealtimeService);
   private readonly userAccess = inject(UserAccessService);
@@ -724,6 +728,16 @@ export class DashboardComponent implements OnInit {
     const productWord = products === 1 ? 'producto' : 'productos';
     const unitWord = units === 1 ? 'unidad' : 'unidades';
     return `${products} ${productWord} · ${units} ${unitWord}`;
+  }
+
+  async onRecentStatusAction(order: Order, action: string): Promise<void> {
+    if (this.statusBusyId) return;
+    this.statusBusyId = order.id;
+    this.cdr.markForCheck();
+    const changed = await this.statusActions.run(order, action);
+    this.statusBusyId = null;
+    this.cdr.markForCheck();
+    if (changed) this.refresh$.next();
   }
 
   editRecent(order: Order): void {

@@ -18,6 +18,9 @@ import {
 } from '../../shared/pipes/labels.pipe';
 import { DbButtonComponent } from '../db-button/db-button.component';
 import { DbServiceBadgeComponent } from '../db-service-badge/db-service-badge.component';
+import { StatusActionsComponent } from '../status-actions/status-actions.component';
+import type { StatusMenuOption } from '../status-menu/status-menu.component';
+import { quoteStatusOptions } from '../../shared/utils/status-options.util';
 import { isQuoteEditable } from '../../shared/utils/quote.helpers';
 
 import { isQuoteExpired } from '../../shared/utils/quote-validity.util';
@@ -32,6 +35,7 @@ import { isQuoteExpired } from '../../shared/utils/quote-validity.util';
     QuoteStatusLabelPipe,
     DbButtonComponent,
     DbServiceBadgeComponent,
+    StatusActionsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quote-card.component.html',
@@ -44,11 +48,19 @@ export class QuoteCardComponent {
   @Input({ required: true }) quote!: Quote;
   /** detail: solo el panel expandido, para usarlo dentro de db-data-table. */
   @Input() layout: 'row' | 'detail' = 'row';
+  /** Hay un cambio de estado en curso para este presupuesto. */
+  @Input() statusBusy = false;
+  /** Paso de estado elegido en el panel. */
+  @Output() statusAction = new EventEmitter<string>();
   @Output() edit = new EventEmitter<Quote>();
   @Output() delete = new EventEmitter<Quote>();
 
   expanded = false;
   menuOpen = false;
+
+  get statusOptions(): StatusMenuOption[] {
+    return quoteStatusOptions(this.quote);
+  }
 
   get summaryLabel(): string {
     const concepts = this.quote.items.length;

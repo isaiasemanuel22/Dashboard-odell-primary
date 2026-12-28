@@ -221,6 +221,11 @@
     </tbody>
   </table>
   <div class="order-detail__actions">
+    <app-status-actions
+      [options]="statusOptions"
+      [busy]="statusBusy"
+      (selected)="statusAction.emit($event)"
+    />
     <db-button
       label="Ver pedido"
       variant="primary"

@@ -49,6 +49,12 @@
         }
       </div>
     </div>
+    <app-status-actions
+      class="quote-detail__status"
+      [options]="statusOptions"
+      [busy]="statusBusy"
+      (selected)="statusAction.emit($event)"
+    />
   </div>
 } @else {
 <tr class="quote-line" [class.quote-line--open]="expanded">

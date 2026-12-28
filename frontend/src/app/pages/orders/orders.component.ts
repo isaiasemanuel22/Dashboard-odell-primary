@@ -146,7 +146,7 @@ export class OrdersComponent implements OnInit {
     this.dataChanged
       .on('orders')
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.loadOrders());
+      .subscribe(() => this.loadOrders({ silent: true }));
     this.realtime.bindSmartReload(
       this.destroyRef,
       ['orders', 'customers', 'products'],
@@ -406,8 +406,9 @@ export class OrdersComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  loadOrders(): void {
-    this.loading = true;
+  /** `silent`: sin esqueleto, para no cerrar los pedidos desplegados. */
+  loadOrders({ silent = false } = {}): void {
+    if (!silent) this.loading = true;
     this.cdr.markForCheck();
     this.ordersService.getOrders(this.buildQuery()).subscribe({
       next: (orders) => {
@@ -448,7 +449,7 @@ export class OrdersComponent implements OnInit {
     const changed = await this.statusActions.run(order, action);
     this.statusBusyId = null;
     this.cdr.markForCheck();
-    if (changed) this.loadOrders();
+    if (changed) this.loadOrders({ silent: true });
   }
 
   deleteOrder(order: Order): void {
@@ -485,7 +486,7 @@ export class OrdersComponent implements OnInit {
 
   private handleRealtime(event: RealtimeEvent): void {
     this.catalogSync.handleEvent(event);
-    this.loadOrders();
+    this.loadOrders({ silent: true });
   }
 
   private applyMobileFilters(

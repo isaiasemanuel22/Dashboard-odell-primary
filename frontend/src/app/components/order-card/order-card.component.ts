@@ -24,6 +24,7 @@ import {
   StatusMenuComponent,
   type StatusMenuOption,
 } from '../status-menu/status-menu.component';
+import { StatusActionsComponent } from '../status-actions/status-actions.component';
 import { orderStatusOptions } from '../../shared/utils/status-options.util';
 import { DbServiceBadgeComponent } from '../db-service-badge/db-service-badge.component';
 
@@ -39,6 +40,7 @@ import { DbServiceBadgeComponent } from '../db-service-badge/db-service-badge.co
     PlainTextPipe,
     DbButtonComponent,
     DbServiceBadgeComponent,
+    StatusActionsComponent,
     StatusMenuComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +56,7 @@ export class OrderCardComponent {
   @Input() layout: 'table' | 'card' | 'detail' = 'table';
   /** Hay un cambio de estado en curso para este pedido. */
   @Input() statusBusy = false;
-  /** Paso elegido en el menú de la etiqueta de estado. */
+  /** Paso elegido en la etiqueta de estado o en el panel desplegado. */
   @Output() statusAction = new EventEmitter<string>();
   @Output() edit = new EventEmitter<Order>();
   @Output() delete = new EventEmitter<Order>();

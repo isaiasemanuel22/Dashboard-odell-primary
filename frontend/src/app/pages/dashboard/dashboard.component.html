@@ -475,6 +475,8 @@
                   <app-order-card
                     layout="detail"
                     [order]="order"
+                    [statusBusy]="statusBusyId === order.id"
+                    (statusAction)="onRecentStatusAction(order, $event)"
                     (edit)="editRecent($event)"
                   />
                 </ng-template>

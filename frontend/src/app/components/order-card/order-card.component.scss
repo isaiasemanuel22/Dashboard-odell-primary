@@ -200,7 +200,11 @@
   flex-wrap: wrap;
   padding-top: 0.65rem;
 
-  db-button {
+  app-status-actions {
+    flex: 1 1 auto;
+  }
+
+  > db-button {
     display: flex;
     align-items: center;
   }

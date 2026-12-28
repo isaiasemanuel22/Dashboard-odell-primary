@@ -138,7 +138,13 @@
         </app-status-menu>
       </ng-template>
       <ng-template odlRowDetail let-quote>
-        <app-quote-card layout="detail" [quote]="quote" (edit)="openEditQuote($event)" />
+        <app-quote-card
+          layout="detail"
+          [quote]="quote"
+          [statusBusy]="statusBusyId === quote.id"
+          (statusAction)="onStatusAction(quote, $event)"
+          (edit)="openEditQuote($event)"
+        />
       </ng-template>
     </db-data-table>
   }
