@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Primera comparación real con Tiendanube
+Rama: `feat/tiendanube` · Sin cambios de código.
+Hecho: Isaías cargó las variables en Heroku; mirado en producción con sesión (solo lectura): «Conectada». Coinciden Cuatro en linea y Helicoptero;
+distinto Arbol de equilibrio (Odell $ 26.000, tienda $ 21.000); 71 solo en Odell, 51 solo en la tienda (remeras y cuadros, sobre todo).
+Decisiones: ninguna nueva.
+Pendiente: definir el vínculo de productos y qué se hace con los que están en un solo lado.
+
 ## 2026-12-28 · Publicada la v76 (Tiendanube en solo lectura)
 Rama: `feat/tiendanube` → main · Commit publicado: e256ea4 · Heroku v76, sin cambio de esquema
 Hecho: publicadas la conexión y la comparación de precios. Comprobado sin sesión: `/api/health` ok, la pantalla carga y

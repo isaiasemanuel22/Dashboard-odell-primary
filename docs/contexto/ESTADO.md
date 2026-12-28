@@ -22,8 +22,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2026-12-28: publicado en la v76 `feat/tiendanube`: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
-  Conectada y probada en local con la tienda real (54 productos). Falta que Isaías cargue `TIENDANUBE_ACCESS_TOKEN` y
-  `TIENDANUBE_STORE_ID` en Heroku (Config Vars); recién ahí se comparan precios reales. Quiere gestionar productos, pedidos, clientes, campañas y facturación.
+  Conectada en producción (2026-12-28): solo 3 productos se emparejan por nombre (1 distinto), 71 solo en Odell y 51 solo en la tienda.
+  Por definir: cómo vincular productos y qué hacer con los 51 de la tienda. Quiere gestionar productos, pedidos, clientes, campañas y facturación.
 - 2026-12-13: publicado `release/2026-12-13` (Heroku v70, sin cambio de esquema): S2 (una tabla que no carga nunca se
   guarda vacía; guardado con timeout de 30 s), gzip, «Atrás» de Android, aviso de seña rechazada, costo guardado en Ventas,
   comisión de mostrador, tareas por contenido de línea, y las decisiones del área ejecutiva
