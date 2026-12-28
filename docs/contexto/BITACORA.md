@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-27 · Un solo cálculo de costo por línea de pedido y presupuesto
+Rama: `fix/costo-unico` · Sin publicar
+Hecho: el costo de la línea se armaba por separado en la línea, el formulario, los desgloses de 3D y estampado, y las filas de filamento, impresión y
+resina. Ahora sale todo de `components/order-line-cost.util.ts`, que usa las mismas funciones que el precio (`fdmProcessBreakdown` y
+`estampadoProcessBreakdown`). Primero 6 tests nuevos (`order-quote-cost.spec.ts`), que pasan igual con el código viejo. Verificado: Karma 326/326,
+build, 600 líneas al azar con los mismos costos y precios, y 58 recorridos de formularios contra la v72 con los mismos textos y montos.
+Discrepancia sin tocar: con impresora preferida en el producto, la fila «Impresión» usa esa impresora, pero el margen de error y el «Calculado» de
+la línea usan la impresora por defecto (la regla dice la preferida). El precio de catálogo no cambia; sí puede cambiar el % editado por ítem (§16.6).
+Pendiente: `product-detail`, `product-pricing` y márgenes por canal del Dashboard siguen con fórmulas propias. `fix/mano-de-obra-ganancia`
+toca los mismos archivos: al unirla, sacar la mano de obra en `orderLineUnitCost` (un solo lugar).
+
 ## 2026-12-27 · Limpieza, segunda tanda, y publicada la v72
 Rama: `fix/codigo-sin-uso` → main · Commit publicado: 61d07b3 · Heroku v72, sin cambio de esquema
 Hecho: fuera ~900 líneas de funciones y campos sin uso de pantallas activas y ~1.500 de estilos. Verificado: Karma 320/320, Jest 765/765, builds,

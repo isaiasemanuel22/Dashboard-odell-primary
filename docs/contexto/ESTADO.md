@@ -33,6 +33,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-27: publicado en la v72 `fix/codigo-sin-uso`: salen ~5.400 líneas sin uso (componentes, funciones, estilos), 5 dependencias y restos;
   sin cambio de comportamiento ni de esquema. Propuesto, sin decidir: ordenar los componentes comunes en `shared/ui` dentro del mismo
   proyecto; tests y builds automáticos en cada push.
+- 2026-12-27: `fix/costo-unico` lista, sin publicar: un solo cálculo de costo por línea (`components/order-line-cost.util.ts`), mismos valores.
+  Por decidir: que la impresora preferida del producto cuente también en el error y el «Calculado» de la línea (hoy no).
 - Pendientes de esa tanda: completar una sola fecha de un recordatorio repetido (pide esquema); margen en detalle de pedido o
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
