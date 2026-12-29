@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Características en Producto y al vender (sin publicar)
+Rama: `feat/caracteristicas-producto` · con cambio de esquema (columnas nullable en `products`, `order_items`, `quote_items`, `retail_sale_items`)
+Hecho: el producto marca las opciones que vende, con stock por talle y color, «Otros precios» e insumo según lo elegido; pedido, presupuesto, mostrador y ferias piden elegir (§31).
+Corregido de paso: un estampado de catálogo descontaba dos veces sus insumos; dos líneas de un pedido contaban dos veces el mismo stock (también pasa en la v81, con cualquier producto).
+Decisiones: ninguna nueva de Isaías; los supuestos están en §31. En FDM y Resina no se ofrece «Color» (no cambia el filamento).
+Probado: por API y en pantalla en local (computadora y tamaño celular), con tests y builds. Sin ver: documento del presupuesto con talle y color, y un teléfono real.
+Pendiente: publicar (al arrancar, los pedidos abiertos se recalculan y pueden aparecer tareas «Hacer…» que faltaban); qué hacer con lo ya hecho si cambia el talle de una línea; dos combos del mismo pedido que comparten piezas pueden contarlas doble; pasar las 16 remeras lisas.
+
 ## 2026-12-29 · Publicadas las Características de Ajustes e Insumos (v81)
 Rama: `feat/caracteristicas` → `main` en `c8f1ee7` · Heroku v81, con cambio de esquema
 Hecho: OK de Isaías. Push a GitHub y Heroku y `db:push:heroku` sin ACCEPT_DATA_LOSS (tabla `characteristics`, columna `supplies.characteristics`).

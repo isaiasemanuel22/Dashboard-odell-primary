@@ -88,7 +88,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
-- 2026-12-29: Características en Ajustes e Insumos publicado (v81, §31), falta mirarlo con sesión. En curso: producto y pedido en `feat/caracteristicas-producto`. Falta pasar las 16 remeras lisas (mostrar la lista antes). Error confirmado sin corregir: un estampado de catálogo a producir cuenta doble sus insumos.
+- 2026-12-29: Características en Ajustes e Insumos publicado (v81, §31), falta mirarlo con sesión. `feat/caracteristicas-producto` lista y probada en local, sin publicar (con cambio de esquema): producto, pedido, presupuesto, mostrador y ferias, más el arreglo del doble conteo de insumos y de stock entre líneas del mismo pedido (este último está en producción). Falta: mirar el documento del presupuesto y pasar las 16 remeras lisas (mostrar la lista antes).
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
   permanente y variables META_* en Heroku (detalle en la bitácora).
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
@@ -109,6 +109,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `GEMINI_API_KEY`): la carga Isaías; sin eso no se generan imágenes.
 
 ## Por definir (preguntar a Isaías antes de tocar)
+- Si cambia el talle de una línea con unidades ya hechas, ¿pasan a stock terminado y se produce el nuevo? Hoy las hechas cuentan para el talle nuevo (§31).
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.
 - ¿Aviso al salir de Ajustes con cambios sin guardar? (Integraciones ya avisa, también en escritorio.)
