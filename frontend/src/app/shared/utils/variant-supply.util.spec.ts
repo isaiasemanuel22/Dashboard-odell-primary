@@ -75,9 +75,9 @@ describe('variant supply', () => {
         catalog,
       ).map((notice) => notice?.text ?? null),
     ).toEqual([
-      'Hay 2 iguales para producir',
-      'Hay 1: hay que comprar 2 más',
-      'No hay: hay que comprar',
+      'Hay 2 de Remera lisa · M · Negro',
+      'Hay 1 de Remera lisa · M · Negro: hay que comprar 2 más',
+      'Sin Remera lisa · L · Negro: hay que comprar 2',
       null,
       null,
     ]);

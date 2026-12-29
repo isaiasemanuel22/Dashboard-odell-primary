@@ -42,16 +42,21 @@ export class VariantPickerComponent {
     option: { id: string; label: string },
   ): void {
     if (this.isOn(characteristic.id, option.id)) return;
-    this.selectionChange.emit([
-      ...this.selection.filter(
-        (ref) => ref.characteristicId !== characteristic.id,
-      ),
-      {
-        characteristicId: characteristic.id,
-        optionId: option.id,
-        name: characteristic.name,
-        label: option.label,
-      },
-    ]);
+    const chosen = {
+      characteristicId: characteristic.id,
+      optionId: option.id,
+      name: characteristic.name,
+      label: option.label,
+    };
+    // En el orden de la lista (el de Ajustes, con Color al final).
+    this.selectionChange.emit(
+      this.characteristics.flatMap((item) => {
+        const ref =
+          item.id === chosen.characteristicId
+            ? chosen
+            : this.selection.find((entry) => entry.characteristicId === item.id);
+        return ref ? [ref] : [];
+      }),
+    );
   }
 }

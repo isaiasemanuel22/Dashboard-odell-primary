@@ -35,6 +35,7 @@ import {
   hasPriceRange,
   hasVariants,
   lineDisplayName,
+  selectionText,
   variantMinPrice,
 } from '../../../shared/utils/product-variants.util';
 import { saleStockKey } from '../../../shared/utils/sale-variant-stock.util';
@@ -121,6 +122,8 @@ export class FairSellComponent implements OnInit {
         ? [
             {
               ...line,
+              name: product.name,
+              choice: selectionText(line),
               label: lineDisplayName({
                 productName: product.name,
                 characteristics: line.characteristics,

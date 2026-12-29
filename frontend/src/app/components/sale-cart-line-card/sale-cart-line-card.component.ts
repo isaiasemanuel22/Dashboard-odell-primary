@@ -1,3 +1,4 @@
+import { selectionText } from '../../shared/utils/product-variants.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +11,6 @@ import { RouterLink } from '@angular/router';
 import type { SaleCartLine } from '../sale-cart-line/sale-cart-line.types';
 import { DbButtonComponent } from '../db-button/db-button.component';
 import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
-import { lineDisplayName } from '../../shared/utils/product-variants.util';
 import { KeepTypingDirective } from '../../shared/directives/keep-typing.directive';
 
 @Component({
@@ -22,13 +22,10 @@ import { KeepTypingDirective } from '../../shared/directives/keep-typing.directi
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleCartLineCardComponent {
+  readonly selectionText = selectionText;
   @Input({ required: true }) line!: SaleCartLine;
   @Output() quantityChange = new EventEmitter<number>();
   @Output() remove = new EventEmitter<void>();
-
-  get displayName(): string {
-    return lineDisplayName(this.line);
-  }
 
   get lineTotal(): number {
     return this.line.quantity * this.line.unitPrice;

@@ -101,17 +101,34 @@ describe('Características en el formulario de producto (§31)', () => {
     section.add('talle');
     section.add('tela');
 
+    // En el orden de Ajustes, con Color al final.
+    expect(chars().map((entry) => entry.characteristicId)).toEqual([
+      'talle',
+      'tela',
+      'club',
+      'color',
+    ]);
     expect(chars().map((entry) => entry.separatesStock)).toEqual([
       true,
       false,
-      true,
       false,
+      true,
     ]);
-    expect(chars()[2].optionIds).toEqual(['s']);
+  });
+
+  it('arranca sin opciones marcadas y lo pide', () => {
+    section.add('talle');
+    fixture.detectChanges();
+
+    expect(chars()[0].optionIds).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Marcá al menos un talle',
+    );
   });
 
   it('arma el cuadro y suma el stock', () => {
     section.add('talle');
+    section.toggleOption('talle', 's');
     section.toggleOption('talle', 'm');
     section.add('color');
     section.pickColor('negro');
@@ -131,6 +148,7 @@ describe('Características en el formulario de producto (§31)', () => {
   it('avisa el stock sin repartir sin repartirlo', () => {
     form.controls.finishedStock.setValue(3);
     section.add('talle');
+    section.toggleOption('talle', 's');
 
     expect(section.unassigned).toBe(3);
     expect(stock()).toBe(0);
@@ -141,6 +159,7 @@ describe('Características en el formulario de producto (§31)', () => {
 
   it('confirma antes de quitar una opción con stock', () => {
     section.add('talle');
+    section.toggleOption('talle', 's');
     section.toggleOption('talle', 'm');
     load('Stock M', 2);
 
@@ -157,6 +176,7 @@ describe('Características en el formulario de producto (§31)', () => {
 
   it('al quitar la única característica el total queda como stock', () => {
     section.add('talle');
+    section.toggleOption('talle', 's');
     load('Stock S', 4);
     section.remove('talle');
 

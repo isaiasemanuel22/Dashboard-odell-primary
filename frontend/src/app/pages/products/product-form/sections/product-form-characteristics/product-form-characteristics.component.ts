@@ -170,9 +170,8 @@ export class ProductFormCharacteristicsComponent implements OnInit {
   }
 
   add(id: string): void {
-    const found = this.catalog.find((item) => item.id === id);
-    // La primera opción queda marcada; el color se elige en el selector.
-    this.append(id, found?.options.slice(0, 1).map((option) => option.id) ?? []);
+    // Arranca sin opciones: hay que marcarlas (§31).
+    this.append(id, []);
     this.adding = false;
   }
 
@@ -212,10 +211,6 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     const current = this.entry(characteristicId)?.optionIds ?? [];
     if (!current.includes(optionId)) {
       this.setOptions(characteristicId, [...current, optionId]);
-      return;
-    }
-    // La última no se desmarca: para eso está «Quitar».
-    if (current.length === 1 && characteristicId !== COLOR_CHARACTERISTIC_ID) {
       return;
     }
     this.removeOption(characteristicId, optionId);
@@ -301,6 +296,16 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     );
     this.form.controls.finishedStock.setValue(this.total);
     this.stockChanged.emit();
+  }
+
+  hasMarked(row: CharacteristicRowView): boolean {
+    return row.options.some((option) => option.on);
+  }
+
+  /** «Marcá al menos un talle». */
+  emptyHint(name: string): string {
+    const lower = name.toLowerCase();
+    return `Marcá al menos ${lower.endsWith('a') ? 'una' : 'un'} ${lower}`;
   }
 
   private splitLossMessage(characteristicId: string): string {
@@ -389,7 +394,19 @@ export class ProductFormCharacteristicsComponent implements OnInit {
       ? this.total
       : Math.max(0, Math.trunc(Number(stock.value) || 0));
 
-    this.form.controls.characteristics.setValue(characteristics);
+    // En el orden de Ajustes y «Color» al final: así se arma el nombre.
+    const position = (entry: ProductCharacteristic) => {
+      if (entry.characteristicId === COLOR_CHARACTERISTIC_ID) {
+        return this.catalog.length + 1;
+      }
+      const index = this.catalog.findIndex(
+        (item) => item.id === entry.characteristicId,
+      );
+      return index < 0 ? this.catalog.length : index;
+    };
+    this.form.controls.characteristics.setValue(
+      [...characteristics].sort((a, b) => position(a) - position(b)),
+    );
     if (after.length) {
       const total = this.total;
       stock.setValue(total);

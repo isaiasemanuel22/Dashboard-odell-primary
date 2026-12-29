@@ -95,6 +95,9 @@
           </button>
         }
       </div>
+      @if (!hasMarked(row)) {
+        <p class="car__warn" role="status">{{ emptyHint(row.name) }}</p>
+      }
     </div>
   }
 

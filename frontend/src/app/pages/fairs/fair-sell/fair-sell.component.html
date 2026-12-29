@@ -114,7 +114,10 @@
       <ul class="fsell__lines" aria-label="Elegidos">
         @for (line of variantLines(); track line.key) {
           <li>
-            <span>{{ line.quantity }} × {{ line.label }}</span>
+            <span>
+              {{ line.quantity }} × {{ line.name }}
+              <small class="line-choice">{{ line.choice }}</small>
+            </span>
             <button
               type="button"
               [attr.aria-label]="'Quitar uno de ' + line.label"

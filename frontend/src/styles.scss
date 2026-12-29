@@ -29,3 +29,12 @@ html, body {
   color: variables.$color-text;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Lo elegido de una línea (talle, color), en su propio renglón (§31). */
+.line-choice {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

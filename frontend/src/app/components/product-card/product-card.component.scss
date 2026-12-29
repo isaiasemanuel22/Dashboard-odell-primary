@@ -149,6 +149,11 @@
   }
 }
 
+.product-card__pricing .product-card__from {
+  overflow: visible;
+  white-space: normal;
+}
+
 .product-card__list-struck {
   display: flex !important;
   flex-wrap: wrap;

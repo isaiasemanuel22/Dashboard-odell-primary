@@ -87,24 +87,35 @@ export function resolveRecipeSupply(
   // Sin características solo cambia de color si ese color existe (la tinta no).
   if (!wanted.length) return { supply: recipe };
 
+  return {
+    missingName: fullName(
+      { name: recipe.name, characteristics: wanted, colorId },
+      catalog,
+    ),
+  };
+}
+
+/** «Remera lisa · M · Negro»: orden de Ajustes y el color al final. */
+function fullName(
+  supply: Pick<Supply, 'name' | 'characteristics' | 'colorId'>,
+  catalog: SupplyCatalog,
+): string {
   const labels = catalog.characteristics.flatMap((item) => {
-    const optionId = wanted.find(
+    const optionId = supply.characteristics?.find(
       (ref) => ref.characteristicId === item.id,
     )?.optionId;
     const option = item.options.find((entry) => entry.id === optionId);
     return option ? [option.label] : [];
   });
-  return {
-    missingName: [
-      supplyDisplayName({
-        name: recipe.name,
-        characteristicsLabel: labels.join(' · '),
-      }),
-      catalog.colors.find((color) => color.id === colorId)?.name,
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  };
+  return [
+    supplyDisplayName({
+      name: supply.name,
+      characteristicsLabel: labels.join(' · '),
+    }),
+    catalog.colors.find((color) => color.id === supply.colorId)?.name,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export interface SupplyNoticeLine {
@@ -135,35 +146,40 @@ export function supplyNotices(
   const used = new Map<string, number>();
   return lines.map((line) => {
     if (!line || line.toProduce <= 0) return null;
-    let worst: { have: number; need: number } | null = null;
+    let worst: { have: number; need: number; name: string } | null = null;
     for (const entry of line.recipe) {
       const recipe = catalog.supplies.find((s) => s.id === entry.supplyId);
       const need = (Number(entry.quantity) || 0) * line.toProduce;
       if (!recipe || need <= 0) continue;
-      const { supply } = resolveRecipeSupply(recipe, line.selection, catalog);
+      const { supply, missingName } = resolveRecipeSupply(
+        recipe,
+        line.selection,
+        catalog,
+      );
       const varies = !!recipe.characteristics?.length || supply !== recipe;
       const taken = supply ? (used.get(supply.id) ?? 0) : 0;
       if (supply) used.set(supply.id, taken + need);
       if (!varies) continue;
       const have = Math.max(0, (supply?.quantity ?? 0) - taken);
       if (!worst || need - have > worst.need - worst.have) {
-        worst = { have, need };
+        const name = supply ? fullName(supply, catalog) : (missingName ?? '');
+        worst = { have, need, name };
       }
     }
     if (!worst) return null;
-    const { have, need } = worst;
+    const { have, need, name } = worst;
     if (have >= need) {
       return {
         ok: true,
-        text: `Hay ${formatAmount(have)} iguales para producir`,
+        text: `Hay ${formatAmount(have)} de ${name}`,
       };
     }
     return {
       ok: false,
       text:
         have > 0
-          ? `Hay ${formatAmount(have)}: hay que comprar ${formatAmount(need - have)} más`
-          : 'No hay: hay que comprar',
+          ? `Hay ${formatAmount(have)} de ${name}: hay que comprar ${formatAmount(need - have)} más`
+          : `Sin ${name}: hay que comprar ${formatAmount(need)}`,
     };
   });
 }

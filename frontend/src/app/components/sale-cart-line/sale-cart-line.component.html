@@ -2,10 +2,12 @@
   <td>
     @if (line.productId) {
       <a [routerLink]="['/productos', line.productId]" class="product-link">
-        {{ displayName }}
+        {{ line.productName }}
+        @if (selectionText(line); as chosen) {<small class="line-choice">{{ chosen }}</small>}
       </a>
     } @else {
-      {{ displayName }}
+      {{ line.productName }}
+        @if (selectionText(line); as chosen) {<small class="line-choice">{{ chosen }}</small>}
     }
   </td>
   <td>

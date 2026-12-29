@@ -11,7 +11,8 @@
             }
           </span>
           <div class="cart-line__text">
-            <b>{{ displayName(line) }}</b>
+            <b>{{ line.productName }}</b>
+            @if (selectionText(line); as chosen) {<small class="line-choice">{{ chosen }}</small>}
             <span
               >{{ line.unitPrice | currencyArs }} c/u · quedan
               {{ stockFor(line) }}</span

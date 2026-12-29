@@ -7,6 +7,8 @@ import {
   optionLabel,
   saleCharacteristics,
 } from '../../../../shared/utils/product-variants.util';
+import { formatCurrencyArs } from '../../../../shared/utils/currency-ars.util';
+import { productSalePrice } from '../../../../shared/utils/product-discount.util';
 import {
   StockGrid,
   buildStockGrid,
@@ -26,6 +28,8 @@ export class ProductDetailVariantsComponent implements OnInit {
 
   @Input({ required: true }) product!: Product;
   @Input() colors: ColorConfig[] = [];
+  /** `prices`: solo los precios distintos por opción. */
+  @Input() view: 'options' | 'prices' = 'options';
 
   private catalog: Characteristic[] = [];
 
@@ -55,6 +59,29 @@ export class ProductDetailVariantsComponent implements OnInit {
         )
         .filter(Boolean);
       return [{ id: entry.characteristicId, name, labels }];
+    });
+  }
+
+  /** «L: $ 9.000», con el descuento del producto. */
+  get otherPrices(): string[] {
+    return (this.product.variantPrices ?? []).flatMap((item) => {
+      const names = item.options
+        .map((entry) =>
+          entry.optionIds
+            .map((optionId) =>
+              optionLabel(
+                { characteristicId: entry.characteristicId, optionId },
+                this.catalog,
+                this.colors,
+              ),
+            )
+            .filter(Boolean)
+            .join(', '),
+        )
+        .filter(Boolean)
+        .join(' · ');
+      const price = productSalePrice({ ...this.product, price: item.price });
+      return names ? [`${names}: ${formatCurrencyArs(price)}`] : [];
     });
   }
 

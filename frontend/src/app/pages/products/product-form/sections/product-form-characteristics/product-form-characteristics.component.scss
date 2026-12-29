@@ -152,3 +152,47 @@ td db-input {
   outline: 2px solid $color-primary-dark;
   outline-offset: 2px;
 }
+
+.car,
+.car__stock {
+  min-width: 0;
+}
+
+.car__scroll {
+  // El ancho de la grilla no empuja al formulario: desplaza adentro.
+  contain: inline-size;
+  border: 1px solid $color-border;
+  border-radius: 8px;
+  background: $color-surface;
+}
+
+.car__links db-checkbox {
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+
+  ::ng-deep input,
+  ::ng-deep label {
+    margin: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .car__links {
+    width: 100%;
+  }
+
+  .car__scroll table {
+    width: 100%;
+  }
+
+  .car__scroll th,
+  .car__scroll td {
+    padding: 4px 2px;
+  }
+
+  .car__scroll td db-input {
+    width: 100%;
+    min-width: 3.25rem;
+  }
+}

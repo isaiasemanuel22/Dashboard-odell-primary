@@ -129,17 +129,25 @@ export function selectionKey(
     .join('|');
 }
 
+/** «M · Negro» con las etiquetas guardadas, «Color» al final (§31). */
+export function selectionText(item: {
+  characteristics?: readonly LineCharacteristic[];
+}): string {
+  const isColor = (entry: LineCharacteristic) =>
+    Number(entry.characteristicId === COLOR_CHARACTERISTIC_ID);
+  return [...(item.characteristics ?? [])]
+    .sort((a, b) => isColor(a) - isColor(b))
+    .map((entry) => entry.label)
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** «Remera Messi · M · Negro»: con las etiquetas guardadas en la línea. */
 export function lineDisplayName(item: {
   productName: string;
   characteristics?: readonly LineCharacteristic[];
 }): string {
-  return [
-    item.productName,
-    ...(item.characteristics ?? []).map((entry) => entry.label),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  return [item.productName, selectionText(item)].filter(Boolean).join(' · ');
 }
 
 /** El menor precio de lista entre el general y las excepciones. */

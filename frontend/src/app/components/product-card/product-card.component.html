@@ -69,7 +69,7 @@
       <div>
         @if (hasDiscount) {
           <small>Venta</small>
-          <strong
+          <strong [class.product-card__from]="hasPriceRange"
             >{{ hasPriceRange ? 'Desde ' : ''
             }}{{ shownSalePrice | currencyArs }}</strong
           >
@@ -79,7 +79,7 @@
           </span>
         } @else {
           <small>Lista</small>
-          <strong
+          <strong [class.product-card__from]="hasPriceRange"
             >{{ hasPriceRange ? 'Desde ' : ''
             }}{{ shownListPrice | currencyArs }}</strong
           >

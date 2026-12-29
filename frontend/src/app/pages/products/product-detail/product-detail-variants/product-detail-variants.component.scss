@@ -65,3 +65,11 @@ thead th:first-child {
 .pdv__zero {
   color: $color-text-muted;
 }
+
+.pdv__prices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: $font-meta;
+  font-variant-numeric: tabular-nums;
+}

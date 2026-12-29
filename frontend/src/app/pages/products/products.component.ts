@@ -29,6 +29,7 @@ import {
 import { ProductsService } from '../../core/services/products.service';
 import { RealtimeCatalogSyncService } from '../../core/services/realtime-catalog-sync.service';
 import { RealtimeService } from '../../core/services/realtime.service';
+import { saleLineStock } from '../../shared/utils/sale-variant-stock.util';
 import { SaleCartService } from '../../core/services/sale-cart.service';
 import { SuppliesService } from '../../core/services/supplies.service';
 import { CatalogFacade } from '../../store/catalog/catalog.facade';
@@ -820,7 +821,18 @@ export class ProductsComponent implements OnInit, OnDestroy {
     }
     // Con características se elige antes de sumar (§31).
     this.formDialogs
-      .openVariantChoose({ product })
+      .openVariantChoose({
+        product,
+        allowWithoutStock: true,
+        availableFor: (characteristics) =>
+          saleLineStock({
+            line: { productId: product.id, quantity: 0, characteristics },
+            product,
+            products: [product],
+            overview: product.stockOverview,
+            cart: this.saleCart.getLines(),
+          }),
+      })
       .subscribe((characteristics) => {
         if (characteristics) this.pushToCart(product, characteristics);
       });

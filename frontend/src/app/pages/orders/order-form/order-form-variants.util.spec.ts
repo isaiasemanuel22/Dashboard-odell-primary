@@ -114,3 +114,77 @@ describe('características en las líneas del pedido', () => {
     ).toEqual(size('l'));
   });
 });
+
+describe('stock entre líneas del mismo pedido', () => {
+  it('la misma M Negro en dos telas comparte el stock', () => {
+    const option = (characteristicId: string, optionId: string) => ({
+      characteristicId,
+      optionId,
+    });
+    const characteristics = [
+      {
+        id: 'talle',
+        name: 'Talle',
+        chosenOnSale: true,
+        options: [{ id: 'm', label: 'M' }],
+      },
+      {
+        id: 'tela',
+        name: 'Tela',
+        chosenOnSale: true,
+        options: [
+          { id: 'a', label: 'Peinado' },
+          { id: 'b', label: 'Algodón' },
+        ],
+      },
+    ] as Characteristic[];
+    const products = [
+      {
+        id: 'p1',
+        name: 'Remera',
+        price: 100,
+        characteristics: [
+          { characteristicId: 'talle', optionIds: ['m'], separatesStock: true },
+          {
+            characteristicId: 'tela',
+            optionIds: ['a', 'b'],
+            separatesStock: false,
+          },
+          {
+            characteristicId: 'color',
+            optionIds: ['neg'],
+            separatesStock: true,
+          },
+        ],
+        variantStock: [
+          {
+            options: [option('talle', 'm'), option('color', 'neg')],
+            quantity: 1,
+          },
+        ],
+      },
+    ] as unknown as Product[];
+    const line = (tela: string): OrderLineDraft => ({
+      serviceType: ServiceType.ESTAMPADO,
+      productId: 'p1',
+      quantity: 1,
+      unitPrice: 100,
+      characteristics: [
+        option('talle', 'm'),
+        option('tela', tela),
+        option('color', 'neg'),
+      ],
+    });
+
+    expect(
+      orderLineVariantStatuses([line('a'), line('b')], products, {
+        supplies: [],
+        characteristics,
+        colors: [{ id: 'neg', name: 'Negro', hex: '#000' }],
+      }).map((status) => status?.stock),
+    ).toEqual([
+      'En stock: 1 disponible',
+      'Sin stock disponible: se va a producir.',
+    ]);
+  });
+});

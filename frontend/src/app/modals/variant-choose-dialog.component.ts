@@ -19,12 +19,15 @@ import {
   saleCharacteristics,
   variantSalePrice,
 } from '../shared/utils/product-variants.util';
+import { joinWithAnd } from '../pages/products/product-form/sections/product-form-characteristics/product-form-characteristics.util';
 import { FormDialogShellComponent } from './form-dialog-shell/form-dialog-shell.component';
 
 export interface VariantChooseDialogData {
   product: Product;
   /** Cuántas se pueden sumar de lo elegido. Sin esto no se controla stock. */
   availableFor?: (selection: LineCharacteristic[]) => number;
+  /** Solo informa cuántas quedan: se puede sumar igual (catálogo). */
+  allowWithoutStock?: boolean;
 }
 
 /** Elegir talle, color, etc. antes de sumar un producto a la venta (§31). */
@@ -40,6 +43,7 @@ export interface VariantChooseDialogData {
     <app-form-dialog-shell
       [title]="data.product.name"
       size="sm"
+      [footerBar]="true"
       (close)="cancel()"
     >
       <app-variant-picker
@@ -68,7 +72,7 @@ export interface VariantChooseDialogData {
   `,
   styles: `
     .vc__status {
-      margin: 0.75rem 0 0;
+      margin: 0.75rem 0 1rem;
       font-weight: 500;
     }
   `,
@@ -123,13 +127,13 @@ export class VariantChooseDialogComponent {
     () =>
       this.loaded() !== null &&
       !this.missing().length &&
-      (this.available() ?? 1) > 0,
+      (this.data.allowWithoutStock || (this.available() ?? 1) > 0),
   );
 
   readonly status = computed(() => {
     const missing = this.missing();
     if (missing.length) {
-      return `Elegí ${missing.join(', ').toLowerCase()}`;
+      return `Elegí ${joinWithAnd(missing).toLowerCase()}`;
     }
     const price = formatCurrencyArs(
       variantSalePrice(this.data.product, this.selection()),
@@ -137,7 +141,7 @@ export class VariantChooseDialogComponent {
     const available = this.available();
     if (available == null) return price;
     return available > 0
-      ? `${price} · quedan ${available}`
+      ? `${price} · ${available === 1 ? 'queda' : 'quedan'} ${available}`
       : `${price} · sin stock`;
   });
 

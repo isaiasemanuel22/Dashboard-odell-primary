@@ -1,3 +1,4 @@
+import { selectionText } from '../../../../shared/utils/product-variants.util';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SaleCartLine, SaleCartLineCardComponent, SaleCartLineComponent } from '@general-components';
@@ -14,6 +15,8 @@ import { lineDisplayName } from '../../../../shared/utils/product-variants.util'
   host: { style: 'display: contents' },
 })
 export class SaleFormCartComponent {
+  readonly selectionText = selectionText;
+  readonly displayName = lineDisplayName;
   @Input() cart: SaleCartLine[] = [];
   @Input() useCardLayout = false;
   @Input() subtotal = 0;
@@ -25,7 +28,6 @@ export class SaleFormCartComponent {
   /** Layout del modal desktop (RdVentaMostrador): líneas con stepper y subtotal. */
   @Input() modalLayout = false;
   @Input() stockFor: (line: SaleCartLine) => number = () => 0;
-  readonly displayName = lineDisplayName;
   @Input() imageFor: (line: SaleCartLine) => string | null = () => null;
 
   @Output() quantityChange = new EventEmitter<{ line: SaleCartLine; quantity: number }>();

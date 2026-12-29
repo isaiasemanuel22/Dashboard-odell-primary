@@ -1,3 +1,10 @@
+@if (view === 'prices') {
+  <ul class="pdv__prices" aria-label="Otros precios">
+    @for (price of otherPrices; track $index) {
+      <li>{{ price }}</li>
+    }
+  </ul>
+} @else {
 <dl class="pdv">
   @for (item of options; track item.id) {
     <div>
@@ -39,4 +46,5 @@
       </tbody>
     </table>
   </div>
+}
 }

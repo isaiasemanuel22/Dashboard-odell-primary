@@ -50,7 +50,11 @@ export class SaleCartService {
     );
 
     if (existing) {
-      existing.quantity += qty;
+      // Objeto nuevo: las filas del carrito son OnPush.
+      lines[lines.indexOf(existing)] = {
+        ...existing,
+        quantity: existing.quantity + qty,
+      };
     } else {
       lines.push({
         key: `line-${++cartLineKey}`,

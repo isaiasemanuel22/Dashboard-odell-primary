@@ -105,6 +105,16 @@
         <span class="m-hint">{{ mobileMetaLine }}</span>
       </section>
 
+      @if (fromPrice !== null) {
+        <div class="pd-from">
+          <app-product-detail-variants
+            view="prices"
+            [product]="product"
+            [colors]="colorCatalog"
+          />
+        </div>
+      }
+
       <div class="m-kpis">
         <div class="m-kpi">
           <span class="m-lbl">{{
@@ -321,9 +331,16 @@
         <section class="panel">
           <h3>Precios</h3>
           @if (fromPrice !== null) {
-            <p class="pd-wholesale">
-              Desde {{ fromPrice | currencyArs }} según las opciones
-            </p>
+            <div class="pd-from">
+              <p class="pd-wholesale">
+                Desde {{ fromPrice | currencyArs }} según las opciones
+              </p>
+              <app-product-detail-variants
+                view="prices"
+                [product]="product"
+                [colors]="colorCatalog"
+              />
+            </div>
           }
           @if (hasDiscount) {
             <p class="pd-list-price">

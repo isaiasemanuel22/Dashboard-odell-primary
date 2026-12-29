@@ -1,3 +1,4 @@
+import { selectionText } from '../../../shared/utils/product-variants.util';
 import { SettingsService } from '../../../core/services/settings.service';
 import { defaultPaymentFee } from '../../../shared/utils/payment-fee.util';
 import { productSalePrice } from '../../../shared/utils/product-discount.util';
@@ -12,6 +13,7 @@ import {
 } from '../../../shared/utils/product-variants.util';
 import { saleLineStock } from '../../../shared/utils/sale-variant-stock.util';
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   HostListener,
@@ -24,6 +26,7 @@ import {
   inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
   CreateRetailSalePayload,
@@ -135,6 +138,8 @@ let cartLineKey = 0;
   styleUrl: './sale-form.component.scss',
 })
 export class SaleFormComponent implements OnChanges {
+  readonly selectionText = selectionText;
+  readonly displayName = lineDisplayName;
   private readonly breakpoint = inject(BreakpointService);
   private readonly saleCart = inject(SaleCartService);
   private readonly formDialogs = inject(FormDialogService);
@@ -142,7 +147,15 @@ export class SaleFormComponent implements OnChanges {
   private readonly router = inject(Router);
   private readonly settingsService = inject(SettingsService);
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private confirmingDiscard = false;
+
+  constructor() {
+    // El carrito puede cambiar desde un diálogo y la pantalla es OnPush.
+    this.saleCart.lines$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.cdr.markForCheck());
+  }
 
   @Input() sale: RetailSale | null = null;
   @Input() products: Product[] = [];
@@ -551,18 +564,25 @@ export class SaleFormComponent implements OnChanges {
     );
 
     if (this.isEditing) {
-      if (existing) {
-        existing.quantity += quantity;
-      } else {
-        this.editCart.push({
-          key: `line-${++cartLineKey}`,
-          productId: product.id,
-          productName: product.name,
-          quantity,
-          unitPrice: variantSalePrice(product, characteristics),
-          ...(characteristics?.length ? { characteristics } : {}),
-        });
-      }
+      // Arreglo y línea nuevos: el carrito y sus líneas son OnPush.
+      this.editCart = existing
+        ? this.editCart.map((line) =>
+            line === existing
+              ? { ...line, quantity: line.quantity + quantity }
+              : line,
+          )
+        : [
+            ...this.editCart,
+            {
+              key: `line-${++cartLineKey}`,
+              productId: product.id,
+              productName: product.name,
+              quantity,
+              unitPrice: variantSalePrice(product, characteristics),
+              ...(characteristics?.length ? { characteristics } : {}),
+            },
+          ];
+      this.cdr.markForCheck();
     } else {
       const result = this.saleCart.addProduct(
         product,
@@ -592,7 +612,9 @@ export class SaleFormComponent implements OnChanges {
         this.editCart = this.editCart.filter((item) => item.key !== line.key);
         return;
       }
-      line.quantity = quantity;
+      this.editCart = this.editCart.map((item) =>
+        item.key === line.key ? { ...item, quantity } : item,
+      );
       return;
     }
     this.saleCart.updateLineQuantity(line.key, quantity);
@@ -737,8 +759,6 @@ export class SaleFormComponent implements OnChanges {
     this.saleCart.clear();
     this.cancel.emit();
   }
-
-  readonly displayName = lineDisplayName;
 
   /** Con precios por opción se muestra «Desde» (§31). */
   suggestPrice(product: Product): string {

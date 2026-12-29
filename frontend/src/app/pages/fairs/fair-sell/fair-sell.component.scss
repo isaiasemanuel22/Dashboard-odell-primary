@@ -352,3 +352,13 @@
     cursor: pointer;
   }
 }
+
+// El número y el «−» van arriba y abajo de la tarjeta, sin tapar texto.
+.fsell__pbtn.is-in-cart {
+  padding-bottom: 50px;
+
+  b {
+    padding-right: 28px;
+    box-sizing: border-box;
+  }
+}

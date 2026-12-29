@@ -1,6 +1,12 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
 import { provideRouter } from '@angular/router';
-import { CreateRetailSalePayload, Product } from '../../../core/models';
+import {
+  CreateRetailSalePayload,
+  LineCharacteristic,
+  Product,
+} from '../../../core/models';
 import { BreakpointService } from '../../../core/services/breakpoint.service';
 import { SaleCartService } from '../../../core/services/sale-cart.service';
 import { SettingsService } from '../../../core/services/settings.service';
@@ -88,5 +94,55 @@ describe('SaleFormComponent: comisión del cobro (E149)', () => {
     expect(component.canCloseSale).toBeTrue();
     component.closeSale();
     expect(saved.map((payload) => payload.fee)).toEqual([9000]);
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [SaleFormComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<app-sale-form [products]="products" />',
+})
+class OnPushHostComponent {
+  readonly products = [
+    {
+      id: 'v1',
+      name: 'Remera',
+      price: 9000,
+      published: true,
+      stock: 5,
+      images: [],
+      components: [],
+      characteristics: [
+        { characteristicId: 'talle', optionIds: ['m'], separatesStock: false },
+      ],
+    } as unknown as Product,
+  ];
+}
+
+// «Nueva venta» es OnPush: nada de afuera avisa que el carrito cambió.
+describe('SaleFormComponent: el carrito se repinta al elegir opciones', () => {
+  it('muestra la línea agregada desde el diálogo', () => {
+    const chosen = new Subject<LineCharacteristic[]>();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: BreakpointService, useValue: { isMobile: () => false } },
+        { provide: SettingsService, useValue: { peekGeneralSettings: () => null } },
+        { provide: FormDialogService, useValue: { openVariantChoose: () => chosen } },
+      ],
+    });
+    TestBed.inject(SaleCartService).clear();
+    const fixture = TestBed.createComponent(OnPushHostComponent);
+    fixture.detectChanges();
+    const form: SaleFormComponent =
+      fixture.debugElement.children[0].componentInstance;
+    const host = fixture.nativeElement as HTMLElement;
+
+    form.addProductFromSearch(fixture.componentInstance.products[0]);
+    chosen.next([{ characteristicId: 'talle', optionId: 'm', label: 'M' }]);
+    fixture.detectChanges();
+
+    expect(host.querySelector('.cart-line__text')?.textContent).toContain('M');
   });
 });

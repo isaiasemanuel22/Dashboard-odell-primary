@@ -18,6 +18,8 @@ import {
   supplyNotices,
 } from '../../../shared/utils/variant-supply.util';
 import { productStockOverview } from '../../../shared/utils/stock.helpers';
+import { pluralize } from '../../../shared/utils/order.helpers';
+import { joinWithAnd } from '../../products/product-form/sections/product-form-characteristics/product-form-characteristics.util';
 
 export interface LineVariantStatus {
   stock: string | null;
@@ -91,7 +93,7 @@ export function orderLineVariantStatuses(
     );
     if (missing.length) {
       stocks[index] =
-        `Elegí ${missing.join(', ').toLowerCase()} para ver el stock`;
+        `Elegí ${joinWithAnd(missing).toLowerCase()} para ver el stock`;
       return null;
     }
     const refs = stockRefs(product, selection);
@@ -117,7 +119,7 @@ export function orderLineVariantStatuses(
     takenStock.set(key, (takenStock.get(key) ?? 0) + fromStock);
     const toProduce = quantity - fromStock;
     stocks[index] = !toProduce
-      ? `En stock: ${available} disponibles`
+      ? `En stock: ${pluralize(available, 'disponible', 'disponibles')}`
       : available
         ? `Disponible ${available}: faltan ${toProduce} por producir.`
         : 'Sin stock disponible: se va a producir.';
