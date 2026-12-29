@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Características: producto y pedido sobre los formularios reales
+Rama: `feat/categorias` · Sin cambios de código
+Hecho: `CaProducto` y `CaPedido` rehechos en el lienzo con los bloques de los formularios reales de Estampado. Producto: sección «Características» antes de la
+composición del costo, stock terminado por talle y color, «Otros precios» para las excepciones y el insumo se descuenta por coincidencia. Pedido: sección
+«Características» en cada línea, aviso de insumos lisos y «+ Otro talle o color», que suma una línea. Probados los toques en local.
+Supuestos: un talle por línea de pedido; el stock terminado no distingue tela; el precio no depende de la tela.
+Pendiente: OK de Isaías para programar; sin dibujar: mobile, presupuesto, mostrador y ferias.
+
 ## 2026-12-29 · Características sobre el formulario real de insumos
 Rama: `feat/categorias` · Sin cambios de código
 Hecho: Isaías marcó que el dibujo pisaba su formulario de insumos (estaba armado de cero). Rehecho en el lienzo: el formulario conserva todos sus campos y
