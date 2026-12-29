@@ -15,11 +15,16 @@ import {
 import { Subscription } from 'rxjs';
 import { Point, StrokeMode, spacedPoints } from './photo-corrections.util';
 import { EditorPhoto, PhotoEditorSession } from './photo-editor.session';
+import { drawPath } from './smart-brush.util';
 
 const MAX_ZOOM = 8;
 const ZOOM_STEP = 1.5;
 /** Cuánto se ve la original donde se borró. */
 const GHOST = 0.25;
+/** Diámetro de entrada: «Seguir el borde» rinde con un pincel más grande. */
+const BRUSH = 36;
+const SMART_BRUSH = 60;
+const TRAIL = { keep: 'rgba(22, 163, 74, 0.4)', erase: 'rgba(220, 38, 38, 0.4)' };
 
 /** Pincel para corregir el recorte de la foto activa: se ve entera, sin ajustes. */
 @Component({
@@ -42,8 +47,9 @@ export class PhotoCorrectorComponent implements OnInit, AfterViewInit, OnDestroy
 
   mode: StrokeMode = 'erase';
   moving = false;
-  /** Diámetro del pincel en pantalla. */
-  brush = 36;
+  smart = true;
+  /** Tamaño que eligió el usuario; sin elegir, el de entrada del modo. */
+  private chosenBrush: number | null = null;
   zoom = 1;
 
   /** Punto de la foto que queda en el centro de la vista. */
@@ -89,6 +95,11 @@ export class PhotoCorrectorComponent implements OnInit, AfterViewInit, OnDestroy
     return !!this.photo?.strokes.length;
   }
 
+  /** Diámetro del pincel en pantalla. */
+  get brush(): number {
+    return this.chosenBrush ?? (this.smart ? SMART_BRUSH : BRUSH);
+  }
+
   get maxZoom(): number {
     return MAX_ZOOM;
   }
@@ -99,7 +110,7 @@ export class PhotoCorrectorComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   setBrush(value: string): void {
-    this.brush = Number(value);
+    this.chosenBrush = Number(value);
   }
 
   zoomIn(): void {
@@ -158,7 +169,7 @@ export class PhotoCorrectorComponent implements OnInit, AfterViewInit, OnDestroy
       const point = this.toPhoto(event.clientX, event.clientY);
       const radius = this.brush / 2 / this.scale;
       this.painting = { pointerId: event.pointerId, last: point, radius };
-      this.session.beginStroke(this.mode, radius, point);
+      this.session.beginStroke(this.mode, radius, point, this.smart);
     }
   }
 
@@ -263,6 +274,15 @@ export class PhotoCorrectorComponent implements OnInit, AfterViewInit, OnDestroy
     ctx.drawImage(photo.source, 0, 0);
     ctx.globalAlpha = 1;
     ctx.drawImage(this.session.cutoutResult(photo)!, 0, 0);
+    this.drawTrail(ctx, photo);
+  }
+
+  /** Recorrido del pincel que sigue el borde, mientras no se soltó. */
+  private drawTrail(ctx: CanvasRenderingContext2D, photo: EditorPhoto): void {
+    const stroke = photo.strokes.at(-1);
+    if (!this.painting || !stroke?.smart) return;
+    ctx.fillStyle = ctx.strokeStyle = TRAIL[stroke.mode];
+    drawPath(ctx, stroke.points, stroke.radius);
   }
 
   private viewRect(): DOMRect {

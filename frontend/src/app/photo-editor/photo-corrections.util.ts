@@ -3,6 +3,7 @@
  * foto original. «Conservar» repone la original; «Borrar» quita.
  */
 import { Drawable } from './photo-composition.util';
+import { smartMask } from './smart-brush.util';
 
 export type StrokeMode = 'keep' | 'erase';
 
@@ -15,6 +16,8 @@ export interface Stroke {
   readonly mode: StrokeMode;
   readonly radius: number;
   readonly points: readonly Point[];
+  /** «Seguir el borde»: se aplica entero, al terminar el trazo. */
+  readonly smart?: boolean;
 }
 
 /** Ancho del borde suave, como fracción del radio. */
@@ -33,6 +36,10 @@ export function paintStroke(
   stroke: Stroke,
   from = 0,
 ): void {
+  if (stroke.smart) {
+    paintSmart(target, source, stroke);
+    return;
+  }
   for (let i = from; i < stroke.points.length; i++) {
     const end = stroke.points[i];
     paintSegment(target, source, stroke, stroke.points[i - 1] ?? end, end);
@@ -106,16 +113,45 @@ function paintSegment(
     ctx.stroke();
   }
 
+  composite(target, source, mode, x, y, width, height);
+}
+
+function paintSmart(
+  target: CanvasRenderingContext2D,
+  source: Drawable,
+  stroke: Stroke,
+): void {
+  const found = smartMask(source, stroke);
+  if (!found) return;
+  const { columns, rows, alpha } = found;
+  mask.width = columns;
+  mask.height = rows;
+  const image = new ImageData(columns, rows);
+  for (let i = 0; i < alpha.length; i++) image.data[i * 4 + 3] = alpha[i];
+  mask.getContext('2d')!.putImageData(image, 0, 0);
+  composite(target, source, stroke.mode, found.x, found.y, found.width, found.height);
+}
+
+/** Aplica `mask`, estirada al rectángulo, sobre la foto corregida. */
+function composite(
+  target: CanvasRenderingContext2D,
+  source: Drawable,
+  mode: StrokeMode,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
   target.save();
   target.globalCompositeOperation = 'destination-out';
-  target.drawImage(mask, x, y);
+  target.drawImage(mask, x, y, width, height);
   if (mode === 'keep') {
     patch.width = width;
     patch.height = height;
     const patchCtx = patch.getContext('2d')!;
     patchCtx.drawImage(source, x, y, width, height, 0, 0, width, height);
     patchCtx.globalCompositeOperation = 'destination-in';
-    patchCtx.drawImage(mask, 0, 0);
+    patchCtx.drawImage(mask, 0, 0, width, height);
     // Sumado a lo que quedó: mezcla exacta, nunca más opaco que la original.
     target.globalCompositeOperation = 'lighter';
     target.drawImage(patch, x, y);

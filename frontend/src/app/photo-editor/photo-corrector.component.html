@@ -5,6 +5,9 @@
     <button type="button" class="ed-b" [class.on]="moving" [attr.aria-pressed]="moving" (click)="moving = !moving">Mover</button>
   </div>
   <div class="fix-grp">
+    <button type="button" class="ed-b" [class.on]="smart" [attr.aria-pressed]="smart" (click)="smart = !smart">Seguir el borde</button>
+  </div>
+  <div class="fix-grp">
     <button type="button" class="ed-b fix-ib" aria-label="Alejar" [disabled]="zoom <= 1" (click)="zoomOut()">−</button>
     <button type="button" class="ed-b fix-ib" aria-label="Acercar" [disabled]="zoom >= maxZoom" (click)="zoomIn()">+</button>
     <button type="button" class="ed-b" (click)="seeWhole()">Ver entera</button>
@@ -37,4 +40,5 @@
   <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
   <span #cursor class="fix-cursor" aria-hidden="true" [style.width.px]="brush" [style.height.px]="brush"></span>
 </div>
+<p class="fix-note">Pasá el pincel por encima: agarra solo lo que tiene el mismo color. Para retoques finos, apagá Seguir el borde.</p>
 <p class="fix-note">Lo borrado se ve clarito. Con dos dedos hacés zoom y movés la foto.</p>

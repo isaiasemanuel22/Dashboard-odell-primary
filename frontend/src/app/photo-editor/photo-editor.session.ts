@@ -241,16 +241,17 @@ export class PhotoEditorSession {
   }
 
   /** Empieza un trazo sobre la foto activa; todo el trazo es un paso. */
-  beginStroke(mode: StrokeMode, radius: number, point: Point): void {
+  beginStroke(mode: StrokeMode, radius: number, point: Point, smart = false): void {
     const photo = this.active;
     if (!photo?.cutout) return;
     this.remember();
     this.lastTag = null;
     if (!photo.corrected) this.rebuild(photo);
-    const stroke: Stroke = { mode, radius, points: [point] };
+    const stroke: Stroke = { mode, radius, points: [point], smart };
     photo.strokes = [...photo.strokes, stroke];
     this.stroking = photo;
-    paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
+    // El que sigue el borde necesita el recorrido entero: se aplica al soltar.
+    if (!smart) paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
     this.emit();
   }
 
@@ -260,17 +261,24 @@ export class PhotoEditorSession {
     if (!photo || !last) return;
     const stroke: Stroke = { ...last, points: [...last.points, ...points] };
     photo.strokes = [...photo.strokes.slice(0, -1), stroke];
-    paintStroke(
-      photo.corrected!.getContext('2d')!,
-      photo.source,
-      stroke,
-      last.points.length,
-    );
+    if (!stroke.smart) {
+      paintStroke(
+        photo.corrected!.getContext('2d')!,
+        photo.source,
+        stroke,
+        last.points.length,
+      );
+    }
     this.emit();
   }
 
   endStroke(): void {
+    const photo = this.stroking;
+    const stroke = photo?.strokes.at(-1);
     this.stroking = null;
+    if (!photo || !stroke?.smart) return;
+    paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
+    this.emit();
   }
 
   /** Descarta el trazo empezado, como si no hubiera pasado. */
