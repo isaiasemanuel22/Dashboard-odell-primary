@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Diseño de «Características» en el lienzo
+Rama: `feat/categorias` · Sin cambios de código
+Hecho: página «Características» en el lienzo «Odell Dashboard – pantallas unificadas», con 4 pantallas de escritorio: Ajustes, Insumos, Producto y Pedido
+(`CaAjustes`, `CaInsumos`, `CaProducto`, `CaPedido`). Stock de ejemplo. Las pantallas anteriores no se tocaron.
+A saber: el lienzo es público (cualquiera con el link) y sus pantallas viejas muestran el mail de Isaías; las nuevas no.
+Pendiente: OK de Isaías al diseño; versión mobile sin dibujar.
+
 ## 2026-12-28 · El plan de talles pasa a «Características» (propuesto, sin aprobar)
 Rama: `feat/categorias` · Sin cambios de código
 Hecho: Isaías pidió que las características (talle, tela, etc.) se carguen en el tablero, sirvan para productos distintos y se usen en productos o insumos.
