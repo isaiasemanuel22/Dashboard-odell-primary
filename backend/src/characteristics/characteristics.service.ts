@@ -72,7 +72,7 @@ export class CharacteristicsService {
     this.assertHasUse(forSupplies, forProducts);
     if (!forSupplies && usage.length) {
       throw new BadRequestException(
-        `No se puede sacar de insumos: la usan ${countSupplies(usage.length)}`,
+        `No se puede sacar de insumos: la ${usedBySupplies(usage.length)}`,
       );
     }
     if (options) {
@@ -82,7 +82,7 @@ export class CharacteristicsService {
         const count = usage.filter((used) => used === option.id).length;
         if (count) {
           throw new BadRequestException(
-            `No se puede borrar «${option.label}»: la usan ${countSupplies(count)}`,
+            `No se puede borrar «${option.label}»: la ${usedBySupplies(count)}`,
           );
         }
       }
@@ -104,7 +104,7 @@ export class CharacteristicsService {
     const count = this.usage(id).length;
     if (count) {
       throw new BadRequestException(
-        `No se puede eliminar: la usan ${countSupplies(count)}`,
+        `No se puede eliminar: la ${usedBySupplies(count)}`,
       );
     }
     this.characteristics.remove(id);
@@ -223,6 +223,6 @@ export class CharacteristicsService {
   }
 }
 
-function countSupplies(count: number): string {
-  return count === 1 ? '1 insumo' : `${count} insumos`;
+function usedBySupplies(count: number): string {
+  return count === 1 ? 'usa 1 insumo' : `usan ${count} insumos`;
 }

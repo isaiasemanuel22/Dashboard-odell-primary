@@ -105,7 +105,7 @@ describe('CharacteristicsService', () => {
         name: 'Otro',
         options: [{ id: m.id, label: 'M' }],
       }),
-    ).toThrow(/la usan 1 insumo/);
+    ).toThrow(/la usa 1 insumo/);
     expect(() =>
       service.update(created.id, { forSupplies: false, forProducts: true }),
     ).toThrow(/1 insumo/);
