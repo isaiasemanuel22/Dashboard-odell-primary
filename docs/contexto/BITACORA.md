@@ -18,7 +18,7 @@ Pendiente: …
 Rama: `feat/categorias` · Solo lectura, sin cambios de código ni de datos
 Hecho: Isaías tocó «Actualizar» y terminó sin errores. En producción hay 38 productos nuevos marcados «Falta completar costo» (27 publicados y 11 no
 publicados), todos con categoría; 9 remeras esperan talles y la tarjeta dice que el resto ya está. El catálogo quedó en 101 publicados y 27 no publicados.
-Encontrado para ordenar: «Set Pasteleria»/«Set Pateleria» y «Fidget»/«Fidget antiestres» casi repetidas; varias sueltas que podrían ser subcategorías; 9 productos
+Encontrado para ordenar: «Set Pasteleria»/«Set Pateleria» y «Fidget»/«Fidget antiestres» casi repetidas; varias sueltas que podrían ser subcategorías; 10 productos
 viejos no publicados sin categoría; «Taza de plástico personalizada» y «Set de Jardin Personalizado» entraron como FDM y están en Estampados;
 «Auriculares» y «Flork porta maceta» entraron en $ 0 (sin precio en la tienda).
 Pendiente: que Isaías apruebe cómo ordenar las categorías; completar costos.
