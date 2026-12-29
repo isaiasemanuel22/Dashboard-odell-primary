@@ -44,7 +44,7 @@ import {
   isFdmQuoteConfigured,
 } from '../orders/order-fdm-quote.util';
 import { distributePurgeGrams } from '../products/fdm-product.util';
-import { buildProductStockOverview } from '../products/product-stock.util';
+import { allocateOrderStock } from '../products/product-stock.util';
 import { SpoolsService } from '../spools/spools.service';
 import { applyStockChange } from '../supplies/apply-stock-change.util';
 import { supplyQuantityToGrams } from '../supplies/supply-units.util';
@@ -138,6 +138,7 @@ export class OrderTasksService implements OnModuleInit {
     }
 
     order.items.forEach((item) => this.ensureFulfillment(item));
+    const fromStock = allocateOrderStock(this.store, order);
 
     order.items.forEach((item, index) => {
       if (!isAreaService(item.serviceType)) {
@@ -145,7 +146,7 @@ export class OrderTasksService implements OnModuleInit {
         return;
       }
       if (item.productId) {
-        this.planCatalogItemFulfillment(order, item, index);
+        this.planCatalogItemFulfillment(order, item, index, fromStock[index]);
         return;
       }
       this.ensureItemTask(order, item, index, TaskType.SERVICE);
@@ -762,6 +763,7 @@ export class OrderTasksService implements OnModuleInit {
     order: Order,
     item: OrderItem,
     index: number,
+    fromStock: number,
     options?: { reserve?: boolean },
   ): void {
     if (!item.productId) return;
@@ -771,13 +773,7 @@ export class OrderTasksService implements OnModuleInit {
     if (!product) return;
 
     const pending = Math.max(item.quantity - (item.deliveredQuantity ?? 0), 0);
-    const available = this.getAvailableStock(
-      item.productId,
-      order.id,
-      item.characteristics,
-    );
     const produced = item.producedQuantity ?? 0;
-    const fromStock = Math.min(pending, Math.max(available, 0));
     const reserve = options?.reserve ?? this.isPreparationStarted(order);
 
     item.productionRequiredQuantity = Math.max(
@@ -826,24 +822,16 @@ export class OrderTasksService implements OnModuleInit {
     job.active = false;
   }
 
-  private getAvailableStock(
-    productId: string,
-    excludeOrderId: string,
-    selection?: OrderItem['characteristics'],
-  ): number {
-    return buildProductStockOverview(this.store, productId, {
-      excludeOrderId,
-      selection,
-    }).available;
-  }
-
   private reserveStockAndCreateProduction(orderId: string): void {
     const order = this.store.getOrderById(orderId);
     if (!order) return;
 
+    const fromStock = allocateOrderStock(this.store, order);
     order.items.forEach((item, index) => {
       if (!item.productId) return;
-      this.planCatalogItemFulfillment(order, item, index, { reserve: true });
+      this.planCatalogItemFulfillment(order, item, index, fromStock[index], {
+        reserve: true,
+      });
     });
   }
 
@@ -862,18 +850,15 @@ export class OrderTasksService implements OnModuleInit {
     const order = this.store.getOrderById(job.orderId);
     if (!order) return {};
 
-    const hasAvailable = order.items.some((item) => {
+    const fromStock = allocateOrderStock(this.store, order);
+    const hasAvailable = order.items.some((item, index) => {
       const pending = Math.max(
         item.quantity - (item.deliveredQuantity ?? 0),
         0,
       );
       if (pending <= 0) return false;
       if ((item.producedQuantity ?? 0) > 0) return true;
-      if (!item.productId) return false;
-      return (
-        this.getAvailableStock(item.productId, order.id, item.characteristics) >
-        0
-      );
+      return fromStock[index] > 0;
     });
     if (hasAvailable) return { prepareReadiness: { canStart: true } };
 

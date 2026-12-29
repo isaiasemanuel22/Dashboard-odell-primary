@@ -1,7 +1,13 @@
 import { OrderStatus } from '../common/enums';
-import { OptionRef, ProductStockOverview } from '../common/interfaces';
+import {
+  OptionRef,
+  Order,
+  Product,
+  ProductStockOverview,
+} from '../common/interfaces';
 import { StoreService } from '../store/store.service';
 import {
+  isCompleteSelection,
   matchesSelection,
   stockDimensions,
   variantAvailability,
@@ -84,6 +90,84 @@ export function buildProductVariantAvailability(
     context,
     productReservations(store, productId, excludeOrderId),
   );
+}
+
+/**
+ * Reparte el stock terminado entre las líneas de un pedido: cuántas unidades
+ * toma cada una, sin contar dos veces las mismas. Las de elección completa van
+ * antes que las viejas. Primero se respeta lo ya reservado, después lo que
+ * falta sin producir y por último lo que sobre.
+ */
+export function allocateOrderStock(
+  store: StoreService,
+  order: Order,
+): number[] {
+  const context = variantContext(store);
+  const pools = new Map<
+    string,
+    { options: OptionRef[]; available: number }[]
+  >();
+  const poolOf = (product: Product) => {
+    let pool = pools.get(product.id);
+    if (!pool) {
+      // Lo reservado por otros pedidos ya queda afuera.
+      pool = buildProductVariantAvailability(store, product.id, order.id)?.map(
+        ({ options, available }) => ({ options, available }),
+      ) ?? [
+        {
+          options: [],
+          available: buildProductStockOverview(store, product.id, {
+            excludeOrderId: order.id,
+          }).available,
+        },
+      ];
+      pools.set(product.id, pool);
+    }
+    return pool;
+  };
+
+  const taken = order.items.map(() => 0);
+  const lines = order.items
+    .flatMap((item, index) => {
+      const product = item.productId
+        ? store.getProductById(item.productId)
+        : undefined;
+      if (!product) return [];
+      return [
+        {
+          item,
+          index,
+          product,
+          pending: Math.max(item.quantity - (item.deliveredQuantity ?? 0), 0),
+          complete: isCompleteSelection(product, item.characteristics, context),
+        },
+      ];
+    })
+    .sort((a, b) => Number(b.complete) - Number(a.complete));
+
+  const claim = (line: (typeof lines)[number], upTo: number) => {
+    for (const row of poolOf(line.product)) {
+      if (!matchesSelection(row.options, line.item.characteristics)) continue;
+      const take = Math.min(upTo - taken[line.index], row.available);
+      if (take <= 0) continue;
+      row.available -= take;
+      taken[line.index] += take;
+    }
+  };
+
+  for (const line of lines) {
+    claim(line, Math.min(line.item.reservedQuantity ?? 0, line.pending));
+  }
+  for (const line of lines) {
+    const produced = Math.max(
+      (line.item.producedQuantity ?? 0) -
+        (line.item.deliveredFromProductionQuantity ?? 0),
+      0,
+    );
+    claim(line, line.pending - produced);
+  }
+  for (const line of lines) claim(line, line.pending);
+  return taken;
 }
 
 /** Cuántas unidades completas se pueden armar con el stock disponible de las piezas. */

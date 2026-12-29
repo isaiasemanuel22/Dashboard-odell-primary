@@ -35,7 +35,10 @@ import { StoreChangeService } from '../store/store-change.service';
 import { createEmptyState } from '../store/store.seed';
 import { StoreService } from '../store/store.service';
 import { ProductPricingService } from './product-pricing.service';
-import { buildProductVariantAvailability } from './product-stock.util';
+import {
+  allocateOrderStock,
+  buildProductVariantAvailability,
+} from './product-stock.util';
 import { ProductsService } from './products.service';
 
 const NOW = '2026-07-01T10:00:00.000Z';
@@ -409,5 +412,159 @@ describe('Producto con características: pedido, venta e insumos', () => {
         components: [{ productId: 'prod-1', quantity: 1 }],
       }),
     ).toThrow(/no puede ser pieza/);
+  });
+
+  describe('varias líneas del mismo pedido comparten el stock', () => {
+    const required = (orderId: string) =>
+      store
+        .getOrderById(orderId)!
+        .items.map((item) => item.productionRequiredQuantity);
+    const reserved = (orderId: string) =>
+      store.getOrderById(orderId)!.items.map((item) => item.reservedQuantity);
+    const produceTasks = (orderId: string) =>
+      store.printJobs.filter(
+        (job) =>
+          job.orderId === orderId &&
+          job.taskType === TaskType.PRODUCTION &&
+          job.status !== PrintJobStatus.CANCELADO,
+      );
+
+    beforeEach(() => {
+      product().variantStock = [cell('m', 2), cell('xl', 1)];
+      product().stock = 3;
+    });
+
+    it('cada línea ve lo que dejaron las anteriores', () => {
+      const order = create([
+        line('m', { quantity: 5 }),
+        line('m', { quantity: 4 }),
+      ]);
+      expect(required(order.id)).toEqual([3, 4]);
+      expect(produceTasks(order.id).map((job) => job.quantity)).toEqual([3, 4]);
+      expect(
+        orders.getOverview(order.id).alerts!.map((alert) => alert.message),
+      ).toEqual([
+        'Remera Messi · M: stock parcial (2 de 5); faltan 3 por producir.',
+        'Remera Messi · M: sin stock disponible; requiere producción (4 un.).',
+      ]);
+    });
+
+    it('dos líneas de 2 con stock 2 dejan una tarea', () => {
+      const order = create([
+        line('m', { quantity: 2 }),
+        line('m', { quantity: 2 }),
+      ]);
+      expect(required(order.id)).toEqual([0, 2]);
+      expect(produceTasks(order.id)).toHaveLength(1);
+    });
+
+    it('una característica que no separa stock comparte la celda', () => {
+      store.characteristics.push({
+        id: 'tela',
+        name: 'Tela',
+        options: [
+          { id: '201', label: 'Peinado 20.1' },
+          { id: '241', label: 'Peinado 24.1' },
+        ],
+        forSupplies: true,
+        forProducts: true,
+        chosenOnSale: true,
+        createdAt: NOW,
+      });
+      product().characteristics!.push({
+        characteristicId: 'tela',
+        optionIds: ['201', '241'],
+        separatesStock: false,
+      });
+      const withFabric = (optionId: string) =>
+        line('m', {
+          quantity: 2,
+          characteristics: [
+            ...chosen('m'),
+            ...([
+              { characteristicId: 'tela', optionId },
+            ] as SelectedCharacteristic[]),
+          ],
+        });
+      const order = create([withFabric('201'), withFabric('241')]);
+      expect(required(order.id)).toEqual([0, 2]);
+    });
+
+    it('un producto sin características tampoco cuenta doble', () => {
+      product().characteristics = undefined;
+      const order = create([
+        line(undefined, { quantity: 2 }),
+        line(undefined, { quantity: 2 }),
+      ]);
+      expect(required(order.id)).toEqual([0, 1]);
+      prepare(order.id);
+      expect(reserved(order.id)).toEqual([2, 1]);
+    });
+
+    it('la línea con elección toma antes que la vieja', () => {
+      const stored = product().characteristics;
+      product().characteristics = undefined;
+      const order = create([line(undefined, { quantity: 3 })]);
+      product().characteristics = stored;
+      const updated = orders.update(order.id, {
+        items: [line(undefined, { quantity: 3 }), line('m', { quantity: 2 })],
+      });
+      // La nueva toma las 2 M; la vieja, la XL que queda.
+      expect(required(updated.id)).toEqual([2, 0]);
+    });
+
+    it('recalcular es estable y no quita lo reservado', () => {
+      const order = create([
+        line('m', { quantity: 5 }),
+        line('m', { quantity: 4 }),
+      ]);
+      tasks.syncOrderTasks(store.getOrderById(order.id)!);
+      tasks.syncOrderTasks(store.getOrderById(order.id)!);
+      expect(required(order.id)).toEqual([3, 4]);
+      expect(produceTasks(order.id)).toHaveLength(2);
+      prepare(order.id);
+      tasks.syncOrderTasks(store.getOrderById(order.id)!);
+      expect(reserved(order.id)).toEqual([2, 0]);
+      expect(required(order.id)).toEqual([3, 4]);
+      expect(available()).toEqual([0, 1]);
+      // Una línea nueva puesta antes no le saca la reserva a la que ya estaba.
+      const saved = store.getOrderById(order.id)!;
+      const fresh = line('m', { quantity: 1 });
+      expect(
+        allocateOrderStock(store, {
+          ...saved,
+          items: [fresh, ...saved.items],
+        }),
+      ).toEqual([0, 2, 0]);
+    });
+
+    it('preparación y entrega completa dejan el stock correcto', () => {
+      const order = create([
+        line('m', { quantity: 5 }),
+        line('m', { quantity: 4 }),
+      ]);
+      prepare(order.id);
+      const prepareJob = store.printJobs.find(
+        (job) =>
+          job.orderId === order.id && job.taskType === TaskType.PREPARE_ORDER,
+      )!;
+      prepareJob.status = PrintJobStatus.BLOQUEADO;
+      expect(tasks.prepareReadinessFor(prepareJob)).toEqual({
+        prepareReadiness: { canStart: true },
+      });
+      prepareJob.status = PrintJobStatus.EN_PROCESO;
+      for (const job of produceTasks(order.id)) {
+        job.status = PrintJobStatus.TERMINADO;
+        tasks.afterStatusChange(job);
+      }
+      orders.deliver(order.id, [
+        { orderItemIndex: 0, quantity: 5 },
+        { orderItemIndex: 1, quantity: 4 },
+      ]);
+      expect(product().variantStock).toEqual([cell('xl', 1)]);
+      expect(product().stock).toBe(1);
+      expect(stockOf('sup-m')).toBe(3);
+      expect(store.getOrderById(order.id)!.status).toBe(OrderStatus.ENTREGADO);
+    });
   });
 });
