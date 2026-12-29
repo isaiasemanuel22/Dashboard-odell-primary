@@ -13,16 +13,6 @@
     </p>
   </header>
 
-  <p class="cost-composition__total">
-    <span>
-      Total del desglose
-      @if (isPieceCombo) {
-        <small>· sin las piezas</small>
-      }
-    </span>
-    <strong>{{ totalCost | currencyArs }}</strong>
-  </p>
-
   @if (showProcessToggle && !line.productId) {
     <div class="discount-segments cost-composition__process" role="group" aria-label="Proceso de impresión">
       <button
@@ -49,24 +39,28 @@
       [line]="line"
       [product]="product"
       [lineIndex]="lineIndex"
+      [marginPercent]="marginPercent"
       (changed)="onChildChanged()"
     />
     <app-order-quote-resin-alcohol
       [line]="line"
       [product]="product"
       [lineIndex]="lineIndex"
+      [marginPercent]="marginPercent"
       (changed)="onChildChanged()"
     />
     <app-order-quote-resin-wash
       [line]="line"
       [product]="product"
       [lineIndex]="lineIndex"
+      [marginPercent]="marginPercent"
       (changed)="onChildChanged()"
     />
     <app-order-quote-resin-cure
       [line]="line"
       [product]="product"
       [lineIndex]="lineIndex"
+      [marginPercent]="marginPercent"
       (changed)="onChildChanged()"
     />
   } @else {
@@ -74,6 +68,7 @@
       [line]="line"
       [product]="product"
       [lineIndex]="lineIndex"
+      [marginPercent]="marginPercent"
       (changed)="onChildChanged()"
     >
       <ng-content select="[amsPurge]" />
@@ -84,7 +79,7 @@
           <span class="cost-composition__chevron cost-composition__chevron--none" aria-hidden="true"></span>
           <span class="cost-composition__summary-title">Purga del AMS</span>
           <span class="cost-composition__summary-meta">{{ purgeMeta }}</span>
-          <strong class="cost-composition__summary-cost">{{ purgeCost | currencyArs }}</strong>
+          <app-cost-with-margin class="cost-composition__summary-cost" [cost]="purgeCost" [marginPercent]="marginPercent" />
         </div>
       </div>
     }
@@ -95,6 +90,7 @@
       [line]="line"
       [product]="product"
       [lineIndex]="lineIndex"
+      [marginPercent]="marginPercent"
       [preferredPrinterId]="preferredPrinterId"
       (changed)="onChildChanged()"
     />

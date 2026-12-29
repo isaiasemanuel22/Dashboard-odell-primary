@@ -3,7 +3,7 @@
     <span class="cost-composition__chevron" aria-hidden="true"></span>
     <span class="cost-composition__summary-title">Impresos</span>
     <span class="cost-composition__summary-meta">{{ printsSummary }}</span>
-    <strong class="cost-composition__summary-cost">{{ printsCost | currencyArs }}</strong>
+    <app-cost-with-margin class="cost-composition__summary-cost" [cost]="printsCost" [marginPercent]="marginPercent" />
   </summary>
   <div class="cost-composition__body">
     <app-print-spec-list

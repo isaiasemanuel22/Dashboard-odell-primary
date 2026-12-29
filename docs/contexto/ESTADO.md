@@ -21,6 +21,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-29: `feat/margen-en-desglose` sin publicar (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
 - 2026-12-28: publicado en la v79 `feat/tiendanube-importar` (con cambio de esquema: tabla `tiendanube_product_links`):

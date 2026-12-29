@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
+import { CostWithMarginComponent } from '../../../../components/cost-with-margin/cost-with-margin.component';
+import { OrderQuoteEstampadoSuppliesComponent } from '../../../../components/order-quote-estampado-supplies/order-quote-estampado-supplies.component';
 import { OrderQuoteFilamentsComponent } from '../../../../components/order-quote-filaments/order-quote-filaments.component';
 import { OrderQuotePrintComponent } from '../../../../components/order-quote-print/order-quote-print.component';
 import { OrderQuoteResinAlcoholComponent } from '../../../../components/order-quote-resin-alcohol/order-quote-resin-alcohol.component';
@@ -226,67 +228,56 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
     expect([errorWith(0), errorWith(7.5), errorWith(150)]).toEqual([0, 225, 3000]);
   });
 
-  describe('total del desglose', () => {
+  describe('importe con margen de cada barra', () => {
     const composition = (
       type: { prototype: unknown },
       line: OrderLineDraft,
-      product: Product | null = null,
+      fields: object = {},
     ) =>
       make(type, {
         line,
-        product,
+        product: null,
         generalSettings: settings,
+        profitMargins: margins,
         supplies,
         impresos,
         costCalculator: calculator,
         preferredPrinterId: null,
+        processMarginPercent: null,
+        ...fields,
       });
-    const total3d = (line: OrderLineDraft, product: Product | null = null) =>
-      composition(OrderQuote3dCompositionComponent, line, product).totalCost;
-    const conInsumo = { estampadoSupplies: [{ id: 's', supplyId: 'iman', quantity: 1 }] };
+    const withMargin = (cost: number, marginPercent: number | null, price: number | null = null) =>
+      make(CostWithMarginComponent, { cost, marginPercent, price }).total;
+    const supplyPrice = (line: OrderLineDraft, mode: string) =>
+      make(OrderQuoteEstampadoSuppliesComponent, { line, product: null, mode, supplies })
+        .priceWithMargin;
 
-    it('filamento: suma todas las filas, con insumos y packaging', () => {
-      expect(total3d({ ...fdm })).toBe(4300);
-      // + 150 de insumo + 15 de su error + 800 de cajas.
-      expect(total3d({ ...fdm, ...conCajas, ...conInsumo })).toBe(4300 + 150 + 15 + 800);
+    it('estampado: las barras con margen, la mano de obra y el error suman el calculado', () => {
+      const line = { ...estampado, ...conCajas };
+      syncEstampadoQuotePricing(line, settings, calculator, 60, { supplies, impresos });
+      const bars = composition(OrderQuoteEstampadoCompositionComponent, line);
+      const { prints, press, labor, errorMargin } = bars.costs;
+      expect(withMargin(prints, bars.marginPercent)).toBe(1280);
+      expect(withMargin(press, bars.marginPercent)).toBe(120);
+      expect(supplyPrice(line, 'supplies')).toBe(6000);
+      expect(supplyPrice(line, 'packaging')).toBe(1000);
+      expect(1280 + 120 + 6000 + 1000 + labor + errorMargin).toBe(line.unitPrice as number);
     });
 
-    it('filamento: incluye la purga del producto', () => {
-      const product = { id: 'prod-1', type: ProductType.FDM, purgeGrams: 20 } as unknown as Product;
-      expect(total3d({ ...fdm, productId: 'prod-1' }, product)).toBe(4850);
+    it('usa el % elegido en el formulario, el del producto o el del área', () => {
+      const percent = (fields: object) =>
+        composition(OrderQuote3dCompositionComponent, { ...fdm }, fields).marginPercent;
+      const product = { id: 'p', type: ProductType.FDM, processMarginPercent: 40 };
+      expect(percent({})).toBe(100);
+      expect(percent({ product })).toBe(40);
+      expect(percent({ product, processMarginPercent: 0 })).toBe(0);
+      expect(percent({ profitMargins: null })).toBeNull();
     });
 
-    it('producto armado con piezas: suma solo las filas que muestra', () => {
-      const combo = {
-        id: 'combo',
-        type: ProductType.FDM,
-        includesPieces: true,
-        components: [{ productId: 'pieza', quantity: 2 }],
-      } as unknown as Product;
-      const line = { ...conInsumo, ...conCajas, productId: 'combo', workTimeHours: 0.5 };
-      // 150 de insumo + 15 de su error + 800 de cajas + 1.000 de mano de obra.
-      expect(total3d(draft(line), combo)).toBe(1965);
-      // Con los gramos de las piezas en la línea, solo cambia la fila del error (+300).
-      expect(total3d({ ...fdm, ...line }, combo)).toBe(2265);
-    });
-
-    it('es la suma del desglose, no el costo guardado de la línea', () => {
-      expect(total3d({ ...fdm, unitCost: 9999 })).toBe(4300);
-    });
-
-    it('resina: suma material, alcohol, impresión, lavado, curado, error y mano de obra', () => {
-      expect(total3d({ ...resina })).toBe(5480);
-    });
-
-    it('sin material ni horas de impresión suma la mano de obra', () => {
-      expect(total3d(draft({ workTimeHours: 0.5 }))).toBe(1000);
-    });
-
-    it('estampado: suma impresos, insumos, plancha, mano de obra, error y packaging', () => {
-      const total = (line: OrderLineDraft) =>
-        composition(OrderQuoteEstampadoCompositionComponent, line).totalCost;
-      expect(total({ ...estampado })).toBe(4763);
-      expect(total({ ...estampado, ...conCajas })).toBe(5563);
+    it('sin costo o sin Ajustes no muestra importe con margen', () => {
+      expect(withMargin(0, 60)).toBeNull();
+      expect(withMargin(181, null)).toBeNull();
+      expect(withMargin(181, 200)).toBe(543);
     });
   });
 

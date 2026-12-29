@@ -25,7 +25,7 @@ import {
 } from '../../core/services/product-cost-calculation.service';
 import { SuppliesService } from '../../core/services/settings.service';
 import { DbInputComponent } from '../dashboard-form/db-input/db-input.component';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import { getMachineProfilesForProductType } from '../../shared/utils/machine-profile.util';
 import { isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
@@ -39,7 +39,7 @@ import { orderLineResinParts } from '../order-line-cost.util';
 @Component({
   selector: 'app-order-quote-resin-cure',
   standalone: true,
-  imports: [FormsModule, DbInputComponent, CurrencyArsPipe],
+  imports: [FormsModule, DbInputComponent, CostWithMarginComponent],
   templateUrl: './order-quote-resin-cure.component.html',
   styleUrl: './order-quote-resin-cure.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +54,8 @@ export class OrderQuoteResinCureComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;

@@ -4,7 +4,7 @@
       <span class="cost-composition__chevron" aria-hidden="true"></span>
       <span class="cost-composition__summary-title">Resina</span>
       <span class="cost-composition__summary-meta">{{ materialSummary }}</span>
-      <strong class="cost-composition__summary-cost">{{ resinCost | currencyArs }}</strong>
+      <app-cost-with-margin class="cost-composition__summary-cost" [cost]="resinCost" [marginPercent]="marginPercent" />
     </summary>
     <div class="cost-composition__body cost-composition__body--fields">
       @if (!line.productId) {

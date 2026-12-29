@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Costo y costo con margen en cada barra del desglose (sin publicar)
+Rama: `feat/margen-en-desglose` (sale de `main`) · solo frontend, sin cambio de esquema
+Hecho: sale «Total del desglose» (no era lo que Isaías quería). Cada barra de la composición del costo muestra «Costo» y «Con margen», en producto, pedido y presupuesto: proceso con el % del área o el guardado en el producto, insumos × 2 y packaging × 1,25. Mano de obra y margen de error no llevan margen y siguen con un solo importe.
+Probado: 462 tests, build y pantalla local (producto de estampado y 3D, pedido, tamaño celular); en estampado las barras suman el precio calculado.
+Supuestos: va en todas las barras, no solo en Impresos; con costo $ 0 no se muestra «Con margen».
+Discrepancia sin tocar: en un pedido, el «Calculado» de una línea de catálogo usa siempre el % del área; las barras usan el % guardado en el producto si lo tiene (§16.6).
+Pendiente: OK para publicar.
+
 ## 2026-12-29 · Características en Producto y al vender (sin publicar)
 Rama: `feat/caracteristicas-producto` · con cambio de esquema (columnas nullable en `products`, `order_items`, `quote_items`, `retail_sale_items`)
 Hecho: el producto marca las opciones que vende, con stock por talle y color, «Otros precios» e insumo según lo elegido; pedido, presupuesto, mostrador y ferias piden elegir (§31).

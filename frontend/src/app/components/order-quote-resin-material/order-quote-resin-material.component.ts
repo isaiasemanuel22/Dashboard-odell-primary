@@ -25,7 +25,7 @@ import { SuppliesService } from '../../core/services/settings.service';
 import { DbInputComponent } from '../dashboard-form/db-input/db-input.component';
 import { DbSelectComponent } from '../dashboard-form/db-select/db-select.component';
 import { DbSelectOption } from '../dashboard-form/db-select/db-select.types';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import {
   materialPriceSourceLabel,
   resolveResinMaterialPrice,
@@ -49,7 +49,7 @@ import {
 @Component({
   selector: 'app-order-quote-resin-material',
   standalone: true,
-  imports: [FormsModule, DbInputComponent, DbSelectComponent, CurrencyArsPipe],
+  imports: [FormsModule, DbInputComponent, DbSelectComponent, CostWithMarginComponent],
   templateUrl: './order-quote-resin-material.component.html',
   styleUrl: './order-quote-resin-material.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +64,8 @@ export class OrderQuoteResinMaterialComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;

@@ -26,7 +26,7 @@ import {
 } from '../../core/services/product-cost-calculation.service';
 import { SuppliesService } from '../../core/services/settings.service';
 import { DbDurationComponent } from '../dashboard-form/db-duration/db-duration.component';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import {
   getMachineProfilesForProductType,
   selectPrintProfileForCost,
@@ -48,7 +48,7 @@ import {
 @Component({
   selector: 'app-order-quote-print',
   standalone: true,
-  imports: [FormsModule, DbDurationComponent, CurrencyArsPipe],
+  imports: [FormsModule, DbDurationComponent, CostWithMarginComponent],
   templateUrl: './order-quote-print.component.html',
   styleUrl: './order-quote-print.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +65,8 @@ export class OrderQuotePrintComponent implements OnInit {
   /** Elegida en el formulario de producto; si falta, la del producto. */
   @Input() preferredPrinterId: string | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   /** Preferida del formulario de producto (si no hay `product` cargado). */
   @Output() changed = new EventEmitter<void>();
 

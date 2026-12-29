@@ -15,12 +15,12 @@ import {
   ImpresoWithCost,
   OrderLineDraft,
   Product,
+  ServiceProfitMargins,
   Supply,
 } from '../../../../../core/models';
 import { ImpresosService } from '../../../../../core/services/impresos.service';
 import { ProductCostCalculationService } from '../../../../../core/services/product-cost-calculation.service';
 import { SuppliesService } from '../../../../../core/services/settings.service';
-import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { OrderQuoteErrorMarginComponent } from '../../../../../components/order-quote-error-margin/order-quote-error-margin.component';
 import { OrderQuoteEstampadoPressComponent } from '../../../../../components/order-quote-estampado-press/order-quote-estampado-press.component';
@@ -32,13 +32,13 @@ import { clampErrorMarginPercent } from '../../../../../shared/utils/supply-line
 import {
   OrderQuoteEstampadoCosts,
   orderLineEstampadoCosts,
+  orderLineProcessMargin,
 } from '../../../../../components/order-line-cost.util';
 
 @Component({
   selector: 'app-order-quote-estampado-composition',
   standalone: true,
   imports: [
-    CurrencyArsPipe,
     OrderQuoteEstampadoPrintsComponent,
     OrderQuoteEstampadoSuppliesComponent,
     OrderQuoteEstampadoPressComponent,
@@ -60,13 +60,22 @@ export class OrderQuoteEstampadoCompositionComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % del proceso elegido en el formulario de producto (§16.6). */
+  @Input() processMarginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;
+  private profitMargins: ServiceProfitMargins | null = null;
   private impresos: ImpresoWithCost[] = [];
   private supplies: Supply[] = [];
 
   ngOnInit(): void {
+    this.settingsFacade.profitMargins$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((margins) => {
+        this.profitMargins = margins;
+        this.cdr.markForCheck();
+      });
     this.settingsFacade
       .watchUntilDestroyed(this.destroyRef)
       .subscribe((settings) => {
@@ -87,6 +96,15 @@ export class OrderQuoteEstampadoCompositionComponent implements OnInit {
         this.supplies = items;
         this.cdr.markForCheck();
       });
+  }
+
+  get marginPercent(): number | null {
+    return orderLineProcessMargin(
+      this.line,
+      this.product,
+      this.profitMargins,
+      this.processMarginPercent,
+    );
   }
 
   get catalogLocked(): boolean {
@@ -122,12 +140,6 @@ export class OrderQuoteEstampadoCompositionComponent implements OnInit {
       this.line.packagingSupplies,
       this.supplies,
     );
-  }
-
-  /** Suma de las filas del desglose, por unidad. */
-  get totalCost(): number {
-    const { prints, supplies, press, labor, errorMargin } = this.costs;
-    return prints + supplies + press + labor + errorMargin + this.packagingCost;
   }
 
   onChildChanged(): void {

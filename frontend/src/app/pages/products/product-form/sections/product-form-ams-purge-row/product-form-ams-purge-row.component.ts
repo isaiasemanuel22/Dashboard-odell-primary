@@ -23,12 +23,13 @@ import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { averageFilamentLinesPricePerKg } from '../../../../../shared/utils/cost-material.util';
 import { normalizePurgeGrams } from '../../../../../shared/utils/fdm.helpers';
 import { DbInputComponent } from '@dashboard-form';
+import { CostWithMarginComponent } from '../../../../../components/cost-with-margin/cost-with-margin.component';
 import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
 
 @Component({
   selector: 'app-product-form-ams-purge-row',
   standalone: true,
-  imports: [FormsModule, DbInputComponent, CurrencyArsPipe],
+  imports: [FormsModule, DbInputComponent, CurrencyArsPipe, CostWithMarginComponent],
   templateUrl: './product-form-ams-purge-row.component.html',
   styleUrl: './product-form-ams-purge-row.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +47,8 @@ export class ProductFormAmsPurgeRowComponent implements OnChanges {
   @Input() purgeGrams: number | null = null;
   @Input() colorChanges: number | null = null;
   @Input() from3mf = false;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Output() readonly purgeGramsChange = new EventEmitter<number | null>();
 
   gramsDisplay = 0;

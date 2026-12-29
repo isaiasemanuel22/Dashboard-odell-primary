@@ -25,7 +25,7 @@ import { SuppliesService } from '../../core/services/settings.service';
 import { productUsesPieceAssembly } from '../../shared/utils/product.helpers';
 import { FilamentLineListComponent } from './filament-line-list.component';
 import { FILAMENT_TYPE_LABELS } from '../../shared/constants/labels';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import {
   createEmptyFdmFilamentLine,
   normalizeFdmFilaments,
@@ -42,7 +42,7 @@ import { orderLine3dBreakdown } from '../order-line-cost.util';
 @Component({
   selector: 'app-order-quote-filaments',
   standalone: true,
-  imports: [FormsModule, FilamentLineListComponent, CurrencyArsPipe],
+  imports: [FormsModule, FilamentLineListComponent, CostWithMarginComponent],
   templateUrl: './order-quote-filaments.component.html',
   styleUrl: './order-quote-filaments.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +57,8 @@ export class OrderQuoteFilamentsComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;

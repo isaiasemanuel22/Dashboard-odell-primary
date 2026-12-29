@@ -23,6 +23,7 @@ import { DbSelectComponent } from '../dashboard-form/db-select/db-select.compone
 import { DbSelectOption } from '../dashboard-form/db-select/db-select.types';
 import { PressCycleListComponent } from '../dynamic-lists/press-cycle-list/press-cycle-list.component';
 import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import {
   normalizeEstampadoPressCycles,
   totalEstampadoPressMinutes,
@@ -43,6 +44,7 @@ import {
     DbSelectComponent,
     PressCycleListComponent,
     CurrencyArsPipe,
+    CostWithMarginComponent,
   ],
   templateUrl: './order-quote-estampado-press.component.html',
   styleUrl: './order-quote-estampado-press.component.scss',
@@ -56,6 +58,8 @@ export class OrderQuoteEstampadoPressComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Input() pressCost = 0;
   @Output() changed = new EventEmitter<void>();
 

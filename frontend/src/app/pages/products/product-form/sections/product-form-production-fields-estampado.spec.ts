@@ -35,6 +35,7 @@ describe('ProductFormProductionFieldsComponent — impresos de Estampado', () =>
           provide: SettingsFacade,
           useValue: {
             watchUntilDestroyed: () => new BehaviorSubject(settings),
+            profitMargins$: of(null),
             peekGeneralSettings: () => settings,
           },
         },
