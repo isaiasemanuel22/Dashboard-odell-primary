@@ -20,7 +20,9 @@ import {
   effectivePrices,
   stockTotal,
   variantPayload,
+  dropFromStock,
 } from './sections/product-form-characteristics/product-form-characteristics.util';
+import { COLOR_CHARACTERISTIC_ID } from '../../../shared/utils/product-variants.util';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { ImpresosService } from '../../../core/services/impresos.service';
 import { ProductPayloadBuilderService } from './services/product-payload-builder.service';
@@ -302,6 +304,26 @@ export class ProductFormFacade {
       variantStock: [],
       variantPrices: [],
     });
+  }
+
+  /** Saca solo «Color»; el stock de sus opciones se junta (§31). */
+  removeColorCharacteristic(): void {
+    const characteristics = this.form.controls.characteristics.value;
+    const before = separatingEntries(characteristics, this.characteristicCatalog);
+    const next = characteristics.filter(
+      (entry) => entry.characteristicId !== COLOR_CHARACTERISTIC_ID,
+    );
+    if (before.some((e) => e.characteristicId === COLOR_CHARACTERISTIC_ID)) {
+      const stock = effectiveStock(
+        this.form.controls.variantStock.value,
+        before,
+      );
+      this.form.controls.finishedStock.setValue(stockTotal(stock));
+      this.form.controls.variantStock.setValue(
+        dropFromStock(stock, COLOR_CHARACTERISTIC_ID),
+      );
+    }
+    this.form.controls.characteristics.setValue(next);
   }
 
   /** El stock terminado sale de la suma de las opciones (§31). */

@@ -2,6 +2,16 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { defaultPaymentFee } from '../../../shared/utils/payment-fee.util';
 import { productSalePrice } from '../../../shared/utils/product-discount.util';
 import {
+  hasPriceRange,
+  hasVariants,
+  lineDisplayName,
+  selectionKey,
+  selectionRefs,
+  variantMinPrice,
+  variantSalePrice,
+} from '../../../shared/utils/product-variants.util';
+import { saleLineStock } from '../../../shared/utils/sale-variant-stock.util';
+import {
   Component,
   EventEmitter,
   HostListener,
@@ -17,6 +27,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
   CreateRetailSalePayload,
+  LineCharacteristic,
   Order,
   PaymentMethod,
   Product,
@@ -201,7 +212,7 @@ export class SaleFormComponent implements OnChanges {
 
   // El carrito es OnPush: estas funciones se renuevan cuando cambian los
   // productos para que vuelva a leer stock y fotos.
-  stockForFn = (productId: string): number => this.availableStock(productId);
+  stockForFn = (line: SaleCartLine): number => this.lineStock(line);
 
   imageForFn = (line: SaleCartLine): string | null => this.lineImage(line);
 
@@ -300,8 +311,8 @@ export class SaleFormComponent implements OnChanges {
   get closeSaleBlockReason(): string | null {
     if (!this.cart.length || this.canCloseSale || this.loading) return null;
     const names = this.cart
-      .filter((line) => line.quantity > this.availableStock(line.productId))
-      .map((line) => line.productName);
+      .filter((line) => line.quantity > this.lineStock(line))
+      .map((line) => lineDisplayName(line));
     if (!names.length) return null;
     return `No se puede cerrar la venta: ${names.join(', ')} no tiene stock suficiente. Creá un pedido para producirlo.`;
   }
@@ -313,9 +324,9 @@ export class SaleFormComponent implements OnChanges {
       return [{ label: 'productos en el carrito', key: 'cart' }];
     }
     const missing: MissingSummaryItem[] = this.cart
-      .filter((line) => line.quantity > this.availableStock(line.productId))
+      .filter((line) => line.quantity > this.lineStock(line))
       .map((line) => ({
-        label: `stock suficiente de ${line.productName}`,
+        label: `stock suficiente de ${lineDisplayName(line)}`,
         key: `stock:${line.productId}`,
       }));
     if (this.feeErrorMessage) {
@@ -341,9 +352,7 @@ export class SaleFormComponent implements OnChanges {
     return (
       !this.loading &&
       !this.feeErrorMessage &&
-      canCloseRetailSale(this.cart, (productId) =>
-        this.availableStock(productId),
-      )
+      canCloseRetailSale(this.cart, (_productId, line) => this.lineStock(line))
     );
   }
 
@@ -432,7 +441,7 @@ export class SaleFormComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['sale'] || changes['products'] || changes['stockByProductId']) {
-      this.stockForFn = (productId) => this.availableStock(productId);
+      this.stockForFn = (line) => this.lineStock(line);
       this.imageForFn = (line) => this.lineImage(line);
     }
     if (changes['sale'] || changes['products']) {
@@ -501,7 +510,45 @@ export class SaleFormComponent implements OnChanges {
       return;
     }
 
-    const existing = this.cart.find((line) => line.productId === product.id);
+    if (hasVariants(product)) {
+      this.chooseVariant(product, quantity);
+      return;
+    }
+    this.pushLine(product, quantity);
+  }
+
+  /** Con características se elige antes de sumar (§31). */
+  private chooseVariant(product: Product, quantity: number): void {
+    this.formDialogs
+      .openVariantChoose({
+        product,
+        availableFor: (characteristics) =>
+          this.lineStock({
+            key: '',
+            productId: product.id,
+            productName: product.name,
+            quantity: 0,
+            unitPrice: 0,
+            characteristics,
+          }),
+      })
+      .subscribe((characteristics) => {
+        if (characteristics) {
+          this.pushLine(product, quantity, characteristics);
+        }
+      });
+  }
+
+  private pushLine(
+    product: Product,
+    quantity: number,
+    characteristics?: LineCharacteristic[],
+  ): void {
+    const existing = this.cart.find(
+      (line) =>
+        line.productId === product.id &&
+        selectionKey(line.characteristics) === selectionKey(characteristics),
+    );
 
     if (this.isEditing) {
       if (existing) {
@@ -512,11 +559,16 @@ export class SaleFormComponent implements OnChanges {
           productId: product.id,
           productName: product.name,
           quantity,
-          unitPrice: productSalePrice(product),
+          unitPrice: variantSalePrice(product, characteristics),
+          ...(characteristics?.length ? { characteristics } : {}),
         });
       }
     } else {
-      const result = this.saleCart.addProduct(product, quantity);
+      const result = this.saleCart.addProduct(
+        product,
+        quantity,
+        characteristics,
+      );
       if (!result.ok) {
         this.pickerError = result.error ?? 'No se pudo agregar al carrito';
         return;
@@ -571,6 +623,11 @@ export class SaleFormComponent implements OnChanges {
       this.emitSale();
       return;
     }
+    // El aviso nombra lo elegido; la comparación usa el nombre guardado.
+    const named = loss.lines.map((line) => ({
+      ...line,
+      productName: lineDisplayName(this.cart[line.index]),
+    }));
     const sameLossSet =
       !!this.sale?.lossReason &&
       lossSaleSignature(
@@ -596,7 +653,7 @@ export class SaleFormComponent implements OnChanges {
     }
     this.formDialogs
       .openLossSale({
-        lines: loss.lines,
+        lines: named,
         profit: loss.profit,
         profitNegative: loss.profitNegative,
         lossReason: this.sale?.lossReason,
@@ -632,6 +689,7 @@ export class SaleFormComponent implements OnChanges {
         productName: line.productName,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
+        characteristics: selectionRefs(line.characteristics),
       })),
       notes: this.notes.trim() || undefined,
       soldAt,
@@ -650,6 +708,7 @@ export class SaleFormComponent implements OnChanges {
     if (!this.cart.length || this.isEditing) return;
 
     const presetCartLines = this.cart.map((line) => ({
+      characteristics: line.characteristics,
       productId: line.productId,
       quantity: line.quantity,
       unitPrice: line.unitPrice,
@@ -679,7 +738,16 @@ export class SaleFormComponent implements OnChanges {
     this.cancel.emit();
   }
 
-  readonly salePrice = productSalePrice;
+  readonly displayName = lineDisplayName;
+
+  /** Con precios por opción se muestra «Desde» (§31). */
+  suggestPrice(product: Product): string {
+    return hasPriceRange(product)
+      ? `Desde ${this.formatPrice(
+          productSalePrice({ ...product, price: variantMinPrice(product) }),
+        )}`
+      : this.formatPrice(productSalePrice(product));
+  }
 
   formatPrice(value: number): string {
     return new Intl.NumberFormat('es-AR', {
@@ -700,6 +768,18 @@ export class SaleFormComponent implements OnChanges {
       current,
       quantityCommittedInSale(this.sale, productId),
     );
+  }
+
+  /** Disponible para una línea del carrito (lo elegido, §31). */
+  lineStock(line: SaleCartLine): number {
+    return saleLineStock({
+      line,
+      product: this.products.find((item) => item.id === line.productId),
+      products: this.products,
+      overview: this.stockByProductId[line.productId],
+      cart: this.cart,
+      sale: this.sale,
+    });
   }
 
   /** « · N reserv.» si hay unidades reservadas por pedidos (§9). */
@@ -782,6 +862,7 @@ export class SaleFormComponent implements OnChanges {
         productName: item.productName,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
+        characteristics: item.characteristics,
       }));
     }
   }

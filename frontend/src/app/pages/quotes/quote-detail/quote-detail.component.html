@@ -108,7 +108,7 @@
         @for (item of quote.items; track $index) {
           <div class="m-row qd-m__line">
             <div class="m-row__text">
-              <b>{{ item.productName }}</b>
+              <b>{{ displayName(item) }}</b>
               <span>
                 @if (isDesignService(item.serviceType) && !item.includesPrint) {
                   {{ serviceLabel(item) }} · precio cerrado

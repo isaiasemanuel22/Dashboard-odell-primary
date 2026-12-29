@@ -126,15 +126,18 @@ export function productStockOverview(
   return { physical, reserved, available };
 }
 
-export function canCloseRetailSale(
-  lines: Array<{ productId: string; quantity: number }>,
-  availableStock: (productId: string) => number,
+export function canCloseRetailSale<
+  T extends { productId: string; quantity: number },
+>(
+  lines: T[],
+  availableStock: (productId: string, line: T) => number,
 ): boolean {
   return (
     lines.length > 0 &&
     lines.every(
       (line) =>
-        line.quantity > 0 && line.quantity <= availableStock(line.productId),
+        line.quantity > 0 &&
+        line.quantity <= availableStock(line.productId, line),
     )
   );
 }

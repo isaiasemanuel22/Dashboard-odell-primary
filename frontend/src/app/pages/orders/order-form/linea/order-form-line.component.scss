@@ -439,3 +439,46 @@
     min-height: 44px;
   }
 }
+
+.order-line__variants {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.order-line__variants-title {
+  margin: 0;
+  font-size: $font-body;
+  font-weight: 700;
+}
+
+.order-line__variants-status p {
+  margin: 0 0 0.25rem;
+  font-size: $font-meta;
+}
+
+.order-line__variants-notice {
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: $color-primary-bg;
+  color: $color-primary-dark;
+
+  &--warn {
+    background: $color-warning-bg;
+    color: $color-warning-text;
+  }
+}
+
+.order-line__variants-add {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: $color-primary-dark;
+  font-family: inherit;
+  font-size: $font-meta;
+  font-weight: 700;
+  cursor: pointer;
+}

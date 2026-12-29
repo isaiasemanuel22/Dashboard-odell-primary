@@ -27,6 +27,8 @@ import { KeepTypingDirective } from '../../../../shared/directives/keep-typing.d
 /** Una línea de la tabla del resumen (§16.6). */
 export interface OrderSummaryRow {
   label: string;
+  /** Lo elegido (§31), bajo el nombre. */
+  detail?: string;
   cost: number;
   /** null si el costo es 0. */
   percent: number | null;

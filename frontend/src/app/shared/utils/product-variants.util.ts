@@ -1,9 +1,14 @@
 import {
   Characteristic,
   ColorConfig,
+  LineCharacteristic,
   OptionRef,
   Product,
 } from '../../core/models';
+import {
+  ProductDiscountPricedProduct,
+  productSalePrice,
+} from './product-discount.util';
 
 /** «Color» no es una característica de Ajustes: sus opciones son los colores (§31). */
 export const COLOR_CHARACTERISTIC_ID = 'color';
@@ -89,6 +94,52 @@ export function variantPrice(
     }
   }
   return best?.price ?? product.price;
+}
+
+/** Precio de venta de lo elegido: lista de la opción − descuento del producto. */
+export function variantSalePrice(
+  product: PricedProduct & ProductDiscountPricedProduct,
+  selection: readonly OptionRef[] | undefined,
+): number {
+  return productSalePrice({
+    ...product,
+    price: variantPrice(product, selection ?? []),
+  });
+}
+
+/** Lo que se le manda al backend: sin nombre ni etiqueta (los pone él). */
+export function selectionRefs(
+  selection: readonly OptionRef[] | undefined,
+): OptionRef[] | undefined {
+  return selection?.length
+    ? selection.map(({ characteristicId, optionId }) => ({
+        characteristicId,
+        optionId,
+      }))
+    : undefined;
+}
+
+/** Identidad de una elección: M y L son líneas distintas. */
+export function selectionKey(
+  selection: readonly OptionRef[] | undefined,
+): string {
+  return (selection ?? [])
+    .map((ref) => `${ref.characteristicId}:${ref.optionId}`)
+    .sort()
+    .join('|');
+}
+
+/** «Remera Messi · M · Negro»: con las etiquetas guardadas en la línea. */
+export function lineDisplayName(item: {
+  productName: string;
+  characteristics?: readonly LineCharacteristic[];
+}): string {
+  return [
+    item.productName,
+    ...(item.characteristics ?? []).map((entry) => entry.label),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** El menor precio de lista entre el general y las excepciones. */

@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../shared/utils/product-variants.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,6 +28,7 @@ import {
   templateUrl: './orders-table.component.html',
 })
 export class OrdersTableComponent {
+  readonly displayName = lineDisplayName;
   private readonly router = inject(Router);
 
   @Input({ required: true }) orders!: Order[];

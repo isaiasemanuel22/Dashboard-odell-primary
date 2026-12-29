@@ -17,6 +17,7 @@ import {
   PaymentMethod,
   Product,
 } from '../../../core/models';
+import { FormDialogService } from '../../../modals/form-dialog.service';
 import { FairsService } from '../../../core/services/fairs.service';
 import { ProductsService } from '../../../core/services/products.service';
 import { SettingsService } from '../../../core/services/settings.service';
@@ -30,6 +31,20 @@ import {
 } from '../../../shared/utils/fair.util';
 import { defaultPaymentFee } from '../../../shared/utils/payment-fee.util';
 import { productSalePrice } from '../../../shared/utils/product-discount.util';
+import {
+  hasPriceRange,
+  hasVariants,
+  lineDisplayName,
+  variantMinPrice,
+} from '../../../shared/utils/product-variants.util';
+import { saleStockKey } from '../../../shared/utils/sale-variant-stock.util';
+import {
+  FairCartLine,
+  addFairLine,
+  fairRemaining,
+  fairSaleItems,
+  subtractFairLine,
+} from './fair-cart.util';
 import { matchesSearchText } from '../../../shared/utils/search-text.util';
 import { productStockOverview } from '../../../shared/utils/stock.helpers';
 import { defaultAccountForMethod } from '../../../shared/utils/treasury-account.util';
@@ -55,6 +70,7 @@ export class FairSellComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   private readonly layoutUi = inject(LayoutUiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly formDialogs = inject(FormDialogService);
 
   readonly fairId = this.route.snapshot.paramMap.get('id') ?? '';
   readonly formatDateLong = formatFairDateLong;
@@ -71,7 +87,7 @@ export class FairSellComponent implements OnInit {
   readonly loading = signal(true);
   readonly loadError = signal('');
   readonly search = signal('');
-  readonly cart = signal<Record<string, number>>({});
+  readonly cart = signal<FairCartLine[]>([]);
   /** Unidades ya cobradas que el servidor todavía no reflejó en el stock local. */
   private readonly soldLocally = signal<Record<string, number>>({});
   readonly method = signal<PaymentMethod>(PaymentMethod.EFECTIVO);
@@ -94,16 +110,33 @@ export class FairSellComponent implements OnInit {
   });
 
   readonly units = computed(() =>
-    Object.values(this.cart()).reduce((sum, qty) => sum + qty, 0),
+    this.cart().reduce((sum, line) => sum + line.quantity, 0),
   );
 
-  readonly total = computed(() => {
-    const cart = this.cart();
-    return this.products().reduce(
-      (sum, p) => sum + (cart[p.id] ?? 0) * productSalePrice(p),
+  /** Lo elegido de cada producto con características, para verlo y quitarlo. */
+  readonly variantLines = computed(() =>
+    this.cart().flatMap((line) => {
+      const product = this.products().find((p) => p.id === line.productId);
+      return product && line.characteristics?.length
+        ? [
+            {
+              ...line,
+              label: lineDisplayName({
+                productName: product.name,
+                characteristics: line.characteristics,
+              }),
+            },
+          ]
+        : [];
+    }),
+  );
+
+  readonly total = computed(() =>
+    fairSaleItems(this.cart(), this.products()).reduce(
+      (sum, item) => sum + item.quantity * item.unitPrice,
       0,
-    );
-  });
+    ),
+  );
 
   private readonly settings = toSignal(
     this.settingsService.watchGeneralSettings(),
@@ -175,11 +208,16 @@ export class FairSellComponent implements OnInit {
       product.stockOverview,
       this.products(),
     ).available;
-    return Math.max(0, available - (this.soldLocally()[product.id] ?? 0));
+    const sold = Object.entries(this.soldLocally())
+      .filter(([key]) => key.startsWith(`${product.id}|`))
+      .reduce((sum, [, quantity]) => sum + quantity, 0);
+    return Math.max(0, available - sold);
   }
 
   qtyOf(product: Product): number {
-    return this.cart()[product.id] ?? 0;
+    return this.cart()
+      .filter((line) => line.productId === product.id)
+      .reduce((sum, line) => sum + line.quantity, 0);
   }
 
   remaining(product: Product): number {
@@ -187,26 +225,49 @@ export class FairSellComponent implements OnInit {
   }
 
   priceOf(product: Product): number {
-    return productSalePrice(product);
+    return productSalePrice({ ...product, price: variantMinPrice(product) });
   }
+
+  readonly hasPriceRange = hasPriceRange;
 
   add(product: Product): void {
     if (!this.canSell() || this.remaining(product) <= 0) return;
     this.message.set('');
-    this.cart.update((cart) => ({
-      ...cart,
-      [product.id]: (cart[product.id] ?? 0) + 1,
-    }));
+    if (!hasVariants(product)) {
+      this.cart.update((cart) => addFairLine(cart, product.id));
+      return;
+    }
+    this.formDialogs
+      .openVariantChoose({
+        product,
+        availableFor: (characteristics) =>
+          fairRemaining(
+            product,
+            characteristics,
+            this.products(),
+            this.cart(),
+            this.soldLocally(),
+          ),
+      })
+      .subscribe((characteristics) => {
+        if (characteristics) {
+          this.cart.update((cart) =>
+            addFairLine(cart, product.id, characteristics),
+          );
+        }
+      });
   }
 
+  /** Saca una unidad de la última línea de ese producto. */
   subtract(product: Product): void {
-    this.cart.update((cart) => {
-      const next = { ...cart };
-      const qty = (next[product.id] ?? 0) - 1;
-      if (qty > 0) next[product.id] = qty;
-      else delete next[product.id];
-      return next;
-    });
+    const line = [...this.cart()]
+      .reverse()
+      .find((item) => item.productId === product.id);
+    if (line) this.subtractLine(line.key);
+  }
+
+  subtractLine(key: string): void {
+    this.cart.update((cart) => subtractFairLine(cart, key));
   }
 
   onFee(value: number | string | null): void {
@@ -221,13 +282,7 @@ export class FairSellComponent implements OnInit {
   charge(): void {
     if (!this.canSell() || this.paying() || this.units() === 0) return;
     const cart = this.cart();
-    const items = this.products()
-      .filter((p) => (cart[p.id] ?? 0) > 0)
-      .map((p) => ({
-        productId: p.id,
-        quantity: cart[p.id],
-        unitPrice: productSalePrice(p),
-      }));
+    const items = fairSaleItems(cart, this.products());
     const method = this.method();
     const payload: CreateRetailSalePayload = {
       items,
@@ -248,8 +303,10 @@ export class FairSellComponent implements OnInit {
         // Se refleja ya mismo lo cobrado; después se pisa con lo que diga el servidor.
         this.soldLocally.update((sold) => {
           const next = { ...sold };
-          for (const item of items) {
-            next[item.productId] = (next[item.productId] ?? 0) + item.quantity;
+          for (const line of cart) {
+            const product = this.products().find((p) => p.id === line.productId);
+            const key = saleStockKey(product, line);
+            next[key] = (next[key] ?? 0) + line.quantity;
           }
           return next;
         });
@@ -262,7 +319,7 @@ export class FairSellComponent implements OnInit {
               }
             : f,
         );
-        this.cart.set({});
+        this.cart.set([]);
         this.feeInput.set(null);
         this.feeTouched.set(false);
         this.message.set(`Venta cobrada: ${formatCurrencyArs(total)}`);

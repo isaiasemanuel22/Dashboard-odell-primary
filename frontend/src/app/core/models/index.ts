@@ -1106,6 +1106,8 @@ export interface OrderItemPayload {
   includesRevisions?: boolean;
   needsClientProduct?: boolean;
   linkPrint?: boolean;
+  /** Lo elegido (§31). `name`/`label` los completa el backend. */
+  characteristics?: LineCharacteristic[];
 }
 
 export interface OrderItem extends OrderItemPayload {
@@ -1304,6 +1306,10 @@ export interface OrderLineDraft {
   serviceType: ServiceType;
   productId?: string;
   customName?: string;
+  /** Lo elegido (§31). */
+  characteristics?: LineCharacteristic[];
+  /** UI: línea guardada sin elección; se conserva así (§31). No se persiste. */
+  characteristicsOptional?: boolean;
   /** UI: id local de la línea (vínculos en el form). No se persiste. */
   uiId?: string;
   /**
@@ -1937,6 +1943,8 @@ export type CreateRetailSaleItemPayload = {
   productName?: string;
   quantity: number;
   unitPrice: number;
+  /** Lo elegido (§31). */
+  characteristics?: OptionRef[];
 };
 
 export type CreateRetailSalePayload = {
@@ -1959,6 +1967,7 @@ export type UpdateRetailSalePayload = Partial<CreateRetailSalePayload>;
 
 export interface SaleEntryItem {
   productId?: string;
+  characteristics?: LineCharacteristic[];
   productName: string;
   quantity: number;
   unitPrice: number;

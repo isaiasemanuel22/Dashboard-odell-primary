@@ -1,0 +1,25 @@
+@for (item of characteristics; track item.id) {
+  <div class="vp__group" role="group" [attr.aria-label]="item.name">
+    <p class="vp__name" aria-hidden="true">{{ item.name }}</p>
+    <div class="vp__opts">
+      @for (option of item.options; track option.id) {
+        <button
+          type="button"
+          class="vp__op"
+          [class.vp__op--on]="isOn(item.id, option.id)"
+          [attr.aria-pressed]="isOn(item.id, option.id)"
+          (click)="choose(item, option)"
+        >
+          @if (hex(item.id, option.id); as color) {
+            <span
+              class="vp__swatch"
+              [style.background-color]="color"
+              aria-hidden="true"
+            ></span>
+          }
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </div>
+}

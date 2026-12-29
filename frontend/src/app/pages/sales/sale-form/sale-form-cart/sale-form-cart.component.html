@@ -11,16 +11,16 @@
             }
           </span>
           <div class="cart-line__text">
-            <b>{{ line.productName }}</b>
+            <b>{{ displayName(line) }}</b>
             <span
               >{{ line.unitPrice | currencyArs }} c/u · quedan
-              {{ stockFor(line.productId) }}</span
+              {{ stockFor(line) }}</span
             >
           </div>
           <div
             class="cart-line__step"
             role="group"
-            [attr.aria-label]="'Cantidad de ' + line.productName"
+            [attr.aria-label]="'Cantidad de ' + displayName(line)"
           >
             <button
               type="button"
@@ -34,7 +34,7 @@
             <button
               type="button"
               aria-label="Sumar uno"
-              [disabled]="line.quantity >= stockFor(line.productId)"
+              [disabled]="line.quantity >= stockFor(line)"
               (click)="quantityChange.emit({ line, quantity: line.quantity + 1 })"
             >
               +
@@ -46,7 +46,7 @@
           <button
             type="button"
             class="cart-line__remove"
-            [attr.aria-label]="'Quitar ' + line.productName"
+            [attr.aria-label]="'Quitar ' + displayName(line)"
             (click)="remove.emit(line.key)"
           >
             <svg

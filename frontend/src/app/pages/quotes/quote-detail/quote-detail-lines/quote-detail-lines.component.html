@@ -14,10 +14,10 @@
     <ng-template odlCell="product" let-item>
       @if (item.productId) {
         <a [routerLink]="['/productos', item.productId]" class="product-link">
-          {{ item.productName }}
+          {{ displayName(item) }}
         </a>
       } @else {
-        {{ item.productName }}
+        {{ displayName(item) }}
       }
       @if (fdmItemSpecs(item) || itemPrintHours(item)) {
         <div class="quote-item-specs">

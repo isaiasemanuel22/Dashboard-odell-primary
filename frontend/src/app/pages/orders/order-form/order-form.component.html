@@ -66,6 +66,7 @@
               </p>
             </header>
               <div class="order-lines">
+                @let statuses = variantStatuses;
                 @for (line of lines; track line.uiId; let i = $index) {
                   <app-order-form-line
                     [line]="line"
@@ -80,6 +81,10 @@
                     [wholesaleApplied]="wholesaleAppliedPreview"
                     [wholesaleDiscount]="wholesaleDiscount"
                     [attach3mf]="attach3mf"
+                    [characteristicCatalog]="characteristicCatalog"
+                    [colors]="variantColors"
+                    [variantStatus]="statuses[i]"
+                    (addVariant)="addVariantLine(i)"
                     (remove)="removeLine(i)"
                     (linkPrintChange)="onLinkPrintChange(line, $event, i)"
                     (changed)="onLineChanged()"
@@ -286,6 +291,7 @@
               </p>
             </header>
               <div class="order-lines">
+                @let statuses = variantStatuses;
                 @for (line of lines; track line.uiId; let i = $index) {
                   <app-order-form-line
                     [line]="line"
@@ -299,6 +305,10 @@
                     [wholesaleApplied]="wholesaleAppliedPreview"
                     [wholesaleDiscount]="wholesaleDiscount"
                     [attach3mf]="attach3mf"
+                    [characteristicCatalog]="characteristicCatalog"
+                    [colors]="variantColors"
+                    [variantStatus]="statuses[i]"
+                    (addVariant)="addVariantLine(i)"
                     (remove)="removeLine(i)"
                     (linkPrintChange)="onLinkPrintChange(line, $event, i)"
                     (changed)="onLineChanged()"

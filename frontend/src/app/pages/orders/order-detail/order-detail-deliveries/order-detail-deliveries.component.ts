@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../../../shared/utils/product-variants.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -57,6 +58,7 @@ import { isAreaService } from '../../../../shared/utils/service-type.util';
   host: { style: 'display: contents' },
 })
 export class OrderDetailDeliveriesComponent implements OnChanges {
+  readonly displayName = lineDisplayName;
   private readonly ordersService = inject(OrdersService);
   private readonly formDialogs = inject(FormDialogService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -259,8 +261,8 @@ export class OrderDetailDeliveriesComponent implements OnChanges {
       const max = this.itemDeliverableMax(item, overMax.orderItemIndex);
       this.deliveryError =
         max <= 0
-          ? `No se puede entregar "${item.productName}": no hay unidades listas (faltan producir o terminar la tarea)`
-          : `"${item.productName}" admite como máximo ${max} unidad(es)`;
+          ? `No se puede entregar "${lineDisplayName(item)}": no hay unidades listas (faltan producir o terminar la tarea)`
+          : `"${lineDisplayName(item)}" admite como máximo ${max} unidad(es)`;
       this.cdr.markForCheck();
       return;
     }

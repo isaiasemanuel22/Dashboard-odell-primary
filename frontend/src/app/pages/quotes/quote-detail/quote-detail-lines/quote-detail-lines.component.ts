@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../../../shared/utils/product-variants.util';
 import { formatDuration } from '../../../../shared/utils/duration.util';
 import {
   ChangeDetectionStrategy,
@@ -59,6 +60,7 @@ export interface QuoteLineEdit {
   host: { style: 'display: contents' },
 })
 export class QuoteDetailLinesComponent {
+  readonly displayName = lineDisplayName;
   @Input({ required: true }) quote!: Quote;
   /** % y total editables (borrador o enviado, §16.6). */
   @Input() editable = false;

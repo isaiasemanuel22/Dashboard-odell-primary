@@ -77,6 +77,8 @@ import { ProductsBulkPriceComponent } from './products-bulk-price/products-bulk-
 import { ProductsSupplyPriceChangesComponent } from './products-supply-price-changes/products-supply-price-changes.component';
 import { ProductsToolbarComponent } from './products-toolbar/products-toolbar.component';
 import { normalizeSearchText } from '../../shared/utils/search-text.util';
+import { hasVariants } from '../../shared/utils/product-variants.util';
+import type { LineCharacteristic } from '../../core/models';
 import { UserAccessService } from '../../core/services/user-access.service';
 type TypeFilter = ProductType | 'all';
 type ListFilter =
@@ -812,7 +814,23 @@ export class ProductsComponent implements OnInit, OnDestroy {
   }
 
   addProductToCart(product: Product): void {
-    const result = this.saleCart.addProduct(product, 1);
+    if (!hasVariants(product)) {
+      this.pushToCart(product);
+      return;
+    }
+    // Con características se elige antes de sumar (§31).
+    this.formDialogs
+      .openVariantChoose({ product })
+      .subscribe((characteristics) => {
+        if (characteristics) this.pushToCart(product, characteristics);
+      });
+  }
+
+  private pushToCart(
+    product: Product,
+    characteristics?: LineCharacteristic[],
+  ): void {
+    const result = this.saleCart.addProduct(product, 1, characteristics);
     this.showNotice(
       result.ok
         ? `${product.name} quedó en el carrito de ventas.`

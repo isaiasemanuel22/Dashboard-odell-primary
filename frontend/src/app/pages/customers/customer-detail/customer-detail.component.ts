@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../../shared/utils/product-variants.util';
 import { whatsAppDigitsAr } from '../../../shared/utils/quote-share.util';
 import {
   ChangeDetectionStrategy,
@@ -379,7 +380,7 @@ export class CustomerDetailComponent implements OnInit, OnDestroy {
 
   orderRowTitle(order: Order): string {
     const names = order.items
-      .map((item) => item.productName?.trim())
+      .map((item) => lineDisplayName(item).trim())
       .filter((name): name is string => !!name);
     if (!names.length) return order.id;
     if (names.length === 1) {

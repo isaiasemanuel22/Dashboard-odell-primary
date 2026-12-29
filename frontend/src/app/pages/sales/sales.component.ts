@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../shared/utils/product-variants.util';
 import { Observable, Subscription } from 'rxjs';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -207,7 +208,7 @@ export class SalesComponent implements OnInit {
       entry.customerName ?? '',
       entry.notes ?? '',
       entry.orderId ?? '',
-      ...entry.items.map((item) => `${item.productName} ${item.quantity}`),
+      ...entry.items.map((item) => `${lineDisplayName(item)} ${item.quantity}`),
     ].join(' ');
 
   readonly areaFilters: OdlFilter<SaleEntry>[] = [

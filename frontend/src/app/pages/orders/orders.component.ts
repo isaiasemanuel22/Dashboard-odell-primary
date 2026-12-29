@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../shared/utils/product-variants.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -195,7 +196,7 @@ export class OrdersComponent implements OnInit {
             order.customerName,
             plainTextFromHtml(order.description),
             order.notes ?? '',
-            ...order.items.map((item) => item.productName),
+            ...order.items.map(lineDisplayName),
           ]
             .map((part) => normalizeSearchText(part))
             .join(' ')
@@ -308,7 +309,7 @@ export class OrdersComponent implements OnInit {
         order.customerName,
         plainTextFromHtml(order.description),
         order.notes ?? '',
-        ...order.items.map((item) => item.productName),
+        ...order.items.map(lineDisplayName),
       ]
         .map((part) => normalizeSearchText(part))
         .join(' ')
@@ -503,7 +504,7 @@ export class OrdersComponent implements OnInit {
         order.customerName,
         plainTextFromHtml(order.description),
         order.notes ?? '',
-        ...order.items.map((item) => item.productName),
+        ...order.items.map(lineDisplayName),
       ]
         .map((part) => normalizeSearchText(part))
         .join(' ')

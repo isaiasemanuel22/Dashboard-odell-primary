@@ -19,6 +19,7 @@ import {
   ColorConfig,
   INDISTINTO_COLOR_ID,
   ProductCharacteristic,
+  ProductType,
 } from '../../../../../core/models';
 import { FormDialogService } from '../../../../../modals/form-dialog.service';
 import {
@@ -125,6 +126,12 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     });
   }
 
+  /** En 3D el color todavía no cambia el material que se descuenta (§31). */
+  private get colorAllowed(): boolean {
+    const type = this.form.controls.type?.value;
+    return type !== ProductType.FDM && type !== ProductType.RESINA;
+  }
+
   /** Las que todavía se pueden sumar. */
   get available(): { id: string; name: string }[] {
     const used = this.value.characteristics.map(
@@ -132,7 +139,9 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     );
     return [
       ...this.catalog.filter((item) => item.forProducts),
-      { id: COLOR_CHARACTERISTIC_ID, name: 'Color' },
+      ...(this.colorAllowed
+        ? [{ id: COLOR_CHARACTERISTIC_ID, name: 'Color' }]
+        : []),
     ].filter((item) => !used.includes(item.id));
   }
 
@@ -249,7 +258,7 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     this.confirmLoss(
       next,
       `Quitar «${label}»`,
-      units ? `«${label}» tiene stock cargado (${units}): no se guarda.` : '',
+      units ? `El stock de «${label}» (${units}) se pierde al guardar.` : '',
     );
   }
 
@@ -301,7 +310,7 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     ).some((entry) => entry.characteristicId === characteristicId);
     const units = this.total;
     return separates && units
-      ? `Se pierde cómo está repartido el stock (${units}).`
+      ? `El reparto del stock (${units}) se pierde al guardar.`
       : '';
   }
 

@@ -1,3 +1,4 @@
+import { lineDisplayName } from './product-variants.util';
 import {
   Customer,
   OrderItemPayload,
@@ -177,7 +178,7 @@ export function buildQuoteDocumentInput(
           );
     const quantity = Math.max(Math.trunc(Number(item.quantity) || 0), 0);
     return {
-      productName: item.productName || 'Sin nombre',
+      productName: lineDisplayName(item) || 'Sin nombre',
       serviceType: item.serviceType,
       subtitle: serviceTypeLabel(item.serviceType),
       measures: measuresForItem(item, product),

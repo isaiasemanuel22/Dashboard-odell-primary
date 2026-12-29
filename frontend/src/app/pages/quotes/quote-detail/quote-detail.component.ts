@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../../shared/utils/product-variants.util';
 import {
   storedWholesaleFloorApplied,
   WHOLESALE_FLOOR_NOTE,
@@ -132,6 +133,7 @@ import { DocumentAttachmentsViewComponent } from '../../../components/document-a
   providers: [CurrencyArsPipe],
 })
 export class QuoteDetailComponent implements OnInit {
+  readonly displayName = lineDisplayName;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly quotesService = inject(QuotesService);

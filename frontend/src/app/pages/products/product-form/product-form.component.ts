@@ -50,6 +50,7 @@ import { ProductFormComponentsSectionComponent, ProductFormComponentsValue } fro
 import { ProductFormCategoriesSectionComponent } from './sections/product-form-categories-section.component';
 import { ProductFormMediaSectionComponent } from './sections/product-form-media-section.component';
 import { ProductFormCharacteristicsComponent } from './sections/product-form-characteristics/product-form-characteristics.component';
+import { COLOR_CHARACTERISTIC_ID } from '../../../shared/utils/product-variants.util';
 import { FormDialogService } from '../../../modals/form-dialog.service';
 import { ProductFormPricingSectionComponent } from './sections/product-form-pricing-section.component';
 import {
@@ -546,6 +547,10 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       this.confirmDropCharacteristics(value);
       return;
     }
+    if (this.changesTo3dWithColor(value)) {
+      this.confirmDropColor(value);
+      return;
+    }
     this.applyBasicFields(value);
   }
 
@@ -571,6 +576,41 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
           // Vuelve a mostrar lo que había.
           this.syncBasicFields();
         }
+        this.cdr.markForCheck();
+      });
+  }
+
+  private changesTo3dWithColor(value: ProductFormBasicFieldsValue): boolean {
+    const is3d =
+      value.type === ProductType.FDM || value.type === ProductType.RESINA;
+    return (
+      is3d &&
+      value.type !==
+        (this.basicFields?.type ?? this.facade.form.controls.type.value) &&
+      this.facade.form.controls.characteristics.value.some(
+        (entry) => entry.characteristicId === COLOR_CHARACTERISTIC_ID,
+      )
+    );
+  }
+
+  private confirmDropColor(value: ProductFormBasicFieldsValue): void {
+    this.formDialogs
+      .openConfirm({
+        title: 'Quitar color',
+        message:
+          'En 3D el color todavía no se puede elegir como característica. Si seguís, se quita.',
+        confirmLabel: 'Quitar',
+        confirmVariant: 'delete',
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.facade.removeColorCharacteristic();
+          this.applyBasicFields({
+            ...value,
+            finishedStock: this.facade.basicFieldsValue.finishedStock,
+          });
+        }
+        this.syncBasicFields();
         this.cdr.markForCheck();
       });
   }

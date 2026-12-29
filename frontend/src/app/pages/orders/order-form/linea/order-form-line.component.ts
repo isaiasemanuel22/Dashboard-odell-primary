@@ -31,7 +31,10 @@ import { OrderQuoteEstampadoCompositionComponent } from './order-quote-estampado
 import { OrderLinePricingComponent } from './order-line-pricing/order-line-pricing.component';
 import { MobileStepperComponent } from '../../../../components/mobile-stepper/mobile-stepper.component';
 import {
+  Characteristic,
+  ColorConfig,
   CostBreakdown,
+  LineCharacteristic,
   FdmFilamentLine,
   FilamentType,
   GeneralSettings,
@@ -141,7 +144,16 @@ import {
 } from '../../../../shared/utils/wholesale-example.util';
 import { combineLatest } from 'rxjs';
 import { shortId, sortAndDisambiguateOptions } from '../../../../shared/utils/search-text.util';
-import { productSalePrice } from '../../../../shared/utils/product-discount.util';
+import {
+  SaleCharacteristic,
+  autoSelection,
+  hasVariants,
+  saleCharacteristics,
+  selectionLabel,
+  variantSalePrice,
+} from '../../../../shared/utils/product-variants.util';
+import { VariantPickerComponent } from '../../../../components/variant-picker/variant-picker.component';
+import { LineVariantStatus } from '../order-form-variants.util';
 
 export type OrderFormLineVariant = 'quote' | 'order';
 import {
@@ -173,6 +185,7 @@ import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
     OrderQuoteDesignCompositionComponent,
     OrderLinePricingComponent,
     MobileStepperComponent,
+    VariantPickerComponent,
   ],
   templateUrl: './order-form-line.component.html',
   styleUrls: [
@@ -211,6 +224,11 @@ export class OrderFormLineComponent implements OnInit {
 
   /** Guarda el .3mf cargado en los adjuntos del pedido o presupuesto. */
   @Input() attach3mf: Attach3mfFn | null = null;
+  /** Características (§31): catálogo, colores y estado de lo elegido. */
+  @Input() characteristicCatalog: Characteristic[] = [];
+  @Input() colors: ColorConfig[] = [];
+  @Input() variantStatus: LineVariantStatus | null = null;
+  @Output() addVariant = new EventEmitter<void>();
   @Output() remove = new EventEmitter<void>();
   @Output() linkPrintChange = new EventEmitter<boolean>();
   @Output() changed = new EventEmitter<void>();
@@ -411,9 +429,58 @@ export class OrderFormLineComponent implements OnInit {
     );
   }
 
+  /** Lo que se elige en esta línea (vacío si el producto no lleva nada). */
+  get variantOptions(): SaleCharacteristic[] {
+    const product = this.product;
+    return product && hasVariants(product)
+      ? saleCharacteristics(product, this.characteristicCatalog, this.colors)
+      : [];
+  }
+
+  /** «+ Otro talle o color», según lo que lleve el producto. */
+  get addVariantLabel(): string {
+    const names = this.variantOptions.map((item) => item.name.toLowerCase());
+    if (!names.length) return '';
+    const article = names[0].endsWith('a') ? 'Otra' : 'Otro';
+    return `+ ${article} ${names.join(' o ')}`;
+  }
+
+  onSelectionChange(selection: LineCharacteristic[]): void {
+    this.line.characteristics = selection;
+    this.line.characteristicsOptional = undefined;
+    this.applyVariantPrice();
+    this.emitChanged();
+  }
+
+  /** Precio de lo elegido, salvo precio puesto a mano (§31). */
+  private applyVariantPrice(): void {
+    const product = this.product;
+    if (!product?.variantPrices?.length || this.line.unitPriceManual) return;
+    if (!(Number(product.price) > 0)) return;
+    let price = variantSalePrice(product, this.line.characteristics);
+    // El precio fijo es final; si no, se mantiene el ajuste de packaging.
+    if (!(Number(product.suggestedPrice) > 0)) {
+      price +=
+        packagingPriceFromValue(
+          this.packagingValueOf(this.line.packagingSupplies),
+        ) -
+        packagingPriceFromValue(
+          this.packagingValueOf(this.productPackagingLines(product)),
+        );
+    }
+    this.line.unitPrice = Math.max(0, price);
+    this.line.listUnitPrice = undefined;
+  }
+
   get lineCollapsedDetail(): string {
     const qty = Math.max(1, Number(this.line.quantity) || 1);
     const parts = [`${qty} × ${this.money(this.unitPriceForLine)}`];
+    const chosen = selectionLabel(
+      this.line.characteristics ?? [],
+      this.characteristicCatalog,
+      this.colors,
+    );
+    if (chosen) parts.unshift(chosen);
     if (isImpresion3DLine(this.line.serviceType)) {
       const breakdown = this.fdmBreakdown();
       if (breakdown) {
@@ -887,6 +954,13 @@ export class OrderFormLineComponent implements OnInit {
       ? this.products.find((p) => p.id === this.line.productId)
       : undefined;
 
+    // Lo elegido era del producto anterior (§31).
+    this.line.characteristicsOptional = undefined;
+    this.line.characteristics =
+      product && hasVariants(product)
+        ? autoSelection(product, [], this.characteristicCatalog)
+        : undefined;
+
     if (product && !this.line.conceptManual) {
       this.line.customName = product.name;
     }
@@ -1228,6 +1302,8 @@ export class OrderFormLineComponent implements OnInit {
     this.line.productId = isDesignService(this.line.serviceType) ? undefined : '';
     this.line.customName = isDesignService(this.line.serviceType) ? '' : undefined;
     this.line.conceptManual = undefined;
+    this.line.characteristics = undefined;
+    this.line.characteristicsOptional = undefined;
     this.line.unitPriceManual = undefined;
     this.line.unitCost = isDesignService(this.line.serviceType) ? 0 : undefined;
     this.line.unitPrice = 0;
@@ -1389,7 +1465,10 @@ export class OrderFormLineComponent implements OnInit {
   private applyCatalogListPrice(product: Product): void {
     // Precio de venta del producto: lista − descuento propio (§16.1.2).
     if (Number(product.price) > 0) {
-      this.line.unitPrice = productSalePrice(product);
+      this.line.unitPrice = variantSalePrice(
+        product,
+        this.line.characteristics,
+      );
       this.line.unitPriceManual = undefined;
     }
     if (Number(product.cost) > 0) {
@@ -1712,7 +1791,7 @@ export class OrderFormLineComponent implements OnInit {
     }
     if (!keepPrice) {
       if (product && Number(product.price) > 0) {
-        this.line.unitPrice = productSalePrice(product);
+        this.line.unitPrice = variantSalePrice(product, this.line.characteristics);
       } else {
         this.line.unitPrice = 0;
       }
@@ -1758,7 +1837,7 @@ export class OrderFormLineComponent implements OnInit {
     if (!keepPrice) {
       const product = this.product ?? undefined;
       if (product && Number(product.price) > 0) {
-        this.line.unitPrice = productSalePrice(product);
+        this.line.unitPrice = variantSalePrice(product, this.line.characteristics);
       } else {
         this.line.unitPrice = 0;
       }

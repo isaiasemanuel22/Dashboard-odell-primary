@@ -22,10 +22,10 @@
         <span class="item-service">{{ item.serviceType | serviceTypeLabel }}:</span>
         @if (item.productId) {
           <a [routerLink]="['/productos', item.productId]" class="product-link">
-            {{ item.quantity }}× {{ item.productName }}
+            {{ item.quantity }}× {{ displayName(item) }}
           </a>
         } @else {
-          {{ item.quantity }}× {{ item.productName }}
+          {{ item.quantity }}× {{ displayName(item) }}
         }
         <small>
           {{ deliveredOf(item) }} entregado ·

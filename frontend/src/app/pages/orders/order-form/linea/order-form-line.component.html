@@ -389,6 +389,42 @@
       }
     }
 
+    @if (variantOptions.length; as count) {
+      <section
+        class="order-line__variants"
+        aria-label="Características"
+        data-field="characteristics"
+      >
+        <h4 class="order-line__variants-title">Características</h4>
+        <app-variant-picker
+          [characteristics]="variantOptions"
+          [selection]="line.characteristics ?? []"
+          [colors]="colors"
+          (selectionChange)="onSelectionChange($event)"
+        />
+        <div class="order-line__variants-status" aria-live="polite">
+          @if (variantStatus?.stock; as stock) {
+            <p>{{ stock }}</p>
+          }
+          @if (variantStatus?.notice; as notice) {
+            <p
+              class="order-line__variants-notice"
+              [class.order-line__variants-notice--warn]="!notice.ok"
+            >
+              {{ notice.text }}
+            </p>
+          }
+        </div>
+        <button
+          type="button"
+          class="order-line__variants-add"
+          (click)="addVariant.emit()"
+        >
+          {{ addVariantLabel }}
+        </button>
+      </section>
+    }
+
     @if ((variant === 'order' || variant === 'quote') && hasCostComposition) {
       <button
         type="button"
@@ -575,10 +611,10 @@
       <p class="order-line__wholesale-floor">{{ wholesaleFloorNote }}</p>
     }
 
-    @if (stockHint) {
+    @if (stockHint && !variantOptions.length) {
       <p class="order-line__stock-hint">{{ stockHint }}</p>
     }
-    @if (reservedNote) {
+    @if (reservedNote && !variantOptions.length) {
       <p class="order-line__stock-hint">{{ reservedNote }}</p>
     }
   </div>

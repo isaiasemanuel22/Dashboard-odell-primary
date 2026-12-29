@@ -79,7 +79,9 @@
               (click)="add(p)"
             >
               <b>{{ p.name }}</b>
-              <span class="fsell__price">{{ priceOf(p) | currencyArs }}</span>
+              <span class="fsell__price">
+                {{ hasPriceRange(p) ? 'Desde ' : '' }}{{ priceOf(p) | currencyArs }}
+              </span>
               <span class="fsell__stock">
                 @if (stockOf(p) <= 0) {
                   Sin stock
@@ -108,6 +110,22 @@
   </div>
 
   <div class="fsell__sheet">
+    @if (variantLines().length) {
+      <ul class="fsell__lines" aria-label="Elegidos">
+        @for (line of variantLines(); track line.key) {
+          <li>
+            <span>{{ line.quantity }} × {{ line.label }}</span>
+            <button
+              type="button"
+              [attr.aria-label]="'Quitar uno de ' + line.label"
+              (click)="subtractLine(line.key)"
+            >
+              −
+            </button>
+          </li>
+        }
+      </ul>
+    }
     <div class="fsell__ln">
       <span class="fsell__units">{{ units() }} {{ units() === 1 ? 'producto' : 'productos' }}</span>
       <span class="fsell__total">{{ total() | currencyArs }}</span>

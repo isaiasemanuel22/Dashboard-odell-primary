@@ -45,6 +45,7 @@ import { ProductsService } from '../../../core/services/products.service';
 import { RealtimeCatalogSyncService } from '../../../core/services/realtime-catalog-sync.service';
 import { RealtimeService } from '../../../core/services/realtime.service';
 import { SaleCartService } from '../../../core/services/sale-cart.service';
+import type { LineCharacteristic } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
 import { productStockOverview } from '../../../shared/utils/stock.helpers';
 import { ProductDetailEstampadoComponent } from './product-detail-estampado/product-detail-estampado.component';
@@ -669,10 +670,27 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   }
 
   sellProduct(): void {
-    if (!this.product) return;
-    const result = this.saleCart.addProduct(this.product, 1);
+    const product = this.product;
+    if (!product) return;
+    if (!hasVariants(product)) {
+      this.addToCart(product);
+      return;
+    }
+    // Con características se elige antes de sumar (§31).
+    this.formDialogs
+      .openVariantChoose({ product })
+      .subscribe((characteristics) => {
+        if (characteristics) this.addToCart(product, characteristics);
+      });
+  }
+
+  private addToCart(
+    product: Product,
+    characteristics?: LineCharacteristic[],
+  ): void {
+    const result = this.saleCart.addProduct(product, 1, characteristics);
     this.cartNotice = result.ok
-      ? `${this.product.name} quedó en el carrito de ventas.`
+      ? `${product.name} quedó en el carrito de ventas.`
       : (result.error ?? 'No se pudo agregar al carrito');
     this.cdr.markForCheck();
     if (result.ok) {

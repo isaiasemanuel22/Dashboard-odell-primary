@@ -13,7 +13,7 @@
             [class.od-del-sheet__row--disabled]="max <= 0"
           >
             <div class="od-del-sheet__t">
-              <b>{{ item.productName }}</b>
+              <b>{{ displayName(item) }}</b>
               <span>
                 @if (max <= 0) {
                   Todavía en producción
@@ -27,7 +27,7 @@
               [min]="0"
               [max]="max"
               [disabled]="max <= 0"
-              [ariaLabel]="'Cantidad a entregar de ' + item.productName"
+              [ariaLabel]="'Cantidad a entregar de ' + displayName(item)"
               (valueChange)="setDeliveryQuantity(itemIndex, $event)"
             />
           </div>
@@ -92,7 +92,7 @@
         @for (item of order.items; track $index; let itemIndex = $index) {
           @if (itemPending(item) > 0) {
             <db-input
-              [label]="item.productName + ' (máx. ' + itemDeliverableMax(item, itemIndex) + ')'"
+              [label]="displayName(item) + ' (máx. ' + itemDeliverableMax(item, itemIndex) + ')'"
               type="number"
               [(ngModel)]="deliveryDraft[itemIndex]"
               [name]="'delivery-' + itemIndex"

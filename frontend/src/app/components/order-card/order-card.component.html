@@ -193,7 +193,7 @@
     <tbody>
       @for (item of order.items; track $index; let first = $first) {
         <tr>
-          <td>{{ item.productName }}</td>
+          <td>{{ displayName(item) }}</td>
           <td>
             <db-service-badge [type]="item.serviceType" />
           </td>

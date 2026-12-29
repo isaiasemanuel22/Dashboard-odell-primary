@@ -1,8 +1,11 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import type { SaleCartLine } from '../../components/sale-cart-line/sale-cart-line.types';
-import { Product } from '../models';
-import { productSalePrice } from '../../shared/utils/product-discount.util';
+import { LineCharacteristic, Product } from '../models';
+import {
+  selectionKey,
+  variantSalePrice,
+} from '../../shared/utils/product-variants.util';
 
 let cartLineKey = 0;
 
@@ -22,8 +25,12 @@ export class SaleCartService {
   }
 
   addProduct(
-    product: Pick<Product, 'id' | 'name' | 'price' | 'published'>,
+    product: Pick<
+      Product,
+      'id' | 'name' | 'price' | 'published' | 'variantPrices'
+    >,
     quantity = 1,
+    characteristics?: LineCharacteristic[],
   ): AddToCartResult {
     if (product.published === false) {
       return { ok: false, error: 'Este producto no está publicado.' };
@@ -35,7 +42,12 @@ export class SaleCartService {
     }
 
     const lines = [...this.linesSubject.value];
-    const existing = lines.find((line) => line.productId === product.id);
+    // Producto + elección: M y L son dos líneas (§31).
+    const existing = lines.find(
+      (line) =>
+        line.productId === product.id &&
+        selectionKey(line.characteristics) === selectionKey(characteristics),
+    );
 
     if (existing) {
       existing.quantity += qty;
@@ -45,7 +57,8 @@ export class SaleCartService {
         productId: product.id,
         productName: product.name,
         quantity: qty,
-        unitPrice: productSalePrice(product),
+        unitPrice: variantSalePrice(product, characteristics),
+        ...(characteristics?.length ? { characteristics } : {}),
       });
     }
 

@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../shared/utils/product-variants.util';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -48,6 +49,7 @@ import { DbServiceBadgeComponent } from '../db-service-badge/db-service-badge.co
   styleUrl: './order-card.component.scss',
 })
 export class OrderCardComponent {
+  readonly displayName = lineDisplayName;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly cdr = inject(ChangeDetectorRef);
 

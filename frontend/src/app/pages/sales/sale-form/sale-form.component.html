@@ -66,7 +66,7 @@
               >
                 <span>{{ product.name }}</span>
                 <span class="sale-m__suggest-meta"
-                  >{{ formatPrice(salePrice(product)) }} ·
+                  >{{ suggestPrice(product) }} ·
                   {{ availableStock(product.id) }} disp.{{ reservedLabel(product.id) }}</span
                 >
               </button>
@@ -95,17 +95,17 @@
                 }
               </span>
               <div class="m-row__text">
-                <b>{{ line.productName }}</b>
+                <b>{{ displayName(line) }}</b>
                 <span
                   >{{ line.unitPrice | currencyArs }} c/u · quedan
-                  {{ availableStock(line.productId) }}{{ reservedLabel(line.productId) }}</span
+                  {{ lineStock(line) }}{{ reservedLabel(line.productId) }}</span
                 >
               </div>
               <db-mobile-stepper
                 [value]="line.quantity"
                 [min]="0"
-                [max]="availableStock(line.productId)"
-                [ariaLabel]="'Cantidad de ' + line.productName"
+                [max]="lineStock(line)"
+                [ariaLabel]="'Cantidad de ' + displayName(line)"
                 (valueChange)="updateLineQuantity(line, $event)"
                 (maxReached)="onStockMaxReached()"
               />
@@ -320,7 +320,7 @@
                   >
                     <span>{{ product.name }}</span>
                     <span class="sale-d__suggest-meta"
-                      >{{ formatPrice(salePrice(product)) }} ·
+                      >{{ suggestPrice(product) }} ·
                       {{ availableStock(product.id) }} disp.{{ reservedLabel(product.id) }}</span
                     >
                   </button>

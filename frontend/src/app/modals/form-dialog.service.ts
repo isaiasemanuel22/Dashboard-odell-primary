@@ -20,7 +20,12 @@ import {
   SupplyReplacementChoice,
   SupplyShortageReport,
 } from '../core/models';
-import type { CalendarEntry, ChatMessage } from '../core/models';
+import type {
+  CalendarEntry,
+  ChatMessage,
+  LineCharacteristic,
+} from '../core/models';
+import type { VariantChooseDialogData } from './variant-choose-dialog.component';
 import { BreakpointService } from '../core/services/breakpoint.service';
 import { LayoutUiService } from '../layout/layout-ui.service';
 import { formDialogConfig } from './form-dialog.config';
@@ -511,6 +516,26 @@ export class FormDialogService {
             data,
           });
           return ref.closed as Observable<InvoiceMarkDialogResult | undefined>;
+        },
+      ),
+    );
+  }
+
+  /** Elegir talle, color, etc. de un producto. `undefined` = no sumarlo (§31). */
+  openVariantChoose(
+    data: VariantChooseDialogData,
+  ): Observable<LineCharacteristic[] | undefined> {
+    return from(import('./variant-choose-dialog.component')).pipe(
+      switchMap(
+        ({
+          VariantChooseDialogComponent,
+        }): Observable<LineCharacteristic[] | undefined> => {
+          const ref = this.dialog.open(VariantChooseDialogComponent, {
+            ...this.baseConfig('sm'),
+            ariaLabel: `Elegir opciones de ${data.product.name}`,
+            data,
+          });
+          return ref.closed as Observable<LineCharacteristic[] | undefined>;
         },
       ),
     );

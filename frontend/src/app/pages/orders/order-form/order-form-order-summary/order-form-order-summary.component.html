@@ -18,7 +18,12 @@
           <tbody>
             @for (row of rows; track $index) {
               <tr>
-                <td class="order-resumen__line-name">{{ row.label }}</td>
+                <td class="order-resumen__line-name">
+                  {{ row.label }}
+                  @if (row.detail) {
+                    <small class="order-resumen__detail">{{ row.detail }}</small>
+                  }
+                </td>
                 <td class="num">
                   @if (row.costPending) {
                     —

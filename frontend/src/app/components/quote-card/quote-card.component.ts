@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../shared/utils/product-variants.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -42,6 +43,7 @@ import { isQuoteExpired } from '../../shared/utils/quote-validity.util';
   styleUrl: './quote-card.component.scss',
 })
 export class QuoteCardComponent {
+  readonly displayName = lineDisplayName;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly cdr = inject(ChangeDetectorRef);
 

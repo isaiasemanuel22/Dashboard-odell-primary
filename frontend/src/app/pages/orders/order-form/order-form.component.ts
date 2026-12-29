@@ -42,6 +42,9 @@ import {
   Order,
   OrderItemPayload,
   OrderLineDraft,
+  LineCharacteristic,
+  ColorConfig,
+  Characteristic,
   PaymentMethod,
   ProductAttachment,
   PriceType,
@@ -210,7 +213,19 @@ import {
 } from '../../../components/mobile-dock/mobile-dock.component';
 import { MobileFormStepComponent } from '../../../components/mobile-form-step/mobile-form-step.component';
 import { shortId, sortAndDisambiguateOptions } from '../../../shared/utils/search-text.util';
-import { productSalePrice } from '../../../shared/utils/product-discount.util';
+import {
+  autoSelection,
+  hasVariants,
+  saleCharacteristics,
+  selectionLabel,
+  variantSalePrice,
+} from '../../../shared/utils/product-variants.util';
+import { CharacteristicsService } from '../../../core/services/characteristics.service';
+import {
+  LineVariantStatus,
+  orderLineVariantStatuses,
+  variantMissingReasons,
+} from './order-form-variants.util';
 
 export type OrderFormVariant = 'order' | 'quote';
 
@@ -260,6 +275,9 @@ export class OrderFormComponent implements OnChanges, OnInit {
   private readonly userAccess = inject(UserAccessService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly characteristicsService = inject(CharacteristicsService);
+  characteristicCatalog: Characteristic[] = [];
+  private variantSupplies: Supply[] = [];
 
   readonly paperTypeOptions = paperTypeOptions();
 
@@ -273,6 +291,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
   @Input() products: Product[] = [];
   @Input() presetCustomerId = '';
   @Input() presetCartLines: Array<{
+    characteristics?: LineCharacteristic[];
     productId: string;
     quantity: number;
     unitPrice: number;
@@ -488,6 +507,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
         missing.push(...this.lineMissingReasons(line, index + 1));
       }
     }
+    missing.push(...this.variantMissing());
     missing.push(...this.blankLinesMissing(relevant.length > 0));
 
     const paid = this.order ? orderPaidAmount(this.order) : 0;
@@ -565,6 +585,8 @@ export class OrderFormComponent implements OnChanges, OnInit {
         missing.push(...this.lineMissingReasons(line, index + 1));
       }
     }
+    // También en el borrador: el servidor no guarda una línea sin elegir.
+    missing.push(...this.variantMissing());
     if (!asDraft) missing.push(...this.blankLinesMissing(relevant.length > 0));
 
     if (
@@ -672,7 +694,11 @@ export class OrderFormComponent implements OnChanges, OnInit {
       ['composición', 'composition'],
       ['producto', 'product'],
     ];
-    return map.find(([prefix]) => label.startsWith(prefix))?.[1] ?? '';
+    const found = map.find(([prefix]) => label.startsWith(prefix))?.[1];
+    if (found) return found;
+    return / de la línea /.test(label) && !label.startsWith('datos')
+      ? 'characteristics'
+      : '';
   }
 
   /** Lleva la vista al campo que falta y lo enfoca (abre la línea si hace falta). */
@@ -1010,11 +1036,19 @@ export class OrderFormComponent implements OnChanges, OnInit {
       this.lineTitle(line, this.lines.indexOf(line)),
     );
     const pending = lines.map((line) => this.isLineCostPending(line));
-    const key = JSON.stringify([inputs, options, titles, pending]);
+    const details = lines.map((line) =>
+      selectionLabel(
+        line.characteristics ?? [],
+        this.characteristicCatalog,
+        this.variantColors,
+      ),
+    );
+    const key = JSON.stringify([inputs, options, titles, details, pending]);
     if (this.summaryCache?.key === key) return this.summaryCache;
     const summary = documentProfitSummary(inputs, options);
     const rows: OrderSummaryRow[] = summary.lines.map((entry, index) => ({
       label: titles[index],
+      detail: details[index],
       cost: entry.cost,
       percent: entry.percent,
       total: entry.total,
@@ -1369,6 +1403,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (!this.isQuoteForm) {
       this.loadResponsibleChoices();
     }
+    this.loadVariantData();
     if (this.isQuoteForm) {
       // Todos los insumos: alcohol de lavado (Ajustes) + estampado.
       this.suppliesService
@@ -1416,6 +1451,98 @@ export class OrderFormComponent implements OnChanges, OnInit {
     this.priceType = this.isResellerCustomer
       ? PriceType.MAYORISTA
       : PriceType.LISTA;
+  }
+
+  private variantMissing(): string[] {
+    return variantMissingReasons(
+      this.lines,
+      this.products,
+      this.characteristicCatalog,
+    );
+  }
+
+  get variantColors(): ColorConfig[] {
+    return this.generalSettings?.colors ?? [];
+  }
+
+  /** Stock terminado y aviso de insumos de cada línea (§31). */
+  get variantStatuses(): (LineVariantStatus | null)[] {
+    return orderLineVariantStatuses(
+      this.lines,
+      this.products,
+      {
+        supplies: this.variantSupplies,
+        characteristics: this.characteristicCatalog,
+        colors: this.variantColors,
+      },
+      this.order?.items ?? [],
+    );
+  }
+
+  /** «+ Otro talle o color»: la misma línea con el primero sin elegir. */
+  addVariantLine(index: number): void {
+    const source = this.lines[index];
+    const product = source && this.productForLine(source);
+    if (!source || !product) return;
+    const first = saleCharacteristics(
+      product,
+      this.characteristicCatalog,
+      this.variantColors,
+    ).find((item) => item.options.length > 1);
+    const copy = structuredClone(source);
+    copy.uiId = undefined;
+    ensureLineUiId(copy);
+    copy.linkedModelUiId = undefined;
+    copy.quantity = 1;
+    copy.characteristicsOptional = undefined;
+    copy.characteristics = (source.characteristics ?? []).filter(
+      (ref) => ref.characteristicId !== first?.id,
+    );
+    this.lines = [
+      ...this.lines.slice(0, index + 1),
+      copy,
+      ...this.lines.slice(index + 1),
+    ];
+    this.userEdited = true;
+    this.uiMetaChange.emit();
+  }
+
+  /** Las características de una sola opción se eligen solas. */
+  private fillSingleOptions(): void {
+    for (const line of this.lines) {
+      const product = this.productForLine(line);
+      if (!product || !hasVariants(product) || line.characteristicsOptional) {
+        continue;
+      }
+      const chosen = line.characteristics ?? [];
+      const added = autoSelection(
+        product,
+        chosen,
+        this.characteristicCatalog,
+      ).filter(
+        (ref) =>
+          !chosen.some((c) => c.characteristicId === ref.characteristicId),
+      );
+      if (added.length) line.characteristics = [...chosen, ...added];
+    }
+  }
+
+  private loadVariantData(): void {
+    this.characteristicsService
+      .watch()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => {
+        this.characteristicCatalog = items;
+        this.fillSingleOptions();
+        this.uiMetaChange.emit();
+      });
+    this.characteristicsService
+      .refresh()
+      .subscribe({ error: () => undefined });
+    this.suppliesService
+      .watchSupplies()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => (this.variantSupplies = items));
   }
 
   productForLine(line: OrderLineDraft): Product | undefined {
@@ -1679,9 +1806,23 @@ export class OrderFormComponent implements OnChanges, OnInit {
       });
       return;
     }
+    // El aviso nombra lo elegido en cada línea.
+    const billable = this.billableLines;
     this.formDialogs
       .openLossSale({
-        lines: loss.lines,
+        lines: loss.lines.map((entry) => ({
+          ...entry,
+          productName: [
+            entry.productName,
+            selectionLabel(
+              billable[entry.index]?.characteristics ?? [],
+              this.characteristicCatalog,
+              this.variantColors,
+            ),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        })),
         profit: loss.profit,
         profitNegative: loss.profitNegative,
         lossReason: existing?.lossReason,
@@ -1835,7 +1976,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (target.closest('db-mobile-stepper, .m-stepper, [data-stepper]')) return;
     if (
       target.closest(
-        '.discount-segment, .quote-chip, .quote-charge__segment, input[type="checkbox"], input[type="radio"]',
+        '.discount-segment, .quote-chip, .quote-charge__segment, .vp__op, input[type="checkbox"], input[type="radio"]',
       )
     ) {
       this.userEdited = true;
@@ -1961,7 +2102,11 @@ export class OrderFormComponent implements OnChanges, OnInit {
       this.description = this.presetQuote.description ?? '';
       this.attachments = [...(this.presetQuote.attachments ?? [])];
       this.notes = '';
-      this.lines = this.presetQuote.items.map((item) => lineFromQuoteItem(item));
+      // Al generar el pedido hay que completar lo que falte elegir (§31).
+      this.lines = this.presetQuote.items.map((item) => ({
+        ...lineFromQuoteItem(item),
+        characteristicsOptional: undefined,
+      }));
       this.hydrateFdmColorSelectors(this.lines);
       this.hydrateEstampadoQuoteLines(this.lines);
       this.discountMode = discountModeFromValues(
@@ -2026,6 +2171,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
         ? PriceType.MAYORISTA
         : PriceType.LISTA;
     }
+    this.fillSingleOptions();
     this.relinkPrintLinesFromModelado();
     this.syncDesignLineCosts({ preserveCost: this.isEditing });
     this.syncAllDesignPrintLines();
@@ -2193,7 +2339,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     }
     if (!keepPrice) {
       if (product && Number(product.price) > 0) {
-        line.unitPrice = productSalePrice(product);
+        line.unitPrice = variantSalePrice(product, line.characteristics);
       } else {
         line.unitPrice = 0;
       }
@@ -2240,7 +2386,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (!keepPrice) {
       const product = this.productForLine(line);
       if (product && Number(product.price) > 0) {
-        line.unitPrice = productSalePrice(product);
+        line.unitPrice = variantSalePrice(product, line.characteristics);
       } else {
         line.unitPrice = 0;
       }

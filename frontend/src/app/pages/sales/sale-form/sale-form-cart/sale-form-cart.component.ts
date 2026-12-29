@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { RouterLink } from '@angular/router';
 import { SaleCartLine, SaleCartLineCardComponent, SaleCartLineComponent } from '@general-components';
 import { CurrencyArsPipe } from '../../../../shared/pipes/labels.pipe';
+import { lineDisplayName } from '../../../../shared/utils/product-variants.util';
 
 @Component({
   selector: 'app-sale-form-cart',
@@ -23,7 +24,8 @@ export class SaleFormCartComponent {
 
   /** Layout del modal desktop (RdVentaMostrador): líneas con stepper y subtotal. */
   @Input() modalLayout = false;
-  @Input() stockFor: (productId: string) => number = () => 0;
+  @Input() stockFor: (line: SaleCartLine) => number = () => 0;
+  readonly displayName = lineDisplayName;
   @Input() imageFor: (line: SaleCartLine) => string | null = () => null;
 
   @Output() quantityChange = new EventEmitter<{ line: SaleCartLine; quantity: number }>();

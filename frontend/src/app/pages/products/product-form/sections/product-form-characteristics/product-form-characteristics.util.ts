@@ -103,6 +103,26 @@ export function stockTotal(stock: readonly VariantStockEntry[]): number {
   return stock.reduce((sum, cell) => sum + cell.quantity, 0);
 }
 
+/** Junta las celdas sin una característica, sumando cantidades. */
+export function dropFromStock(
+  stock: readonly VariantStockEntry[],
+  characteristicId: string,
+): VariantStockEntry[] {
+  const merged = new Map<string, VariantStockEntry>();
+  for (const cell of stock) {
+    const options = cell.options.filter(
+      (ref) => ref.characteristicId !== characteristicId,
+    );
+    if (!options.length) continue;
+    const key = cellKey(options);
+    merged.set(key, {
+      options,
+      quantity: (merged.get(key)?.quantity ?? 0) + cell.quantity,
+    });
+  }
+  return [...merged.values()];
+}
+
 export function setCell(
   stock: readonly VariantStockEntry[],
   options: OptionRef[],

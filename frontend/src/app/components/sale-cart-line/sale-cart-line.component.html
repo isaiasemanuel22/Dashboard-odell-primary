@@ -2,10 +2,10 @@
   <td>
     @if (line.productId) {
       <a [routerLink]="['/productos', line.productId]" class="product-link">
-        {{ line.productName }}
+        {{ displayName }}
       </a>
     } @else {
-      {{ line.productName }}
+      {{ displayName }}
     }
   </td>
   <td>

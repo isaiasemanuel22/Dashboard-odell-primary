@@ -248,7 +248,7 @@
         @for (item of order.items; track $index) {
           <div class="od-m__line">
             <div class="od-m__line-top">
-              <strong class="od-m__line-name">{{ item.productName }}</strong>
+              <strong class="od-m__line-name">{{ displayName(item) }}</strong>
             </div>
             <div class="od-m__line-mid">
               <span class="od-m__line-qty">
@@ -711,10 +711,10 @@
             <ng-template odlCell="product" let-item>
               @if (item.productId) {
                 <a [routerLink]="['/productos', item.productId]" class="product-link">
-                  {{ item.productName }}
+                  {{ displayName(item) }}
                 </a>
               } @else {
-                {{ item.productName }}
+                {{ displayName(item) }}
               }
             </ng-template>
             <ng-template odlCell="cost" let-item>

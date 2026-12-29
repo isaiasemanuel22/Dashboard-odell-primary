@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../../../shared/utils/product-variants.util';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -188,6 +189,7 @@ type MobileAccordionKey =
   providers: [CurrencyArsPipe],
 })
 export class OrderDetailComponent implements OnInit, OnDestroy {
+  readonly displayName = lineDisplayName;
   private readonly route = inject(ActivatedRoute);
   private readonly statusActions = inject(OrderStatusActionsService);
   private readonly ordersService = inject(OrdersService);

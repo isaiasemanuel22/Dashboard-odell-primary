@@ -2,10 +2,10 @@
   <div class="sale-cart-line-card__main">
     @if (line.productId) {
       <a [routerLink]="['/productos', line.productId]" class="sale-cart-line-card__name">
-        {{ line.productName }}
+        {{ displayName }}
       </a>
     } @else {
-      <strong class="sale-cart-line-card__name">{{ line.productName }}</strong>
+      <strong class="sale-cart-line-card__name">{{ displayName }}</strong>
     }
     <span class="sale-cart-line-card__unit">{{ line.unitPrice | currencyArs }} c/u</span>
   </div>

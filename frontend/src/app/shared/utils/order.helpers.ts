@@ -1,4 +1,5 @@
 import {
+  LineCharacteristic,
   Order,
   OrderItem,
   OrderItemPayload,
@@ -16,6 +17,7 @@ import { ORDER_STATUS_LABELS, SERVICE_TYPE_LABELS } from '../constants/labels';
 import { formatCurrencyArs } from './currency-ars.util';
 import { labelsToSelectOptions } from './select-options';
 import { productStockOverview } from './stock.helpers';
+import { selectionRefs } from './product-variants.util';
 import {
   isDesignPrintConfigured,
   resolveLinePrintUnitPrice,
@@ -364,6 +366,9 @@ export function buildOrderItems(
       return {
         serviceType: line.serviceType,
         productId: line.productId?.trim() || undefined,
+        characteristics: line.productId?.trim()
+          ? selectionRefs(line.characteristics)
+          : undefined,
         productName:
           isCustomFdm || isCustomEstampado
             ? (line.customName ?? '').trim()
@@ -659,7 +664,12 @@ export function lineMissingReasons(
 }
 
 export function orderLinesFromSaleCart(
-  lines: Array<{ productId: string; quantity: number; unitPrice: number }>,
+  lines: Array<{
+    productId: string;
+    quantity: number;
+    unitPrice: number;
+    characteristics?: LineCharacteristic[];
+  }>,
   products: Product[],
 ): OrderLineDraft[] {
   return lines.map((line) => {
@@ -671,6 +681,7 @@ export function orderLinesFromSaleCart(
       productId: line.productId,
       quantity: line.quantity,
       unitPrice: line.unitPrice,
+      characteristics: line.characteristics,
     };
   });
 }
@@ -785,6 +796,9 @@ export function lineFromOrderItem(item: OrderItem): OrderLineDraft {
   return {
     serviceType: item.serviceType,
     productId: item.productId,
+    characteristics: item.characteristics?.map((entry) => ({ ...entry })),
+    // Lo guardado sin elección se conserva así (§31).
+    characteristicsOptional: !item.characteristics?.length || undefined,
     // Q2: con producto de catálogo también hay que mostrar el Concepto
     // (antes solo se hidrataba en presupuesto manual).
     customName:
