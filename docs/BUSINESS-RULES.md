@@ -2693,8 +2693,19 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Características».
   talle), cada uno con su cantidad y el resto de los datos iguales.
 - El listado de insumos junta los que comparten nombre, categoría, marca y
   unidad. El stock de cada uno sigue siendo propio.
-- Producto (diseño aprobado, sin programar): se marcan las opciones que se
-  venden, con stock terminado propio y precio general más excepciones; al
-  producir se descuenta el insumo que coincide con lo elegido. Si no hay insumo
-  suficiente, el pedido se toma igual y avisa.
+- Producto: se marcan las opciones que se venden, con stock terminado propio y
+  precio general más excepciones; al producir se descuenta el insumo que coincide
+  con lo elegido. Si no hay insumo suficiente, el pedido se toma igual y avisa.
+- Detalle de producto y venta (del dibujo aprobado):
+  - El stock total es la suma de los stocks por opción. En las remeras se separa
+    por talle y color; la tela no separa stock ni cambia el precio.
+  - Pedido, presupuesto, mostrador y ferias piden elegir una opción por cada
+    característica que «se elige al vender». Un producto sin características queda
+    como siempre.
+  - **Supuestos de implementación, a confirmar por Isaías:** cada característica
+    del producto indica si separa stock (de entrada, el color y la primera); el
+    insumo se busca entre los del mismo nombre, categoría, marca y unidad, y lo
+    que el producto no define queda como en el insumo de la receta; el costo es el
+    del insumo de la receta; un producto con características no puede ser combo ni
+    pieza; las líneas viejas sin elección se conservan.
 - Se estrena con remeras; después tazas y al final impresión 3D.
