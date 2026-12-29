@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · El plan de talles pasa a «Características» (propuesto, sin aprobar)
+Rama: `feat/categorias` · Sin cambios de código
+Hecho: Isaías pidió que las características (talle, tela, etc.) se carguen en el tablero, sirvan para productos distintos y se usen en productos o insumos.
+Propuesta: sección «Características» en Ajustes, con opciones reutilizables; cada una se usa en productos, insumos o ambos, y «se elige al vender» o «solo
+informa». El insumo a descontar se busca por coincidencia de características. Color usa la lista que ya existe. Se estrena con remeras; después tazas; 3D al final.
+Pendiente: OK de Isaías para programar; qué pasa si la 20.1 y la 24.1 se venden a distinto precio.
+
 ## 2026-12-28 · Nomenclatura de talles en Insumos (dato para el plan de talles)
 Rama: `feat/categorias` · Solo lectura en producción
 Hecho: no hay campo de talle, pero Isaías ya lo escribe en el nombre de 16 insumos de remera lisa: hilado 24.1 («S / 1», «M-2», «L/3», «XL-4», «XXL - 5»),
