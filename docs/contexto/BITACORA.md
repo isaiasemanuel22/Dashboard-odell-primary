@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Nomenclatura de talles en Insumos (dato para el plan de talles)
+Rama: `feat/categorias` · Solo lectura en producción
+Hecho: no hay campo de talle, pero Isaías ya lo escribe en el nombre de 16 insumos de remera lisa: hilado 24.1 («S / 1», «M-2», «L/3», «XL-4», «XXL - 5»),
+hilado 20.1 («talle 1» a «talle 6») y niño (8 y 10). El plan pasa a vincular esos insumos en vez de crear otros. En blanco faltan casi todos los talles.
+Pendiente: que Isaías confirme 1=S, 2=M, 3=L, 4=XL, 5=XXL, 6=XXXL y qué hilado usa cada remera de la tienda.
+
 ## 2026-12-28 · Plan de talles (propuesto, sin aprobar)
 Rama: `feat/categorias` · Solo lectura, sin cambios de código
 Hecho: relevado. Las 9 remeras de la tienda tienen talle (S a XXL) y color (blanco y negro), 10 combinaciones cada una, todas con stock sin límite; precios
