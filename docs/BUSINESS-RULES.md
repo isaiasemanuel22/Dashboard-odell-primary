@@ -2672,3 +2672,29 @@ Pedido por Isaías el 2026-12-27.
   gramos de cada filamento en proporción a sus gramos, y la pantalla avisa
   cuántos gramos son de purga. Así entra al costo y al descuento de stock.
 - Un `.3mf` sin laminar no trae gramos ni horas: avisa y no cambia la línea.
+
+---
+
+## 31. Características de productos e insumos
+
+Aprobado por Isaías el 2026-12-29 sobre el dibujo «Características».
+
+- Una característica (Talle, Tela, Asa…) se carga una sola vez en Ajustes, con
+  sus opciones en orden, y se usa en insumos, en productos o en ambos.
+- Cada una indica si **se elige al vender** o **solo informa**.
+- No se puede borrar una característica ni una opción en uso. Sí se les puede
+  cambiar el nombre y el orden.
+- **Color** y **Marca** siguen siendo campos propios (listas de Ajustes): no se
+  cargan como característica.
+- En el insumo las características son opcionales: sin ellas queda como siempre.
+  Cada insumo tiene una sola opción por característica. Desde el formulario se
+  puede crear una característica nueva o sumar una opción.
+- **«Cargar varios»** crea un insumo por opción elegida (por ejemplo, uno por
+  talle), cada uno con su cantidad y el resto de los datos iguales.
+- El listado de insumos junta los que comparten nombre, categoría, marca y
+  unidad. El stock de cada uno sigue siendo propio.
+- Producto (diseño aprobado, sin programar): se marcan las opciones que se
+  venden, con stock terminado propio y precio general más excepciones; al
+  producir se descuenta el insumo que coincide con lo elegido. Si no hay insumo
+  suficiente, el pedido se toma igual y avisa.
+- Se estrena con remeras; después tazas y al final impresión 3D.
