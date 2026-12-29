@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Publicada la v80 (categorías unificadas)
+Rama: `feat/categorias` → main · Commit publicado: a3976d8 · Heroku v80, con cambio de esquema (`categories.parent_id` y tabla `tiendanube_category_links`)
+Hecho: publicado y aplicado el esquema sin pérdida de datos. Comprobado sin sesión: `/api/health` ok, datos cargados desde MySQL sin avisos, la pantalla
+carga y las rutas nuevas piden sesión (401).
+Decisiones: Isaías dio el OK («Publicalo»).
+Pendiente: que Isaías toque «Actualizar» en producción y mirar el resultado con sesión; segunda parte (Odell escribe en la tienda).
+
 ## 2026-12-28 · Categorías unificadas con Tiendanube (primera parte)
 Rama: `feat/categorias` (sale de `feat/tiendanube-importar`) · Sin publicar. Cambia el esquema: columna `categories.parent_id` y tabla
 `tiendanube_category_links`.

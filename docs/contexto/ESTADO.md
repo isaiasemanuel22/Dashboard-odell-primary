@@ -3,9 +3,9 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `ce4493b` (2026-12-28: botón «Actualizar» de Tiendanube §29.6, Heroku v79; conexión con Tiendanube en solo lectura §29.6, Heroku v76; horas exactas y tiempo en h : min : s, v75; 2026-12-27: estado de pedidos y presupuestos desde la etiqueta o el panel, total del desglose, reapertura de pedidos, Heroku v74; un solo cálculo de costo por línea, con impresora preferida y purga del producto en el margen de error, Heroku v73; limpieza de código sin uso, Heroku v72; E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v79 (dyno Basic, cuenta odellprint3d@gmail.com); último
-  cambio de esquema en v79 (`tiendanube_product_links`). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
+- GitHub `main` en `a3976d8` (2026-12-28: categorías unificadas con Tiendanube §29.6, Heroku v80; botón «Actualizar» de Tiendanube §29.6, Heroku v79; conexión con Tiendanube en solo lectura §29.6, Heroku v76; horas exactas y tiempo en h : min : s, v75; 2026-12-27: estado de pedidos y presupuestos desde la etiqueta o el panel, total del desglose, reapertura de pedidos, Heroku v74; un solo cálculo de costo por línea, con impresora preferida y purga del producto en el margen de error, Heroku v73; limpieza de código sin uso, Heroku v72; E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v80 (dyno Basic, cuenta odellprint3d@gmail.com); último
+  cambio de esquema en v80 (`categories.parent_id`, `tiendanube_category_links`). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
   Login con Google probado con sesión en Heroku el 2026-12-06 (14 pantallas OK). El cliente OAuth web
@@ -21,8 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-28: lista sin publicar `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
-  en «Actualizar» (§29.6). Espera OK de Isaías; no tocar «Actualizar» en producción hasta publicarla. Segunda parte: Odell actualiza la tienda.
+- 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
+  en «Actualizar» (§29.6). Falta que Isaías toque «Actualizar» en producción. Segunda parte: Odell actualiza la tienda.
 - 2026-12-28: publicado en la v79 `feat/tiendanube-importar` (con cambio de esquema: tabla `tiendanube_product_links`):
   botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Falta que Isaías lo use en producción. Sigue la etapa 2: talles (9 remeras esperan).
 - 2026-12-28: publicado en la v76 `feat/tiendanube`: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
