@@ -22,7 +22,7 @@ import {
   ResinCostParts,
 } from '../../core/services/product-cost-calculation.service';
 import { SuppliesService } from '../../core/services/settings.service';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import { isResinQuoteLine } from '../../shared/utils/order-fdm-quote.util';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import { formatOrderQuoteNumber } from '../order-quote-composition.util';
@@ -31,7 +31,7 @@ import { orderLineResinParts } from '../order-line-cost.util';
 @Component({
   selector: 'app-order-quote-resin-alcohol',
   standalone: true,
-  imports: [RouterLink, CurrencyArsPipe],
+  imports: [RouterLink, CostWithMarginComponent],
   templateUrl: './order-quote-resin-alcohol.component.html',
   styleUrl: './order-quote-resin-alcohol.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +46,8 @@ export class OrderQuoteResinAlcoholComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;

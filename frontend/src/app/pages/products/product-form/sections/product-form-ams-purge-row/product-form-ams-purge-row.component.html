@@ -27,7 +27,7 @@
       }
     </div>
     <div class="purge-row__cost">
-      <strong>{{ purgeCost | currencyArs }}</strong>
+      <app-cost-with-margin [cost]="purgeCost" [marginPercent]="marginPercent" />
     </div>
   </div>
 }

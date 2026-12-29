@@ -8,7 +8,7 @@
         · <span class="cost-composition__missing">falta precio</span>
       }
     </span>
-    <strong class="cost-composition__summary-cost">{{ suppliesCost | currencyArs }}</strong>
+    <app-cost-with-margin class="cost-composition__summary-cost" [cost]="suppliesCost" [price]="priceWithMargin" />
   </summary>
   <div class="cost-composition__body">
     <app-supply-line-list

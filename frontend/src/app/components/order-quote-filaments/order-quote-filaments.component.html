@@ -4,7 +4,7 @@
       <span class="cost-composition__chevron" aria-hidden="true"></span>
       <span class="cost-composition__summary-title">Filamentos</span>
       <span class="cost-composition__summary-meta">{{ filamentSummary }}</span>
-      <strong class="cost-composition__summary-cost">{{ materialCost | currencyArs }}</strong>
+      <app-cost-with-margin class="cost-composition__summary-cost" [cost]="materialCost" [marginPercent]="marginPercent" />
     </summary>
     <div class="cost-composition__body">
       <app-filament-line-list

@@ -6,6 +6,7 @@ import {
   Product,
   ProductType,
   ResinType,
+  ServiceProfitMargins,
   Supply,
 } from '../core/models';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../core/services/product-cost-calculation.service';
 import { totalEstampadoPressMinutes } from '../shared/utils/estampado.helpers';
 import {
+  estampadoMargin,
   estampadoProcessBreakdown,
   isEstampadoLine,
   isEstampadoQuoteConfigured,
@@ -21,6 +23,7 @@ import {
 import {
   FdmQuoteSpecs,
   fdmProcessBreakdown,
+  impresion3DMargin,
   isResinQuoteLine,
 } from '../shared/utils/order-fdm-quote.util';
 import {
@@ -178,6 +181,24 @@ export function orderLineResinParts(
     },
     { settings: context.settings, supplies: context.supplies },
   );
+}
+
+/**
+ * % de margen del proceso de la línea: el elegido en el formulario de producto,
+ * el guardado en el producto (§16.6) o el del área. `null` sin Ajustes.
+ */
+export function orderLineProcessMargin(
+  line: OrderLineDraft,
+  product: LineProduct,
+  margins: ServiceProfitMargins | null | undefined,
+  chosenPercent?: number | null,
+): number | null {
+  const saved = chosenPercent ?? product?.processMarginPercent;
+  if (typeof saved === 'number' && Number.isFinite(saved)) return saved;
+  if (!margins) return null;
+  return isEstampadoLine(line.serviceType)
+    ? estampadoMargin(margins)
+    : impresion3DMargin(margins);
 }
 
 /** Mano de obra de la línea, por unidad. */

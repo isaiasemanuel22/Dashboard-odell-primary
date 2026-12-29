@@ -4,7 +4,7 @@
       <span class="cost-composition__chevron" aria-hidden="true"></span>
       <span class="cost-composition__summary-title">Curado</span>
       <span class="cost-composition__summary-meta">{{ cureSummary }}</span>
-      <strong class="cost-composition__summary-cost">{{ cureMachineCost | currencyArs }}</strong>
+      <app-cost-with-margin class="cost-composition__summary-cost" [cost]="cureMachineCost" [marginPercent]="marginPercent" />
     </summary>
     <div class="cost-composition__body cost-composition__body--fields">
       <div class="cost-table__suffix cost-composition__field">

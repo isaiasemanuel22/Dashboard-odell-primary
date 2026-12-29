@@ -15,7 +15,7 @@ import { ImpresoWithCost, OrderLineDraft, Product } from '../../core/models';
 import { ImpresosService } from '../../core/services/impresos.service';
 import { PrintSpecListComponent } from '../dynamic-lists/print-spec-list/print-spec-list.component';
 import { PAPER_TYPE_LABELS } from '../../shared/constants/labels';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
 import {
   normalizeEstampadoPrints,
   printQuantity,
@@ -26,7 +26,7 @@ import { isOrderQuoteCatalogLocked } from '../order-quote-composition.util';
 @Component({
   selector: 'app-order-quote-estampado-prints',
   standalone: true,
-  imports: [FormsModule, PrintSpecListComponent, CurrencyArsPipe],
+  imports: [FormsModule, PrintSpecListComponent, CostWithMarginComponent],
   templateUrl: './order-quote-estampado-prints.component.html',
   styleUrl: './order-quote-estampado-prints.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +39,8 @@ export class OrderQuoteEstampadoPrintsComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** % de margen del proceso, para el importe «Con margen». */
+  @Input() marginPercent: number | null = null;
   @Input() printsCost = 0;
   @Output() changed = new EventEmitter<void>();
 

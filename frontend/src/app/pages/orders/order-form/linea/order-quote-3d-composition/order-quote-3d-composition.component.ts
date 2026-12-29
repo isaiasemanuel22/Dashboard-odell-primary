@@ -15,6 +15,7 @@ import {
   GeneralSettings,
   OrderLineDraft,
   Product,
+  ServiceProfitMargins,
   Supply,
 } from '../../../../../core/models';
 import { productUsesPieceAssembly } from '../../../../../shared/utils/product.helpers';
@@ -27,7 +28,7 @@ import {
 import {
   defaultPricedResinTypeCode,
 } from '../../../../../shared/utils/resin-type.util';
-import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../../../../../components/cost-with-margin/cost-with-margin.component';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { OrderQuoteErrorMarginComponent } from '../../../../../components/order-quote-error-margin/order-quote-error-margin.component';
 import { OrderQuoteEstampadoSuppliesComponent } from '../../../../../components/order-quote-estampado-supplies/order-quote-estampado-supplies.component';
@@ -50,8 +51,7 @@ import {
 import {
   OrderLineCostContext,
   orderLine3dBreakdown,
-  orderLineLaborCost,
-  orderLineResinParts,
+  orderLineProcessMargin,
   resolveLinePurgeGrams,
 } from '../../../../../components/order-line-cost.util';
 
@@ -59,7 +59,7 @@ import {
   selector: 'app-order-quote-3d-composition',
   standalone: true,
   imports: [
-    CurrencyArsPipe,
+    CostWithMarginComponent,
     OrderQuoteResinMaterialComponent,
     OrderQuoteResinAlcoholComponent,
     OrderQuoteResinWashComponent,
@@ -93,12 +93,21 @@ export class OrderQuote3dCompositionComponent implements OnInit {
    * Filamento/Resina without replacing the line object.
    */
   @Input() printProcess: 'fdm' | 'resina' | null | undefined;
+  /** % del proceso elegido en el formulario de producto (§16.6). */
+  @Input() processMarginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();
 
   private generalSettings: GeneralSettings | null = null;
+  private profitMargins: ServiceProfitMargins | null = null;
   private supplies: Supply[] = [];
 
   ngOnInit(): void {
+    this.settingsFacade.profitMargins$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((margins) => {
+        this.profitMargins = margins;
+        this.cdr.markForCheck();
+      });
     this.settingsFacade
       .watchUntilDestroyed(this.destroyRef)
       .subscribe((settings) => {
@@ -112,6 +121,15 @@ export class OrderQuote3dCompositionComponent implements OnInit {
         this.supplies = items;
         this.cdr.markForCheck();
       });
+  }
+
+  get marginPercent(): number | null {
+    return orderLineProcessMargin(
+      this.line,
+      this.product,
+      this.profitMargins,
+      this.processMarginPercent,
+    );
   }
 
   get catalogLocked(): boolean {
@@ -166,39 +184,6 @@ export class OrderQuote3dCompositionComponent implements OnInit {
   get errorMarginCost(): number {
     const processError = this.breakdown()?.errorMarginCost ?? 0;
     return processError + supplyErrorFromValue(this.suppliesCost, this.errorMarginPercent);
-  }
-
-  /** Suma de las filas del desglose, por unidad. */
-  get totalCost(): number {
-    return (
-      this.processCost +
-      this.suppliesCost +
-      this.packagingCost +
-      orderLineLaborCost(this.line, this.generalSettings) +
-      this.errorMarginCost
-    );
-  }
-
-  /** Material e impresión, sin mano de obra ni margen de error. */
-  private get processCost(): number {
-    if (this.isResin) {
-      const parts = orderLineResinParts(this.line, this.product, this.costContext);
-      return parts
-        ? parts.resinCost +
-            parts.washSupplyCost +
-            (this.isPieceCombo ? 0 : parts.printCost) +
-            parts.washMachineCost +
-            parts.cureMachineCost
-        : 0;
-    }
-    // Con piezas no hay filas de filamento ni de impresión.
-    const breakdown = this.isPieceCombo ? null : this.breakdown();
-    return breakdown
-      ? breakdown.materialCost +
-          (breakdown.purgeCost ?? 0) +
-          breakdown.energyCost +
-          breakdown.machineCost
-      : 0;
   }
 
   private get costContext(): OrderLineCostContext {

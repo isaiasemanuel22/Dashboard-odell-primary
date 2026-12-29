@@ -14,7 +14,8 @@ import { FormsModule } from '@angular/forms';
 import { OrderLineDraft, Product, Supply } from '../../core/models';
 import { SuppliesService } from '../../core/services/settings.service';
 import { SupplyLineListComponent } from '../dynamic-lists/supply-line-list/supply-line-list.component';
-import { CurrencyArsPipe } from '../../shared/pipes/labels.pipe';
+import { CostWithMarginComponent } from '../cost-with-margin/cost-with-margin.component';
+import { packagingPriceItems, supplyPriceItems } from '../../shared/utils/price-items.util';
 import { SupplyLineMode, suppliesForMode } from '../../shared/utils/supply-line-value.util';
 import { lineSuppliesForDisplay } from '../../shared/utils/order-fdm-quote.util';
 import { normalizeEstampadoSupplies } from '../../shared/utils/estampado.helpers';
@@ -30,7 +31,7 @@ const NO_PACKAGING: NonNullable<OrderLineDraft['packagingSupplies']> = [];
 @Component({
   selector: 'app-order-quote-estampado-supplies',
   standalone: true,
-  imports: [FormsModule, SupplyLineListComponent, CurrencyArsPipe],
+  imports: [FormsModule, SupplyLineListComponent, CostWithMarginComponent],
   templateUrl: './order-quote-estampado-supplies.component.html',
   styleUrl: './order-quote-estampado-supplies.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +70,18 @@ export class OrderQuoteEstampadoSuppliesComponent implements OnInit {
 
   get isPackaging(): boolean {
     return this.mode === 'packaging';
+  }
+
+  /**
+   * Valor con su recargo: insumos × 2 y packaging × 1,25, o el % guardado en
+   * cada uno (§16.6). El error de los insumos va en su propia fila.
+   */
+  get priceWithMargin(): number {
+    const unitPriceOf = (id: string) =>
+      Number(this.supplies.find((item) => item.id === id)?.unitPrice) || 0;
+    return this.isPackaging
+      ? packagingPriceItems(this.displayedSupplies, unitPriceOf).total
+      : supplyPriceItems(this.displayedSupplies, unitPriceOf).total;
   }
 
   get title(): string {

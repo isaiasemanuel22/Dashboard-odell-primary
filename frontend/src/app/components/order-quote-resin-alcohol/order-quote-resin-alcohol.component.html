@@ -16,7 +16,7 @@
           }
         }
       </span>
-      <strong class="cost-composition__summary-cost">{{ washSupplyCost | currencyArs }}</strong>
+      <app-cost-with-margin class="cost-composition__summary-cost" [cost]="washSupplyCost" [marginPercent]="marginPercent" />
     </summary>
     <div class="cost-composition__body">
       @if (alcoholIssue; as issue) {

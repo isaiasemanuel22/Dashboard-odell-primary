@@ -63,10 +63,6 @@
   padding-bottom: 0.55rem;
 }
 
-.purge-row__cost strong {
-  font-weight: 700;
-}
-
 @media (max-width: 720px) {
   .purge-row {
     grid-template-columns: minmax(0, 1fr) auto auto;

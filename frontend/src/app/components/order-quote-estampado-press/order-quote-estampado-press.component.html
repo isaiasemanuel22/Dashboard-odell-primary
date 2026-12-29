@@ -3,7 +3,7 @@
     <span class="cost-composition__chevron" aria-hidden="true"></span>
     <span class="cost-composition__summary-title">Plancha</span>
     <span class="cost-composition__summary-meta">{{ pressSummary }}</span>
-    <strong class="cost-composition__summary-cost">{{ pressCost | currencyArs }}</strong>
+    <app-cost-with-margin class="cost-composition__summary-cost" [cost]="pressCost" [marginPercent]="marginPercent" />
   </summary>
   <div class="cost-composition__body">
     <div class="press-profile">

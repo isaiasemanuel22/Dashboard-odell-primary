@@ -38,6 +38,19 @@ Hecho: pedido de Isaías: editar fotos con un texto y con botones que se combina
 Supuestos: medidas de «Recortar para» (Tiendanube 1280 × 1280 y 1280 × 2250; Instagram 1080 × 1350 y 1080 × 1080; historia 1080 × 1920); la foto original no se pierde; editar con texto usa un servicio pago por foto.
 Pendiente: que Isaías elija; medidas y logo reales; servicio y clave para editar con texto; probar la calidad de «Borrar fondo» con fotos suyas. Las 16 remeras lisas las pasa Isaías a mano.
 
+## 2026-12-29 · Publicado el costo con margen en cada barra (v83)
+Rama: `feat/margen-en-desglose` → `main` en `900c5d4` · Heroku v83, solo frontend, sin cambio de esquema
+Hecho: OK de Isaías. Push a GitHub y Heroku. Comprobado sin sesión: `/api/health` ok y el código nuevo servido.
+Pendiente: mirarlo en producción con sesión.
+
+## 2026-12-29 · Costo y costo con margen en cada barra del desglose (sin publicar)
+Rama: `feat/margen-en-desglose` (sale de `main`) · solo frontend, sin cambio de esquema
+Hecho: sale «Total del desglose» (no era lo que Isaías quería). Cada barra de la composición del costo muestra «Costo» y «Con margen», en producto, pedido y presupuesto: proceso con el % del área o el guardado en el producto, insumos × 2 y packaging × 1,25. Mano de obra y margen de error no llevan margen y siguen con un solo importe.
+Probado: 462 tests, build y pantalla local (producto de estampado y 3D, pedido, tamaño celular); en estampado las barras suman el precio calculado.
+Supuestos: va en todas las barras, no solo en Impresos; con costo $ 0 no se muestra «Con margen».
+Discrepancia sin tocar: en un pedido, el «Calculado» de una línea de catálogo usa siempre el % del área; las barras usan el % guardado en el producto si lo tiene (§16.6).
+Pendiente: OK para publicar.
+
 ## 2026-12-29 · Publicadas las Características en Producto y al vender (v82)
 Rama: `feat/caracteristicas-producto` → `main` en `f42d3ca` · Heroku v82, con cambio de esquema
 Hecho: OK de Isaías. Push a GitHub y Heroku y `db:push:heroku` sin ACCEPT_DATA_LOSS (solo columnas nuevas). Tras el reinicio cargó los datos sin errores.

@@ -52,6 +52,8 @@
       </p>
     }
     <app-order-quote-3d-composition
+      #composition
+      [processMarginPercent]="form.controls.processMarginPercent.value"
       [line]="line"
       [lineIndex]="0"
       [showProcessToggle]="false"
@@ -67,6 +69,7 @@
           [purgeGrams]="form.controls.purgeGrams.value"
           [colorChanges]="form.controls.colorChanges.value"
           [from3mf]="purgeFrom3mf"
+          [marginPercent]="composition.marginPercent"
           (purgeGramsChange)="onPurgeGramsChange($event)"
         />
       }
@@ -75,6 +78,7 @@
 
   @if (showProductionFields && isEstampado) {
     <app-order-quote-estampado-composition
+      [processMarginPercent]="form.controls.processMarginPercent.value"
       [line]="line"
       [lineIndex]="0"
       (changed)="onQuoteChanged()"

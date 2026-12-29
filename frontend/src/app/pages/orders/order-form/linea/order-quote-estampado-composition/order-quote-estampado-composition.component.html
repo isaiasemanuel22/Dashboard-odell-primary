@@ -13,16 +13,12 @@
     </p>
   </header>
 
-  <p class="cost-composition__total">
-    <span>Total del desglose</span>
-    <strong>{{ totalCost | currencyArs }}</strong>
-  </p>
-
   <app-order-quote-estampado-prints
     [line]="line"
     [product]="product"
     [lineIndex]="lineIndex"
     [printsCost]="costs.prints"
+    [marginPercent]="marginPercent"
     (changed)="onChildChanged()"
   />
   <app-order-quote-estampado-supplies
@@ -45,6 +41,7 @@
     [product]="product"
     [lineIndex]="lineIndex"
     [pressCost]="costs.press"
+    [marginPercent]="marginPercent"
     (changed)="onChildChanged()"
   />
   <app-order-quote-labor
