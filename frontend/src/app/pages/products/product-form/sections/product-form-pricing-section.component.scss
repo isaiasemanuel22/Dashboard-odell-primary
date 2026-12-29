@@ -14,6 +14,13 @@
     max-height: calc(90vh - 13rem);
     overflow-y: auto;
   }
+
+  // Con «Otros precios» la columna no entra: se desplaza con el diálogo.
+  :host:has(app-product-form-variant-prices:not(:empty)) {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
 }
 
 .price-card {

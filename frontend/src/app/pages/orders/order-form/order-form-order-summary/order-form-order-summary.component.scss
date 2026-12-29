@@ -491,5 +491,7 @@
 
 .order-resumen__detail {
   display: block;
+  white-space: normal; // lo elegido baja de renglón entero, sin elipsis
+  overflow-wrap: anywhere;
   opacity: 0.75;
 }

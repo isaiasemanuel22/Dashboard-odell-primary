@@ -45,7 +45,7 @@
           <div formArrayName="items">
             @for (
               itemGroup of itemsArray.controls;
-              track trackByIndex($index, itemGroup);
+              track itemGroup;
               let i = $index
             ) {
               <div class="line-table__row" [formGroupName]="i">
@@ -207,7 +207,7 @@
       <div formArrayName="items">
         @for (
           itemGroup of itemsArray.controls;
-          track trackByIndex($index, itemGroup);
+          track itemGroup;
           let i = $index
         ) {
           <div class="dynamic-list-item" [formGroupName]="i">

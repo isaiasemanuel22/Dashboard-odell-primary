@@ -43,11 +43,7 @@ export class ProductDetailVariantsComponent implements OnInit {
 
   get options(): { id: string; name: string; labels: string[] }[] {
     return (this.product.characteristics ?? []).flatMap((entry) => {
-      const name =
-        entry.characteristicId === COLOR_CHARACTERISTIC_ID
-          ? 'Color'
-          : this.catalog.find((item) => item.id === entry.characteristicId)
-              ?.name;
+      const name = this.characteristicName(entry.characteristicId);
       if (!name) return [];
       const labels = entry.optionIds
         .map((optionId) =>
@@ -62,12 +58,17 @@ export class ProductDetailVariantsComponent implements OnInit {
     });
   }
 
-  /** «L: $ 9.000», con el descuento del producto. */
+  private characteristicName(id: string): string | undefined {
+    if (id === COLOR_CHARACTERISTIC_ID) return 'Color';
+    return this.catalog.find((item) => item.id === id)?.name;
+  }
+
+  /** «Talle L: $ 9.000», con el descuento del producto. */
   get otherPrices(): string[] {
     return (this.product.variantPrices ?? []).flatMap((item) => {
       const names = item.options
-        .map((entry) =>
-          entry.optionIds
+        .map((entry) => {
+          const labels = entry.optionIds
             .map((optionId) =>
               optionLabel(
                 { characteristicId: entry.characteristicId, optionId },
@@ -76,8 +77,11 @@ export class ProductDetailVariantsComponent implements OnInit {
               ),
             )
             .filter(Boolean)
-            .join(', '),
-        )
+            .join(', ');
+          if (!labels) return '';
+          const name = this.characteristicName(entry.characteristicId);
+          return name ? `${name} ${labels}` : labels;
+        })
         .filter(Boolean)
         .join(' · ');
       const price = productSalePrice({ ...this.product, price: item.price });

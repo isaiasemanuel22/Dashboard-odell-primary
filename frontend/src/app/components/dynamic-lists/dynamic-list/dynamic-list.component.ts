@@ -298,11 +298,6 @@ export class DynamicListComponent<T extends object>
     this.onTouched();
   }
 
-  trackByIndex(index: number, control: FormGroup): string {
-    const id = control.get('id')?.value;
-    return typeof id === 'string' && id ? id : `idx-${index}`;
-  }
-
   fieldTrack(index: number, field: DynamicFieldConfig<T>): string {
     if (field.type === 'dimensions') {
       return `dimensions-${field.widthName}-${field.lengthName}-${index}`;
@@ -313,14 +308,28 @@ export class DynamicListComponent<T extends object>
     return `${field.type}-${field.name}-${index}`;
   }
 
+  /** Mismo contenido: no importa el orden de las claves ni si un vacío falta. */
   private sameItems(next: T[] | null | undefined, current: T[]): boolean {
     const incoming = next ?? [];
     if (incoming.length !== current.length) return false;
     try {
-      return JSON.stringify(incoming) === JSON.stringify(current);
+      return this.fingerprint(incoming) === this.fingerprint(current);
     } catch {
       return false;
     }
+  }
+
+  private fingerprint(items: T[]): string {
+    return JSON.stringify(items, (_key, value: unknown) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return value;
+      }
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([, v]) => v !== null && v !== undefined && v !== '')
+          .sort(([a], [b]) => a.localeCompare(b)),
+      );
+    });
   }
 
   private resetFromInitial(): void {

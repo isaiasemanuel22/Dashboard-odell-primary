@@ -710,6 +710,7 @@
             minWidth="0"
           >
             <ng-template odlCell="product" let-item>
+              <span class="line-concept">
               @if (item.productId) {
                 <a [routerLink]="['/productos', item.productId]" class="product-link">
                   {{ item.productName }}
@@ -719,6 +720,7 @@
                 {{ item.productName }}
                   @if (selectionText(item); as chosen) {<small class="line-choice">{{ chosen }}</small>}
               }
+              </span>
             </ng-template>
             <ng-template odlCell="cost" let-item>
               @if (lineCostPending(item)) {

@@ -157,4 +157,18 @@ describe('ProductFormProductionFieldsComponent — impresos de Estampado', () =>
     expect(component.form.controls.prints.value[0].lengthCm).toBe(25);
     expect(rowCosts()[0]).not.toContain('$0');
   });
+
+  it('agregar una característica antes de cargar la medida no traba los impresos', () => {
+    component.form.controls.characteristics.setValue([
+      { characteristicId: 'talle', optionIds: [], separatesStock: true },
+    ]);
+    settle();
+
+    typeInto(0, 'widthCm', 20);
+    typeInto(0, 'lengthCm', 20);
+
+    expect(component.form.controls.prints.value[0].widthCm).toBe(20);
+    expect(component.form.controls.prints.value[0].lengthCm).toBe(20);
+    expect(rowCosts()[0]).not.toContain('$0');
+  });
 });

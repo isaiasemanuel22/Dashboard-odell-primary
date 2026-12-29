@@ -95,13 +95,30 @@
   &.panel--order-lines ::ng-deep .odl-table {
     th,
     td {
-      padding: 0.55rem 0.3rem;
+      padding: 0.55rem 0.15rem;
       font-size: 0.75rem;
     }
 
     th {
       white-space: nowrap;
     }
+
+    th:first-child,
+    td:first-child {
+      padding-left: 0.4rem;
+    }
+
+    db-inline-number {
+      --db-inline-number-w: 6.5ch;
+    }
+  }
+}
+
+// Nombre y opciones legibles: las columnas de números se ajustan a su contenido.
+@include mobile.desktop-only {
+  .line-concept {
+    display: block;
+    min-width: 8rem;
   }
 }
 

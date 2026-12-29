@@ -8,6 +8,14 @@
   margin: 0 0 1rem;
 }
 
+// Entra entera en el panel: sin esto el Total quedaba cortado.
+:host ::ng-deep .odl-table {
+  th,
+  td {
+    padding: 0.55rem 0.4rem;
+  }
+}
+
 .quote-item-specs {
   display: flex;
   flex-wrap: wrap;

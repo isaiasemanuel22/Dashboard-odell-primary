@@ -442,7 +442,9 @@ export class OrderFormLineComponent implements OnInit {
     const names = this.variantOptions.map((item) => item.name.toLowerCase());
     if (!names.length) return '';
     const article = names[0].endsWith('a') ? 'Otra' : 'Otro';
-    return `+ ${article} ${names.join(' o ')}`;
+    const last = names[names.length - 1];
+    const head = names.slice(0, -1).join(', ');
+    return `+ ${article} ${head ? `${head} o ${last}` : last}`;
   }
 
   onSelectionChange(selection: LineCharacteristic[]): void {

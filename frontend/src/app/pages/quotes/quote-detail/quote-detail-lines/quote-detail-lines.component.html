@@ -10,6 +10,7 @@
     [rows]="quote.items"
     [columns]="lineColumns"
     [clientSide]="false"
+    minWidth="0"
   >
     <ng-template odlCell="product" let-item>
       @if (item.productId) {

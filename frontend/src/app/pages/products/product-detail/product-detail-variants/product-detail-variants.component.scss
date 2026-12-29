@@ -70,6 +70,10 @@ thead th:first-child {
   margin: 0;
   padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  line-height: 1.4;
   font-size: $font-meta;
   font-variant-numeric: tabular-nums;
 }
