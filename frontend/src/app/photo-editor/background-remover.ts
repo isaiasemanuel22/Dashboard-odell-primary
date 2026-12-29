@@ -1,29 +1,30 @@
-import { Injectable } from '@angular/core';
-
 export interface BackgroundRemovalProgress {
   phase: 'download' | 'process';
   ratio?: number;
 }
 
 /** Error cuyo mensaje se muestra tal cual en pantalla. */
-export class BackgroundRemovalError extends Error {}
+export class BackgroundRemovalError extends Error {
+  /** `retryable`: fue algo pasajero (red) y el botón sigue prendido. */
+  constructor(
+    message: string,
+    readonly retryable = false,
+  ) {
+    super(message);
+  }
+}
 
-/** Quita el fondo de una foto. La implementación real se enchufa acá. */
-@Injectable({
-  providedIn: 'root',
-  useFactory: () => new UnavailableBackgroundRemover(),
-})
+/** Quita el fondo de una foto. */
 export abstract class BackgroundRemover {
   /** Devuelve la foto con transparencia, del mismo tamaño que `source`. */
   abstract remove(
     source: ImageBitmap,
     onProgress?: (progress: BackgroundRemovalProgress) => void,
   ): Promise<HTMLCanvasElement>;
-}
 
-/** Provisoria. */
-export class UnavailableBackgroundRemover extends BackgroundRemover {
-  remove(): Promise<HTMLCanvasElement> {
-    return Promise.reject(new BackgroundRemovalError('Todavía no está disponible'));
-  }
+  /** Un editor empieza a usarlo. */
+  retain(): void {}
+
+  /** Un editor se cerró. */
+  release(): void {}
 }

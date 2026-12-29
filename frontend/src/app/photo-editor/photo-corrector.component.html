@@ -1,0 +1,40 @@
+<div class="fix-bar" role="group" aria-label="Corregir el borrado">
+  <div class="fix-grp">
+    <button type="button" class="ed-b" [class.on]="!moving && mode === 'keep'" [attr.aria-pressed]="!moving && mode === 'keep'" (click)="pick('keep')">Conservar</button>
+    <button type="button" class="ed-b" [class.on]="!moving && mode === 'erase'" [attr.aria-pressed]="!moving && mode === 'erase'" (click)="pick('erase')">Borrar</button>
+    <button type="button" class="ed-b" [class.on]="moving" [attr.aria-pressed]="moving" (click)="moving = !moving">Mover</button>
+  </div>
+  <div class="fix-grp">
+    <button type="button" class="ed-b fix-ib" aria-label="Alejar" [disabled]="zoom <= 1" (click)="zoomOut()">−</button>
+    <button type="button" class="ed-b fix-ib" aria-label="Acercar" [disabled]="zoom >= maxZoom" (click)="zoomIn()">+</button>
+    <button type="button" class="ed-b" (click)="seeWhole()">Ver entera</button>
+  </div>
+  <label class="fix-range">
+    Tamaño del pincel
+    <input type="range" min="8" max="120" step="2" [value]="brush" (input)="setBrush($any($event.target).value)" />
+  </label>
+  <div class="fix-grp">
+    <button type="button" class="ed-b" [disabled]="!hasStrokes" (click)="session.resetCorrections()">Volver al automático</button>
+    <button type="button" class="ed-b pri" (click)="done.emit()">Listo</button>
+  </div>
+</div>
+
+<div
+  #stage
+  class="fix-stage"
+  [class.fix-stage--move]="moving"
+  tabindex="0"
+  role="group"
+  aria-label="Foto entera para corregir. Pintá con el pincel; con las flechas la movés y con más y menos hacés zoom"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+  (pointerleave)="onPointerLeave()"
+  (wheel)="onWheel($event)"
+  (keydown)="onKey($event)"
+>
+  <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
+  <span #cursor class="fix-cursor" aria-hidden="true" [style.width.px]="brush" [style.height.px]="brush"></span>
+</div>
+<p class="fix-note">Lo borrado se ve clarito. Con dos dedos hacés zoom y movés la foto.</p>

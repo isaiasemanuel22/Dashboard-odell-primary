@@ -35,6 +35,15 @@
   }
 }
 
+/* `hidden` tiene que ganarle a los `display` de abajo. */
+.ed [hidden] {
+  display: none;
+}
+
+.ed-fix-near {
+  display: none;
+}
+
 .ed-bar,
 .ed-meta,
 .ed-rh {
@@ -304,6 +313,11 @@
 @container (max-width: 720px) {
   .ed-work {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* El panel queda abajo: acceso pegado a la foto. */
+  .ed-fix-near {
+    display: inline-flex;
   }
 }
 

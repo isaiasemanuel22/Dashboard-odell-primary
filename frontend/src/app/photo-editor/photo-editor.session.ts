@@ -6,9 +6,18 @@ import {
   BackgroundRemover,
 } from './background-remover';
 import { CompositionLayers, Drawable } from './photo-composition.util';
+import {
+  Point,
+  Stroke,
+  StrokeMode,
+  applyStrokes,
+  paintStroke,
+} from './photo-corrections.util';
+import { createCanvas } from './photo-files.util';
 import { DEFAULT_SETTINGS, PhotoSettings, sameSettings } from './photo-settings';
 
 const MAX_HISTORY = 30;
+const NO_STROKES: readonly Stroke[] = [];
 
 export interface EditorPhoto {
   readonly id: string;
@@ -17,19 +26,39 @@ export interface EditorPhoto {
   settings: PhotoSettings;
   /** Ajustes ya descargados o guardados. */
   delivered: PhotoSettings | null;
+  deliveredStrokes: readonly Stroke[];
+  /** Correcciones a mano de esta foto (no se copian con «aplicar a todas»). */
+  strokes: readonly Stroke[];
+  /** `cutout` con las correcciones; `null` si no hay ninguna. */
+  corrected: HTMLCanvasElement | null;
   cutout: HTMLCanvasElement | null;
   bgStatus: 'idle' | 'working' | 'done' | 'error';
   bgProgress: BackgroundRemovalProgress | null;
   bgError: string;
+  /** Falló por algo pasajero: se puede volver a intentar. */
+  bgRetry: boolean;
 }
 
 interface Snapshot {
   settings: Map<string, PhotoSettings>;
+  strokes: Map<string, readonly Stroke[]>;
   activeId: string | null;
   applyAll: boolean;
 }
 
 let photoId = 0;
+
+function sameStrokes(a: readonly Stroke[], b: readonly Stroke[]): boolean {
+  return a.length === b.length && a.every((stroke, i) => stroke === b[i]);
+}
+
+/** Libera la versión corregida. */
+function release(photo: EditorPhoto): void {
+  if (!photo.corrected) return;
+  photo.corrected.width = 0;
+  photo.corrected.height = 0;
+  photo.corrected = null;
+}
 
 export class PhotoEditorSession {
   readonly changes = new Subject<void>();
@@ -42,12 +71,16 @@ export class PhotoEditorSession {
 
   private history: Snapshot[] = [];
   private lastTag: string | null = null;
+  /** Foto del trazo que se está pintando. */
+  private stroking: EditorPhoto | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly jobs = new Map<string, Promise<void>>();
   private readonly assets = new Set<ImageBitmap>();
   private disposed = false;
 
-  constructor(private readonly remover: BackgroundRemover) {}
+  constructor(private readonly remover: BackgroundRemover) {
+    remover.retain();
+  }
 
   get active(): EditorPhoto | null {
     return this.photos.find((photo) => photo.id === this.activeId) ?? null;
@@ -68,8 +101,17 @@ export class PhotoEditorSession {
   isDirty(photo: EditorPhoto): boolean {
     return (
       this.isEdited(photo) &&
-      !(photo.delivered && sameSettings(this.effective(photo), photo.delivered))
+      !(
+        photo.delivered &&
+        sameSettings(this.effective(photo), photo.delivered) &&
+        sameStrokes(this.visibleStrokes(photo), photo.deliveredStrokes)
+      )
     );
+  }
+
+  /** El recorte automático, con las correcciones si las hay. */
+  cutoutResult(photo: EditorPhoto): HTMLCanvasElement | null {
+    return photo.corrected ?? photo.cutout;
   }
 
   /** Ajustes que realmente se ven: si no se pudo borrar el fondo, queda apagado. */
@@ -81,10 +123,10 @@ export class PhotoEditorSession {
 
   layers(photo: EditorPhoto, logo: Drawable | null): CompositionLayers {
     const settings = this.effective(photo);
-    const cutout = settings.removeBg && !!photo.cutout;
+    const result = settings.removeBg ? this.cutoutResult(photo) : null;
     return {
-      photo: cutout ? photo.cutout! : photo.source,
-      cutout,
+      photo: result ?? photo.source,
+      cutout: !!result,
       settings,
       logo,
     };
@@ -98,10 +140,14 @@ export class PhotoEditorSession {
       source,
       settings: shared ?? DEFAULT_SETTINGS,
       delivered: null,
+      deliveredStrokes: NO_STROKES,
+      strokes: NO_STROKES,
+      corrected: null,
       cutout: null,
       bgStatus: 'idle',
       bgProgress: null,
       bgError: '',
+      bgRetry: false,
     };
     this.photos = [...this.photos, photo];
     this.activeId ??= photo.id;
@@ -121,6 +167,8 @@ export class PhotoEditorSession {
     const [photo] = this.photos.splice(index, 1);
     this.photos = [...this.photos];
     photo.source.close();
+    release(photo);
+    if (this.stroking === photo) this.stroking = null;
     if (this.activeId === id) {
       this.activeId = (this.photos[index] ?? this.photos[index - 1])?.id ?? null;
     }
@@ -143,7 +191,9 @@ export class PhotoEditorSession {
     if (!active) return;
     const next: PhotoSettings = { ...active.settings, ...patch };
     this.showOriginal = false;
+    if (patch.removeBg) this.resetFailed();
     if (sameSettings(next, active.settings)) {
+      this.startRemovals();
       this.emit();
       return;
     }
@@ -170,8 +220,10 @@ export class PhotoEditorSession {
   undo(): void {
     const snapshot = this.history.pop();
     if (!snapshot) return;
+    this.stroking = null;
     for (const photo of this.photos) {
       photo.settings = snapshot.settings.get(photo.id) ?? photo.settings;
+      this.restoreStrokes(photo, snapshot.strokes.get(photo.id) ?? photo.strokes);
     }
     this.applyAll = snapshot.applyAll;
     if (this.photos.some((photo) => photo.id === snapshot.activeId)) {
@@ -185,6 +237,61 @@ export class PhotoEditorSession {
 
   markDelivered(photo: EditorPhoto): void {
     photo.delivered = this.effective(photo);
+    photo.deliveredStrokes = this.visibleStrokes(photo);
+  }
+
+  /** Empieza un trazo sobre la foto activa; todo el trazo es un paso. */
+  beginStroke(mode: StrokeMode, radius: number, point: Point): void {
+    const photo = this.active;
+    if (!photo?.cutout) return;
+    this.remember();
+    this.lastTag = null;
+    if (!photo.corrected) this.rebuild(photo);
+    const stroke: Stroke = { mode, radius, points: [point] };
+    photo.strokes = [...photo.strokes, stroke];
+    this.stroking = photo;
+    paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
+    this.emit();
+  }
+
+  extendStroke(points: readonly Point[]): void {
+    const photo = this.stroking;
+    const last = photo?.strokes.at(-1);
+    if (!photo || !last) return;
+    const stroke: Stroke = { ...last, points: [...last.points, ...points] };
+    photo.strokes = [...photo.strokes.slice(0, -1), stroke];
+    paintStroke(
+      photo.corrected!.getContext('2d')!,
+      photo.source,
+      stroke,
+      last.points.length,
+    );
+    this.emit();
+  }
+
+  endStroke(): void {
+    this.stroking = null;
+  }
+
+  /** Descarta el trazo empezado, como si no hubiera pasado. */
+  cancelStroke(): void {
+    const photo = this.stroking;
+    if (!photo) return;
+    this.stroking = null;
+    const before = this.history.pop()?.strokes.get(photo.id);
+    this.restoreStrokes(photo, before ?? photo.strokes.slice(0, -1));
+    this.emit();
+  }
+
+  /** Saca todas las correcciones de la foto activa. */
+  resetCorrections(): void {
+    const photo = this.active;
+    if (!photo?.strokes.length) return;
+    this.remember();
+    this.lastTag = null;
+    this.stroking = null;
+    this.restoreStrokes(photo, NO_STROKES);
+    this.emit();
   }
 
   /** Quita el fondo una sola vez por foto; se procesan de a una. */
@@ -203,7 +310,11 @@ export class PhotoEditorSession {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const photo of this.photos) photo.source.close();
+    this.remover.release();
+    for (const photo of this.photos) {
+      photo.source.close();
+      release(photo);
+    }
     for (const asset of this.assets) asset.close();
     this.assets.clear();
     this.photos = [];
@@ -222,6 +333,8 @@ export class PhotoEditorSession {
       photo.bgStatus = 'done';
     } catch (error) {
       photo.bgStatus = 'error';
+      photo.bgRetry =
+        error instanceof BackgroundRemovalError && error.retryable;
       photo.bgError =
         error instanceof BackgroundRemovalError
           ? error.message
@@ -229,6 +342,34 @@ export class PhotoEditorSession {
     }
     photo.bgProgress = null;
     this.emit();
+  }
+
+  /** Volver a pedir el borrado reintenta las fotos que fallaron sin red. */
+  private resetFailed(): void {
+    for (const photo of this.targets()) {
+      if (photo.bgStatus !== 'error' || !photo.bgRetry) continue;
+      photo.bgStatus = 'idle';
+      photo.bgError = '';
+      this.jobs.delete(photo.id);
+    }
+  }
+
+  private visibleStrokes(photo: EditorPhoto): readonly Stroke[] {
+    return this.effective(photo).removeBg ? photo.strokes : NO_STROKES;
+  }
+
+  private restoreStrokes(photo: EditorPhoto, strokes: readonly Stroke[]): void {
+    if (sameStrokes(photo.strokes, strokes)) return;
+    photo.strokes = strokes;
+    if (strokes.length) this.rebuild(photo);
+    else release(photo);
+  }
+
+  private rebuild(photo: EditorPhoto): void {
+    if (!photo.corrected) {
+      photo.corrected = createCanvas(photo.source);
+    }
+    applyStrokes(photo.corrected, photo.cutout!, photo.source, photo.strokes);
   }
 
   private startRemovals(): void {
@@ -245,6 +386,7 @@ export class PhotoEditorSession {
   private remember(): void {
     this.history.push({
       settings: new Map(this.photos.map((photo) => [photo.id, photo.settings])),
+      strokes: new Map(this.photos.map((photo) => [photo.id, photo.strokes])),
       activeId: this.activeId,
       applyAll: this.applyAll,
     });

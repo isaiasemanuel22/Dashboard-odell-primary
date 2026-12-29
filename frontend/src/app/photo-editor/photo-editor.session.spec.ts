@@ -1,4 +1,4 @@
-import { BackgroundRemover, UnavailableBackgroundRemover } from './background-remover';
+import { BackgroundRemovalError, BackgroundRemover } from './background-remover';
 import { PhotoEditorSession } from './photo-editor.session';
 import { createCanvas } from './photo-files.util';
 
@@ -6,14 +6,20 @@ const bitmap = () => createImageBitmap(createCanvas({ width: 10, height: 10 }));
 
 describe('sesión del editor de fotos', () => {
   let removed = 0;
-  const remover: BackgroundRemover = {
-    remove: async () => {
+  let failure: Error | null = null;
+  class FakeRemover extends BackgroundRemover {
+    async remove(): Promise<HTMLCanvasElement> {
+      if (failure) throw failure;
       removed++;
       return createCanvas({ width: 10, height: 10 });
-    },
-  };
+    }
+  }
+  const remover = new FakeRemover();
 
-  beforeEach(() => (removed = 0));
+  beforeEach(() => {
+    removed = 0;
+    failure = null;
+  });
 
   it('combina ajustes y deshace de a un paso, con un arrastre como uno solo', async () => {
     const session = new PhotoEditorSession(remover);
@@ -71,12 +77,29 @@ describe('sesión del editor de fotos', () => {
   });
 
   it('si no se puede borrar el fondo avisa y queda apagado', async () => {
-    const session = new PhotoEditorSession(new UnavailableBackgroundRemover());
+    failure = new BackgroundRemovalError('No se encontró un producto');
+    const session = new PhotoEditorSession(remover);
     const photo = session.add('a.jpg', await bitmap());
     session.update({ removeBg: true });
     await session.ensureCutout(photo);
-    expect(photo.bgError).toBe('Todavía no está disponible');
+    expect(photo.bgError).toBe('No se encontró un producto');
     expect(session.effective(photo).removeBg).toBeFalse();
+    session.dispose();
+  });
+
+  it('si falló por la red se puede volver a intentar', async () => {
+    failure = new BackgroundRemovalError('Sin conexión', true);
+    const session = new PhotoEditorSession(remover);
+    const photo = session.add('a.jpg', await bitmap());
+    session.update({ removeBg: true });
+    await session.ensureCutout(photo);
+    expect(photo.bgStatus).toBe('error');
+
+    failure = null;
+    session.update({ removeBg: true });
+    await session.ensureCutout(photo);
+    expect(photo.bgStatus).toBe('done');
+    expect(session.effective(photo).removeBg).toBeTrue();
     session.dispose();
   });
 });

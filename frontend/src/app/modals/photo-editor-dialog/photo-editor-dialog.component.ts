@@ -13,7 +13,7 @@ import { FormDialogService } from '../form-dialog.service';
 import { guardDialogDismiss } from '../dialog-dismiss-guard';
 import { closeDialogOnNavigation } from '../unsaved-dialog-guard';
 import { confirmMobileFormDiscard } from '../../components/mobile-form-shell/confirm-mobile-form-discard';
-import { BackgroundRemover } from '../../photo-editor/background-remover';
+import { WorkerBackgroundRemover } from '../../photo-editor/background-removal/worker-background-remover';
 import { PhotoEditorComponent } from '../../photo-editor/photo-editor.component';
 import { PhotoEditorSession } from '../../photo-editor/photo-editor.session';
 import {
@@ -89,7 +89,7 @@ export class PhotoEditorDialogComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly formDialogs = inject(FormDialogService);
 
-  readonly session = new PhotoEditorSession(inject(BackgroundRemover));
+  readonly session = new PhotoEditorSession(inject(WorkerBackgroundRemover));
   error = '';
   busy = '';
   private confirming = false;

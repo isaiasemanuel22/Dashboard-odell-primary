@@ -8,6 +8,7 @@
       <button
         type="button"
         class="ed-b"
+        [hidden]="fixing"
         [class.on]="session.showOriginal"
         [attr.aria-pressed]="session.showOriginal"
         (click)="toggleOriginal()"
@@ -28,14 +29,14 @@
     <p class="ed-note ed-note--end">Sin fondo se descarga en PNG</p>
   }
 
-  <div class="ed-grp" role="group" aria-label="Ajustes de la foto">
+  <div class="ed-grp" role="group" aria-label="Ajustes de la foto" [hidden]="fixing">
     <button
       type="button"
       class="ed-b"
       data-action="remove-bg"
       [class.on]="settings.removeBg"
       [attr.aria-pressed]="settings.removeBg"
-      [disabled]="photo?.bgStatus === 'error'"
+      [disabled]="photo?.bgStatus === 'error' && !photo?.bgRetry"
       (click)="toggleRemoveBg()"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l9-11 5 4-7 8H8z" /></svg>
@@ -81,7 +82,11 @@
     <p class="ed-error" role="alert">{{ uploadError }}</p>
   }
 
-  <div class="ed-work">
+  @if (fixing) {
+    <db-photo-corrector [session]="session" (done)="stopFixing()" />
+  }
+
+  <div class="ed-work" [hidden]="fixing">
     <div class="ed-main">
       <div class="ed-area" #area>
         <div
@@ -98,6 +103,9 @@
           <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
         </div>
       </div>
+      @if (canFix) {
+        <button type="button" class="ed-b ed-fix-near" (click)="startFixing()">Corregir el borrado</button>
+      }
       <div class="ed-meta">
         <span>Arrastrá la foto para acomodarla · {{ sizeText }}</span>
         <div class="ed-grp">
@@ -121,6 +129,9 @@
             <span>Borrar fondo</span>
             <button type="button" class="ed-b ed-ib" aria-label="Quitar Borrar fondo" (click)="toggleRemoveBg()">✕</button>
           </div>
+          @if (canFix) {
+            <button type="button" class="ed-b" (click)="startFixing()">Corregir</button>
+          }
         </div>
       }
       @if (settings.background; as background) {

@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PhotoEditorSession } from './photo-editor.session';
+import { PhotoCorrectorComponent } from './photo-corrector.component';
 import { clampOffset, composePhoto, fitInside, outputSize } from './photo-composition.util';
 import {
   ACCEPTED_IMAGES,
@@ -42,6 +43,7 @@ type UploadKind = 'background' | 'logo' | 'frame';
 @Component({
   selector: 'db-photo-editor',
   standalone: true,
+  imports: [PhotoCorrectorComponent],
   templateUrl: './photo-editor.component.html',
   styleUrl: './photo-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +87,8 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   menuOpen = false;
   uploadError = '';
+  /** Foto en modo corrección. */
+  private fixingId: string | null = null;
 
   private logo: HTMLCanvasElement | null = null;
   private uploading: UploadKind = 'background';
@@ -102,7 +106,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private subscription?: Subscription;
 
   ngOnInit(): void {
-    this.subscription = this.session.changes.subscribe(() => this.refresh());
+    this.subscription = this.session.changes.subscribe(() => {
+      if (this.fixingId && !this.fixing) this.fixingId = null;
+      this.refresh();
+    });
     void loadBrandLogo().then((logo) => {
       this.logo = logo;
       this.refresh();
@@ -139,6 +146,28 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.photo ? this.session.effective(this.photo) : DEFAULT_SETTINGS;
   }
 
+  /** Solo se corrige un fondo que ya se borró. */
+  get canFix(): boolean {
+    return this.settings.removeBg && this.photo?.bgStatus === 'done';
+  }
+
+  get fixing(): boolean {
+    return this.canFix && this.fixingId === this.photo!.id;
+  }
+
+  startFixing(): void {
+    if (!this.canFix) return;
+    this.session.showOriginal = false;
+    this.menuOpen = false;
+    this.fixingId = this.photo!.id;
+    this.refresh();
+  }
+
+  stopFixing(): void {
+    this.fixingId = null;
+    this.refresh();
+  }
+
   get forcePng(): boolean {
     return needsPng(this.settings);
   }
@@ -156,11 +185,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const photo = this.photo;
     if (photo?.bgStatus !== 'working' || !photo.settings.removeBg) return '';
     const progress = photo.bgProgress;
+    if (progress?.phase !== 'download') return 'Borrando el fondo…';
     const percent =
-      progress?.phase === 'download' && progress.ratio != null
-        ? ` Preparando: ${Math.round(progress.ratio * 100)} %`
-        : '';
-    return `Borrando el fondo…${percent}`;
+      progress.ratio == null ? '' : ` ${Math.floor(Math.min(1, progress.ratio) * 100)} %`;
+    return `Preparando la herramienta…${percent}. Solo pasa la primera vez.`;
   }
 
   get cropName(): string {
@@ -342,7 +370,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const area = this.area?.nativeElement;
     const canvas = this.canvas?.nativeElement;
     const photo = this.photo;
-    if (!area || !canvas || !photo) return;
+    if (!area || !canvas || !photo || this.fixing) return;
     const view = this.view;
     const layers = this.session.showOriginal
       ? { photo: photo.source, cutout: false, settings: view, logo: null }

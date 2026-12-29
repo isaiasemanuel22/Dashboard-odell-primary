@@ -13,7 +13,7 @@ import { MobileBarComponent } from '../../components/mobile-bar/mobile-bar.compo
 import { FileUploadSession } from '../../components/dashboard-form/file-upload/file-upload.session';
 import { BreakpointService } from '../../core/services/breakpoint.service';
 import { formDialogConfig } from '../../modals/form-dialog.config';
-import { BackgroundRemover } from '../../photo-editor/background-remover';
+import { WorkerBackgroundRemover } from '../../photo-editor/background-removal/worker-background-remover';
 import { PhotoEditorComponent } from '../../photo-editor/photo-editor.component';
 import { EditorPhoto, PhotoEditorSession } from '../../photo-editor/photo-editor.session';
 import {
@@ -41,7 +41,7 @@ export class ToolsComponent implements SettingsUnsavedChanges {
   private readonly overlay = inject(Overlay);
   private readonly breakpoint = inject(BreakpointService);
 
-  readonly session = new PhotoEditorSession(inject(BackgroundRemover));
+  readonly session = new PhotoEditorSession(inject(WorkerBackgroundRemover));
   readonly drop = new FileUploadSession();
   readonly accept = ACCEPTED_IMAGES;
   /** Miniaturas por foto (object URL del archivo original). */

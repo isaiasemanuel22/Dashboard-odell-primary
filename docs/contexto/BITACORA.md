@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Editor de fotos con «Borrar fondo» y pincel (sin publicar)
+Rama: `feat/editor-fotos` · Sin cambio de esquema · Suma 44 MB (modelo ISNet) al repo
+Hecho: editor en Herramientas y en las fotos del producto (§32). «Borrar fondo» con ISNet en el navegador y pincel «Corregir» (Conservar / Borrar).
+Decisión: comparado con BiRefNet en 9 fotos (mejora 2, empeora 1 y no entra en el navegador); Isaías eligió la herramienta gratis más el pincel.
+Probado: 509 tests y build; en local a 1366 y 375 px con tiburón, tateti y Messi (mouse, zoom, dos dedos simulados, deshacer, Esc y descarga).
+Pendiente: «Guardar en un producto» contra Firebase, reemplazar o copiar una foto ya subida, un celular real y fotos de 12 MP. Características heredadas del insumo (§31), sin programar.
+
 ## 2026-12-29 · Editor de fotos: dos propuestas dibujadas (sin programar)
 Rama: solo dibujo · Lienzo, página «Editor de fotos»: `FoHerramientas` y `FoProducto`
 Hecho: pedido de Isaías: editar fotos con un texto y con botones que se combinan (borrar fondo, agregar fondo, logo abajo a la derecha, marco, recortar para). Propuesta 1: ítem Herramientas. Propuesta 2: crear/editar producto como página, con el editor adentro. Se pueden tocar.

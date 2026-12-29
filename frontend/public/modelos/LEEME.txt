@@ -1,0 +1,10 @@
+isnet-general-use-q8.onnx: modelo para quitar el fondo de las fotos (corre en el navegador).
+
+Origen: https://huggingface.co/SacredNoir/isnet-general-use-onnx
+Modelo: xuebinqin/DIS (https://github.com/xuebinqin/DIS)
+Licencia: Apache-2.0
+Tamaño: 44436071 bytes
+sha256: feed6f32a5e707ca7e939576b2d891b23fb9eb4114749657a5efc64e8651e43a
+
+Si se cambia el archivo, actualizar MODEL_BYTES y MODEL_CACHE en
+src/app/photo-editor/background-removal/model-download.ts.

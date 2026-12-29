@@ -2709,3 +2709,23 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Características».
     del insumo de la receta; un producto con características no puede ser combo ni
     pieza; las líneas viejas sin elección se conservan.
 - Se estrena con remeras; después tazas y al final impresión 3D.
+- **Corrección de Isaías (2026-12-29), sin programar:** el producto **hereda** las
+  características del insumo que usa. Puede usar una sola opción (solo talle XL) o
+  todas (S a XXL). El stock depende de la opción: puede haber 3 en XL y ninguno en
+  S. **POR DEFINIR:** si por opción se muestran las unidades terminadas, las que
+  se pueden hacer con el insumo, o ambas.
+
+## 32. Editor de fotos
+
+Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
+
+- Está en los dos lados: en Herramientas y al cargar las fotos de un producto.
+  Los botones se combinan entre sí: Borrar fondo, Agregar fondo, Agregar logo
+  (de entrada, abajo a la derecha), Agregar marco y Recortar para.
+- «Recortar para» ofrece las medidas de cada uso y deja acomodar la foto adentro.
+- «Borrar fondo» se hace gratis en el mismo dispositivo: la foto no sale a otro
+  servicio.
+- Lo borrado se corrige a mano con un pincel: «Conservar» recupera la foto
+  original y «Borrar» quita. Las correcciones son de cada foto: no se copian con
+  «Aplicar lo mismo».
+- Editar una foto escribiendo un pedido queda para una segunda etapa.
