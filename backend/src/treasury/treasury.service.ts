@@ -45,6 +45,7 @@ import {
   SupplyRepository,
   TreasuryExpenseRepository,
 } from '../store/repositories';
+import { supplyDisplayName } from '../supplies/supply-display-name.util';
 import {
   computeDebtorBalances,
   getDebtorOutstanding,
@@ -705,7 +706,9 @@ export class TreasuryService {
 
     const supplyId = current.referenceId;
     const supply = supplyId ? this.supplies.findById(supplyId) : undefined;
-    const name = supply?.name ?? (data.name ?? current.name).trim();
+    const name = supply
+      ? this.supplyName(supply)
+      : (data.name ?? current.name).trim();
     if (!name) {
       throw new BadRequestException('El nombre es obligatorio');
     }
@@ -880,7 +883,7 @@ export class TreasuryService {
         {
           direction: TreasuryMovementDirection.EXPENSE,
           category: TreasuryExpenseCategory.SUPPLY_PURCHASE,
-          name: line.supply.name,
+          name: this.supplyName(line.supply),
           quantity: line.quantity,
           unitPrice: line.unitPrice,
           amount: line.amountSpent,
@@ -966,7 +969,12 @@ export class TreasuryService {
       supply.category === SupplyCategory.RESINA
         ? 'material'
         : 'insumo';
-    return `Compra de ${kind}: ${supply.name}`;
+    return `Compra de ${kind}: ${this.supplyName(supply)}`;
+  }
+
+  private supplyName(supply: Supply): string {
+    // La columna `name` del movimiento es de 255.
+    return supplyDisplayName(supply, this.store.characteristics).slice(0, 255);
   }
 
   private parseOccurredAt(value: string): string {

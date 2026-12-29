@@ -48,6 +48,7 @@ import { buildProductStockOverview } from '../products/product-stock.util';
 import { SpoolsService } from '../spools/spools.service';
 import { applyStockChange } from '../supplies/apply-stock-change.util';
 import { supplyQuantityToGrams } from '../supplies/supply-units.util';
+import { supplyDisplayName } from '../supplies/supply-display-name.util';
 import {
   effectiveTaskPriority,
   defaultTaskMachine,
@@ -908,7 +909,7 @@ export class OrderTasksService implements OnModuleInit {
       )
       .map((supply) => ({
         id: supply.id,
-        name: supply.name,
+        name: this.supplyName(supply),
         category: supply.category,
         detail: this.supplyStockLabel(supply),
       }));
@@ -949,7 +950,7 @@ export class OrderTasksService implements OnModuleInit {
       }
       if (this.stockUnits(supply) < requirement.requiredUnits) {
         throw new BadRequestException(
-          `${supply.name} no alcanza para reemplazar ${requirement.label}`,
+          `${this.supplyName(supply)} no alcanza para reemplazar ${requirement.label}`,
         );
       }
       next.push({
@@ -1098,7 +1099,7 @@ export class OrderTasksService implements OnModuleInit {
         category: supply?.category ?? SupplyCategory.GENERAL,
         label: supply
           ? this.materialLabel(
-              supply.name,
+              this.supplyName(supply),
               supply.colorId,
               `${requiredUnits} ${supply.unit}`,
             )
@@ -1244,6 +1245,10 @@ export class OrderTasksService implements OnModuleInit {
     return [material, color?.name, amount].filter(Boolean).join(' · ');
   }
 
+  private supplyName(supply: Supply): string {
+    return supplyDisplayName(supply, this.store.characteristics);
+  }
+
   private supplyStockLabel(supply: Supply): string {
     const color = findColorById(
       this.store.generalSettings?.colors ?? [],
@@ -1365,7 +1370,7 @@ export class OrderTasksService implements OnModuleInit {
       const spools = this.previewSpools(job, supply, requirement.requiredUnits);
       lines.push({
         supplyId: supply?.id ?? null,
-        name: supply?.name ?? requirement.label,
+        name: supply ? this.supplyName(supply) : requirement.label,
         requirementLabel: supply
           ? this.consumptionRequirementLabel(supply, requirement)
           : null,
@@ -1520,7 +1525,7 @@ export class OrderTasksService implements OnModuleInit {
             line.unit,
           );
           warnings.push(
-            `${supply.name}: se descontó hasta 0 (faltaban ${missing})`,
+            `${this.supplyName(supply)}: se descontó hasta 0 (faltaban ${missing})`,
           );
         }
         const takeGrams = Math.min(grams, availableGrams);
@@ -1536,7 +1541,7 @@ export class OrderTasksService implements OnModuleInit {
             line.unit,
           );
           warnings.push(
-            `${supply.name}: se descontó hasta 0 (faltaban ${missing})`,
+            `${this.supplyName(supply)}: se descontó hasta 0 (faltaban ${missing})`,
           );
         }
         const delta = -Math.min(previous, line.quantity);

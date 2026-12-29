@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { Supply } from '../../common/interfaces';
 import { fromJson, toInputJson } from '../../prisma/json.util';
 import { normalizeSupplyCategory } from '../../supplies/supply-category.util';
@@ -20,6 +21,7 @@ export function mapSupplyFromDb(row: {
   spoolGrams?: number | null;
   colorId?: string | null;
   priceHistory?: unknown;
+  characteristics?: Prisma.JsonValue;
   updatedAt: Date;
 }): Supply {
   return {
@@ -39,6 +41,9 @@ export function mapSupplyFromDb(row: {
     spoolGrams: row.spoolGrams ?? null,
     colorId: row.colorId ?? undefined,
     priceHistory: normalizeSupplyPriceHistory(fromJson(row.priceHistory ?? [])),
+    characteristics: row.characteristics
+      ? fromJson<Supply['characteristics']>(row.characteristics)
+      : undefined,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -63,6 +68,10 @@ export function mapSupplyToDb(supply: Supply) {
     priceHistory: toInputJson(
       normalizeSupplyPriceHistory(supply.priceHistory ?? []),
     ),
+    // undefined dejaría la columna como estaba: para quitarlas va DbNull.
+    characteristics: supply.characteristics?.length
+      ? toInputJson(supply.characteristics)
+      : Prisma.DbNull,
     updatedAt: new Date(supply.updatedAt),
   };
 }

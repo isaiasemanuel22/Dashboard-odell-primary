@@ -13,7 +13,7 @@ import {
   TreasuryExpenseCategory,
 } from '../common/enums';
 import { toCents } from '../common/utils/money.util';
-import { Supply } from '../common/interfaces';
+import { Supply, SupplyCharacteristic } from '../common/interfaces';
 import {
   supplyRequiresColor,
   validateSupplyColorId,
@@ -23,7 +23,15 @@ import { PricingSyncService } from '../pricing/pricing-sync.service';
 import { StoreChangeService } from '../store/store-change.service';
 import { assignSupplyBrand } from '../store/brand-link.util';
 import { StoreService } from '../store/store.service';
-import { SupplyRepository } from '../store/repositories';
+import {
+  CharacteristicRepository,
+  SupplyRepository,
+} from '../store/repositories';
+import { StorePersistenceService } from '../store/store-persistence.service';
+import {
+  supplyCharacteristicsLabel,
+  supplyDisplayName,
+} from './supply-display-name.util';
 import { OrderTasksService } from '../print-jobs/order-tasks.service';
 import { SpoolsService } from '../spools/spools.service';
 import { applyStockChange } from './apply-stock-change.util';
@@ -38,6 +46,9 @@ import {
 } from './supply-category.util';
 import { syncSupplySupplierText } from './supplier-migration.util';
 import { SuppliesReorderService } from './supplies-reorder.service';
+
+const NOT_READY_MESSAGE =
+  'Todavía no se pueden guardar los insumos: falta actualizar la base de datos y reiniciar la app.';
 
 export interface SupplyPriceChangeRow {
   supplyId: string;
@@ -59,6 +70,8 @@ export class SuppliesService {
     private readonly orderTasks: OrderTasksService,
     private readonly pricingSync: PricingSyncService,
     private readonly reorderService: SuppliesReorderService,
+    private readonly characteristics: CharacteristicRepository,
+    private readonly persistence: StorePersistenceService,
     @Optional()
     @Inject(forwardRef(() => SpoolsService))
     private readonly spools?: SpoolsService,
@@ -70,6 +83,21 @@ export class SuppliesService {
 
   findLowStock(): Supply[] {
     return this.supplies.findLowStock();
+  }
+
+  /** Copia para la API con la etiqueta calculada (no se guarda). */
+  present(supply: Supply): Supply {
+    return {
+      ...supply,
+      characteristicsLabel: supplyCharacteristicsLabel(
+        supply,
+        this.characteristics.findAll(),
+      ),
+    };
+  }
+
+  presentAll(supplies: Supply[]): Supply[] {
+    return supplies.map((supply) => this.present(supply));
   }
 
   getReorder(now = new Date()) {
@@ -99,18 +127,54 @@ export class SuppliesService {
   }
 
   create(data: Omit<Supply, 'id' | 'updatedAt'>): Supply {
-    const normalized = this.normalizeSupply(data);
-    this.validateSupply(normalized);
-    const unitPrice = Number(normalized.unitPrice) || 0;
-    return this.supplies.create({
-      ...normalized,
-      priceHistory: appendSupplyPriceHistory([], unitPrice),
-    });
+    this.assertWritable(data.characteristics);
+    this.validateCharacteristics(data.characteristics);
+    return this.insert(this.prepare(data));
+  }
+
+  /** Un insumo por ítem («Cargar varios», §31): se crean todos o ninguno. */
+  createBatch(
+    base: Omit<Supply, 'id' | 'updatedAt' | 'quantity' | 'characteristics'>,
+    items: { quantity: number; characteristics: SupplyCharacteristic[] }[],
+  ): Supply[] {
+    this.assertWritable(items.flatMap((item) => item.characteristics));
+    const seen = new Set<string>();
+    for (const item of items) {
+      this.validateCharacteristics(item.characteristics);
+      const key = item.characteristics
+        .map((value) => `${value.characteristicId}:${value.optionId}`)
+        .sort()
+        .join('|');
+      if (seen.has(key)) {
+        throw new BadRequestException(
+          'Hay dos insumos con las mismas características',
+        );
+      }
+      seen.add(key);
+    }
+    // Se arman y validan todos antes de crear el primero.
+    const prepared = items.map((item) =>
+      this.prepare({
+        ...base,
+        quantity: item.quantity,
+        characteristics: item.characteristics,
+      }),
+    );
+    return prepared.map((data) => this.insert(data));
   }
 
   update(id: string, data: Partial<Omit<Supply, 'id'>>): Supply {
     const existing = this.findOne(id);
-    const merged = this.normalizeSupply({ ...existing, ...data });
+    this.assertWritable(data.characteristics);
+    // Omitidas no cambian (ni se vuelven a validar); [] las quita.
+    if (data.characteristics != null) {
+      this.validateCharacteristics(data.characteristics);
+    }
+    const merged = this.normalizeSupply({
+      ...existing,
+      ...data,
+      characteristics: data.characteristics ?? existing.characteristics,
+    });
     this.validateSupply(merged);
 
     if (
@@ -298,7 +362,7 @@ export class SuppliesService {
 
       rows.push({
         supplyId: supply.id,
-        name: supply.name,
+        name: supplyDisplayName(supply, this.characteristics.findAll()),
         unit: supply.unit,
         priceBefore,
         priceNow,
@@ -321,6 +385,7 @@ export class SuppliesService {
       throw new NotFoundException(`Insumo ${id} no encontrado`);
     }
     const supply = this.supplies.findById(id)!;
+    const name = supplyDisplayName(supply, this.characteristics.findAll());
 
     if (
       this.store.spools.some(
@@ -328,7 +393,7 @@ export class SuppliesService {
       )
     ) {
       throw new BadRequestException(
-        `No se puede eliminar «${supply.name}»: tiene bobinas abiertas. Terminá o quitá las bobinas primero.`,
+        `No se puede eliminar «${name}»: tiene bobinas abiertas. Terminá o quitá las bobinas primero.`,
       );
     }
 
@@ -339,7 +404,7 @@ export class SuppliesService {
     );
     if (productsUsing > 0) {
       throw new BadRequestException(
-        `No se puede eliminar «${supply.name}»: lo usan ${productsUsing} ${productsUsing === 1 ? 'producto' : 'productos'}. Sacalo de esos productos primero.`,
+        `No se puede eliminar «${name}»: lo usan ${productsUsing} ${productsUsing === 1 ? 'producto' : 'productos'}. Sacalo de esos productos primero.`,
       );
     }
 
@@ -352,11 +417,67 @@ export class SuppliesService {
       )
     ) {
       throw new BadRequestException(
-        `No se puede eliminar «${supply.name}»: tiene compras registradas en Tesorería. Eliminá o anulá esas compras primero.`,
+        `No se puede eliminar «${name}»: tiene compras registradas en Tesorería. Eliminá o anulá esas compras primero.`,
       );
     }
 
     this.supplies.remove(id);
+  }
+
+  private prepare(
+    data: Omit<Supply, 'id' | 'updatedAt'>,
+  ): Omit<Supply, 'id' | 'updatedAt'> {
+    const normalized = this.normalizeSupply(data);
+    this.validateSupply(normalized);
+    return normalized;
+  }
+
+  private insert(data: Omit<Supply, 'id' | 'updatedAt'>): Supply {
+    return this.supplies.create({
+      ...data,
+      priceHistory: appendSupplyPriceHistory([], Number(data.unitPrice) || 0),
+    });
+  }
+
+  /** Sin la columna (o la tabla) nueva los insumos se leen pero no se editan. */
+  private assertWritable(characteristics?: SupplyCharacteristic[]): void {
+    if (
+      !this.persistence.isCollectionAvailable('supplies') ||
+      (characteristics?.length &&
+        !this.persistence.isCollectionAvailable('characteristics'))
+    ) {
+      throw new BadRequestException(NOT_READY_MESSAGE);
+    }
+  }
+
+  private validateCharacteristics(values?: SupplyCharacteristic[]): void {
+    const seen = new Set<string>();
+    for (const value of values ?? []) {
+      const characteristic = this.characteristics.findById(
+        value.characteristicId,
+      );
+      if (!characteristic) {
+        throw new BadRequestException('La característica no existe');
+      }
+      if (!characteristic.forSupplies) {
+        throw new BadRequestException(
+          `«${characteristic.name}» no se usa en insumos`,
+        );
+      }
+      if (
+        !characteristic.options.some((option) => option.id === value.optionId)
+      ) {
+        throw new BadRequestException(
+          `La opción elegida de «${characteristic.name}» no existe`,
+        );
+      }
+      if (seen.has(characteristic.id)) {
+        throw new BadRequestException(
+          `Elegí una sola opción de «${characteristic.name}»`,
+        );
+      }
+      seen.add(characteristic.id);
+    }
   }
 
   private resolvePriceBefore(
@@ -466,6 +587,12 @@ export class SuppliesService {
             : undefined,
       colorId: data.colorId,
       priceHistory: normalizeSupplyPriceHistory(data.priceHistory),
+      characteristics: data.characteristics?.length
+        ? data.characteristics.map(({ characteristicId, optionId }) => ({
+            characteristicId,
+            optionId,
+          }))
+        : undefined,
     };
     assignSupplyBrand(this.store, supply as Supply);
     if (supply.supplierId) {

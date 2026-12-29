@@ -28,6 +28,7 @@ async function main(): Promise<void> {
       prisma.category.deleteMany(),
       prisma.customer.deleteMany(),
       prisma.supply.deleteMany(),
+      prisma.characteristic.deleteMany(),
       prisma.impreso.deleteMany(),
       prisma.appSettings.deleteMany(),
     ]);

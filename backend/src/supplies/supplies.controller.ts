@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { SupplyCategory } from '../common/enums';
 import {
+  BatchSuppliesDto,
   CreateSupplyDto,
   SupplyDefaultPriceDto,
   UpdateSupplyDto,
@@ -22,12 +23,14 @@ export class SuppliesController {
 
   @Get()
   findAll(@Query('category') category?: SupplyCategory) {
-    return this.suppliesService.findAll(category);
+    return this.suppliesService.presentAll(
+      this.suppliesService.findAll(category),
+    );
   }
 
   @Get('low-stock')
   findLowStock() {
-    return this.suppliesService.findLowStock();
+    return this.suppliesService.presentAll(this.suppliesService.findLowStock());
   }
 
   @Get('price-changes')
@@ -58,17 +61,28 @@ export class SuppliesController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.suppliesService.findOne(id);
+    return this.suppliesService.present(this.suppliesService.findOne(id));
   }
 
   @Post()
   create(@Body() data: CreateSupplyDto) {
-    return this.suppliesService.create(data as never);
+    return this.suppliesService.present(
+      this.suppliesService.create(data as never),
+    );
+  }
+
+  @Post('batch')
+  createBatch(@Body() data: BatchSuppliesDto) {
+    return this.suppliesService.presentAll(
+      this.suppliesService.createBatch(data.base as never, data.items),
+    );
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() data: UpdateSupplyDto) {
-    return this.suppliesService.update(id, data as never);
+    return this.suppliesService.present(
+      this.suppliesService.update(id, data as never),
+    );
   }
 
   @Delete(':id')

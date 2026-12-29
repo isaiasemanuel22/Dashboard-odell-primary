@@ -102,6 +102,14 @@ const PATH_RULES: PathRule[] = [
     },
   },
   {
+    matches: (path) => path.includes('/characteristics'),
+    meta: {
+      collections: ['characteristics'],
+      scopes: ['settings', 'supplies'],
+      entity: 'settings',
+    },
+  },
+  {
     matches: (path) => path.includes('/chats'),
     meta: {
       collections: ['chatConversations', 'chatMessages'],

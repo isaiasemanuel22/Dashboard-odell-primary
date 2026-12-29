@@ -2,6 +2,7 @@ import {
   Brand,
   CalendarEntry,
   Category,
+  Characteristic,
   ChatConversation,
   ChatMessage,
   Customer,
@@ -28,6 +29,7 @@ export interface StoreState {
   supplies: Supply[];
   impresos: Impreso[];
   categories: Category[];
+  characteristics?: Characteristic[];
   products: Product[];
   customers: Customer[];
   orders: Order[];

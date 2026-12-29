@@ -15,8 +15,10 @@ import {
   MaxLength,
   Max,
   Min,
+  IsDefined,
+  ArrayMinSize,
 } from 'class-validator';
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType, OmitType } from '@nestjs/mapped-types';
 import {
   FilamentType,
   PaperType,
@@ -530,6 +532,16 @@ export class SupplyDefaultPriceDto {
   resinType?: string;
 }
 
+export class SupplyCharacteristicDto {
+  @IsString()
+  @MaxLength(64)
+  characteristicId!: string;
+
+  @IsString()
+  @MaxLength(64)
+  optionId!: string;
+}
+
 export class CreateSupplyDto {
   @IsString()
   @MaxLength(255)
@@ -593,9 +605,45 @@ export class CreateSupplyDto {
   @IsString()
   @MaxLength(64)
   colorId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SupplyCharacteristicDto)
+  characteristics?: SupplyCharacteristicDto[];
 }
 
 export class UpdateSupplyDto extends PartialType(CreateSupplyDto) {}
+
+export class BatchSupplyBaseDto extends OmitType(CreateSupplyDto, [
+  'quantity',
+  'characteristics',
+]) {}
+
+export class BatchSupplyItemDto {
+  @IsNumber()
+  @Min(0)
+  quantity!: number;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SupplyCharacteristicDto)
+  characteristics!: SupplyCharacteristicDto[];
+}
+
+export class BatchSuppliesDto {
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => BatchSupplyBaseDto)
+  base!: BatchSupplyBaseDto;
+
+  @IsArray()
+  @ArrayMinSize(2, { message: 'Cargá al menos 2 insumos' })
+  @ArrayMaxSize(50, { message: 'Podés cargar hasta 50 insumos por vez' })
+  @ValidateNested({ each: true })
+  @Type(() => BatchSupplyItemDto)
+  items!: BatchSupplyItemDto[];
+}
 
 export class ResetDatabaseDto {
   @IsString()

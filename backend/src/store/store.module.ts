@@ -2,6 +2,7 @@ import { forwardRef, Global, Module } from '@nestjs/common';
 import { RealtimeModule } from '../realtime/realtime.module';
 import {
   CategoryRepository,
+  CharacteristicRepository,
   ChatRepository,
   CustomerRepository,
   FairRepository,
@@ -33,6 +34,7 @@ import { StoreService } from './store.service';
     ProductRepository,
     RetailSaleRepository,
     CategoryRepository,
+    CharacteristicRepository,
     SupplyRepository,
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,
@@ -50,6 +52,7 @@ import { StoreService } from './store.service';
     ProductRepository,
     RetailSaleRepository,
     CategoryRepository,
+    CharacteristicRepository,
     SupplyRepository,
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,

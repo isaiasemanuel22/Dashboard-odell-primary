@@ -3,6 +3,7 @@ import {
   Brand,
   CalendarEntry,
   Category,
+  Characteristic,
   ChatConversation,
   ChatMessage,
   Customer,
@@ -36,6 +37,7 @@ export class StoreService {
   supplies: Supply[] = [];
   impresos: Impreso[] = [];
   categories: Category[] = [];
+  characteristics: Characteristic[] = [];
   products: Product[] = [];
   customers: Customer[] = [];
   orders: Order[] = [];
@@ -79,6 +81,7 @@ export class StoreService {
     this.supplies = state.supplies;
     this.impresos = state.impresos;
     this.categories = state.categories;
+    this.characteristics = state.characteristics ?? [];
     this.products = state.products;
     this.customers = state.customers;
     this.orders = state.orders;
@@ -105,6 +108,7 @@ export class StoreService {
       supplies: this.supplies,
       impresos: this.impresos,
       categories: this.categories,
+      characteristics: this.characteristics,
       products: this.products,
       customers: this.customers,
       orders: this.orders,

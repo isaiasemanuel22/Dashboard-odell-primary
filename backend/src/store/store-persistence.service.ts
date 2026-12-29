@@ -25,6 +25,8 @@ import {
   mapCalendarEntryToDb,
   mapCategoryFromDb,
   mapCategoryToDb,
+  mapCharacteristicFromDb,
+  mapCharacteristicToDb,
   mapChatConversationFromDb,
   mapChatConversationToDb,
   mapChatMessageFromDb,
@@ -140,6 +142,8 @@ export class StorePersistenceService
         // Marca la tabla de vínculos como no disponible si falta.
         await this.loadTiendanubeLinks();
         await this.loadTiendanubeCategoryLinks();
+        await this.loadCharacteristics();
+        await this.loadSupplies();
         if (this.config.autoSeed) {
           this.logger.log('Base de datos vacía: cargando datos iniciales…');
           this.store.applySeed();
@@ -457,6 +461,52 @@ export class StorePersistenceService
     }
   }
 
+  private async loadCharacteristics() {
+    try {
+      return await this.db.characteristic.findMany({
+        // El orden de la colección define el de la etiqueta del insumo.
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+    } catch (error) {
+      this.noteLoadFailure('characteristics', 'las características', error);
+      return [];
+    }
+  }
+
+  /**
+   * Sin la columna `characteristics` (falta el db push) se leen las columnas
+   * viejas para que la app funcione, pero los insumos no se guardan.
+   */
+  private async loadSupplies() {
+    try {
+      return await this.db.supply.findMany();
+    } catch (error) {
+      const rows = await this.db.supply.findMany({
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          filamentType: true,
+          resinType: true,
+          brandId: true,
+          unit: true,
+          quantity: true,
+          minStock: true,
+          unitPrice: true,
+          priceFromSettings: true,
+          supplier: true,
+          supplierId: true,
+          spoolGrams: true,
+          colorId: true,
+          priceHistory: true,
+          updatedAt: true,
+        },
+      });
+      this.noteLoadFailure('supplies', 'los insumos completos', error);
+      return rows.map((row) => ({ ...row, characteristics: null }));
+    }
+  }
+
   private async loadState(): Promise<StoreState> {
     const [
       settingsRow,
@@ -480,13 +530,14 @@ export class StorePersistenceService
       chatMessages,
       tiendanubeLinks,
       tiendanubeCategoryLinks,
+      characteristics,
     ] = await Promise.all([
       this.db.appSettings.findUnique({ where: { id: 1 } }),
       this.db.brand.findMany(),
       this.loadCategories(),
       this.db.customer.findMany(),
       this.db.product.findMany(),
-      this.db.supply.findMany(),
+      this.loadSupplies(),
       this.db.impreso.findMany(),
       this.db.order.findMany({
         include: { items: { orderBy: { sortIndex: 'asc' } } },
@@ -508,6 +559,7 @@ export class StorePersistenceService
       this.loadChatMessages(),
       this.loadTiendanubeLinks(),
       this.loadTiendanubeCategoryLinks(),
+      this.loadCharacteristics(),
     ]);
 
     if (!settingsRow) {
@@ -518,6 +570,9 @@ export class StorePersistenceService
       generalSettings: mapSettingsFromDb(settingsRow),
       brands: brands.map((row) => mapBrandFromDb(row)),
       categories: categories.map((row) => mapCategoryFromDb(row)),
+      characteristics: characteristics.map((row) =>
+        mapCharacteristicFromDb(row),
+      ),
       customers: customers.map((row) => mapCustomerFromDb(row)),
       products: resolveAllProductComponents(
         products.map((row) => mapProductFromDb(row)),
@@ -590,6 +645,20 @@ export class StorePersistenceService
                 where: { id: row.id },
                 create: mapCategoryToDb(row),
                 update: mapCategoryToDb(row),
+              }),
+          );
+        }
+        if (dirty.has('characteristics')) {
+          await this.syncCollection(
+            tx,
+            state.characteristics ?? [],
+            (ids) =>
+              tx.characteristic.deleteMany({ where: { id: { notIn: ids } } }),
+            (row) =>
+              tx.characteristic.upsert({
+                where: { id: row.id },
+                create: mapCharacteristicToDb(row),
+                update: mapCharacteristicToDb(row),
               }),
           );
         }

@@ -1,3 +1,5 @@
+import { StoreService } from './store.service';
+import { Logger } from '@nestjs/common';
 import { StorePersistenceService } from './store-persistence.service';
 import { ALL_STORE_COLLECTIONS, StoreCollection } from './store.collections';
 
@@ -161,5 +163,90 @@ describe('StorePersistenceService con una colección que no cargó', () => {
     expect($transaction).toHaveBeenCalledWith(expect.any(Function), {
       timeout: 30_000,
     });
+  });
+});
+
+describe('Características sin tabla o sin columna en la base', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  async function boot(missingPart: 'table' | 'column') {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const writes: string[] = [];
+    const row = {
+      id: 'sup-1',
+      name: 'Remera',
+      category: 'estampado',
+      unit: 'u',
+      quantity: 1,
+      minStock: 0,
+      unitPrice: 1,
+      priceFromSettings: false,
+      filamentType: null,
+      resinType: null,
+      supplier: null,
+      priceHistory: [],
+      updatedAt: new Date(),
+    };
+    const missing = () => Promise.reject(new Error('missing'));
+    const model = (name: string) => ({
+      findMany: (args?: { select?: unknown }) => {
+        if (name === 'characteristic' && missingPart === 'table') {
+          return missing();
+        }
+        if (name !== 'supply') return Promise.resolve([]);
+        if (missingPart === 'column' && !args?.select) return missing();
+        return Promise.resolve([row]);
+      },
+      findUnique: () => Promise.resolve(null),
+      count: () => Promise.resolve(name === 'supply' ? 1 : 0),
+      deleteMany: () => {
+        writes.push(name);
+        return Promise.resolve();
+      },
+      upsert: () => {
+        writes.push(name);
+        return Promise.resolve();
+      },
+    });
+    const tx = new Proxy({}, { get: (_t, name: string) => model(name) });
+    const prisma = new Proxy(
+      {
+        $transaction: (run: (client: unknown) => Promise<void>) => run(tx),
+      },
+      {
+        get: (target, name: string) =>
+          (target as Record<string, unknown>)[name] ?? model(name),
+      },
+    );
+    const store = new StoreService();
+    const persistence = new StorePersistenceService(
+      { $connect: () => Promise.resolve(), prisma } as never,
+      store,
+      { databaseUrl: 'mysql://x', requireDatabase: true } as never,
+    );
+    await persistence.onModuleInit();
+    await persistence.persistAndConfirm(['characteristics', 'supplies']);
+    return { persistence, writes };
+  }
+
+  it('sin la tabla arranca y no la guarda', async () => {
+    const { persistence, writes } = await boot('table');
+    expect(persistence.isCollectionAvailable('characteristics')).toBe(false);
+    expect(persistence.isCollectionAvailable('supplies')).toBe(true);
+    expect(writes).not.toContain('characteristic');
+    expect(writes).toContain('supply');
+  });
+
+  it('sin la columna lee los insumos y no los guarda', async () => {
+    const { persistence, writes } = await boot('column');
+    const rows = await (
+      persistence as unknown as {
+        loadSupplies: () => Promise<{ name: string }[]>;
+      }
+    ).loadSupplies();
+    expect(rows.map((item) => item.name)).toEqual(['Remera']);
+    expect(persistence.isCollectionAvailable('supplies')).toBe(false);
+    expect(writes).not.toContain('supply');
   });
 });

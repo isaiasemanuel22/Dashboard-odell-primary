@@ -288,6 +288,28 @@ export interface SupplyPriceHistoryEntry {
   unitPrice: number;
 }
 
+export interface CharacteristicOption {
+  id: string;
+  label: string;
+}
+
+/** Característica de productos e insumos (Talle, Tela…), §31. */
+export interface Characteristic {
+  id: string;
+  name: string;
+  /** En el orden elegido. */
+  options: CharacteristicOption[];
+  forSupplies: boolean;
+  forProducts: boolean;
+  chosenOnSale: boolean;
+  createdAt: string;
+}
+
+export interface SupplyCharacteristic {
+  characteristicId: string;
+  optionId: string;
+}
+
 export interface Supply {
   id: string;
   name: string;
@@ -311,6 +333,10 @@ export interface Supply {
   colorId?: string;
   /** Historial del precio unitario (precio NUEVO en cada cambio). Máx. 50. */
   priceHistory?: SupplyPriceHistoryEntry[];
+  /** Una opción por característica (§31). */
+  characteristics?: SupplyCharacteristic[];
+  /** Solo en las respuestas de la API: nunca se guarda. */
+  characteristicsLabel?: string;
   updatedAt: string;
 }
 

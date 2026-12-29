@@ -3,15 +3,18 @@ import {
   ProductType,
   SupplyCategory,
 } from '../common/enums';
-import { Product, Supply } from '../common/interfaces';
+import { Characteristic, Product, Supply } from '../common/interfaces';
 import { DEFAULT_COLOR_CATALOG } from '../store/default-colors.seed';
 import { StoreService } from '../store/store.service';
-import { SupplyRepository } from '../store/repositories';
+import {
+  CharacteristicRepository,
+  SupplyRepository,
+} from '../store/repositories';
 import { MAX_SUPPLY_PRICE_HISTORY } from './supply-price-history.util';
 import { SuppliesService } from './supplies.service';
 
 describe('SuppliesService', () => {
-  function createService(store: StoreService) {
+  function createService(store: StoreService, unavailable: string[] = []) {
     return new SuppliesService(
       new SupplyRepository(store),
       store,
@@ -23,6 +26,10 @@ describe('SuppliesService', () => {
       } as never,
       { syncAllProductsAndOrders: jest.fn() } as never,
       { getReorder: jest.fn(), computeRows: jest.fn(() => []) } as never,
+      new CharacteristicRepository(store),
+      {
+        isCollectionAvailable: (name: string) => !unavailable.includes(name),
+      } as never,
       undefined,
     );
   }
@@ -214,6 +221,8 @@ describe('SuppliesService', () => {
       orderTasks as never,
       { syncAllProductsAndOrders: jest.fn() } as never,
       { getReorder: jest.fn(), computeRows: jest.fn(() => []) } as never,
+      new CharacteristicRepository(store),
+      { isCollectionAvailable: () => true } as never,
       undefined,
     );
 
@@ -314,6 +323,169 @@ describe('SuppliesService', () => {
       seed(store, [baseSupply()], [product]);
       const service = createService(store);
       expect(() => service.remove('sup-1')).toThrow(/lo usan 1 producto/);
+    });
+  });
+
+  describe('características', () => {
+    const talle: Characteristic = {
+      id: 'chr-1',
+      name: 'Talle',
+      options: [
+        { id: 'opt-s', label: 'S' },
+        { id: 'opt-m', label: 'M' },
+      ],
+      forSupplies: true,
+      forProducts: false,
+      chosenOnSale: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const tela: Characteristic = {
+      ...talle,
+      id: 'chr-2',
+      name: 'Tela',
+      options: [{ id: 'opt-a', label: 'Algodón' }],
+    };
+    const value = (characteristicId: string, optionId: string) => ({
+      characteristicId,
+      optionId,
+    });
+    const base = {
+      name: 'Remera lisa',
+      category: SupplyCategory.ESTAMPADO,
+      unit: 'u',
+      minStock: 0,
+      unitPrice: 3000,
+      priceFromSettings: false,
+      colorId,
+    };
+
+    function setup(supplies: Supply[] = [], unavailable: string[] = []) {
+      const store = new StoreService();
+      seed(store, supplies);
+      store.characteristics = [talle, tela];
+      return { store, service: createService(store, unavailable) };
+    }
+
+    it('guarda al crear y calcula la etiqueta en el orden de la colección', () => {
+      const { store, service } = setup();
+      const created = service.create({
+        ...base,
+        quantity: 1,
+        characteristics: [value('chr-2', 'opt-a'), value('chr-1', 'opt-m')],
+      });
+      expect(created.characteristics).toHaveLength(2);
+      expect(service.present(created).characteristicsLabel).toBe('M · Algodón');
+      expect(store.supplies[0].characteristicsLabel).toBeUndefined();
+
+      talle.options[1].label = 'Mediano';
+      expect(service.present(created).characteristicsLabel).toBe(
+        'Mediano · Algodón',
+      );
+      talle.options[1].label = 'M';
+    });
+
+    it('editar sin mandarlas las conserva y [] las quita', () => {
+      const { store, service } = setup([
+        baseSupply({ characteristics: [value('chr-1', 'opt-s')] }),
+      ]);
+      expect(service.update('sup-1', { minStock: 5 }).characteristics).toEqual([
+        value('chr-1', 'opt-s'),
+      ]);
+      expect(
+        service.update('sup-1', { characteristics: undefined, quantity: 3 })
+          .characteristics,
+      ).toEqual([value('chr-1', 'opt-s')]);
+      service.update('sup-1', { characteristics: [] });
+      expect(store.supplies[0].characteristics).toBeUndefined();
+    });
+
+    it('editar sin mandarlas no revalida las guardadas', () => {
+      const { service } = setup([
+        baseSupply({ characteristics: [value('chr-9', 'x')] }),
+      ]);
+      expect(() => service.update('sup-1', { minStock: 1 })).not.toThrow();
+    });
+
+    it.each([
+      [[value('chr-9', 'opt-s')], /no existe/],
+      [[value('chr-1', 'opt-x')], /no existe/],
+      [[value('chr-1', 'opt-s'), value('chr-1', 'opt-m')], /una sola opción/],
+    ])('rechaza características inválidas %#', (characteristics, message) => {
+      const { store, service } = setup([baseSupply()]);
+      expect(() =>
+        service.create({ ...base, quantity: 1, characteristics }),
+      ).toThrow(message);
+      expect(() => service.update('sup-1', { characteristics })).toThrow(
+        message,
+      );
+      expect(store.supplies).toHaveLength(1);
+      expect(store.supplies[0].characteristics).toBeUndefined();
+    });
+
+    it('rechaza una característica que no es de insumos', () => {
+      const { store, service } = setup();
+      store.characteristics = [{ ...talle, forSupplies: false }];
+      expect(() =>
+        service.create({
+          ...base,
+          quantity: 1,
+          characteristics: [value('chr-1', 'opt-s')],
+        }),
+      ).toThrow(/no se usa en insumos/);
+    });
+
+    it('carga varios', () => {
+      const { store, service } = setup();
+      const created = service.createBatch(base, [
+        { quantity: 2, characteristics: [value('chr-1', 'opt-s')] },
+        { quantity: 4, characteristics: [value('chr-1', 'opt-m')] },
+      ]);
+      expect(created.map((item) => item.quantity)).toEqual([2, 4]);
+      expect(new Set(store.supplies.map((item) => item.id)).size).toBe(2);
+      expect(created[0].priceHistory).toHaveLength(1);
+    });
+
+    it('carga varios: si uno falla no crea ninguno', () => {
+      const { store, service } = setup();
+      const ok = { quantity: 1, characteristics: [value('chr-1', 'opt-s')] };
+      expect(() =>
+        service.createBatch(base, [
+          ok,
+          { quantity: 1, characteristics: [value('chr-1', 'opt-x')] },
+        ]),
+      ).toThrow(/no existe/);
+      expect(() => service.createBatch(base, [ok, { ...ok }])).toThrow(
+        /mismas características/,
+      );
+      expect(() =>
+        service.createBatch(base, [
+          ok,
+          { quantity: -1, characteristics: [value('chr-1', 'opt-m')] },
+        ]),
+      ).toThrow(/negativa/);
+      expect(store.supplies).toHaveLength(0);
+    });
+
+    it('sin la columna en la base no deja crear ni editar', () => {
+      const { service } = setup([baseSupply()], ['supplies']);
+      expect(() => service.create({ ...base, quantity: 1 })).toThrow(
+        /actualizar la base/,
+      );
+      expect(() => service.createBatch(base, [])).toThrow(/actualizar la base/);
+      expect(() => service.update('sup-1', { minStock: 1 })).toThrow(
+        /actualizar la base/,
+      );
+    });
+
+    it('nombra al insumo con sus características al no poder borrarlo', () => {
+      const { store, service } = setup([
+        baseSupply({ characteristics: [value('chr-1', 'opt-s')] }),
+      ]);
+      store.treasuryExpenses.push({
+        category: 'supply_purchase' as never,
+        referenceId: 'sup-1',
+      } as never);
+      expect(() => service.remove('sup-1')).toThrow(/«Vinilo · S»/);
     });
   });
 });

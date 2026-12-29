@@ -3,6 +3,7 @@ export * from './tiendanube-category-link.mapper';
 export * from './settings.mapper';
 export * from './brand.mapper';
 export * from './category.mapper';
+export * from './characteristic.mapper';
 export * from './customer.mapper';
 export * from './product.mapper';
 export * from './supply.mapper';

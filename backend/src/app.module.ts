@@ -3,6 +3,7 @@ import { AppConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
 import { BrandsModule } from './brands/brands.module';
 import { CategoriesModule } from './categories/categories.module';
+import { CharacteristicsModule } from './characteristics/characteristics.module';
 import { CustomersModule } from './customers/customers.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ImpresosModule } from './impresos/impresos.module';
@@ -49,6 +50,7 @@ import { TiendanubeModule } from './tiendanube/tiendanube.module';
     ProductsModule,
     BrandsModule,
     CategoriesModule,
+    CharacteristicsModule,
     SettingsModule,
     SuppliesModule,
     SuppliersModule,

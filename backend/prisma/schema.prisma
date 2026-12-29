@@ -151,6 +151,20 @@ model TiendanubeCategoryLink {
   @@map("tiendanube_category_links")
 }
 
+/// Característica de productos e insumos (§31).
+model Characteristic {
+  id           String   @id @db.VarChar(64)
+  name         String   @db.VarChar(255)
+  /** [{ id, label }] en orden. */
+  options      Json
+  forSupplies  Boolean  @map("for_supplies")
+  forProducts  Boolean  @map("for_products")
+  chosenOnSale Boolean  @map("chosen_on_sale")
+  createdAt    DateTime @map("created_at")
+
+  @@map("characteristics")
+}
+
 model Supply {
   id                String   @id @db.VarChar(64)
   name              String   @db.VarChar(255)
@@ -168,6 +182,8 @@ model Supply {
   spoolGrams        Int?     @map("spool_grams")
   colorId           String?  @map("color_id") @db.VarChar(64)
   priceHistory      Json     @default("[]") @map("price_history")
+  /** [{ characteristicId, optionId }] (§31). */
+  characteristics   Json?
   updatedAt         DateTime @map("updated_at")
 
   @@index([supplierId])

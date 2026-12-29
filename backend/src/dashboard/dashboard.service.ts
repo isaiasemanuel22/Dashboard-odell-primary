@@ -26,6 +26,7 @@ import { SalesService } from '../sales/sales.service';
 import { isRevenueOrder, resolveOrderSoldAt } from '../sales/sales-order.util';
 import { ProductsService } from '../products/products.service';
 import { StoreService } from '../store/store.service';
+import { supplyDisplayName } from '../supplies/supply-display-name.util';
 import { TreasuryService } from '../treasury/treasury.service';
 import { computeDebtorBalances } from '../treasury/treasury-debtor.util';
 import { productSalePrice } from '../common/utils/product-discount.util';
@@ -147,7 +148,7 @@ export class DashboardService {
       .filter((supply) => supply.quantity <= supply.minStock)
       .map((supply) => ({
         id: supply.id,
-        name: supply.name,
+        name: supplyDisplayName(supply, this.store.characteristics),
         quantity: supply.quantity,
         unit: supply.unit,
         minStock: supply.minStock,

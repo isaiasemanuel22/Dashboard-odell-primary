@@ -8,6 +8,7 @@ import {
   calendarDaysBetween,
   computeOrderByDate,
 } from './business-days.util';
+import { supplyDisplayName } from './supply-display-name.util';
 import {
   gramsToSupplyQuantity,
   resolveSpoolGrams,
@@ -177,7 +178,7 @@ export class SuppliesReorderService {
 
       rows.push({
         supplyId: supply.id,
-        name: supply.name,
+        name: supplyDisplayName(supply, this.store.characteristics),
         unit: supply.unit,
         stock,
         weeklyConsumption,
