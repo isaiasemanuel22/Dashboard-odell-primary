@@ -324,7 +324,15 @@ export function resolveSelection(
   line: number,
 ): SelectedCharacteristic[] | undefined {
   const result: SelectedCharacteristic[] = [];
-  for (const config of product.characteristics ?? []) {
+  // El orden de Ajustes, con Color al final: el nombre sale igual en todos lados.
+  const position = (id: string) => {
+    const index = context.characteristics.findIndex((item) => item.id === id);
+    return index < 0 ? context.characteristics.length : index;
+  };
+  const configs = [...(product.characteristics ?? [])].sort(
+    (a, b) => position(a.characteristicId) - position(b.characteristicId),
+  );
+  for (const config of configs) {
     const id = config.characteristicId;
     if (!isChosenOnSale(id, context)) continue;
     const name = characteristicName(id, context);

@@ -240,6 +240,33 @@ describe('product-variants.util', () => {
     );
   });
 
+  it('guarda lo elegido en el orden de Ajustes, con Color al final', () => {
+    const selection = resolveSelection(
+      {
+        name: 'Remera',
+        characteristics: [
+          config[1],
+          { ...config[2], optionIds: ['peinado'] },
+          { ...config[0], optionIds: ['M'] },
+        ],
+      },
+      [],
+      {
+        ...context,
+        characteristics: context.characteristics.map((item) => ({
+          ...item,
+          chosenOnSale: true,
+        })),
+      },
+      1,
+    );
+    expect(selection?.map((item) => item.label)).toEqual([
+      'M',
+      'peinado',
+      'Negro',
+    ]);
+  });
+
   it('mueve la celda elegida; sin elección usa las disponibles en orden', () => {
     const product: VariantProduct = {
       characteristics: config,
