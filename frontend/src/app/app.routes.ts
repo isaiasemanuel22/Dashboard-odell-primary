@@ -239,6 +239,14 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'caracteristicas',
+            canDeactivate: [settingsUnsavedChangesGuard],
+            loadComponent: () =>
+              import('./pages/settings/characteristics-settings/characteristics-settings.component').then(
+                (m) => m.CharacteristicsSettingsComponent,
+              ),
+          },
+          {
             path: 'proveedores',
             loadComponent: () =>
               import('./pages/settings/supplier-settings/supplier-settings.component').then(

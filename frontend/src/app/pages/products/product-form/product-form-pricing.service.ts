@@ -63,6 +63,7 @@ import {
   isFormResina,
   usesFormPieceAssembly,
 } from './product-form.view-model';
+import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
 
 export interface ProductFormPricingContext {
   form: ProductFormGroup;
@@ -887,8 +888,10 @@ export class ProductFormPricingService {
     const errorPercent = this.errorMarginPercent();
     const labor = Math.max(0, Number(this.costBreakdown?.laborCost) || 0);
     const supplies = this.suppliesSignal();
-    const supplyName = (id: string) =>
-      supplies.find((item) => item.id === id)?.name ?? 'Insumo';
+    const supplyName = (id: string) => {
+      const found = supplies.find((item) => item.id === id);
+      return found ? supplyDisplayName(found) : 'Insumo';
+    };
 
     let pieces: PriceRowPiece[] = [];
     let process: Parameters<typeof buildPriceRows>[0]['process'] = null;

@@ -1,0 +1,79 @@
+<section class="car" aria-labelledby="supply-characteristics-title">
+  <div class="car__head">
+    <h3 id="supply-characteristics-title">Características</h3>
+    <db-button
+      data-discard-safe
+      label="+ Agregar característica"
+      variant="primary-outline"
+      format="solid"
+      buttonType="button"
+      (clicked)="add.emit()"
+    />
+  </div>
+
+  @if (!selection.length) {
+    <p class="car__hint">Opcional: talle, tela, tamaño…</p>
+  }
+
+  @for (row of rows; track row.characteristic.id) {
+    <div class="car__item">
+      <div class="car__row">
+        <p class="car__name">{{ row.characteristic.name }}</p>
+        <div class="car__links">
+          @if (allowMulti) {
+            <button
+              type="button"
+              class="car__link"
+              [attr.aria-pressed]="multiId === row.characteristic.id"
+              (click)="multiToggle.emit(row.characteristic.id)"
+            >
+              {{
+                multiId === row.characteristic.id
+                  ? 'Cargar uno solo'
+                  : 'Cargar varios'
+              }}
+            </button>
+          }
+          <button
+            type="button"
+            class="car__link"
+            [attr.aria-label]="'Quitar ' + row.characteristic.name"
+            (click)="remove.emit(row.characteristic.id)"
+          >
+            Quitar
+          </button>
+        </div>
+      </div>
+      <div
+        class="car__opts"
+        role="group"
+        [attr.aria-label]="row.characteristic.name"
+      >
+        @for (option of row.characteristic.options; track option.id) {
+          <button
+            type="button"
+            class="car__op"
+            [class.car__op--on]="row.selected.includes(option.id)"
+            [attr.aria-pressed]="row.selected.includes(option.id)"
+            (click)="
+              toggle.emit({
+                characteristicId: row.characteristic.id,
+                optionId: option.id,
+              })
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
+        <button
+          type="button"
+          class="car__op car__op--new"
+          data-discard-safe
+          (click)="addOption.emit(row.characteristic.id)"
+        >
+          + Otra opción
+        </button>
+      </div>
+    </div>
+  }
+</section>

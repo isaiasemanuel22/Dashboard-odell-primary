@@ -1,0 +1,112 @@
+<div class="ed">
+  <db-input label="Nombre" [(ngModel)]="draft.name" name="charName" />
+
+  <div class="ed__field" role="group" aria-label="Se usa en">
+    <span class="ed__lbl">Se usa en</span>
+    <div class="ed__row">
+      <db-checkbox
+        label="Productos"
+        [(ngModel)]="draft.forProducts"
+        name="charProducts"
+      />
+      <db-checkbox
+        label="Insumos"
+        [(ngModel)]="draft.forSupplies"
+        name="charSupplies"
+      />
+    </div>
+  </div>
+
+  <div class="ed__field" role="group" aria-label="Para qué sirve">
+    <span class="ed__lbl">Para qué sirve</span>
+    <div class="ed__row">
+      <button
+        type="button"
+        class="ed__op"
+        [class.ed__op--on]="draft.chosenOnSale"
+        [attr.aria-pressed]="draft.chosenOnSale"
+        (click)="draft.chosenOnSale = true"
+      >
+        Se elige al vender
+      </button>
+      <button
+        type="button"
+        class="ed__op"
+        [class.ed__op--on]="!draft.chosenOnSale"
+        [attr.aria-pressed]="!draft.chosenOnSale"
+        (click)="draft.chosenOnSale = false"
+      >
+        Solo informa
+      </button>
+    </div>
+  </div>
+
+  <div class="ed__field">
+    <span class="ed__lbl">Opciones, en el orden en que se muestran</span>
+    <ul class="ed__list">
+      @for (
+        option of draft.options;
+        track option.key;
+        let i = $index, first = $first, last = $last
+      ) {
+        <li class="ed__item">
+          <input
+            class="ed__input"
+            [attr.aria-label]="'Opción ' + (i + 1)"
+            [(ngModel)]="option.label"
+            [name]="'option-' + option.key"
+          />
+          <button
+            type="button"
+            class="ed__icon"
+            [attr.aria-label]="'Subir ' + option.label"
+            [disabled]="first"
+            (click)="move(draft, i, -1)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="ed__icon"
+            [attr.aria-label]="'Bajar ' + option.label"
+            [disabled]="last"
+            (click)="move(draft, i, 1)"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            class="ed__icon"
+            [attr.aria-label]="'Quitar ' + option.label"
+            [attr.title]="
+              isUsed(option.id) ? 'En uso: no se puede borrar' : null
+            "
+            [disabled]="isUsed(option.id)"
+            (click)="remove(option.key)"
+          >
+            ×
+          </button>
+          @if (isUsed(option.id)) {
+            <span class="ed__used">En uso</span>
+          }
+        </li>
+      }
+    </ul>
+    @if (usedOptionIds.length) {
+      <span class="ed__hint">Una opción en uso no se puede borrar.</span>
+    }
+    <div class="ed__add">
+      <input
+        class="ed__input"
+        aria-label="Agregar opción"
+        placeholder="Escribí una opción"
+        [(ngModel)]="draft.pending"
+        name="charPending"
+        (keydown.enter)="onEnter($event)"
+      />
+      <button type="button" class="ed__op" (click)="add()">
+        + Agregar opción
+      </button>
+    </div>
+  </div>
+</div>

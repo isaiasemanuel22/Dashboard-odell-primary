@@ -34,6 +34,18 @@
       [resinBrandOptions]="resinBrandOptions"
     />
 
+    <app-supply-characteristics
+      [catalog]="characteristics"
+      [selection]="selection"
+      [multiId]="multiId"
+      [allowMulti]="!supply"
+      (add)="openCharacteristicPicker()"
+      (addOption)="openCharacteristicPicker($event)"
+      (remove)="removeCharacteristic($event)"
+      (toggle)="onOptionToggle($event)"
+      (multiToggle)="onMultiToggle($event)"
+    />
+
     <db-select
       label="Unidad de medida"
       [(ngModel)]="unit"
@@ -45,14 +57,28 @@
     />
 
     <db-form-grid>
-      <db-input
-        [label]="'Cantidad (' + unit + ')'"
-        type="number"
-        [(ngModel)]="quantity"
-        name="quantity"
-        step="0.01"
-        [required]="true"
-      />
+      @if (isBatch) {
+        @for (option of batchOptions; track option.id) {
+          <db-input
+            [label]="'Cantidad ' + option.label + ' (' + unit + ')'"
+            type="number"
+            [ngModel]="quantityFor(option.id)"
+            (ngModelChange)="quantities[option.id] = $event"
+            [name]="'quantity-' + option.id"
+            step="0.01"
+            [required]="true"
+          />
+        }
+      } @else {
+        <db-input
+          [label]="'Cantidad (' + unit + ')'"
+          type="number"
+          [(ngModel)]="quantity"
+          name="quantity"
+          step="0.01"
+          [required]="true"
+        />
+      }
       <db-input
         label="Stock mínimo"
         type="number"
@@ -107,7 +133,7 @@
           (clicked)="cancel.emit()"
         />
         <db-button
-          [label]="loading ? 'Guardando...' : (supply ? 'Guardar' : 'Crear insumo')"
+          [label]="submitLabel"
           variant="primary"
           format="solid"
           buttonType="submit"

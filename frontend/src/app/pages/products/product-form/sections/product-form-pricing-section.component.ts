@@ -55,6 +55,7 @@ import { ProductFormGroup } from '../services/product-form-state-manager.service
 import { ProductFormPricingFacade } from '../store/product-form-pricing/product-form-pricing.facade';
 import { ProductFormFacade } from '../product-form.facade';
 import { ProductFormPricingService } from '../product-form-pricing.service';
+import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
 
 type PriceMode = 'calculated' | 'fixed';
 
@@ -172,7 +173,7 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
     ]) {
       if (!line.supplyId || !(Number(line.quantity) > 0)) continue;
       const supply = this.supplies.find((item) => item.id === line.supplyId);
-      if (supply && !(Number(supply.unitPrice) > 0)) items.push(supply.name);
+      if (supply && !(Number(supply.unitPrice) > 0)) items.push(supplyDisplayName(supply));
     }
     const type = this.form.controls.type.value;
     if (this.facade.usesPieceAssembly || !this.settings) return items;

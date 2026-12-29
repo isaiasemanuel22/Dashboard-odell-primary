@@ -1,9 +1,120 @@
 <db-data-table
+  #table
   label="Insumos"
-  [rows]="supplies"
+  [rows]="rows"
   [columns]="columns"
   [actions]="actions"
   [clientSide]="false"
+  [expandable]="true"
+  [expandColumn]="false"
   emptyText="No hay insumos para mostrar."
   (action)="onAction($event)"
-/>
+>
+  <ng-template odlCell="name" let-row>
+    <div class="supply-cell">
+      @if (row.group) {
+        <button
+          type="button"
+          class="supply-expand"
+          [attr.aria-expanded]="table.isExpanded(row)"
+          [attr.aria-label]="
+            (table.isExpanded(row) ? 'Ocultar' : 'Ver') +
+            ' variantes de ' +
+            row.supply.name
+          "
+          (click)="table.toggleExpand(row, $event)"
+        >
+          {{ table.isExpanded(row) ? '−' : '+' }}
+        </button>
+      }
+      <div>
+        <span class="supply-name">{{ row.supply.name }}</span>
+        @if (subtitle(row); as text) {
+          <span class="supply-meta">{{ text }}</span>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template odlRowDetail let-row>
+    @if (row.group) {
+      @if (row.grid) {
+        <button
+          type="button"
+          class="supply-view"
+          [attr.aria-pressed]="showsOneByOne(row)"
+          (click)="toggleOneByOne(row)"
+        >
+          {{ showsOneByOne(row) ? 'Ver en cuadro' : 'Ver uno por uno' }}
+        </button>
+      }
+      @if (showsOneByOne(row)) {
+        <app-supplies-table
+          [supplies]="row.items"
+          [colorCatalog]="colorCatalog"
+          [characteristics]="characteristics"
+          [grouped]="false"
+          (edit)="edit.emit($event)"
+          (delete)="delete.emit($event)"
+        />
+      } @else {
+        <div class="supply-grid-scroll">
+          <table class="supply-grid">
+            <thead>
+              <tr>
+                <th scope="col">Color</th>
+                @for (header of row.grid.extraHeaders; track header) {
+                  <th scope="col">{{ header }}</th>
+                }
+                @for (column of row.grid.columns; track column.id) {
+                  <th scope="col" class="num">{{ column.label }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of row.grid.rows; track line.key) {
+                <tr>
+                  <th scope="row">
+                    <span class="supply-color">
+                      @if (colorHex(line.colorId); as hex) {
+                        <span
+                          class="supply-swatch"
+                          [style.background]="hex"
+                          aria-hidden="true"
+                        ></span>
+                      }
+                      {{ colorText(line.colorId) }}
+                    </span>
+                  </th>
+                  @for (extra of line.extras; track $index) {
+                    <td>{{ extra }}</td>
+                  }
+                  @for (cell of line.cells; track $index) {
+                    <td class="num">
+                      @if (cell) {
+                        <button
+                          type="button"
+                          class="supply-qty"
+                          [class.supply-qty--low]="isLowStock(cell)"
+                          [attr.aria-label]="cellLabel(cell)"
+                          (click)="edit.emit(cell)"
+                        >
+                          {{ stockLabel(cell) }}
+                          @if (isLowStock(cell)) {
+                            <small>bajo</small>
+                          }
+                        </button>
+                      } @else {
+                        <span class="supply-none">—</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </ng-template>
+</db-data-table>

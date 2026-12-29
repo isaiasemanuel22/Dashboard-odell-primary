@@ -158,6 +158,9 @@
             >
               <div class="m-row__text">
                 <b>{{ supply.name }}</b>
+                @if (supply.characteristicsLabel) {
+                  <span>{{ supply.characteristicsLabel }}</span>
+                }
                 <span>{{ mobileRowMeta(supply) }}</span>
               </div>
               <div
@@ -270,7 +273,7 @@
             @let pill = reorderPill(row);
             <div class="m-row supplies-m__reorder">
               <div class="m-row__text">
-                <b>{{ row.name }}</b>
+                <b>{{ supplyNameById(row.supplyId, row.name) }}</b>
                 <span>Stock {{ formatQty(row.stock, row.unit) }}</span>
                 <span
                   >Consumo
@@ -500,6 +503,7 @@
       <app-supplies-table
         [supplies]="filteredSupplies"
         [colorCatalog]="colorCatalog"
+        [characteristics]="characteristics"
         (edit)="openEdit($event)"
         (delete)="deleteSupply($event)"
       />

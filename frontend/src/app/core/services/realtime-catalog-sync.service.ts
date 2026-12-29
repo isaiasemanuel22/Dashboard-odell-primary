@@ -5,6 +5,7 @@ import { ImpresosFacade } from '../../store/impresos/impresos.facade';
 import { SettingsFacade } from '../../store/settings/settings.facade';
 import { SuppliesFacade } from '../../store/supplies/supplies.facade';
 import { StoreBootstrapService } from '../../store/store-bootstrap.service';
+import { CharacteristicsService } from './characteristics.service';
 
 @Injectable({ providedIn: 'root' })
 export class RealtimeCatalogSyncService {
@@ -13,6 +14,7 @@ export class RealtimeCatalogSyncService {
   private readonly impresosFacade = inject(ImpresosFacade);
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly storeBootstrap = inject(StoreBootstrapService);
+  private readonly characteristics = inject(CharacteristicsService);
 
   handleEvent(event: RealtimeEvent): void {
     if (event.scope === 'all') {
@@ -50,6 +52,7 @@ export class RealtimeCatalogSyncService {
     this.settingsFacade.invalidate();
     this.impresosFacade.invalidate();
     this.suppliesFacade.invalidate();
+    this.characteristics.refreshIfLoaded();
     this.storeBootstrap.bootstrap(true);
   }
 
@@ -66,9 +69,11 @@ export class RealtimeCatalogSyncService {
         this.settingsFacade.load(true);
         this.impresosFacade.load(true);
         this.suppliesFacade.load(true);
+        this.characteristics.refreshIfLoaded();
         break;
       case 'supplies':
         this.suppliesFacade.load(true);
+        this.characteristics.refreshIfLoaded();
         break;
       default:
         break;

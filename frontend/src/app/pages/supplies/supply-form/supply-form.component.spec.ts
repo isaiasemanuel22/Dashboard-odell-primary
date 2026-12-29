@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { of } from 'rxjs';
 import { Supplier, SupplyCategory } from '../../../core/models';
 import { SettingsService } from '../../../core/services/settings.service';
+import { CharacteristicsService } from '../../../core/services/characteristics.service';
 import { SuppliersService } from '../../../core/services/suppliers.service';
 import { FormDialogService } from '../../../modals/form-dialog.service';
 import { SupplyFormComponent } from './supply-form.component';
@@ -35,6 +36,10 @@ describe('SupplyFormComponent — proveedor nuevo', () => {
       providers: [
         { provide: FormDialogService, useValue: formDialogs },
         { provide: SuppliersService, useValue: suppliersService },
+        {
+          provide: CharacteristicsService,
+          useValue: { watch: () => of([]), refresh: () => of([]) },
+        },
         {
           provide: SettingsService,
           useValue: {

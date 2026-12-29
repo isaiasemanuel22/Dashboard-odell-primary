@@ -521,7 +521,49 @@ export interface Supply {
   colorId?: string;
   /** Historial del precio unitario (precio NUEVO en cada cambio). Máx. 50. */
   priceHistory?: SupplyPriceHistoryEntry[];
+  /** Una opción por característica (§31). */
+  characteristics?: SupplyCharacteristic[];
+  /** Solo lectura: lo calcula el backend (ej. «M · Peinado 20.1»). */
+  characteristicsLabel?: string;
   updatedAt: string;
+}
+
+export interface SupplyCharacteristic {
+  characteristicId: string;
+  optionId: string;
+}
+
+export interface CharacteristicOption {
+  id: string;
+  label: string;
+}
+
+/** Característica de productos e insumos (§31). */
+export interface Characteristic {
+  id: string;
+  name: string;
+  /** En el orden en que se muestran. */
+  options: CharacteristicOption[];
+  forSupplies: boolean;
+  forProducts: boolean;
+  chosenOnSale: boolean;
+  createdAt: string;
+  usedOptionIds: string[];
+  suppliesCount: number;
+}
+
+export interface CharacteristicPayload {
+  name: string;
+  /** Lista completa: sin id = nueva; la que falta se borra. */
+  options: { id?: string; label: string }[];
+  forSupplies: boolean;
+  forProducts: boolean;
+  chosenOnSale: boolean;
+}
+
+export interface SupplyBatchPayload {
+  base: Partial<Supply>;
+  items: { quantity: number; characteristics: SupplyCharacteristic[] }[];
 }
 
 export interface Supplier {

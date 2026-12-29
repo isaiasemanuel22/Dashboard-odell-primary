@@ -38,6 +38,7 @@ import {
   resolveResinPricePerLiter,
 } from '../../shared/utils/material-type-price.util';
 import { calcPurgeCost } from '../../shared/utils/cost-material.util';
+import { supplyDisplayName } from '../../shared/utils/supply-name.util';
 
 export interface ProductCostCalculationContext {
   settings: GeneralSettings;
@@ -255,7 +256,7 @@ export class ProductCostCalculationService {
       washMinutes,
       cureMinutes,
       printHours,
-      washSupplyName: washSupply?.name?.trim() || null,
+      washSupplyName: washSupply ? supplyDisplayName(washSupply) : null,
       washConsumptionMl: Math.max(Number(washProfile?.consumptionMl) || 0, 0),
       washBathUses: resolveWashBathUses(washProfile?.washBathUses),
       washSupplyStatus,

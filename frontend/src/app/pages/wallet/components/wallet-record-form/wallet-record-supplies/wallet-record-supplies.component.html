@@ -21,7 +21,7 @@
       >
         <option value="">Seleccionar insumo...</option>
         @for (supply of supplies; track supply.id) {
-          <option [value]="supply.id">{{ supply.name }}</option>
+          <option [value]="supply.id">{{ displayName(supply) }}</option>
         }
       </select>
     </db-form-field>

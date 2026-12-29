@@ -1,0 +1,168 @@
+@if (isMobile()) {
+  <db-mobile-settings-page title="Características">
+    <button
+      barAction
+      type="button"
+      class="m-ib"
+      aria-label="Nueva característica"
+      (click)="openEditor()"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+
+    @if (message) {
+      <p class="st-m__msg" role="status">{{ message }}</p>
+    }
+    <span class="st-m__hint">
+      Se cargan una vez y se usan en los productos e insumos que las necesiten.
+    </span>
+
+    @if (loading) {
+      <db-state-message [loading]="true" loadingMessage="Cargando..." />
+    } @else {
+      <div class="m-card m-card--flush">
+        @for (item of items; track item.id) {
+          <button type="button" class="m-row ch-row" (click)="openEditor(item)">
+            <div class="m-row__text">
+              <b>{{ item.name }}</b>
+              <span>{{ usedIn(item) }} · {{ saleLabel(item) }}</span>
+              <span class="ch-row__options">
+                @for (option of item.options; track option.id; let last = $last) {
+                  {{ option.label }}{{ last ? '' : ', ' }}
+                }
+              </span>
+            </div>
+          </button>
+        }
+        <a class="m-row ch-row" routerLink="/ajustes/colores">
+          <div class="m-row__text">
+            <b>Color</b>
+            <span>Usa tu lista de Colores</span>
+          </div>
+        </a>
+      </div>
+      @if (!items.length) {
+        <span class="st-m__hint">Todavía no cargaste características.</span>
+      }
+    }
+
+    <db-mobile-sheet
+      [open]="!!draft"
+      [title]="editorTitle"
+      [primaryLabel]="saving ? 'Guardando...' : 'Guardar'"
+      [primaryDisabled]="saving"
+      secondaryLabel="Cancelar"
+      (closed)="closeEditor()"
+      (secondary)="closeEditor()"
+      (primary)="save()"
+    >
+      @if (draft) {
+        <app-characteristic-editor
+          [draft]="draft"
+          [usedOptionIds]="editing?.usedOptionIds ?? []"
+        />
+        @if (error) {
+          <p class="ch-error" role="alert">{{ error }}</p>
+        }
+        @if (editing) {
+          <button
+            type="button"
+            class="st-m__opt"
+            [disabled]="editing.suppliesCount > 0"
+            (click)="remove(editing)"
+          >
+            Eliminar
+          </button>
+          @if (editing.suppliesCount > 0) {
+            <span class="st-m__hint">{{ inUseText(editing) }}</span>
+          }
+        }
+      }
+    </db-mobile-sheet>
+  </db-mobile-settings-page>
+} @else {
+  <section class="settings-card">
+    @if (message) {
+      <p class="message" role="status">{{ message }}</p>
+    }
+
+    <div class="settings-card__head">
+      <div>
+        <h3>Características</h3>
+        <p>
+          Se cargan una vez y se usan en los productos e insumos que las
+          necesiten.
+        </p>
+      </div>
+      <db-button
+        label="+ Nueva característica"
+        variant="primary"
+        format="solid"
+        (clicked)="openEditor()"
+      />
+    </div>
+
+    @if (loading) {
+      <db-state-message [loading]="true" loadingMessage="Cargando..." />
+    } @else {
+      <db-data-table
+        label="Características"
+        [rows]="rows"
+        [columns]="columns"
+        [actions]="actions"
+        [actionsAriaLabel]="actionsAriaLabel"
+        [clientSide]="false"
+        minWidth="640px"
+        (action)="onAction($event)"
+      >
+        <ng-template odlCell="options" let-row>
+          @if (row.item) {
+            <span class="ch-tags">
+              @for (option of row.item.options; track option.id) {
+                <span class="ch-tag">{{ option.label }}</span>
+              }
+            </span>
+          } @else {
+            <a class="ch-link" routerLink="/ajustes/colores">Usa tu lista de Colores</a>
+          }
+        </ng-template>
+      </db-data-table>
+      @if (!items.length) {
+        <p class="ch-empty">Todavía no cargaste características.</p>
+      }
+    }
+
+    @if (draft) {
+      <form
+        class="ch-panel"
+        aria-labelledby="characteristic-editor-title"
+        (submit)="$event.preventDefault(); save()"
+      >
+        <h3 id="characteristic-editor-title">{{ editorTitle }}</h3>
+        <app-characteristic-editor
+          [draft]="draft"
+          [usedOptionIds]="editing?.usedOptionIds ?? []"
+        />
+        @if (error) {
+          <p class="ch-error" role="alert">{{ error }}</p>
+        }
+        <div class="ch-panel__actions">
+          <db-button
+            label="Cancelar"
+            variant="cancel"
+            format="soft"
+            buttonType="button"
+            (clicked)="closeEditor()"
+          />
+          <db-button
+            [label]="saving ? 'Guardando...' : 'Guardar'"
+            variant="primary"
+            format="solid"
+            buttonType="submit"
+            [disabled]="saving"
+          />
+        </div>
+      </form>
+    }
+  </section>
+}

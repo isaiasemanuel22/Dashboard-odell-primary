@@ -131,6 +131,7 @@ import {
   productSalePrice,
 } from '../../../shared/utils/product-discount.util';
 import { UserAccessService } from '../../../core/services/user-access.service';
+import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
 
 @Component({
   selector: 'app-product-detail',
@@ -532,7 +533,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       packagingLines,
       packagingExtraValue: packagingExtra,
       unitPriceOf,
-      supplyName: (id) => catalog.find((item) => item.id === id)?.name ?? 'Insumo',
+      supplyName: (id) => {
+        const found = catalog.find((item) => item.id === id);
+        return found ? supplyDisplayName(found) : 'Insumo';
+      },
       errorMarginPercent: errorPercent,
       pieces,
       process,

@@ -6,6 +6,7 @@ import {
   ReorderCounts,
   ReorderSummary,
   Supply,
+  SupplyBatchPayload,
   SupplyCategory,
   SupplyPriceChangeRow,
 } from '../models';
@@ -60,6 +61,17 @@ export class SuppliesService {
     return this.http.post<Supply>(this.baseUrl, data).pipe(
       tap((supply) => {
         this.suppliesFacade.upsertSupply(supply);
+      }),
+    );
+  }
+
+  /** «Cargar varios» (§31): un insumo por opción. */
+  createSupplyBatch(data: SupplyBatchPayload): Observable<Supply[]> {
+    return this.http.post<Supply[]>(`${this.baseUrl}/batch`, data).pipe(
+      tap((supplies) => {
+        for (const supply of supplies) {
+          this.suppliesFacade.upsertSupply(supply);
+        }
       }),
     );
   }

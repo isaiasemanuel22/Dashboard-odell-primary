@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { Store } from '@ngrx/store';
 import {
   DbAutocompleteComponent,
   DbAutocompleteOption,
@@ -16,6 +17,8 @@ import {
   SupplyReplacementChoice,
   SupplyShortageReport,
 } from '../core/models';
+import { supplyDisplayName } from '../shared/utils/supply-name.util';
+import { selectSupplies } from '../store/supplies/supplies.selectors';
 import { ConfirmLeadComponent } from './confirm-lead/confirm-lead.component';
 import { FormDialogShellComponent } from './form-dialog-shell/form-dialog-shell.component';
 
@@ -82,6 +85,7 @@ export class SupplyReplacementDialogComponent {
     inject(DialogRef<SupplyReplacementChoice[] | undefined>);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly chosen = new Map<string, string>();
+  private readonly supplies = inject(Store).selectSignal(selectSupplies);
 
   get canConfirm(): boolean {
     return this.data.missing.every((line) => this.chosen.has(line.key));
@@ -90,20 +94,20 @@ export class SupplyReplacementDialogComponent {
   optionsFor(category: string): DbAutocompleteOption[] {
     return this.data.candidates
       .filter((item) => item.category === category)
-      .map((item) => ({
-        value: item.id,
-        label: item.detail ? `${item.name} · ${item.detail}` : item.name,
-      }));
+      .map((item) => ({ value: item.id, label: this.candidateLabel(item) }));
   }
 
   labelFor(key: string): string {
     const id = this.chosen.get(key);
     if (!id) return '';
     const candidate = this.data.candidates.find((item) => item.id === id);
-    if (!candidate) return '';
-    return candidate.detail
-      ? `${candidate.name} · ${candidate.detail}`
-      : candidate.name;
+    return candidate ? this.candidateLabel(candidate) : '';
+  }
+
+  private candidateLabel(item: SupplyReplacementCandidate): string {
+    const supply = this.supplies().find((entry) => entry.id === item.id);
+    const name = supply ? supplyDisplayName(supply) : item.name;
+    return item.detail ? `${name} · ${item.detail}` : name;
   }
 
   pick(key: string, option: DbAutocompleteOption): void {

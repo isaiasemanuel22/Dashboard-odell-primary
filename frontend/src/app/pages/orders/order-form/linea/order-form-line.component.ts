@@ -154,6 +154,7 @@ import {
   orderLineUnitCost,
   resolveLineResinType,
 } from '../../../../components/order-line-cost.util';
+import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
 
 @Component({
   selector: 'app-order-form-line',
@@ -451,7 +452,7 @@ export class OrderFormLineComponent implements OnInit {
     return sortAndDisambiguateOptions(
       this.supplies.filter(isCatalogInsumo).map((supply) => ({
         value: supply.id,
-        label: supply.name,
+        label: supplyDisplayName(supply),
       })),
       (o) => shortId(o.value),
     );
@@ -1176,7 +1177,7 @@ export class OrderFormLineComponent implements OnInit {
           },
         ]
       : [];
-    this.line.customName = supply?.name ?? '';
+    this.line.customName = supply ? supplyDisplayName(supply) : '';
     const unit = Number(supply?.unitPrice) || 0;
     this.line.unitPrice = unit;
     this.line.unitCost = unit;

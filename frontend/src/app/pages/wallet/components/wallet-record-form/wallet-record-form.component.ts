@@ -52,6 +52,7 @@ import {
   WalletRecordSuppliesComponent,
   WalletSupplyLine,
 } from './wallet-record-supplies/wallet-record-supplies.component';
+import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
 
 export type WalletFormMode = 'general' | 'payment' | 'loan';
 
@@ -520,7 +521,7 @@ export class WalletRecordFormComponent implements OnInit, OnChanges {
       this.supplyLines = [
         {
           supplyId: expense.referenceId,
-          supplyName: supply?.name ?? expense.name,
+          supplyName: supply ? supplyDisplayName(supply) : expense.name,
           unit: supply?.unit ?? 'u',
           quantity: expense.quantity,
           amountSpent: expense.amount,
@@ -559,7 +560,7 @@ export class WalletRecordFormComponent implements OnInit, OnChanges {
       ...this.supplyLines,
       {
         supplyId: supply.id,
-        supplyName: supply.name,
+        supplyName: supplyDisplayName(supply),
         unit: supply.unit,
         quantity: 1,
         amountSpent: Math.round(supply.unitPrice || 0),

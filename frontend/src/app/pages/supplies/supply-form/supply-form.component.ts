@@ -1,6 +1,7 @@
 import {
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   EventEmitter,
   HostListener,
   Input,
@@ -10,6 +11,7 @@ import {
   SimpleChanges,
   inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   DbFormComponent,
@@ -22,6 +24,7 @@ import {
   DbSelectOption,
 } from '@general-components';
 import {
+  Characteristic,
   FilamentPriceConfig,
   FilamentType,
   FilamentTypeConfig,
@@ -30,8 +33,10 @@ import {
   ResinTypeConfig,
   Supplier,
   Supply,
+  SupplyBatchPayload,
   SupplyCategory,
 } from '../../../core/models';
+import { CharacteristicsService } from '../../../core/services/characteristics.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { SuppliersService } from '../../../core/services/suppliers.service';
 import { FormDialogService } from '../../../modals/form-dialog.service';
@@ -44,6 +49,19 @@ import {
   supplyUnitOptions,
 } from '../../../shared/utils/supply-unit.util';
 import { SupplyFormMaterialComponent } from './supply-form-material/supply-form-material.component';
+import {
+  CharacteristicOptionToggle,
+  SupplyCharacteristicsComponent,
+} from './supply-characteristics/supply-characteristics.component';
+import {
+  CharacteristicSelection,
+  batchOptions,
+  keepSingle,
+  missingCharacteristics,
+  selectionFromSupply,
+  toSupplyCharacteristics,
+  toggleOption,
+} from './supply-characteristics/supply-characteristics.util';
 
 const NEW_SUPPLIER_VALUE = '__new_supplier__';
 
@@ -67,6 +85,7 @@ export function roundStockInput(value: number): number {
     DbFormFooterComponent,
     DbButtonComponent,
     SupplyFormMaterialComponent,
+    SupplyCharacteristicsComponent,
   ],
   templateUrl: './supply-form.component.html',
   styleUrl: './supply-form.component.scss',
@@ -76,6 +95,8 @@ export class SupplyFormComponent implements OnInit, OnChanges {
   private readonly suppliersService = inject(SuppliersService);
   private readonly formDialogs = inject(FormDialogService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly characteristicsService = inject(CharacteristicsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   @Input() supply: Supply | null = null;
   @Input() defaultCategory?: SupplyCategory;
@@ -85,6 +106,14 @@ export class SupplyFormComponent implements OnInit, OnChanges {
   @Input() hideFooter = false;
   @Output() save = new EventEmitter<Partial<Supply>>();
   @Output() cancel = new EventEmitter<void>();
+  /** «Cargar varios»: en vez de `save`. */
+  @Output() saveBatch = new EventEmitter<SupplyBatchPayload>();
+
+  characteristics: Characteristic[] = [];
+  selection: CharacteristicSelection[] = [];
+  multiId: string | null = null;
+  /** Cantidad por opción en «Cargar varios». */
+  quantities: Record<string, number> = {};
 
   readonly supplyCategoryOptions = supplyCategoryOptions();
 
@@ -157,6 +186,9 @@ export class SupplyFormComponent implements OnInit, OnChanges {
       missing.push('marca');
     }
     if (this.showColorField && !this.colorId) missing.push('color');
+    missing.push(
+      ...missingCharacteristics(this.selection, this.characteristics),
+    );
     return missing;
   }
 
@@ -170,6 +202,129 @@ export class SupplyFormComponent implements OnInit, OnChanges {
 
   get canSubmit(): boolean {
     return !this.loading && this.submitMissing.length === 0;
+  }
+
+  get batchOptions(): { id: string; label: string }[] {
+    return batchOptions(this.selection, this.characteristics, this.multiId);
+  }
+
+  /** Con dos o más opciones marcadas se crea un insumo por cada una. */
+  get isBatch(): boolean {
+    return !this.supply && this.batchOptions.length > 1;
+  }
+
+  get submitLabel(): string {
+    if (this.loading) return 'Guardando...';
+    if (this.supply) return 'Guardar';
+    return this.isBatch
+      ? `Crear ${this.batchOptions.length} insumos`
+      : 'Crear insumo';
+  }
+
+  openCharacteristicPicker(characteristicId?: string): void {
+    this.formDialogs
+      .openCharacteristic({
+        optionFor: characteristicId,
+        isAdded: (id) => this.isCharacteristicAdded(id),
+        add: (id) => this.addCharacteristic(id),
+        remove: (id) => this.removeCharacteristic(id),
+        select: (id, optionIds) => this.selectOptions(id, optionIds),
+      })
+      .subscribe();
+  }
+
+  isCharacteristicAdded(id: string): boolean {
+    return this.selection.some((entry) => entry.characteristicId === id);
+  }
+
+  addCharacteristic(id: string): void {
+    if (this.isCharacteristicAdded(id)) return;
+    this.selection = [
+      ...this.selection,
+      { characteristicId: id, optionIds: [] },
+    ];
+    this.onCharacteristicsChange();
+  }
+
+  removeCharacteristic(id: string): void {
+    this.selection = this.selection.filter(
+      (entry) => entry.characteristicId !== id,
+    );
+    if (this.multiId === id) this.multiId = null;
+    this.onCharacteristicsChange();
+  }
+
+  /** Opciones recién creadas: quedan elegidas (se suman en «Cargar varios»). */
+  selectOptions(id: string, optionIds: string[]): void {
+    if (!optionIds.length) return;
+    this.addCharacteristic(id);
+    this.keepQuantity(() => {
+      this.selection = this.selection.map((entry) => {
+        if (entry.characteristicId !== id) return entry;
+        return {
+          ...entry,
+          optionIds:
+            this.multiId === id
+              ? [...new Set([...entry.optionIds, ...optionIds])]
+              : optionIds.slice(0, 1),
+        };
+      });
+    });
+    this.onCharacteristicsChange();
+  }
+
+  onOptionToggle({ characteristicId, optionId }: CharacteristicOptionToggle): void {
+    this.keepQuantity(() => {
+      this.selection = toggleOption(
+        this.selection,
+        characteristicId,
+        optionId,
+        this.multiId === characteristicId,
+      );
+    });
+    this.onCharacteristicsChange();
+  }
+
+  onMultiToggle(id: string): void {
+    this.keepQuantity(() => {
+      this.multiId = this.multiId === id ? null : id;
+      this.selection = keepSingle(this.selection, this.multiId);
+    });
+    this.onCharacteristicsChange();
+  }
+
+  /**
+   * Lo escrito en «Cantidad» pasa a la opción elegida al aparecer las
+   * cantidades por opción, y vuelve al quedar una sola.
+   */
+  private keepQuantity(change: () => void): void {
+    const before = this.batchOptions;
+    const multiId = this.multiId;
+    if (before.length === 1) this.quantities[before[0].id] = this.quantity;
+    if (!before.length && multiId === null) {
+      change();
+      const [entered] = this.batchOptions;
+      if (entered) this.quantities[entered.id] = this.quantity;
+      return;
+    }
+    change();
+    if (before.length > 1 && !this.isBatch) {
+      const remaining =
+        this.batchOptions[0]?.id ??
+        this.selection.find((entry) => entry.characteristicId === multiId)
+          ?.optionIds[0];
+      if (remaining) this.quantity = this.quantityFor(remaining);
+    }
+  }
+
+  quantityFor(optionId: string): number {
+    return this.quantities[optionId] ?? 0;
+  }
+
+  private onCharacteristicsChange(): void {
+    this.userEdited = true;
+    this.configError = '';
+    this.cdr.markForCheck();
   }
 
   get filamentTypeOptions(): DbSelectOption[] {
@@ -239,6 +394,7 @@ export class SupplyFormComponent implements OnInit, OnChanges {
   ngOnInit(): void {
     this.loadPriceLists();
     this.loadSuppliers();
+    this.loadCharacteristics();
   }
 
   onSupplierChange(value: string): void {
@@ -346,11 +502,13 @@ export class SupplyFormComponent implements OnInit, OnChanges {
   onSubmit(): void {
     this.configError = '';
 
-    const missing: string[] = [];
-    if (!this.name.trim()) missing.push('nombre');
-    if ((this.isFilament || this.isResin) && !this.brand.trim()) missing.push('marca');
-    if (this.showColorField && !this.colorId) missing.push('color');
-    if (Number(this.quantity) < 0) missing.push('una cantidad de 0 o más');
+    const missing = this.submitMissing;
+    const quantities = this.isBatch
+      ? this.batchOptions.map((option) => this.quantityFor(option.id))
+      : [this.quantity];
+    if (quantities.some((value) => Number(value) < 0)) {
+      missing.push('una cantidad de 0 o más');
+    }
     if (missing.length) {
       this.configError = `Faltan: ${missing.join(', ')}.`;
       return;
@@ -396,7 +554,43 @@ export class SupplyFormComponent implements OnInit, OnChanges {
     if (this.showColorField) {
       payload.colorId = this.colorId;
     }
+    if (this.isBatch) {
+      this.emitBatch(payload);
+      return;
+    }
+    payload.characteristics = toSupplyCharacteristics(this.selection);
     this.save.emit(payload);
+  }
+
+  private emitBatch(payload: Partial<Supply>): void {
+    const base = { ...payload };
+    delete base.quantity;
+    this.saveBatch.emit({
+      base,
+      items: this.batchOptions.map((option) => ({
+        quantity: Number(this.quantityFor(option.id)),
+        characteristics: toSupplyCharacteristics(
+          this.selection.map((entry) =>
+            entry.characteristicId === this.multiId
+              ? { ...entry, optionIds: [option.id] }
+              : entry,
+          ),
+        ),
+      })),
+    });
+  }
+
+  private loadCharacteristics(): void {
+    this.characteristicsService
+      .watch()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => {
+        this.characteristics = items;
+        this.cdr.markForCheck();
+      });
+    this.characteristicsService
+      .refresh()
+      .subscribe({ error: () => undefined });
   }
 
   private loadPriceLists(): void {
@@ -474,6 +668,9 @@ export class SupplyFormComponent implements OnInit, OnChanges {
 
   private resetForm(): void {
     this.userEdited = false;
+    this.selection = selectionFromSupply(this.supply?.characteristics);
+    this.multiId = null;
+    this.quantities = {};
     if (this.supply) {
       this.name = this.supply.name;
       this.category = this.supply.category;

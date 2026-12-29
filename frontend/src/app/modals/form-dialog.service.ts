@@ -27,6 +27,7 @@ import { formDialogConfig } from './form-dialog.config';
 import { ModalSize } from './modal-size';
 import type { ConfirmDialogData } from './confirm-dialog.component';
 import type { ChatLinkCustomerDialogData } from './chat-link-customer-dialog.component';
+import type { CharacteristicDialogData } from './characteristic-dialog.component';
 import type { ProductFormPreset } from '../pages/products/product-form/product-form.view-model';
 import type { WhatsAppTemplateDialogData } from './whatsapp-template-dialog.component';
 import type {
@@ -299,6 +300,27 @@ export class FormDialogService {
             ariaLabel: supply ? 'Editar insumo' : 'Nuevo insumo',
             keepOnNavigation: true,
           }),
+      ),
+    );
+  }
+
+  /** Elegir o crear una característica desde el insumo (§31). */
+  openCharacteristic(
+    data: CharacteristicDialogData,
+  ): Observable<void | undefined> {
+    return from(import('./characteristic-dialog.component')).pipe(
+      switchMap(
+        ({ CharacteristicDialogComponent }): Observable<void | undefined> =>
+          this.open<CharacteristicDialogData, void>(
+            CharacteristicDialogComponent,
+            data,
+            'md',
+            {
+              ariaLabel: data.optionFor
+                ? 'Agregar opción'
+                : 'Agregar característica',
+            },
+          ),
       ),
     );
   }

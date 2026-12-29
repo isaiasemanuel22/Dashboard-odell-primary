@@ -54,6 +54,7 @@ import {
   selectDirtyMachineProfilesForSave,
 } from './machine-profiles-dirty.util';
 import { KeepTypingDirective } from '../../../shared/directives/keep-typing.directive';
+import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
 
 @Component({
   selector: 'app-general-values',
@@ -272,7 +273,7 @@ export class GeneralValuesComponent
       ...sortAndDisambiguateOptions(
         this.supplies.map((supply) => ({
           value: supply.id,
-          label: `${supply.name} ($${supply.unitPrice}/${supply.unit})`,
+          label: `${supplyDisplayName(supply)} ($${supply.unitPrice}/${supply.unit})`,
         })),
         (o) => shortId(o.value),
       ),
@@ -325,7 +326,7 @@ export class GeneralValuesComponent
       ? `${profile.consumptionMl} ml por baño`
       : '';
     const uses = `${profile.washBathUses || 10} usos`;
-    return [supply.name, ml, uses].filter(Boolean).join(' · ');
+    return [supplyDisplayName(supply), ml, uses].filter(Boolean).join(' · ');
   }
 
   get mobileDockActions(): MobileDockAction[] {

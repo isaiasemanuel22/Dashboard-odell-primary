@@ -9,6 +9,7 @@ import {
 import { Supply } from '../../../../../core/models';
 import { CurrencyArsPipe } from '../../../../../shared/pipes/labels.pipe';
 import { computeSupplyPurchaseDelta } from '../../../../../shared/utils/supply-unit.util';
+import { supplyDisplayName } from '../../../../../shared/utils/supply-name.util';
 
 export interface WalletSupplyLine {
   supplyId: string;
@@ -37,6 +38,7 @@ export interface WalletSupplyLine {
 })
 export class WalletRecordSuppliesComponent {
   @Input() supplies: Supply[] = [];
+  readonly displayName = supplyDisplayName;
   @Input() selectedSupplyId = '';
   @Input() lines: WalletSupplyLine[] = [];
   @Input() total = 0;

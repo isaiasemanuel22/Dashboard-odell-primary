@@ -53,7 +53,7 @@
   <table class="odl-table" [style.min-width]="minWidth()" [attr.aria-label]="label()" [attr.aria-busy]="loading()">
     <thead>
       <tr>
-        @if (expandable()) {
+        @if (expandable() && expandColumn()) {
           <th class="odl-w0" scope="col"><span class="odl-sr">Expandir</span></th>
         }
         @for (col of columns(); track col.key) {
@@ -100,7 +100,7 @@
             (click)="onRowClick(row, $event)"
             (keydown.enter)="onRowClick(row, $event)">
 
-            @if (expandable()) {
+            @if (expandable() && expandColumn()) {
               <td class="odl-w0">
                 <button
                   type="button"

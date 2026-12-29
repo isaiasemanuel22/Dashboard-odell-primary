@@ -1,41 +1,129 @@
 @use '../../shared/styles/variables' as *;
-@use '../../shared/styles/screen' as screen;
 
-.supplies-table {
-  td {
-    padding: 0.8rem 0.75rem;
-    vertical-align: middle;
-    font-size: $font-body;
-    border-bottom: 1px solid $color-divider;
-  }
+.supply-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .supply-name {
   display: block;
-  font-size: $font-emphasis;
   font-weight: 700;
 }
 
 .supply-meta {
   display: block;
-  margin-top: 0.12rem;
+  margin-top: 2px;
   font-size: $font-meta;
   font-weight: 400;
   color: $color-text-muted;
 }
 
-.category-chip {
-  @include screen.category-chip;
+.supply-expand,
+.supply-view,
+.supply-qty {
+  font-family: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $color-primary-dark;
+    outline-offset: 2px;
+  }
 }
 
-.color-swatch {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
+.supply-expand {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid $color-border-input;
+  border-radius: 6px;
+  background: $color-surface;
+  color: $color-primary-dark;
+  font-size: $font-amount;
+  font-weight: 700;
+}
+
+.supply-view {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $color-primary-dark;
+  font-size: $font-control;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.supply-grid-scroll {
+  overflow-x: auto;
+}
+
+.supply-grid {
+  border-collapse: collapse;
+  font-size: $font-control;
+
+  th,
+  td {
+    padding: 6px 14px;
+    border-bottom: 1px solid $color-divider;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead th {
+    color: $color-text-muted;
+    font-weight: 500;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  .num {
+    text-align: right;
+  }
+}
+
+.supply-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.supply-swatch {
+  width: 14px;
+  height: 14px;
   border: 1px solid $color-border-soft;
+  border-radius: 999px;
 }
 
-.stock-pill {
-  @include screen.stock-pill
-;}
+.supply-qty {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: $color-text;
+  font-weight: 700;
 
+  &:hover {
+    border-color: $color-border-input;
+    background: $color-surface;
+  }
+
+  small {
+    display: block;
+    font-size: $font-meta;
+    font-weight: 500;
+  }
+
+  &--low {
+    border-color: $color-danger-border;
+    color: $color-danger-text;
+  }
+}
+
+.supply-none {
+  color: $color-text-muted;
+}

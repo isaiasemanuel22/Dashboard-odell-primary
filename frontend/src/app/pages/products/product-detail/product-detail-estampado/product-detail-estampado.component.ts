@@ -36,6 +36,7 @@ import { formatSupplyQuantity } from '../../../../shared/utils/supply-unit.util'
 import { getMachineProfilesForProductType } from '../../../../shared/utils/machine-profile.util';
 import { SuppliesFacade } from '../../../../store/supplies/supplies.facade';
 import { selectSupplies } from '../../../../store/supplies/supplies.selectors';
+import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
 
 interface PrintRow {
   name: string;
@@ -163,7 +164,7 @@ export class ProductDetailEstampadoComponent implements OnInit {
     return normalizeEstampadoSupplies(lines).map((line) => {
       const supply = supplies.find((item) => item.id === line.supplyId);
       return {
-        name: supply?.name ?? fallbackName,
+        name: supply ? supplyDisplayName(supply) : fallbackName,
         quantity: line.quantity,
         unit: supply?.unit ?? '',
         quantityLabel: supply

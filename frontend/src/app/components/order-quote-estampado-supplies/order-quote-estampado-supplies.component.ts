@@ -22,6 +22,7 @@ import {
   formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
+import { supplyDisplayName } from '../../shared/utils/supply-name.util';
 
 const NO_PACKAGING: NonNullable<OrderLineDraft['packagingSupplies']> = [];
 
@@ -84,7 +85,7 @@ export class OrderQuoteEstampadoSuppliesComponent implements OnInit {
       .map((entry) => {
         const supply = this.supplies.find((item) => item.id === entry.supplyId);
         if (!supply || !(Number(supply.unitPrice) > 0)) missingPrice = true;
-        return `${supply?.name ?? (this.isPackaging ? 'Packaging' : 'Insumo')} × ${formatOrderQuoteNumber(entry.quantity)}`;
+        return `${supply ? supplyDisplayName(supply) : this.isPackaging ? 'Packaging' : 'Insumo'} × ${formatOrderQuoteNumber(entry.quantity)}`;
       })
       .join(' · ');
     return { text, missingPrice };

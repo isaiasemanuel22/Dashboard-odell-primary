@@ -148,6 +148,11 @@ export class SettingsHomeComponent implements OnInit {
           link: '/ajustes/colores',
         },
         {
+          label: 'Características',
+          hint: 'Talle, tela y otras opciones',
+          link: '/ajustes/caracteristicas',
+        },
+        {
           label: 'Proveedores',
           hint: 'Demora de entrega y contacto',
           link: '/ajustes/proveedores',

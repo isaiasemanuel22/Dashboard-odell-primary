@@ -1,0 +1,102 @@
+@use '../../../shared/styles/variables' as *;
+
+.ed {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ed__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ed__lbl {
+  font-size: $font-meta;
+  font-weight: 500;
+  color: $color-text-label;
+}
+
+.ed__hint {
+  font-size: $font-meta;
+  color: $color-text-muted;
+}
+
+.ed__row,
+.ed__add,
+.ed__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ed__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ed__input {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  background: $color-surface;
+  color: $color-text;
+  font-family: inherit;
+  font-size: $font-body;
+}
+
+.ed__op,
+.ed__icon {
+  min-height: 40px;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  background: $color-surface;
+  color: $color-text-label;
+  font-family: inherit;
+  font-size: $font-body;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.ed__op {
+  padding: 0 14px;
+
+  &--on {
+    border-color: $color-primary-dark;
+    background: $color-primary-bg;
+    color: $color-primary-dark;
+  }
+}
+
+.ed__icon {
+  width: 40px;
+}
+
+.ed__used {
+  font-size: $font-meta;
+  color: $color-text-muted;
+}
+
+.ed__op,
+.ed__icon,
+.ed__input {
+  &:focus-visible {
+    outline: 2px solid $color-primary-dark;
+    outline-offset: 2px;
+  }
+}

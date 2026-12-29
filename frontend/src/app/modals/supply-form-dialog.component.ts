@@ -12,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Router } from '@angular/router';
 import { filter } from 'rxjs';
-import { Supply, SupplyCategory } from '../core/models';
+import { Supply, SupplyBatchPayload, SupplyCategory } from '../core/models';
 import { SuppliesService } from '../core/services/settings.service';
 import { BreakpointService } from '../core/services/breakpoint.service';
 import { FormDialogShellComponent } from './form-dialog-shell/form-dialog-shell.component';
@@ -20,6 +20,7 @@ import { MobileFormShellComponent } from '../components/mobile-form-shell/mobile
 import { confirmMobileFormDiscard } from '../components/mobile-form-shell/confirm-mobile-form-discard';
 import type { MobileDockAction } from '../components/mobile-dock/mobile-dock.component';
 import { extractApiErrorMessage } from '../shared/utils/api-error';
+import { supplyDisplayName } from '../shared/utils/supply-name.util';
 import { SupplyFormComponent } from '../pages/supplies/supply-form/supply-form.component';
 import { FormDialogService } from './form-dialog.service';
 import { closeDialogOnNavigation } from './unsaved-dialog-guard';
@@ -61,6 +62,7 @@ export interface SupplyFormDialogData {
             [error]="error"
             [hideFooter]="true"
             (save)="save($event)"
+            (saveBatch)="saveBatch($event)"
             (cancel)="cancel()"
           />
           @if (supply) {
@@ -94,6 +96,7 @@ export interface SupplyFormDialogData {
           [loading]="loading"
           [error]="error"
           (save)="save($event)"
+          (saveBatch)="saveBatch($event)"
           (cancel)="cancel()"
         />
       }
@@ -156,9 +159,7 @@ export class SupplyFormDialogComponent implements OnInit {
         id: 'save',
         label: this.loading
           ? 'Guardando...'
-          : this.supply
-            ? 'Guardar'
-            : 'Crear insumo',
+          : (form?.submitLabel ?? (this.supply ? 'Guardar' : 'Crear insumo')),
         kind: 'primary',
         disabled: this.loading || !(form?.canSubmit ?? false),
         loading: this.loading,
@@ -215,7 +216,7 @@ export class SupplyFormDialogComponent implements OnInit {
     this.formDialogs
       .openConfirm({
         title: 'Eliminar insumo',
-        message: `¿Eliminar "${supply.name}"?`,
+        message: `¿Eliminar "${supplyDisplayName(supply)}"?`,
         confirmLabel: 'Eliminar',
         confirmVariant: 'delete',
       })
@@ -263,6 +264,25 @@ export class SupplyFormDialogComponent implements OnInit {
       next: (saved) => {
         this.loading = false;
         this.dialogRef.close(saved);
+      },
+      error: (err) => {
+        this.loading = false;
+        this.error = extractApiErrorMessage(err, 'Error al guardar');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** «Cargar varios»: si falla, el formulario queda como estaba. */
+  saveBatch(data: SupplyBatchPayload): void {
+    this.loading = true;
+    this.error = '';
+    this.cdr.markForCheck();
+
+    this.suppliesService.createSupplyBatch(data).subscribe({
+      next: (created) => {
+        this.loading = false;
+        this.dialogRef.close(created[0]);
       },
       error: (err) => {
         this.loading = false;

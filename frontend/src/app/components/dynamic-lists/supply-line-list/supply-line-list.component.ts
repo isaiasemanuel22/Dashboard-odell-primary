@@ -31,6 +31,7 @@ import {
   sortAndDisambiguateOptions,
 } from '../../../shared/utils/search-text.util';
 import { formatSupplyQuantity } from '../../../shared/utils/supply-unit.util';
+import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
 
 @Component({
   selector: 'app-supply-line-list',
@@ -203,8 +204,8 @@ export class SupplyLineListComponent
         .filter((supply) => !usedSupplyIds.has(supply.id))
         .map((supply) => ({
           value: supply.id,
-          name: supply.name,
-          label: `${supply.name} · ${formatSupplyQuantity(supply.quantity, supply.unit)} en stock`,
+          name: supplyDisplayName(supply),
+          label: `${supplyDisplayName(supply)} · ${formatSupplyQuantity(supply.quantity, supply.unit)} en stock`,
         })),
       (o) => shortId(o.value),
     ).map(({ value, label }) => ({ value, label }));

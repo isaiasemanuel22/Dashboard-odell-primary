@@ -216,6 +216,8 @@ export class DbDataTableComponent<T> {
   /** aria-label del botón ··· por fila. */
   readonly actionsAriaLabel = input<(row: T) => string>();
   readonly expandable = input(false);
+  /** false: sin columna de expandir; la pantalla pone su propio botón (`toggleExpand`). */
+  readonly expandColumn = input(true);
   readonly clickableRows = input(false);
   readonly loading = input(false);
   /** Ancho mínimo antes de que la tabla haga scroll horizontal. */
@@ -309,7 +311,7 @@ export class DbDataTableComponent<T> {
   );
 
   readonly colspan = computed(
-    () => this.columns().length + (this.expandable() ? 1 : 0) + (this.actions().length ? 1 : 0),
+    () => this.columns().length + (this.expandable() && this.expandColumn() ? 1 : 0) + (this.actions().length ? 1 : 0),
   );
 
   readonly processed = computed(() => {

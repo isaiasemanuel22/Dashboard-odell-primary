@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
+  Characteristic,
   ColorConfig,
   MachineProfile,
   MachineProfileRole,
@@ -23,6 +24,7 @@ import {
   injectMobileListPersistence,
 } from '../../core/services/mobile-list-state.service';
 import { RealtimeService } from '../../core/services/realtime.service';
+import { CharacteristicsService } from '../../core/services/characteristics.service';
 import { SpoolsService } from '../../core/services/spools.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import {
@@ -57,6 +59,7 @@ import { FormDialogService } from '../../modals/public-api';
 import { FormModalComponent } from '../../modals/form-modal/form-modal.component';
 import { extractApiErrorMessage } from '../../shared/utils/api-error';
 import { resolveColorLabel } from '../../shared/utils/color.helpers';
+import { supplyDisplayName } from '../../shared/utils/supply-name.util';
 import { supplyCategoryFilters } from '../../shared/utils/list-filters';
 import {
   abbreviateSupplyUnit,
@@ -141,6 +144,7 @@ export class SuppliesComponent implements OnInit {
   private readonly formDialogs = inject(FormDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly characteristicsService = inject(CharacteristicsService);
   private readonly currency = new CurrencyArsPipe();
   private readonly listPersistence =
     injectMobileListPersistence<SuppliesMobileListState>(
@@ -149,6 +153,8 @@ export class SuppliesComponent implements OnInit {
 
   supplies: Supply[] = [];
   colorCatalog: ColorConfig[] = [];
+  characteristics: Characteristic[] = [];
+  readonly displayName = supplyDisplayName;
   printers: MachineProfile[] = [];
   suppliers: Supplier[] = [];
   spools: Spool[] = [];
@@ -202,7 +208,12 @@ export class SuppliesComponent implements OnInit {
   ];
 
   readonly reorderColumns: OdlColumn<ReorderRow>[] = [
-    { key: 'name', header: 'Insumo', type: 'primary' },
+    {
+      key: 'name',
+      header: 'Insumo',
+      type: 'primary',
+      value: (row) => this.supplyNameById(row.supplyId, row.name),
+    },
     {
       key: 'stock',
       header: 'Stock',
@@ -359,7 +370,7 @@ export class SuppliesComponent implements OnInit {
           ? (this.colorCatalog.find((c) => c.id === supply.colorId)?.hex ?? null)
           : null;
         const filamentLabel = supply
-          ? `${supply.name}${supplierName ? ` · ${supplierName}` : ''}`
+          ? `${supplyDisplayName(supply)}${supplierName ? ` · ${supplierName}` : ''}`
           : 'Insumo desconocido';
         const remainingPct =
           spool.initialGrams > 0
@@ -394,7 +405,7 @@ export class SuppliesComponent implements OnInit {
         .filter((s) => this.closedGrams(s) > 1)
         .map((s) => ({
           value: s.id,
-          label: s.name,
+          label: supplyDisplayName(s),
         })),
       (o) => shortId(o.value),
     );
@@ -431,7 +442,13 @@ export class SuppliesComponent implements OnInit {
     }
     const supplyId = this.selectedSpool?.supplyId;
     if (!supplyId) return '';
-    return this.supplies.find((s) => s.id === supplyId)?.name ?? '';
+    return this.supplyNameById(supplyId, '');
+  }
+
+  /** Nombre con características; si el insumo no está en el store, el recibido. */
+  supplyNameById(supplyId: string, fallback: string): string {
+    const supply = this.supplies.find((s) => s.id === supplyId);
+    return supply ? supplyDisplayName(supply) : fallback;
   }
 
   coversLabel(row: ReorderRow): string {
@@ -548,6 +565,16 @@ export class SuppliesComponent implements OnInit {
     this.loadColorCatalog();
     this.loadAuxData();
 
+    this.characteristicsService
+      .watch()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => {
+        this.characteristics = items;
+      });
+    this.characteristicsService
+      .refresh()
+      .subscribe({ error: () => undefined });
+
     this.suppliesFacade.loading$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((loading) => {
@@ -577,7 +604,10 @@ export class SuppliesComponent implements OnInit {
     this.realtime.bindSmartReload(
       this.destroyRef,
       ['supplies', 'print-jobs', 'settings'],
-      () => this.refreshSuppliesAndAux(),
+      () => {
+        this.refreshSuppliesAndAux();
+        this.characteristicsService.refreshIfLoaded();
+      },
     );
   }
 
@@ -673,7 +703,7 @@ export class SuppliesComponent implements OnInit {
     this.formDialogs
       .openConfirm({
         title: 'Eliminar insumo',
-        message: `¿Eliminar "${supply.name}"?`,
+        message: `¿Eliminar "${supplyDisplayName(supply)}"?`,
         confirmLabel: 'Eliminar',
         confirmVariant: 'delete',
       })
@@ -935,6 +965,7 @@ export class SuppliesComponent implements OnInit {
         : alert.stockLabel;
     const hasSupplier = !!alert.supplierName?.trim();
     const supplier = alert.supplierName?.trim() ?? '';
+    const name = this.supplyNameById(alert.supplyId, alert.name);
     const lead =
       alert.leadTimeBusinessDays != null
         ? alert.leadTimeBusinessDays
@@ -951,7 +982,7 @@ export class SuppliesComponent implements OnInit {
             ? ` a ${supplier}`
             : '';
       return {
-        title: `${alert.name}: sin stock.`,
+        title: `${name}: sin stock.`,
         body: `Pedilo ya${supplierBit}.${assignHint}`.trim(),
       };
     }
@@ -959,7 +990,7 @@ export class SuppliesComponent implements OnInit {
     if (alert.reason === 'below_min') {
       const supplierBit = hasSupplier ? ` a ${supplier}` : '';
       return {
-        title: `${alert.name}: por debajo del mínimo.`,
+        title: `${name}: por debajo del mínimo.`,
         body: `Te quedan ${stockLabel}; pedilo${supplierBit}.${assignHint}`.trim(),
       };
     }
@@ -972,18 +1003,18 @@ export class SuppliesComponent implements OnInit {
         : null;
     if (day && coversDays != null && hasSupplier && lead != null) {
       return {
-        title: `${alert.name}: pedilo antes del ${day}.`,
+        title: `${name}: pedilo antes del ${day}.`,
         body: `Te quedan ${stockLabel} (unos ${coversDays} días al ritmo actual) y ${supplier} tarda ${formatLeadTimeBusinessDays(lead)}.${assignHint}`.trim(),
       };
     }
     if (day && coversDays != null) {
       return {
-        title: `${alert.name}: pedilo antes del ${day}.`,
+        title: `${name}: pedilo antes del ${day}.`,
         body: `Te quedan ${stockLabel} (unos ${coversDays} días al ritmo actual).${assignHint}`.trim(),
       };
     }
     return {
-      title: `${alert.name}: conviene reponer.`,
+      title: `${name}: conviene reponer.`,
       body: `Te quedan ${stockLabel}.${assignHint}`.trim(),
     };
   }
@@ -1215,6 +1246,7 @@ export class SuppliesComponent implements OnInit {
         : '';
     return [
       supply.name,
+      supply.characteristicsLabel,
       supply.brand,
       SUPPLY_CATEGORY_LABELS[supply.category],
       material,
