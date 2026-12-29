@@ -79,6 +79,7 @@
             @if (showCharacteristics) {
               <app-product-form-characteristics
                 [form]="facade.form"
+                [product]="product"
                 [catalog]="facade.characteristicCatalog"
                 (stockChanged)="onVariantStockChange()"
               />

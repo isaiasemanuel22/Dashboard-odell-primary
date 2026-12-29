@@ -179,6 +179,7 @@ export function variantPayload(
     optionIds: [...entry.optionIds],
     separatesStock:
       entry.separatesStock && !isInfoOnly(entry.characteristicId, catalog),
+    ...(entry.allOptions != null ? { allOptions: entry.allOptions } : {}),
   }));
   return {
     characteristics,

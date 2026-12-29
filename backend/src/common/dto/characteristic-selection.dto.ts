@@ -54,6 +54,10 @@ export class ProductCharacteristicDto {
 
   @IsBoolean()
   separatesStock!: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  allOptions?: boolean;
 }
 
 export class VariantStockCellDto {

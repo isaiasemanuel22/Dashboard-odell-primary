@@ -20,6 +20,14 @@ import {
 } from '../common/color.util';
 import { CostCalculatorService } from '../settings/cost-calculator.service';
 import { PricingSyncService } from '../pricing/pricing-sync.service';
+import {
+  FamilyOptions,
+  familyOptions,
+  inheritNewOptions,
+  newOptions,
+} from '../products/supply-inheritance.util';
+import { variantContext } from '../products/product-stock.util';
+import { supplyFamilyKey } from '../print-jobs/variant-supply.util';
 import { StoreChangeService } from '../store/store-change.service';
 import { assignSupplyBrand } from '../store/brand-link.util';
 import { StoreService } from '../store/store.service';
@@ -129,7 +137,11 @@ export class SuppliesService {
   create(data: Omit<Supply, 'id' | 'updatedAt'>): Supply {
     this.assertWritable(data.characteristics);
     this.validateCharacteristics(data.characteristics);
-    return this.insert(this.prepare(data));
+    const prepared = this.prepare(data);
+    const before = this.familySnapshot(prepared as Supply);
+    const created = this.insert(prepared);
+    this.inheritInProducts(before);
+    return created;
   }
 
   /** Un insumo por ítem («Cargar varios», §31): se crean todos o ninguno. */
@@ -160,7 +172,11 @@ export class SuppliesService {
         characteristics: item.characteristics,
       }),
     );
-    return prepared.map((data) => this.insert(data));
+    // Los productos se revisan una sola vez, con todo el lote creado.
+    const before = this.familySnapshot(...(prepared as Supply[]));
+    const created = prepared.map((data) => this.insert(data));
+    this.inheritInProducts(before);
+    return created;
   }
 
   update(id: string, data: Partial<Omit<Supply, 'id'>>): Supply {
@@ -206,6 +222,8 @@ export class SuppliesService {
       );
     }
 
+    const before = this.familySnapshot(merged as Supply);
+
     const saved = this.supplies.save({
       ...merged,
       id: existing.id,
@@ -244,6 +262,7 @@ export class SuppliesService {
       this.pricingSync.syncAllProductsAndOrders('supply_price');
     }
 
+    this.inheritInProducts(before);
     return saved;
   }
 
@@ -430,6 +449,45 @@ export class SuppliesService {
     const normalized = this.normalizeSupply(data);
     this.validateSupply(normalized);
     return normalized;
+  }
+
+  /** Opciones de cada familia antes de guardar. */
+  private familySnapshot(...incoming: Supply[]): Map<string, FamilyOptions> {
+    return new Map(
+      incoming.map((supply) => {
+        const key = supplyFamilyKey(supply);
+        return [key, familyOptions(key, this.store.supplies)];
+      }),
+    );
+  }
+
+  /** Una opción nueva llega a los productos con `allOptions` (§31). */
+  private inheritInProducts(before: Map<string, FamilyOptions>): void {
+    const added = new Map<string, FamilyOptions>();
+    for (const [key, previous] of before) {
+      const options = newOptions(
+        previous,
+        familyOptions(key, this.store.supplies),
+      );
+      if (options.size) added.set(key, options);
+    }
+    if (!added.size) return;
+    const changed = inheritNewOptions(
+      this.store.products,
+      this.store.supplies,
+      added,
+      variantContext(this.store),
+    );
+    if (!changed.length) return;
+    for (const product of changed) this.store.replaceProduct(product);
+    this.storeChange.recordChange({
+      collections: ['products'],
+      realtime: {
+        scopes: ['products', 'dashboard', 'sales'],
+        action: 'update',
+        entity: 'product',
+      },
+    });
   }
 
   private insert(data: Omit<Supply, 'id' | 'updatedAt'>): Supply {

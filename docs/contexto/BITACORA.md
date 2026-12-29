@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · El producto hereda las características del insumo (sin publicar)
+Rama: `feat/caracteristicas-heredadas` (sale de `feat/editor-fotos`) · Sin cambio de esquema (`allOptions` dentro del Json de `characteristics`)
+Hecho: herencia al elegir el insumo, «Traer del insumo» en productos viejos y «Terminadas» / «Para hacer» por opción (§31). Decisión de Isaías: los dos números, separados.
+Probado: 531 tests de frontend, 893 de backend, builds; en local: alta, detalle a 1366 y 375 px, talle XL nuevo en el insumo, producto viejo y aviso al quitar un talle con stock.
+Pendiente: si el producto está abierto mientras se suma un talle al insumo, al guardar se pisa. `tsc` marca un error de tipos viejo en `sales.service.spec.ts`. Quedaron en la base local prod-66 y sup-10 (QA).
+
+## 2026-12-29 · Pincel «Seguir el borde» en el editor de fotos (sin publicar)
+Rama: `feat/caracteristicas-heredadas`
+Hecho: Isaías vio fea la cola del tiburón; el pincel ahora toma solo el color del producto (§32). Rehecha en el editor: sale limpia, con un retoque a mano donde el fondo era del mismo rojo.
+Pendiente: celular real.
+
 ## 2026-12-29 · Editor de fotos con «Borrar fondo» y pincel (sin publicar)
 Rama: `feat/editor-fotos` · Sin cambio de esquema · Suma 44 MB (modelo ISNet) al repo
 Hecho: editor en Herramientas y en las fotos del producto (§32). «Borrar fondo» con ISNet en el navegador y pincel «Corregir» (Conservar / Borrar).

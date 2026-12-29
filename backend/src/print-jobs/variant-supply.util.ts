@@ -8,8 +8,8 @@ export type RecipeSupply =
   | { supply: Supply; missingName?: undefined }
   | { supply?: undefined; missingName: string };
 
-/** Mismo grupo del listado: nombre, categoría, marca y unidad. */
-function groupKey(supply: Supply): string {
+/** «Familia»: mismo grupo del listado (nombre, categoría, marca y unidad). */
+export function supplyFamilyKey(supply: Supply): string {
   return [
     normalizeName(supply.name),
     supply.category,
@@ -54,11 +54,11 @@ export function resolveRecipeSupply(
     return { supply: recipe };
   }
 
-  const group = groupKey(recipe);
+  const group = supplyFamilyKey(recipe);
   const found = catalog.supplies
     .filter(
       (supply) =>
-        groupKey(supply) === group &&
+        supplyFamilyKey(supply) === group &&
         characteristicsKey(supply) === wantedKey &&
         (supply.colorId ?? '') === (colorId ?? ''),
     )

@@ -255,6 +255,147 @@ describe('SuppliesService', () => {
     expect(service.getPriceChanges(90)).toEqual([]);
   });
 
+  describe('opción nueva en los productos (§31)', () => {
+    const talle: Characteristic = {
+      id: 'chr-1',
+      name: 'Talle',
+      options: [
+        { id: 'opt-s', label: 'S' },
+        { id: 'opt-m', label: 'M' },
+        { id: 'opt-l', label: 'L' },
+        { id: 'opt-xl', label: 'XL' },
+      ],
+      forSupplies: true,
+      forProducts: true,
+      chosenOnSale: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const size = (optionId: string) => [
+      { characteristicId: 'chr-1', optionId },
+    ];
+    const remera = (id: string, optionId: string) =>
+      baseSupply({
+        id,
+        name: 'Remera lisa',
+        unit: 'u',
+        characteristics: size(optionId),
+      });
+    const otherColor = DEFAULT_COLOR_CATALOG[1].id;
+    const newSupply = {
+      name: 'Remera lisa',
+      category: SupplyCategory.ESTAMPADO,
+      unit: 'u',
+      quantity: 4,
+      minStock: 0,
+      unitPrice: 3000,
+      priceFromSettings: false,
+      colorId,
+    };
+    const product = (overrides: Record<string, unknown> = {}) =>
+      ({
+        id: 'prod-1',
+        name: 'Remera Messi',
+        type: ProductType.ESTAMPADO,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        components: [],
+        includesPieces: false,
+        supplies: [{ id: 'l1', supplyId: 'sup-s', quantity: 1 }],
+        characteristics: [
+          {
+            characteristicId: 'chr-1',
+            optionIds: ['opt-s', 'opt-m'],
+            separatesStock: true,
+            allOptions: true,
+          },
+          {
+            characteristicId: 'color',
+            optionIds: [colorId],
+            separatesStock: true,
+            allOptions: true,
+          },
+        ],
+        stock: 3,
+        variantStock: [
+          {
+            options: [
+              { characteristicId: 'chr-1', optionId: 'opt-s' },
+              { characteristicId: 'color', optionId: colorId },
+            ],
+            quantity: 3,
+          },
+        ],
+        ...overrides,
+      }) as unknown as Product;
+
+    function setup(products: Product[]) {
+      const store = new StoreService();
+      seed(
+        store,
+        [remera('sup-s', 'opt-s'), remera('sup-m', 'opt-m')],
+        products,
+      );
+      store.characteristics = [talle];
+      return { store, service: createService(store) };
+    }
+    const options = (store: StoreService, index = 0) =>
+      store.products[index].characteristics!.map((item) => item.optionIds);
+
+    it('suma talle y color nuevos sin tocar el stock', () => {
+      const { store, service } = setup([product()]);
+      service.create({
+        ...newSupply,
+        colorId: otherColor,
+        characteristics: size('opt-xl'),
+      });
+      expect(options(store)).toEqual([
+        ['opt-s', 'opt-m', 'opt-xl'],
+        [colorId, otherColor],
+      ]);
+      expect(store.getProductById('prod-1')).toBe(store.products[0]);
+      expect(store.products[0].stock).toBe(3);
+      expect(store.products[0].variantStock).toEqual(product().variantStock);
+    });
+
+    it('no suma sin allOptions, en combos ni si la receta usa otra cosa', () => {
+      const fixed = product({
+        characteristics: [
+          {
+            characteristicId: 'chr-1',
+            optionIds: ['opt-s'],
+            separatesStock: true,
+            allOptions: false,
+          },
+        ],
+      });
+      const combo = product({ id: 'prod-2', type: ProductType.COMBO });
+      const other = product({
+        id: 'prod-3',
+        supplies: [{ id: 'l1', supplyId: 'otro', quantity: 1 }],
+      });
+      const { store, service } = setup([fixed, combo, other]);
+      service.create({ ...newSupply, characteristics: size('opt-xl') });
+      expect(store.products).toEqual([fixed, combo, other]);
+    });
+
+    it('«Cargar varios» suma cada opción una sola vez', () => {
+      const { store, service } = setup([product()]);
+      const { quantity: _quantity, ...base } = newSupply;
+      service.createBatch(base, [
+        { quantity: 1, characteristics: size('opt-l') },
+        { quantity: 2, characteristics: size('opt-xl') },
+      ]);
+      expect(options(store)[0]).toEqual(['opt-s', 'opt-m', 'opt-l', 'opt-xl']);
+    });
+
+    it('al editar un insumo suma la opción que no había; borrar no saca', () => {
+      const { store, service } = setup([product()]);
+      service.update('sup-m', { characteristics: size('opt-l') });
+      expect(options(store)[0]).toEqual(['opt-s', 'opt-m', 'opt-l']);
+      service.remove('sup-m');
+      expect(options(store)[0]).toEqual(['opt-s', 'opt-m', 'opt-l']);
+    });
+  });
+
   describe('remove', () => {
     it('elimina un insumo sin vínculos', () => {
       const store = new StoreService();

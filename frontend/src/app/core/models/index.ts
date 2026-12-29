@@ -565,6 +565,8 @@ export interface ProductCharacteristic {
   characteristicId: string;
   optionIds: string[];
   separatesStock: boolean;
+  /** Sigue a la familia del insumo: las opciones nuevas se suman solas (§31). */
+  allOptions?: boolean;
 }
 
 export interface VariantStockEntry {

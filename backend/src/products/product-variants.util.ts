@@ -511,6 +511,7 @@ function validateCharacteristics(
       optionIds: options.filter((optionId) => ids.includes(optionId)),
       separatesStock:
         item.separatesStock === true && isChosenOnSale(id, context),
+      ...(item.allOptions != null ? { allOptions: item.allOptions } : {}),
     };
   });
 }

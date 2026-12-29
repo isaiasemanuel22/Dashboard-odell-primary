@@ -3,10 +3,13 @@ import {
   DestroyRef,
   EventEmitter,
   Input,
+  OnChanges,
   OnInit,
   Output,
+  SimpleChanges,
   inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
   DbButtonComponent,
@@ -18,14 +21,18 @@ import {
   Characteristic,
   ColorConfig,
   INDISTINTO_COLOR_ID,
+  Product,
   ProductCharacteristic,
   ProductType,
+  Supply,
 } from '../../../../../core/models';
+import { SuppliesService } from '../../../../../core/services/settings.service';
 import { FormDialogService } from '../../../../../modals/form-dialog.service';
 import {
   COLOR_CHARACTERISTIC_ID,
   saleCharacteristics,
 } from '../../../../../shared/utils/product-variants.util';
+import { makeableUnits } from '../../../../../shared/utils/variant-makeable.util';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { ProductFormGroup } from '../../services/product-form-state-manager.service';
 import {
@@ -36,11 +43,20 @@ import {
   effectivePrices,
   effectiveStock,
   isInfoOnly,
+  joinWithAnd,
   separatesByDefault,
   separatingEntries,
   setCell,
   stockTotal,
 } from './product-form-characteristics.util';
+import {
+  InheritedCharacteristic,
+  applyInheritance,
+  inheritedCharacteristics,
+  missingInheritance,
+  recipeSupplyIds,
+  withAllOptionsFlag,
+} from './supply-inheritance.util';
 
 export interface CharacteristicRowView {
   id: string;
@@ -49,6 +65,10 @@ export interface CharacteristicRowView {
   infoOnly: boolean;
   separatesStock: boolean;
   options: { id: string; label: string; hex?: string; on: boolean }[];
+  /** Insumo de la receta que la da; null si es propia del producto. */
+  from: string | null;
+  /** Marcadas que el insumo no tiene. */
+  missing: string[];
 }
 
 /** Sección «Características» del formulario de producto (§31). */
@@ -65,12 +85,15 @@ export interface CharacteristicRowView {
   templateUrl: './product-form-characteristics.component.html',
   styleUrl: './product-form-characteristics.component.scss',
 })
-export class ProductFormCharacteristicsComponent implements OnInit {
+export class ProductFormCharacteristicsComponent implements OnInit, OnChanges {
   private readonly formDialogs = inject(FormDialogService);
   private readonly settingsFacade = inject(SettingsFacade);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly suppliesService = inject(SuppliesService);
 
   @Input({ required: true }) form!: ProductFormGroup;
+  /** Al cambiar, la receta se toma como ya vista (no hereda sola). */
+  @Input() product: Product | null = null;
   @Input() catalog: Characteristic[] = [];
   /** El stock terminado cambió desde acá: hay que refrescar ese campo. */
   @Output() readonly stockChanged = new EventEmitter<void>();
@@ -81,8 +104,26 @@ export class ProductFormCharacteristicsComponent implements OnInit {
   held = 0;
   /** Valor del selector «+ Agregar color»; vuelve a vacío tras cada elección. */
   colorPick = INDISTINTO_COLOR_ID;
+  private supplies: Supply[] = [];
+  /** Insumos de la receta que ya se consideraron. */
+  private seenSupplies: string[] = [];
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['product'] && !changes['product'].firstChange) {
+      this.seenSupplies = this.recipeIds;
+    }
+  }
 
   ngOnInit(): void {
+    this.seenSupplies = this.recipeIds;
+    this.suppliesService
+      .watchSupplies()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => (this.supplies = items));
+    // Solo lo que cambia el usuario: la carga del producto no emite.
+    this.form.controls.supplyLines.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.onRecipeChange());
     this.settingsFacade
       .watchUntilDestroyed(this.destroyRef)
       .subscribe((settings) => (this.colors = settings?.colors ?? []));
@@ -97,33 +138,157 @@ export class ProductFormCharacteristicsComponent implements OnInit {
   }
 
   get rows(): CharacteristicRowView[] {
+    const inherited = this.inherited(this.recipeIds);
     return this.value.characteristics.map((entry) => {
       const id = entry.characteristicId;
       const isColor = id === COLOR_CHARACTERISTIC_ID;
       const found = this.catalog.find((item) => item.id === id);
-      const options = isColor
-        ? entry.optionIds.map((optionId) => {
-            const color = this.colors.find((item) => item.id === optionId);
-            return {
-              id: optionId,
-              label: color?.name ?? optionId,
-              hex: color?.hex,
-              on: true,
-            };
-          })
-        : (found?.options ?? []).map((option) => ({
-            ...option,
-            on: entry.optionIds.includes(option.id),
-          }));
+      const family = inherited.get(id);
+      const known: { id: string; label: string; hex?: string }[] = isColor
+        ? this.colors.map(({ id, name, hex }) => ({ id, label: name, hex }))
+        : (found?.options ?? []);
+      const byId = (optionId: string) =>
+        known.find((item) => item.id === optionId) ?? {
+          id: optionId,
+          label: optionId,
+        };
+      // Con insumo: lo de la familia más lo ya marcado. Color propio: lo marcado.
+      const listed = family
+        ? [
+            ...known.filter(
+              (item) =>
+                family.optionIds.includes(item.id) ||
+                entry.optionIds.includes(item.id),
+            ),
+            // Una marcada que ya no está en Ajustes sigue a la vista.
+            ...entry.optionIds
+              .filter((optionId) => !known.some((item) => item.id === optionId))
+              .map(byId),
+          ]
+        : isColor
+          ? entry.optionIds.map(byId)
+          : known;
       return {
         id,
         name: isColor ? 'Color' : (found?.name ?? '…'),
         isColor,
         infoOnly: isInfoOnly(id, this.catalog),
         separatesStock: entry.separatesStock,
-        options,
+        options: listed.map((option) => ({
+          ...option,
+          on: entry.optionIds.includes(option.id),
+        })),
+        from: family?.supplyName ?? null,
+        missing: family
+          ? entry.optionIds
+              .filter((optionId) => !family.optionIds.includes(optionId))
+              .map((optionId) => byId(optionId).label)
+          : [],
       };
     });
+  }
+
+  /** A la receta le falta traer algo (producto guardado antes de heredar). */
+  get canInherit(): boolean {
+    return (
+      missingInheritance(
+        this.value.characteristics,
+        this.inherited(this.recipeIds),
+      ).length > 0
+    );
+  }
+
+  /** «Traer del insumo». */
+  inheritFromRecipe(): void {
+    const inherited = this.inherited(this.recipeIds);
+    const current = this.value.characteristics;
+    const ids = missingInheritance(current, inherited);
+    this.commit(applyInheritance(current, ids, inherited, this.catalog));
+  }
+
+  /** Unidades que se pueden hacer por celda; null si la receta no varía. */
+  get makeable(): Map<string, number> | null {
+    const grid = this.grid;
+    if (!grid) return null;
+    return makeableUnits(
+      grid.rows.flatMap((row) => row.cells.map((cell) => cell.options)),
+      this.value,
+      this.form.controls.supplyLines.value,
+      this.supplyCatalog,
+    );
+  }
+
+  private get recipeIds(): string[] {
+    return recipeSupplyIds(this.form.controls.supplyLines.value);
+  }
+
+  private get supplyCatalog() {
+    return {
+      supplies: this.supplies,
+      characteristics: this.catalog,
+      colors: this.colors,
+    };
+  }
+
+  private inherited(
+    supplyIds: readonly string[],
+  ): Map<string, InheritedCharacteristic> {
+    return inheritedCharacteristics(
+      supplyIds,
+      this.supplyCatalog,
+      this.colorAllowed,
+    );
+  }
+
+  private onRecipeChange(): void {
+    const previous = this.seenSupplies;
+    const ids = this.recipeIds;
+    const added = ids.filter((id) => !previous.includes(id));
+    const removed = previous.filter((id) => !ids.includes(id));
+    if (!added.length && !removed.length) return;
+    this.seenSupplies = ids;
+
+    const before = this.inherited(previous);
+    const after = this.inherited(ids);
+    const current = this.value.characteristics;
+    const touched = this.inherited([...added, ...removed]);
+    const next = applyInheritance(
+      current,
+      [...this.inherited(added).keys()],
+      after,
+      this.catalog,
+    ).map((entry) =>
+      touched.has(entry.characteristicId) && after.has(entry.characteristicId)
+        ? withAllOptionsFlag(entry, after)
+        : entry,
+    );
+    if (JSON.stringify(next) !== JSON.stringify(current)) this.commit(next);
+
+    const dropped = this.value.characteristics
+      .map((entry) => entry.characteristicId)
+      .filter((id) => before.has(id) && !after.has(id));
+    if (!dropped.length) return;
+    const without = () =>
+      this.value.characteristics.filter(
+        (entry) => !dropped.includes(entry.characteristicId),
+      );
+    const names = this.rows
+      .filter((row) => dropped.includes(row.id))
+      .map((row) => row.name);
+    this.confirmLoss(
+      without(),
+      `Quitar ${joinWithAnd(names)}`,
+      dropped.map((id) => this.splitLossMessage(id)).find(Boolean) ?? '',
+      // Sin confirmar queda como propia del producto.
+      () =>
+        this.commit(
+          this.value.characteristics.map((entry) =>
+            dropped.includes(entry.characteristicId)
+              ? withAllOptionsFlag(entry, after)
+              : entry,
+          ),
+        ),
+    );
   }
 
   /** En 3D el color todavía no cambia el material que se descuenta (§31). */
@@ -226,12 +391,16 @@ export class ProductFormCharacteristicsComponent implements OnInit {
   }
 
   removeOption(characteristicId: string, optionId: string): void {
+    const inherited = this.inherited(this.recipeIds);
     const next = this.value.characteristics.map((entry) =>
       entry.characteristicId === characteristicId
-        ? {
-            ...entry,
-            optionIds: entry.optionIds.filter((id) => id !== optionId),
-          }
+        ? withAllOptionsFlag(
+            {
+              ...entry,
+              optionIds: entry.optionIds.filter((id) => id !== optionId),
+            },
+            inherited,
+          )
         : entry,
     );
     const label =
@@ -343,10 +512,14 @@ export class ProductFormCharacteristicsComponent implements OnInit {
   }
 
   private setOptions(characteristicId: string, optionIds: string[]): void {
+    const inherited = this.inherited(this.recipeIds);
     this.commit(
       this.value.characteristics.map((entry) =>
         entry.characteristicId === characteristicId
-          ? { ...entry, optionIds: [...new Set(optionIds)] }
+          ? withAllOptionsFlag(
+              { ...entry, optionIds: [...new Set(optionIds)] },
+              inherited,
+            )
           : entry,
       ),
     );
@@ -357,6 +530,7 @@ export class ProductFormCharacteristicsComponent implements OnInit {
     next: ProductCharacteristic[],
     title: string,
     stockMessage: string,
+    onCancel?: () => void,
   ): void {
     const value = this.value;
     const count = (characteristics: ProductCharacteristic[]) =>
@@ -382,6 +556,7 @@ export class ProductFormCharacteristicsComponent implements OnInit {
       })
       .subscribe((confirmed) => {
         if (confirmed) this.commit(next);
+        else onCancel?.();
       });
   }
 

@@ -30,7 +30,8 @@ function normalizeName(value: string): string {
     .trim();
 }
 
-function groupKey(supply: Supply): string {
+/** «Familia» de un insumo: nombre, categoría, marca y unidad (§31). */
+export function supplyFamilyKey(supply: Supply): string {
   return [
     normalizeName(supply.name),
     supply.category,
@@ -73,11 +74,11 @@ export function resolveRecipeSupply(
     return { supply: recipe };
   }
 
-  const group = groupKey(recipe);
+  const group = supplyFamilyKey(recipe);
   const found = catalog.supplies
     .filter(
       (supply) =>
-        groupKey(supply) === group &&
+        supplyFamilyKey(supply) === group &&
         characteristicsKey(supply.characteristics) === wantedKey &&
         (supply.colorId ?? '') === (colorId ?? ''),
     )

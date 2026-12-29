@@ -18,14 +18,19 @@
   }
 </dl>
 
-@if (grid; as table) {
+@if (stock; as data) {
+  @let table = data.table;
+  @let toMake = data.toMake;
   <p class="pdv__title">{{ table.title }}</p>
   <div class="pdv__scroll">
-    <table [attr.aria-label]="table.title">
+    <table [attr.aria-label]="table.title" [class.pdv__two]="toMake">
       <thead>
         <tr>
           @if (table.rowHeader) {
             <th scope="col">{{ table.rowHeader }}</th>
+          }
+          @if (toMake) {
+            <td></td>
           }
           @for (column of table.columns; track $index) {
             <th scope="col">{{ column }}</th>
@@ -34,17 +39,37 @@
       </thead>
       <tbody>
         @for (line of table.rows; track line.key) {
-          <tr>
+          <tr [class.pdv__done]="toMake">
             @if (table.rowHeader) {
-              <th scope="row">{{ line.label }}</th>
+              <th scope="row" [attr.rowspan]="toMake ? 2 : null">
+                {{ line.label }}
+              </th>
+            }
+            @if (toMake) {
+              <th scope="row" class="pdv__kind">Terminadas</th>
             }
             @for (cell of line.cells; track cell.key) {
               <td [class.pdv__zero]="cell.quantity <= 0">{{ cell.quantity }}</td>
             }
           </tr>
+          @if (toMake) {
+            <tr>
+              <th scope="row" class="pdv__kind">Para hacer</th>
+              @for (cell of line.cells; track cell.key) {
+                @let units = toMake.get(cell.key) ?? 0;
+                <td [class.pdv__zero]="units <= 0">{{ units }}</td>
+              }
+            </tr>
+          }
         }
       </tbody>
     </table>
   </div>
+  @if (toMake) {
+    <p class="pdv__note">
+      Las que se pueden hacer se comparten con otros productos que usan el mismo
+      insumo.
+    </p>
+  }
 }
 }

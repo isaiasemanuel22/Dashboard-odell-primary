@@ -14,6 +14,17 @@
     />
   </div>
 
+  @if (canInherit) {
+    <db-button
+      class="car__inherit"
+      label="Traer del insumo"
+      variant="primary-outline"
+      format="solid"
+      buttonType="button"
+      (clicked)="inheritFromRecipe()"
+    />
+  }
+
   @if (adding) {
     <div class="car__opts" role="group" aria-label="Agregar característica">
       @for (item of available; track item.id) {
@@ -35,7 +46,12 @@
   @for (row of list; track row.id) {
     <div class="car__item">
       <div class="car__row">
-        <p class="car__name">{{ row.name }}</p>
+        <div>
+          <p class="car__name">{{ row.name }}</p>
+          @if (row.from) {
+            <p class="car__hint">Viene de {{ row.from }}</p>
+          }
+        </div>
         <div class="car__links">
           @if (row.infoOnly) {
             <span class="car__hint">Solo informa</span>
@@ -76,7 +92,9 @@
             {{ option.label }}
           </button>
         }
-        @if (row.isColor) {
+        @if (row.from) {
+          <!-- Solo las opciones del insumo. -->
+        } @else if (row.isColor) {
           <db-color-select
             class="car__color"
             appearance="popover"
@@ -98,10 +116,14 @@
       @if (!hasMarked(row)) {
         <p class="car__warn" role="status">{{ emptyHint(row.name) }}</p>
       }
+      @for (label of row.missing; track $index) {
+        <p class="car__warn" role="status">El insumo no tiene {{ label }}</p>
+      }
     </div>
   }
 
   @if (grid; as table) {
+    @let toMake = makeable;
     <div class="car__stock">
       <p class="car__name">{{ table.title }}</p>
       @if (unassigned) {
@@ -137,6 +159,11 @@
                       [ngModelOptions]="{ standalone: true }"
                       (ngModelChange)="setQuantity(cell, $event)"
                     />
+                    @if (toMake) {
+                      <span class="car__make">
+                        {{ toMake.get(cell.key) ?? 0 }} para hacer
+                      </span>
+                    }
                   </td>
                 }
               </tr>
@@ -144,6 +171,12 @@
           </tbody>
         </table>
       </div>
+      @if (toMake) {
+        <p class="car__hint">
+          Las que se pueden hacer se comparten con otros productos que usan el
+          mismo insumo.
+        </p>
+      }
     </div>
   }
 </section>

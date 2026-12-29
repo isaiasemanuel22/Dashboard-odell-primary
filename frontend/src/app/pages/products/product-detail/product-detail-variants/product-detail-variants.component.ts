@@ -1,6 +1,21 @@
-import { Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  Input,
+  OnInit,
+  inject,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Characteristic, ColorConfig, Product } from '../../../../core/models';
+import {
+  Characteristic,
+  ColorConfig,
+  EstampadoSupplyLine,
+  Product,
+  Supply,
+} from '../../../../core/models';
+import { SuppliesService } from '../../../../core/services/settings.service';
+import { makeableUnits } from '../../../../shared/utils/variant-makeable.util';
 import { CharacteristicsService } from '../../../../core/services/characteristics.service';
 import {
   COLOR_CHARACTERISTIC_ID,
@@ -25,6 +40,8 @@ import {
 export class ProductDetailVariantsComponent implements OnInit {
   private readonly service = inject(CharacteristicsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly suppliesService = inject(SuppliesService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @Input({ required: true }) product!: Product;
   @Input() colors: ColorConfig[] = [];
@@ -32,8 +49,18 @@ export class ProductDetailVariantsComponent implements OnInit {
   @Input() view: 'options' | 'prices' = 'options';
 
   private catalog: Characteristic[] = [];
+  private supplies: Supply[] = [];
 
   ngOnInit(): void {
+    if (this.view === 'options') {
+      this.suppliesService
+        .watchSupplies()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((items) => {
+          this.supplies = items;
+          this.cdr.markForCheck();
+        });
+    }
     this.service
       .watch()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -89,7 +116,8 @@ export class ProductDetailVariantsComponent implements OnInit {
     });
   }
 
-  get grid(): StockGrid | null {
+  /** Terminadas disponibles y, si la receta varía, las que se pueden hacer. */
+  get stock(): { table: StockGrid; toMake: Map<string, number> | null } | null {
     const grid = buildStockGrid(
       separatingEntries(this.product.characteristics ?? [], this.catalog),
       saleCharacteristics(this.product, this.catalog, this.colors),
@@ -98,8 +126,21 @@ export class ProductDetailVariantsComponent implements OnInit {
         quantity: cell.available,
       })),
     );
-    return grid
-      ? { ...grid, title: grid.title.replace('Stock terminado', 'Disponible') }
-      : null;
+    if (!grid) return null;
+    const toMake = makeableUnits(
+      grid.rows.flatMap((row) => row.cells.map((cell) => cell.options)),
+      this.product,
+      (this.product as { supplies?: EstampadoSupplyLine[] }).supplies,
+      {
+        supplies: this.supplies,
+        characteristics: this.catalog,
+        colors: this.colors,
+      },
+    );
+    const title = grid.title.replace(
+      'Stock terminado',
+      toMake ? 'Stock' : 'Disponible',
+    );
+    return { table: { ...grid, title }, toMake };
   }
 }

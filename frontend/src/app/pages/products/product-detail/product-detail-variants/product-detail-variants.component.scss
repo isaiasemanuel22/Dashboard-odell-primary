@@ -61,6 +61,45 @@ th[scope='row'] {
   text-align: left;
 }
 
+.pdv__two {
+  th,
+  td {
+    padding: 4px 7px;
+  }
+
+  th[scope='row'] {
+    white-space: normal;
+  }
+
+  .pdv__kind {
+    font-size: $font-meta;
+    font-weight: 400;
+    color: $color-text-muted;
+    white-space: nowrap;
+  }
+
+  .pdv__done th,
+  .pdv__done td {
+    border-bottom-style: dashed;
+  }
+
+  // La celda que ocupa las dos filas cierra con línea llena.
+  .pdv__done th[rowspan] {
+    border-bottom-style: solid;
+  }
+}
+
+.pdv__scroll {
+  // El ancho de la tabla no empuja la página: desplaza adentro.
+  contain: inline-size;
+}
+
+.pdv__note {
+  margin: 0.4rem 0 0;
+  font-size: $font-meta;
+  color: $color-text-muted;
+}
+
 .pdv__zero {
   color: $color-text-muted;
 }

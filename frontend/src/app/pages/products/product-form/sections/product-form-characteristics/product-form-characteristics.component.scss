@@ -111,6 +111,19 @@ h4 {
   min-width: 11rem;
 }
 
+.car__inherit {
+  align-self: flex-start;
+}
+
+.car__make {
+  display: block;
+  margin-top: 2px;
+  font-size: $font-meta;
+  color: $color-text-muted;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
 .car__warn {
   margin: 0.3rem 0 0;
   font-size: $font-meta;

@@ -2709,11 +2709,18 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Características».
     del insumo de la receta; un producto con características no puede ser combo ni
     pieza; las líneas viejas sin elección se conservan.
 - Se estrena con remeras; después tazas y al final impresión 3D.
-- **Corrección de Isaías (2026-12-29), sin programar:** el producto **hereda** las
+- **Herencia del insumo (Isaías, 2026-12-29):** el producto hereda las
   características del insumo que usa. Puede usar una sola opción (solo talle XL) o
   todas (S a XXL). El stock depende de la opción: puede haber 3 en XL y ninguno en
-  S. **POR DEFINIR:** si por opción se muestran las unidades terminadas, las que
-  se pueden hacer con el insumo, o ambas.
+  S.
+  - Al elegir el insumo se marcan todas sus opciones y se desmarcan las que no se
+    venden. Solo se ofrecen las que tiene el insumo; el producto puede sumar
+    características propias.
+  - Por opción se muestran dos números, nunca sumados: **Terminadas** y **Para
+    hacer** (las que alcanzan con el insumo, que se comparten entre productos).
+  - Si el insumo suma una opción, la suman los productos que usan todas. Los que
+    usan algunas, y los anteriores a esta regla, no cambian solos: tienen «Traer
+    del insumo» si les falta una característica.
 
 ## 32. Editor de fotos
 
@@ -2726,6 +2733,7 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
 - «Borrar fondo» se hace gratis en el mismo dispositivo: la foto no sale a otro
   servicio.
 - Lo borrado se corrige a mano con un pincel: «Conservar» recupera la foto
-  original y «Borrar» quita. Las correcciones son de cada foto: no se copian con
+  original y «Borrar» quita. «Seguir el borde» viene prendido: toma solo lo que
+  tiene el color del producto; apagado es un pincel común para retoques. Las correcciones son de cada foto: no se copian con
   «Aplicar lo mismo».
 - Editar una foto escribiendo un pedido queda para una segunda etapa.
