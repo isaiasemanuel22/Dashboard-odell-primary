@@ -14,6 +14,11 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Publicado el costo con margen en cada barra (v83)
+Rama: `feat/margen-en-desglose` → `main` en `900c5d4` · Heroku v83, solo frontend, sin cambio de esquema
+Hecho: OK de Isaías. Push a GitHub y Heroku. Comprobado sin sesión: `/api/health` ok y el código nuevo servido.
+Pendiente: mirarlo en producción con sesión.
+
 ## 2026-12-29 · Costo y costo con margen en cada barra del desglose (sin publicar)
 Rama: `feat/margen-en-desglose` (sale de `main`) · solo frontend, sin cambio de esquema
 Hecho: sale «Total del desglose» (no era lo que Isaías quería). Cada barra de la composición del costo muestra «Costo» y «Con margen», en producto, pedido y presupuesto: proceso con el % del área o el guardado en el producto, insumos × 2 y packaging × 1,25. Mano de obra y margen de error no llevan margen y siguen con un solo importe.
