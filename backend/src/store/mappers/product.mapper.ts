@@ -6,7 +6,7 @@ import {
   ProductEstampado,
 } from '../../common/interfaces';
 import { ProductType } from '../../common/enums';
-import { fromJson, toInputJson } from '../../prisma/json.util';
+import { fromJson, jsonOrNull, toInputJson } from '../../prisma/json.util';
 import { persistedFdmLine } from '../brand-link.util';
 import {
   normalizeEstampadoPressCycles,
@@ -67,6 +67,9 @@ export function mapProductFromDb(row: {
   discountAmount?: number | null;
   suggestedPrice?: number | null;
   processMarginPercent?: number | null;
+  characteristics?: Prisma.JsonValue;
+  variantStock?: Prisma.JsonValue;
+  variantPrices?: Prisma.JsonValue;
 }): Product {
   const components = normalizeProductComponents(fromJson(row.components));
   const base = {
@@ -101,6 +104,19 @@ export function mapProductFromDb(row: {
         ? row.suggestedPrice
         : null,
     processMarginPercent: row.processMarginPercent ?? null,
+    ...(Array.isArray(row.characteristics) && row.characteristics.length
+      ? {
+          characteristics: fromJson<Product['characteristics']>(
+            row.characteristics,
+          ),
+          variantStock:
+            fromJson<Product['variantStock']>(row.variantStock ?? null) ??
+            undefined,
+          variantPrices:
+            fromJson<Product['variantPrices']>(row.variantPrices ?? null) ??
+            undefined,
+        }
+      : {}),
   };
 
   if (row.type === (ProductType.COMBO as string)) {
@@ -281,5 +297,8 @@ export function mapProductToDb(product: Product) {
       product3d?.type === ProductType.FDM
         ? product3d.preferredPrinterId?.trim() || null
         : null,
+    characteristics: jsonOrNull(product.characteristics),
+    variantStock: jsonOrNull(product.variantStock),
+    variantPrices: jsonOrNull(product.variantPrices),
   };
 }

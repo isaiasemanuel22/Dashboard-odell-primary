@@ -36,6 +36,7 @@ import {
   EstampadoSupplyLine,
 } from '../interfaces';
 import { FdmFilamentLineDto, ProductAttachmentDto } from './product.dto';
+import { CharacteristicSelectionDto } from './characteristic-selection.dto';
 import { MAX_DOCUMENT_ATTACHMENTS } from '../../products/product-attachment.util';
 import { ORDER_RICH_TEXT_HTML_MAX_LENGTH } from '../../orders/rich-text.util';
 
@@ -246,6 +247,12 @@ export class OrderItemDto {
   @MaxLength(255)
   @IsNotEmpty()
   productName!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CharacteristicSelectionDto)
+  characteristics?: CharacteristicSelectionDto[];
 
   @IsNumber()
   @Min(0.0001)

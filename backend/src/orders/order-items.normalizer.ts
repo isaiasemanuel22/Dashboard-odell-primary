@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ResinType, ServiceType } from '../common/enums';
-import { OrderItem } from '../common/interfaces';
+import { OrderItem, SelectedCharacteristic } from '../common/interfaces';
 import {
   isDesignService,
   isSupplyOrderLine,
@@ -34,8 +34,15 @@ export interface OrderItemNormalizerDeps {
     serviceType: ServiceType,
     productId: string | undefined,
     clientUnitPrice: number,
+    selection?: SelectedCharacteristic[],
   ) => number;
   findProductById: (productId: string) => { name: string } | null | undefined;
+  /** Valida y completa lo elegido del producto (§31). `line` es 1-based. */
+  resolveSelection?: (
+    item: OrderItem,
+    productId: string,
+    line: number,
+  ) => SelectedCharacteristic[] | undefined;
 }
 
 function normalizeBudgetedHours(value: unknown): number | undefined {
@@ -152,10 +159,20 @@ export function normalizeIncomingOrderItems(
       );
     }
 
+    const characteristics =
+      !isDesignService(serviceType) && productId
+        ? deps.resolveSelection?.(
+            { ...item, serviceType, productId },
+            productId,
+            index + 1,
+          )
+        : undefined;
+
     const resolvedUnitPrice = deps.resolveOrderUnitPrice(
       serviceType,
       productId,
       unitPrice,
+      characteristics,
     );
 
     let resolvedProductName = productName;
@@ -292,6 +309,7 @@ export function normalizeIncomingOrderItems(
       serviceType,
       productId,
       productName: resolvedProductName,
+      ...(characteristics ? { characteristics } : {}),
       quantity,
       unitPrice: resolvedUnitPrice,
       listUnitPrice,

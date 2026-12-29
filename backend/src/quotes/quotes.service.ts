@@ -83,7 +83,10 @@ export class QuotesService {
   }
 
   /** Precio de las líneas y total como los calcula `create`, sin guardar. */
-  previewPricing(data: CreateQuoteDto): {
+  previewPricing(
+    data: CreateQuoteDto,
+    previous: QuoteItem[] = [],
+  ): {
     items: QuoteItem[];
     total: number;
     priceType: PriceType;
@@ -92,7 +95,7 @@ export class QuotesService {
     const { customer } = this.resolveCustomer(data.customerId);
     const priceType =
       data.priceType ?? this.defaultPriceTypeForCustomer(customer);
-    const normalizedItems = this.normalizeItemsForStatus(data.items);
+    const normalizedItems = this.normalizeItemsForStatus(data.items, previous);
     const priced = this.priceQuoteItems(normalizedItems, priceType, customer);
     const total = this.calculateTotal(
       priced.items,
@@ -177,7 +180,7 @@ export class QuotesService {
 
     let items =
       data.items !== undefined
-        ? this.normalizeItemsForStatus(data.items)
+        ? this.normalizeItemsForStatus(data.items, current.items)
         : current.items;
     let wholesaleApplied = current.wholesaleApplied === true;
 
@@ -457,8 +460,11 @@ export class QuotesService {
     });
   }
 
-  private normalizeQuoteItems(items: OrderItem[]): QuoteItem[] {
-    return this.toQuoteItems(this.orders.normalizeOrderItems(items));
+  private normalizeQuoteItems(
+    items: OrderItem[],
+    previous: QuoteItem[],
+  ): QuoteItem[] {
+    return this.toQuoteItems(this.orders.normalizeOrderItems(items, previous));
   }
 
   private assertEditable(quote: Quote): void {
@@ -520,9 +526,12 @@ export class QuotesService {
    * Sin líneas no pasa por el normalizer (que las exige en pedidos): el
    * borrador queda vacío y Enviado lo rechaza `assertItemsForSent`.
    */
-  private normalizeItemsForStatus(items: OrderItem[] | undefined): QuoteItem[] {
+  private normalizeItemsForStatus(
+    items: OrderItem[] | undefined,
+    previous: QuoteItem[] = [],
+  ): QuoteItem[] {
     if (!(items && items.length > 0)) return [];
-    return this.normalizeQuoteItems(items ?? []);
+    return this.normalizeQuoteItems(items ?? [], previous);
   }
 
   private deriveServices(items: QuoteItem[]): ServiceType[] {

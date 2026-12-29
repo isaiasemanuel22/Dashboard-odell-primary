@@ -49,6 +49,8 @@ import { SpoolsService } from '../spools/spools.service';
 import { applyStockChange } from '../supplies/apply-stock-change.util';
 import { supplyQuantityToGrams } from '../supplies/supply-units.util';
 import { supplyDisplayName } from '../supplies/supply-display-name.util';
+import { lineDisplayName } from '../products/product-variants.util';
+import { resolveRecipeSupply } from './variant-supply.util';
 import {
   effectiveTaskPriority,
   defaultTaskMachine,
@@ -66,6 +68,15 @@ interface MaterialRequirement {
   detailLabel?: string;
   requiredUnits: number;
   coveredNaturally: boolean;
+}
+
+/** Renglón de la receta ya resuelto según lo elegido en la línea (§31). */
+interface RecipeLine {
+  /** Sin insumo = falta el que corresponde a lo elegido. */
+  supplyId?: string;
+  missingName?: string;
+  recipe?: Supply;
+  quantity: number;
 }
 
 @Injectable()
@@ -405,8 +416,8 @@ export class OrderTasksService implements OnModuleInit {
           code: 'insufficient_stock',
           message:
             fromStock === 0
-              ? `${item.productName}: sin stock disponible; requiere producción (${toProduce} un.).`
-              : `${item.productName}: stock parcial (${fromStock} de ${pending}); faltan ${toProduce} por producir.`,
+              ? `${lineDisplayName(item)}: sin stock disponible; requiere producción (${toProduce} un.).`
+              : `${lineDisplayName(item)}: stock parcial (${fromStock} de ${pending}); faltan ${toProduce} por producir.`,
           severity: 'warning',
           itemIndex: index,
         });
@@ -424,7 +435,7 @@ export class OrderTasksService implements OnModuleInit {
       ) {
         alerts.push({
           code: 'production_blocked',
-          message: `${item.productName}: ${productionTask.blockedReason}.`,
+          message: `${lineDisplayName(item)}: ${productionTask.blockedReason}.`,
           severity: 'warning',
           itemIndex: index,
         });
@@ -495,7 +506,7 @@ export class OrderTasksService implements OnModuleInit {
       orderId: order.id,
       orderItemIndex: itemIndex,
       customerName: order.customerName,
-      productName: item.productName,
+      productName: lineDisplayName(item),
       productId: item.productId,
       type: item.serviceType,
       taskType: TaskType.PRODUCTION,
@@ -692,7 +703,7 @@ export class OrderTasksService implements OnModuleInit {
     task.productName =
       taskType === TaskType.PRODUCTION
         ? this.productionTaskName(item, task.quantity)
-        : item.productName;
+        : lineDisplayName(item);
     task.archived = false;
     if (
       taskType === TaskType.PRODUCTION &&
@@ -760,7 +771,11 @@ export class OrderTasksService implements OnModuleInit {
     if (!product) return;
 
     const pending = Math.max(item.quantity - (item.deliveredQuantity ?? 0), 0);
-    const available = this.getAvailableStock(item.productId, order.id);
+    const available = this.getAvailableStock(
+      item.productId,
+      order.id,
+      item.characteristics,
+    );
     const produced = item.producedQuantity ?? 0;
     const fromStock = Math.min(pending, Math.max(available, 0));
     const reserve = options?.reserve ?? this.isPreparationStarted(order);
@@ -811,9 +826,14 @@ export class OrderTasksService implements OnModuleInit {
     job.active = false;
   }
 
-  private getAvailableStock(productId: string, excludeOrderId: string): number {
+  private getAvailableStock(
+    productId: string,
+    excludeOrderId: string,
+    selection?: OrderItem['characteristics'],
+  ): number {
     return buildProductStockOverview(this.store, productId, {
       excludeOrderId,
+      selection,
     }).available;
   }
 
@@ -850,7 +870,10 @@ export class OrderTasksService implements OnModuleInit {
       if (pending <= 0) return false;
       if ((item.producedQuantity ?? 0) > 0) return true;
       if (!item.productId) return false;
-      return this.getAvailableStock(item.productId, order.id) > 0;
+      return (
+        this.getAvailableStock(item.productId, order.id, item.characteristics) >
+        0
+      );
     });
     if (hasAvailable) return { prepareReadiness: { canStart: true } };
 
@@ -999,8 +1022,8 @@ export class OrderTasksService implements OnModuleInit {
   }
 
   private catalogLinesNeedSupply(job: PrintJob, supplyId: string): boolean {
-    return this.listedSupplyLines(job).some(
-      (line) => line.supplyId === supplyId && Number(line.quantity) > 0,
+    return this.recipeLines(job).some(
+      (line) => line.supplyId === supplyId && line.quantity > 0,
     );
   }
 
@@ -1054,6 +1077,28 @@ export class OrderTasksService implements OnModuleInit {
     return product && 'supplies' in product ? (product.supplies ?? []) : [];
   }
 
+  private recipeLines(job: PrintJob): RecipeLine[] {
+    const selection = this.orderItemOf(job)?.characteristics;
+    return this.listedSupplyLines(job).map((line) => {
+      const quantity = Number(line.quantity) || 0;
+      const recipe = selection?.length
+        ? this.store.getSupplyById(line.supplyId)
+        : undefined;
+      if (!recipe) return { supplyId: line.supplyId, quantity };
+      const resolved = resolveRecipeSupply(recipe, selection, {
+        supplies: this.store.supplies,
+        characteristics: this.store.characteristics,
+        colors: this.store.generalSettings.colors ?? [],
+      });
+      return {
+        supplyId: resolved.supply?.id,
+        missingName: resolved.missingName,
+        recipe,
+        quantity,
+      };
+    });
+  }
+
   private orderItemOf(job: PrintJob): OrderItem | undefined {
     if (job.orderItemIndex < 0) return undefined;
     return this.store.getOrderById(job.orderId)?.items[job.orderItemIndex];
@@ -1077,16 +1122,30 @@ export class OrderTasksService implements OnModuleInit {
   private catalogSupplyRequirements(job: PrintJob): MaterialRequirement[] {
     const quantity = Math.max(job.quantity ?? 1, 1);
     const requiredBySupply = new Map<string, number>();
-    for (const line of this.listedSupplyLines(job)) {
-      const lineQuantity = Number(line.quantity);
-      if (!(lineQuantity > 0) || !line.supplyId) continue;
-      requiredBySupply.set(
-        line.supplyId,
-        (requiredBySupply.get(line.supplyId) ?? 0) + lineQuantity * quantity,
-      );
+    const missing = new Map<string, MaterialRequirement>();
+    for (const line of this.recipeLines(job)) {
+      if (!(line.quantity > 0)) continue;
+      if (line.supplyId) {
+        requiredBySupply.set(
+          line.supplyId,
+          (requiredBySupply.get(line.supplyId) ?? 0) + line.quantity * quantity,
+        );
+        continue;
+      }
+      if (!line.recipe || !line.missingName) continue;
+      const key = `missing:${line.recipe.id}:${line.missingName}`;
+      const requiredUnits =
+        (missing.get(key)?.requiredUnits ?? 0) + line.quantity * quantity;
+      missing.set(key, {
+        key,
+        category: line.recipe.category,
+        label: `${line.missingName} · ${requiredUnits} ${line.recipe.unit}`,
+        requiredUnits,
+        coveredNaturally: false,
+      });
     }
 
-    const requirements: MaterialRequirement[] = [];
+    const requirements: MaterialRequirement[] = [...missing.values()];
     for (const [supplyId, requiredUnits] of requiredBySupply) {
       const supply = this.store.getSupplyById(supplyId);
       requirements.push({
@@ -1292,7 +1351,7 @@ export class OrderTasksService implements OnModuleInit {
       orderId: order.id,
       orderItemIndex: itemIndex,
       customerName: order.customerName,
-      productName: item.productName,
+      productName: lineDisplayName(item),
       productId: item.productId,
       type: item.serviceType,
       status: PrintJobStatus.POR_HACER,
@@ -1492,7 +1551,15 @@ export class OrderTasksService implements OnModuleInit {
     if (job.consumedAt) return [];
     if (job.status !== PrintJobStatus.TERMINADO) return [];
 
-    const warnings: string[] = [];
+    const warnings = this.materialRequirements(job)
+      .filter(
+        (item) =>
+          item.key.startsWith('missing:') &&
+          !job.supplyReplacements?.some(
+            (row) => row.requirementKey === item.key,
+          ),
+      )
+      .map((item) => `${item.label}: no está cargado, no se descontó`);
     const lines = this.describeConsumption(job);
     const depleted: Supply[] = [];
     const consumedSpools: ConsumedSpoolLine[] = [];
@@ -1653,7 +1720,7 @@ export class OrderTasksService implements OnModuleInit {
       const item = this.store.getOrderById(original.orderId)?.items[
         original.orderItemIndex
       ];
-      if (item) return item.productName;
+      if (item) return lineDisplayName(item);
     }
     return (
       original.productName.replace(/^Hacer\s+\d+\s+/i, '').trim() ||
@@ -1694,6 +1761,9 @@ export class OrderTasksService implements OnModuleInit {
     if (replacement) {
       return this.store.getSupplyById(replacement.supplyId) ?? null;
     }
+
+    // No se descuenta otro en lugar del que falta.
+    if (requirement.key.startsWith('missing:')) return null;
 
     if (requirement.key.startsWith('supply:')) {
       const supplyId = requirement.key.slice('supply:'.length);
@@ -1762,7 +1832,7 @@ export class OrderTasksService implements OnModuleInit {
     job.productName =
       taskType === TaskType.PRODUCTION
         ? this.productionTaskName(item, job.quantity)
-        : item.productName;
+        : lineDisplayName(item);
     job.productId = item.productId;
     job.type = item.serviceType;
     job.dueDate = order.dueDate;

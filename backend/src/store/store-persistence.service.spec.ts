@@ -1,5 +1,6 @@
 import { StoreService } from './store.service';
 import { Logger } from '@nestjs/common';
+import { SchemaReadyGuard } from './schema-ready.guard';
 import { StorePersistenceService } from './store-persistence.service';
 import { ALL_STORE_COLLECTIONS, StoreCollection } from './store.collections';
 
@@ -248,5 +249,78 @@ describe('Características sin tabla o sin columna en la base', () => {
     expect(rows.map((item) => item.name)).toEqual(['Remera']);
     expect(persistence.isCollectionAvailable('supplies')).toBe(false);
     expect(writes).not.toContain('supply');
+  });
+});
+
+describe('Productos y líneas sin las columnas de características', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('lee las columnas viejas y no guarda esas colecciones', async () => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    const selects: Record<string, string[]> = {};
+    const model = (name: string) => ({
+      findMany: (args?: {
+        select?: object;
+        include?: { items: { select?: object } };
+      }) => {
+        const select = args?.select ?? args?.include?.items.select;
+        if (!select) return Promise.reject(new Error('missing column'));
+        selects[name] = Object.keys(select);
+        return Promise.resolve([]);
+      },
+    });
+    const prisma = new Proxy(
+      {},
+      { get: (_t, name: string) => model(name) },
+    ) as never;
+    const persistence = new StorePersistenceService(
+      { prisma } as never,
+      new StoreService(),
+      {} as never,
+    );
+    const internals = persistence as unknown as Record<
+      string,
+      () => Promise<unknown>
+    >;
+    for (const loader of [
+      'loadProducts',
+      'loadOrders',
+      'loadQuotes',
+      'loadRetailSales',
+    ]) {
+      await internals[loader]();
+    }
+
+    for (const collection of [
+      'products',
+      'orders',
+      'quotes',
+      'retailSales',
+    ] as const) {
+      expect(persistence.isCollectionAvailable(collection)).toBe(false);
+    }
+    expect(selects.product).toEqual(
+      expect.arrayContaining(['id', 'stock', 'processMarginPercent']),
+    );
+    expect(selects.product).not.toContain('variantStock');
+    expect(selects.order).toEqual(
+      expect.arrayContaining(['productName', 'deliveredQuantity']),
+    );
+    expect(selects.order).not.toContain('characteristics');
+    expect(selects.retailSale).not.toContain('characteristics');
+
+    const guard = new SchemaReadyGuard(persistence);
+    const request = (method: string, originalUrl: string) =>
+      ({
+        getType: () => 'http',
+        switchToHttp: () => ({
+          getRequest: () => ({ method, originalUrl }),
+        }),
+      }) as never;
+    expect(() => guard.canActivate(request('PATCH', '/api/orders/1'))).toThrow(
+      /falta actualizar la base/,
+    );
+    expect(guard.canActivate(request('GET', '/api/orders'))).toBe(true);
+    expect(guard.canActivate(request('POST', '/api/customers'))).toBe(true);
   });
 });

@@ -71,6 +71,18 @@ import {
   syncSettings as syncSettingsRow,
 } from './store-document.sync';
 
+/** `select` con todas las columnas menos las nuevas: ninguna vieja se pierde. */
+function selectWithout<T>(
+  fields: Record<string, string>,
+  excluded: string[],
+): T {
+  return Object.fromEntries(
+    Object.values(fields)
+      .filter((field) => !excluded.includes(field))
+      .map((field) => [field, true as const]),
+  ) as T;
+}
+
 export interface PersistenceStatus {
   dbEnabled: boolean;
   healthy: boolean;
@@ -144,6 +156,10 @@ export class StorePersistenceService
         await this.loadTiendanubeCategoryLinks();
         await this.loadCharacteristics();
         await this.loadSupplies();
+        await this.loadProducts();
+        await this.loadOrders();
+        await this.loadQuotes();
+        await this.loadRetailSales();
         if (this.config.autoSeed) {
           this.logger.log('Base de datos vacía: cargando datos iniciales…');
           this.store.applySeed();
@@ -507,6 +523,94 @@ export class StorePersistenceService
     }
   }
 
+  /*
+   * Sin las columnas `characteristics` (falta el db push) se leen las columnas
+   * viejas para que la app funcione, pero esas colecciones no se guardan.
+   */
+  private async loadProducts() {
+    try {
+      return await this.db.product.findMany();
+    } catch (error) {
+      const rows = await this.db.product.findMany({
+        select: selectWithout<Prisma.ProductSelect>(
+          Prisma.ProductScalarFieldEnum,
+          ['characteristics', 'variantStock', 'variantPrices'],
+        ),
+      });
+      this.noteLoadFailure('products', 'los productos completos', error);
+      return rows as Awaited<ReturnType<typeof this.db.product.findMany>>;
+    }
+  }
+
+  private async loadOrders() {
+    const orderBy = { sortIndex: 'asc' as const };
+    try {
+      return await this.db.order.findMany({
+        include: { items: { orderBy } },
+      });
+    } catch (error) {
+      const rows = await this.db.order.findMany({
+        include: {
+          items: {
+            orderBy,
+            select: selectWithout<Prisma.OrderItemSelect>(
+              Prisma.OrderItemScalarFieldEnum,
+              ['characteristics'],
+            ),
+          },
+        },
+      });
+      this.noteLoadFailure('orders', 'los pedidos completos', error);
+      return rows;
+    }
+  }
+
+  private async loadQuotes() {
+    const orderBy = { sortIndex: 'asc' as const };
+    try {
+      return await this.db.quote.findMany({
+        include: { items: { orderBy } },
+      });
+    } catch (error) {
+      const rows = await this.db.quote.findMany({
+        include: {
+          items: {
+            orderBy,
+            select: selectWithout<Prisma.QuoteItemSelect>(
+              Prisma.QuoteItemScalarFieldEnum,
+              ['characteristics'],
+            ),
+          },
+        },
+      });
+      this.noteLoadFailure('quotes', 'los presupuestos completos', error);
+      return rows;
+    }
+  }
+
+  private async loadRetailSales() {
+    const orderBy = { sortIndex: 'asc' as const };
+    try {
+      return await this.db.retailSale.findMany({
+        include: { items: { orderBy } },
+      });
+    } catch (error) {
+      const rows = await this.db.retailSale.findMany({
+        include: {
+          items: {
+            orderBy,
+            select: selectWithout<Prisma.RetailSaleItemSelect>(
+              Prisma.RetailSaleItemScalarFieldEnum,
+              ['characteristics'],
+            ),
+          },
+        },
+      });
+      this.noteLoadFailure('retailSales', 'las ventas completas', error);
+      return rows;
+    }
+  }
+
   private async loadState(): Promise<StoreState> {
     const [
       settingsRow,
@@ -536,19 +640,13 @@ export class StorePersistenceService
       this.db.brand.findMany(),
       this.loadCategories(),
       this.db.customer.findMany(),
-      this.db.product.findMany(),
+      this.loadProducts(),
       this.loadSupplies(),
       this.db.impreso.findMany(),
-      this.db.order.findMany({
-        include: { items: { orderBy: { sortIndex: 'asc' } } },
-      }),
-      this.db.quote.findMany({
-        include: { items: { orderBy: { sortIndex: 'asc' } } },
-      }),
+      this.loadOrders(),
+      this.loadQuotes(),
       this.db.printJob.findMany(),
-      this.db.retailSale.findMany({
-        include: { items: { orderBy: { sortIndex: 'asc' } } },
-      }),
+      this.loadRetailSales(),
       this.loadTreasuryExpenses(),
       this.loadCalendarEntries(),
       this.loadFairs(),
@@ -579,10 +677,16 @@ export class StorePersistenceService
       ),
       supplies: supplies.map((row) => mapSupplyFromDb(row)),
       impresos: impresos.map((row) => mapImpresoFromDb(row)),
-      orders: orders.map((row) => mapOrderFromDb(row)),
-      quotes: quotes.map((row) => mapQuoteFromDb(row)),
+      orders: orders.map((row) =>
+        mapOrderFromDb(row as Parameters<typeof mapOrderFromDb>[0]),
+      ),
+      quotes: quotes.map((row) =>
+        mapQuoteFromDb(row as Parameters<typeof mapQuoteFromDb>[0]),
+      ),
       printJobs: printJobs.map((row) => mapPrintJobFromDb(row)),
-      retailSales: retailSales.map((row) => mapRetailSaleFromDb(row)),
+      retailSales: retailSales.map((row) =>
+        mapRetailSaleFromDb(row as Parameters<typeof mapRetailSaleFromDb>[0]),
+      ),
       treasuryExpenses: treasuryExpenses.map((row) =>
         mapTreasuryExpenseFromDb(row),
       ),

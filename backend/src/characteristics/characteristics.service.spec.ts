@@ -1,6 +1,7 @@
 import { Characteristic, Supply } from '../common/interfaces';
 import {
   CharacteristicRepository,
+  ProductRepository,
   SupplyRepository,
 } from '../store/repositories';
 import { StoreService } from '../store/store.service';
@@ -15,6 +16,7 @@ describe('CharacteristicsService', () => {
       {
         isCollectionAvailable: (name: string) => !unavailable.includes(name),
       } as never,
+      new ProductRepository(store),
     );
     return { store, service };
   }

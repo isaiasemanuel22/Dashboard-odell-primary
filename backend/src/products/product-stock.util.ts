@@ -1,6 +1,13 @@
 import { OrderStatus } from '../common/enums';
-import { ProductStockOverview } from '../common/interfaces';
+import { OptionRef, ProductStockOverview } from '../common/interfaces';
 import { StoreService } from '../store/store.service';
+import {
+  matchesSelection,
+  stockDimensions,
+  variantAvailability,
+  VariantContext,
+  VariantReservation,
+} from './product-variants.util';
 import {
   normalizeProductComponents,
   productUsesPieceAssembly,
@@ -30,6 +37,53 @@ export function getTotalReservedForProduct(
         .reduce((subtotal, line) => subtotal + (line.reservedQuantity ?? 0), 0)
     );
   }, 0);
+}
+
+export function variantContext(store: StoreService): VariantContext {
+  return {
+    characteristics: store.characteristics,
+    colors: store.generalSettings.colors ?? [],
+  };
+}
+
+/** Reservas de pedidos abiertos, con lo elegido en cada línea. */
+export function productReservations(
+  store: StoreService,
+  productId: string,
+  excludeOrderId?: string,
+): VariantReservation[] {
+  return store.orders
+    .filter(
+      (order) =>
+        order.id !== excludeOrderId &&
+        order.status !== OrderStatus.CANCELADO &&
+        order.status !== OrderStatus.ENTREGADO,
+    )
+    .flatMap((order) => order.items)
+    .filter(
+      (line) =>
+        line.productId === productId && (line.reservedQuantity ?? 0) > 0,
+    )
+    .map((line) => ({
+      selection: line.characteristics,
+      quantity: line.reservedQuantity ?? 0,
+    }));
+}
+
+/** Stock por combinación; undefined si ninguna característica separa stock. */
+export function buildProductVariantAvailability(
+  store: StoreService,
+  productId: string,
+  excludeOrderId?: string,
+) {
+  const product = store.getProductById(productId);
+  const context = variantContext(store);
+  if (!product || !stockDimensions(product, context).length) return undefined;
+  return variantAvailability(
+    product,
+    context,
+    productReservations(store, productId, excludeOrderId),
+  );
 }
 
 /** Cuántas unidades completas se pueden armar con el stock disponible de las piezas. */
@@ -105,8 +159,25 @@ export function resolveProductPhysicalStock(
 export function buildProductStockOverview(
   store: StoreService,
   productId: string,
-  options?: { excludeOrderId?: string },
+  options?: { excludeOrderId?: string; selection?: OptionRef[] },
 ): ProductStockOverview {
+  if (options?.selection?.length) {
+    const rows = buildProductVariantAvailability(
+      store,
+      productId,
+      options.excludeOrderId,
+    )?.filter((row) => matchesSelection(row.options, options.selection));
+    if (rows?.length) {
+      return rows.reduce(
+        (total, row) => ({
+          physical: total.physical + row.physical,
+          reserved: total.reserved + row.reserved,
+          available: total.available + row.available,
+        }),
+        { physical: 0, reserved: 0, available: 0 },
+      );
+    }
+  }
   const physical = resolveProductPhysicalStock(store, productId);
   const reserved = getTotalReservedForProduct(
     store,

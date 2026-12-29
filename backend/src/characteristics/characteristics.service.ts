@@ -8,6 +8,7 @@ import { Characteristic, CharacteristicOption } from '../common/interfaces';
 import { normalizeName } from '../common/utils/normalize-name.util';
 import {
   CharacteristicRepository,
+  ProductRepository,
   SupplyRepository,
 } from '../store/repositories';
 import { StorePersistenceService } from '../store/store-persistence.service';
@@ -21,6 +22,7 @@ const MAX_LENGTH = 60;
 export type CharacteristicView = Characteristic & {
   usedOptionIds: string[];
   suppliesCount: number;
+  productsCount: number;
 };
 
 @Injectable()
@@ -29,6 +31,7 @@ export class CharacteristicsService {
     private readonly characteristics: CharacteristicRepository,
     private readonly supplies: SupplyRepository,
     private readonly persistence: StorePersistenceService,
+    private readonly products: ProductRepository,
   ) {}
 
   findAll(): CharacteristicView[] {
@@ -55,10 +58,11 @@ export class CharacteristicsService {
 
   update(id: string, data: CharacteristicDto): CharacteristicView {
     this.assertWritable();
-    // Sin los insumos cargados no se puede saber qué está en uso.
-    this.assertSuppliesLoaded();
+    // Sin insumos y productos cargados no se puede saber qué está en uso.
+    this.assertUsageLoaded();
     const characteristic = this.find(id);
     const usage = this.usage(id);
+    const products = this.productUsage(id);
 
     // Se valida todo antes de cambiar algo.
     const name =
@@ -75,6 +79,11 @@ export class CharacteristicsService {
         `No se puede sacar de insumos: la ${usedBySupplies(usage.length)}`,
       );
     }
+    if (!forProducts && products.length) {
+      throw new BadRequestException(
+        `No se puede sacar de productos: la ${usedByProducts(products.length)}`,
+      );
+    }
     if (options) {
       const kept = new Set(options.map((option) => option.id));
       for (const option of characteristic.options) {
@@ -83,6 +92,14 @@ export class CharacteristicsService {
         if (count) {
           throw new BadRequestException(
             `No se puede borrar «${option.label}»: la ${usedBySupplies(count)}`,
+          );
+        }
+        const inProducts = products.filter((ids) =>
+          ids.includes(option.id),
+        ).length;
+        if (inProducts) {
+          throw new BadRequestException(
+            `No se puede borrar «${option.label}»: la ${usedByProducts(inProducts)}`,
           );
         }
       }
@@ -99,12 +116,18 @@ export class CharacteristicsService {
 
   remove(id: string): void {
     this.assertWritable();
-    this.assertSuppliesLoaded();
+    this.assertUsageLoaded();
     this.find(id);
     const count = this.usage(id).length;
     if (count) {
       throw new BadRequestException(
         `No se puede eliminar: la ${usedBySupplies(count)}`,
+      );
+    }
+    const products = this.productUsage(id).length;
+    if (products) {
+      throw new BadRequestException(
+        `No se puede eliminar: la ${usedByProducts(products)}`,
       );
     }
     this.characteristics.remove(id);
@@ -128,12 +151,24 @@ export class CharacteristicsService {
     });
   }
 
+  /** Opciones marcadas por cada producto que usa la característica. */
+  private productUsage(id: string): string[][] {
+    return this.products.findAll().flatMap((product) => {
+      const value = product.characteristics?.find(
+        (item) => item.characteristicId === id,
+      );
+      return value ? [value.optionIds] : [];
+    });
+  }
+
   private toView(characteristic: Characteristic): CharacteristicView {
     const usage = this.usage(characteristic.id);
+    const products = this.productUsage(characteristic.id);
     return {
       ...characteristic,
-      usedOptionIds: [...new Set(usage)],
+      usedOptionIds: [...new Set([...usage, ...products.flat()])],
       suppliesCount: usage.length,
+      productsCount: products.length,
     };
   }
 
@@ -216,8 +251,11 @@ export class CharacteristicsService {
     }
   }
 
-  private assertSuppliesLoaded(): void {
-    if (!this.persistence.isCollectionAvailable('supplies')) {
+  private assertUsageLoaded(): void {
+    if (
+      !this.persistence.isCollectionAvailable('supplies') ||
+      !this.persistence.isCollectionAvailable('products')
+    ) {
       throw new BadRequestException(NOT_READY_MESSAGE);
     }
   }
@@ -225,4 +263,8 @@ export class CharacteristicsService {
 
 function usedBySupplies(count: number): string {
   return count === 1 ? 'usa 1 insumo' : `usan ${count} insumos`;
+}
+
+function usedByProducts(count: number): string {
+  return count === 1 ? 'usa 1 producto' : `usan ${count} productos`;
 }

@@ -5,7 +5,17 @@ import {
   ProductType,
   QuoteStatus,
 } from '../common/enums';
-import { Product, Product3D, Quote } from '../common/interfaces';
+import {
+  OrderItem,
+  Product,
+  Product3D,
+  Quote,
+  QuoteItem,
+} from '../common/interfaces';
+import {
+  lineDisplayName,
+  salePriceForSelection,
+} from '../products/product-variants.util';
 import {
   calculateTotalWithDiscount,
   normalizeDiscountFields,
@@ -241,6 +251,19 @@ export class PricingSyncService {
     };
   }
 
+  /** Con precio por opción, la línea sigue el precio de lo que eligió (§31). */
+  private newLinePrice(
+    item: OrderItem | QuoteItem,
+    priceChanges: Map<string, ProductPriceChange>,
+  ): number | undefined {
+    const change = priceChanges.get(item.productId ?? '');
+    if (!change) return undefined;
+    const product = this.store.getProductById(item.productId as string);
+    return product?.variantPrices?.length
+      ? salePriceForSelection(product, item.characteristics)
+      : change.newPrice;
+  }
+
   private syncQuotePrices(
     priceChanges: Map<string, ProductPriceChange>,
   ): boolean {
@@ -271,11 +294,11 @@ export class PricingSyncService {
     for (const item of quote.items) {
       if (!item.productId) continue;
       if (item.unitPriceManual) continue;
-      const change = priceChanges.get(item.productId);
+      const newPrice = this.newLinePrice(item, priceChanges);
       const listPrice = item.listUnitPrice ?? item.unitPrice;
-      if (!change || change.newPrice === listPrice) continue;
+      if (newPrice === undefined || newPrice === listPrice) continue;
       // Precio de catálogo = lista; el mayorista se reaplica después.
-      item.unitPrice = change.newPrice;
+      item.unitPrice = newPrice;
       delete item.listUnitPrice;
       changed = true;
     }
@@ -321,12 +344,12 @@ export class PricingSyncService {
         const item = order.items[index];
         if (!item.productId || item.unitPriceManual === true) continue;
 
-        const change = priceChanges.get(item.productId);
+        const newPrice = this.newLinePrice(item, priceChanges);
         // El catálogo es de lista: comparar contra la lista de la línea, no
         // contra lo que se cobra (en mayoristas son distintos).
         const listPrice = orderLineListPrice(item);
-        if (!change || change.newPrice === listPrice) continue;
-        if (hasRecordedPricePair(order, index, listPrice, change.newPrice)) {
+        if (newPrice === undefined || newPrice === listPrice) continue;
+        if (hasRecordedPricePair(order, index, listPrice, newPrice)) {
           continue;
         }
 
@@ -334,9 +357,9 @@ export class PricingSyncService {
           trigger,
           itemIndex: index,
           productId: item.productId,
-          productName: item.productName,
+          productName: lineDisplayName(item),
           previousUnitPrice: listPrice,
-          newUnitPrice: change.newPrice,
+          newUnitPrice: newPrice,
           previousOrderTotal: order.total,
           newOrderTotal: order.total,
         });

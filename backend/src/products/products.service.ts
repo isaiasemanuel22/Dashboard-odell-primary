@@ -77,7 +77,12 @@ import {
   normalizeProductAttachments,
   validateProductAttachments,
 } from './product-attachment.util';
-import { buildProductStockOverview } from './product-stock.util';
+import {
+  buildProductStockOverview,
+  buildProductVariantAvailability,
+  variantContext,
+} from './product-stock.util';
+import { normalizeProductVariants } from './product-variants.util';
 import {
   assertPrintedProductMaterial as assertPrintedMaterial,
   rejectPrintedProductWithoutCost as rejectPrintedWithoutCost,
@@ -158,6 +163,10 @@ export class ProductsService {
         withResolvedProductionMetrics(this.store, product),
       ),
       stockOverview: buildProductStockOverview(this.store, product.id),
+      variantAvailability: buildProductVariantAvailability(
+        this.store,
+        product.id,
+      ),
     };
   }
 
@@ -214,6 +223,10 @@ export class ProductsService {
         }),
       ),
       stockOverview: buildProductStockOverview(this.store, product.id),
+      variantAvailability: buildProductVariantAvailability(
+        this.store,
+        product.id,
+      ),
     });
   }
 
@@ -232,7 +245,10 @@ export class ProductsService {
       }
     }
     return this.store.products
-      .filter((product) => !blocked.has(product.id))
+      .filter(
+        (product) =>
+          !blocked.has(product.id) && !product.characteristics?.length,
+      )
       .map((product) => this.withCurrentCost(product));
   }
 
@@ -365,6 +381,17 @@ export class ProductsService {
       sumPiecesPackaging: data.sumPiecesPackaging === true,
       stock: Math.max(0, Math.trunc(Number(data.stock) || 0)),
     };
+    const variants = normalizeProductVariants(
+      {
+        composite: data.type === ProductType.COMBO || components.length > 0,
+        characteristics: data.characteristics ?? [],
+        variantStock: data.variantStock,
+        variantPrices: data.variantPrices,
+        plainStock: base.stock,
+      },
+      variantContext(this.store),
+    );
+    Object.assign(base, variants);
 
     let product: Product;
     if (data.type === ProductType.COMBO) {
@@ -652,9 +679,36 @@ export class ProductsService {
             discountAmount: existing.discountAmount ?? null,
           };
 
+    const composite =
+      mergedType === ProductType.COMBO || mergedComponents.length > 0;
+    const variants = normalizeProductVariants(
+      {
+        composite,
+        characteristics:
+          data.characteristics === undefined
+            ? undefined
+            : (data.characteristics ?? []),
+        variantStock: data.variantStock,
+        variantPrices: data.variantPrices,
+        plainStock:
+          data.stock !== undefined
+            ? Math.max(0, Math.trunc(Number(data.stock) || 0))
+            : (existing.stock ?? 0),
+        plainStockSent: data.stock !== undefined,
+        previous: existing,
+        openSelections: this.openSelections(id),
+      },
+      variantContext(this.store),
+    );
+    if (variants.characteristics?.length) this.assertNotUsedAsPiece(id);
+
     const updated: Product = {
       ...existing,
       ...data,
+      characteristics: variants.characteristics,
+      variantStock: variants.variantStock,
+      variantPrices: variants.variantPrices,
+      variantAvailability: undefined,
       discountPercent: discount.discountPercent,
       discountAmount: discount.discountAmount,
       name: data.name?.trim() ?? existing.name,
@@ -688,10 +742,7 @@ export class ProductsService {
       assemblyTimeHours: mergedAssembly,
       packagingSupplies: mergedPackaging,
       sumPiecesPackaging: mergedSumPiecesPackaging,
-      stock:
-        data.stock !== undefined
-          ? Math.max(0, Math.trunc(Number(data.stock) || 0))
-          : (existing.stock ?? 0),
+      stock: variants.stock,
     } as Product;
 
     if (
@@ -1387,10 +1438,44 @@ export class ProductsService {
     rejectPrintedWithoutCost(data, cost, isUpdate, incoming);
   }
 
+  /** Elecciones de las líneas con unidades pendientes en pedidos abiertos. */
+  private openSelections(productId: string) {
+    return this.store.orders
+      .filter(
+        (order) =>
+          order.status !== OrderStatus.ENTREGADO &&
+          order.status !== OrderStatus.CANCELADO,
+      )
+      .flatMap((order) => order.items)
+      .filter(
+        (item) =>
+          item.productId === productId &&
+          item.quantity > (item.deliveredQuantity ?? 0),
+      )
+      .map((item) => item.characteristics ?? []);
+  }
+
+  private assertNotUsedAsPiece(productId: string): void {
+    const usedBy = this.products.findUsedAsComponent(productId);
+    if (usedBy.length) {
+      throw new BadRequestException(
+        `No puede tener características: es pieza de «${usedBy[0].name}»`,
+      );
+    }
+  }
+
   private validateComponents(
     productId: string | null,
     components: ProductComponent[],
   ): void {
+    for (const component of components) {
+      const piece = this.store.getProductById(component.productId);
+      if (piece?.characteristics?.length) {
+        throw new BadRequestException(
+          `«${piece.name}» tiene características: no puede ser pieza`,
+        );
+      }
+    }
     validateProductComponents(
       productId,
       components,

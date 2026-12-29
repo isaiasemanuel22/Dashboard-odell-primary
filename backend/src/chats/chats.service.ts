@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../products/product-variants.util';
 import {
   BadGatewayException,
   BadRequestException,
@@ -160,7 +161,7 @@ export class ChatsService {
         status: quote.status,
         total: quote.total,
         items: quote.items.map((item) => ({
-          productName: item.productName,
+          productName: lineDisplayName(item),
           quantity: item.quantity,
           unitPrice: item.unitPrice,
         })),

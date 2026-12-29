@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { FdmFilamentLine, Quote, QuoteItem } from '../../common/interfaces';
 import { PriceType, QuoteStatus, SalesChannel } from '../../common/enums';
-import { fromJson, toInputJson } from '../../prisma/json.util';
+import { fromJson, jsonOrNull, toInputJson } from '../../prisma/json.util';
 import { normalizeProductAttachments } from '../../products/product-attachment.util';
 import { normalizeServiceType } from '../../common/service-type.util';
 import { normalizeFdmFilaments } from '../../products/fdm-product.util';
@@ -56,6 +56,7 @@ export function mapQuoteItemFromDb(item: {
   estampadoPressCycles?: Prisma.JsonValue;
   estampadoSupplies?: Prisma.JsonValue;
   packagingSupplies?: Prisma.JsonValue;
+  characteristics?: Prisma.JsonValue;
 }): QuoteItem {
   const filaments = normalizeFdmFilaments(
     fromJson<FdmFilamentLine[]>(item.fdmFilaments ?? []),
@@ -76,6 +77,13 @@ export function mapQuoteItemFromDb(item: {
       (item.serviceType as QuoteItem['serviceType']),
     productId: item.productId ?? undefined,
     productName: item.productName,
+    ...(Array.isArray(item.characteristics) && item.characteristics.length
+      ? {
+          characteristics: fromJson<QuoteItem['characteristics']>(
+            item.characteristics,
+          ),
+        }
+      : {}),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     listUnitPrice:
@@ -243,6 +251,7 @@ export function mapQuoteItemToDb(
     serviceType: item.serviceType,
     productId: item.productId ?? null,
     productName: item.productName,
+    characteristics: jsonOrNull(item.characteristics),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     listUnitPrice:

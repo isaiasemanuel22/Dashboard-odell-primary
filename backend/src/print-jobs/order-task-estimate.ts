@@ -1,4 +1,5 @@
 import { ProductType, ServiceType, TaskType } from '../common/enums';
+import { lineDisplayName } from '../products/product-variants.util';
 import { OrderItem, Product, Product3D } from '../common/interfaces';
 import {
   designPrintMachineLabel,
@@ -14,7 +15,7 @@ export function productionTaskName(item: OrderItem, quantity?: number): string {
     });
   }
   const qty = quantity ?? item.productionRequiredQuantity ?? item.quantity;
-  return `Hacer ${qty} ${item.productName}`;
+  return `Hacer ${qty} ${lineDisplayName(item)}`;
 }
 
 export function calcTaskPriority(dueDate: string): number {

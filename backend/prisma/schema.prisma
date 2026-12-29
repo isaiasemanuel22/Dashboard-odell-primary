@@ -7,30 +7,30 @@ datasource db {
 }
 
 model AppSettings {
-  id                    Int   @id @default(1)
-  electricityCostPerKwh Float @default(0) @map("electricity_cost_per_kwh")
-  laborCostPerHour      Float @default(0) @map("labor_cost_per_hour")
-  modelingRatePerHour   Float @default(0) @map("modeling_rate_per_hour")
+  id                       Int   @id @default(1)
+  electricityCostPerKwh    Float @default(0) @map("electricity_cost_per_kwh")
+  laborCostPerHour         Float @default(0) @map("labor_cost_per_hour")
+  modelingRatePerHour      Float @default(0) @map("modeling_rate_per_hour")
   graphicDesignRatePerHour Float @default(0) @map("graphic_design_rate_per_hour")
-  errorMarginPercent    Float @default(0) @map("error_margin_percent")
-  profitMargins         Json  @map("profit_margins")
-  wholesaleDiscount     Json  @default("{}") @map("wholesale_discount")
-  automaticAlerts       Json  @default("{}") @map("automatic_alerts")
-  agentTools            Json  @default("{}") @map("agent_tools")
-  attendant             Json  @default("{}") @map("attendant")
-  paperPricesPerSqm     Json  @map("paper_prices_per_sqm")
-  paperReferenceSheets  Json  @default("{}") @map("paper_reference_sheets")
-  powerConsumptions     Json  @map("power_consumptions")
-  machineCosts          Json  @map("machine_costs")
-  processProfiles       Json  @default("[]") @map("process_profiles")
-  filamentPrices        Json  @map("filament_prices")
-  resinPrices           Json  @map("resin_prices")
-  filamentTypeAverages  Json  @default("{}") @map("filament_type_averages")
-  resinTypeAverages     Json  @default("{}") @map("resin_type_averages")
-  colors                Json  @default("[]")
-  filamentTypes         Json  @default("[]") @map("filament_types")
-  resinTypes            Json  @default("[]") @map("resin_types")
-  integrations          Json  @default("{}")
+  errorMarginPercent       Float @default(0) @map("error_margin_percent")
+  profitMargins            Json  @map("profit_margins")
+  wholesaleDiscount        Json  @default("{}") @map("wholesale_discount")
+  automaticAlerts          Json  @default("{}") @map("automatic_alerts")
+  agentTools               Json  @default("{}") @map("agent_tools")
+  attendant                Json  @default("{}") @map("attendant")
+  paperPricesPerSqm        Json  @map("paper_prices_per_sqm")
+  paperReferenceSheets     Json  @default("{}") @map("paper_reference_sheets")
+  powerConsumptions        Json  @map("power_consumptions")
+  machineCosts             Json  @map("machine_costs")
+  processProfiles          Json  @default("[]") @map("process_profiles")
+  filamentPrices           Json  @map("filament_prices")
+  resinPrices              Json  @map("resin_prices")
+  filamentTypeAverages     Json  @default("{}") @map("filament_type_averages")
+  resinTypeAverages        Json  @default("{}") @map("resin_type_averages")
+  colors                   Json  @default("[]")
+  filamentTypes            Json  @default("[]") @map("filament_types")
+  resinTypes               Json  @default("[]") @map("resin_types")
+  integrations             Json  @default("{}")
 
   @@map("app_settings")
 }
@@ -56,16 +56,16 @@ model Category {
 }
 
 model Customer {
-  id                String   @id @db.VarChar(64)
-  name              String   @db.VarChar(255)
-  email             String   @db.VarChar(255)
-  phone             String   @db.VarChar(64)
-  company           String?  @db.VarChar(255)
-  type              String   @default("particular") @db.VarChar(32)
-  wholesaleMinimum  Float?   @map("wholesale_minimum")
-  taxId             String?  @map("tax_id") @db.VarChar(32)
-  source            String?  @db.VarChar(32)
-  createdAt         DateTime @map("created_at")
+  id               String   @id @db.VarChar(64)
+  name             String   @db.VarChar(255)
+  email            String   @db.VarChar(255)
+  phone            String   @db.VarChar(64)
+  company          String?  @db.VarChar(255)
+  type             String   @default("particular") @db.VarChar(32)
+  wholesaleMinimum Float?   @map("wholesale_minimum")
+  taxId            String?  @map("tax_id") @db.VarChar(32)
+  source           String?  @db.VarChar(32)
+  createdAt        DateTime @map("created_at")
 
   orders Order[]
   quotes Quote[]
@@ -74,56 +74,80 @@ model Customer {
 }
 
 model Product {
-  id                String   @id @db.VarChar(64)
-  name              String   @db.VarChar(255)
-  description       String?  @db.Text
-  images            Json
-  updatedAt         DateTime @map("updated_at")
-  price             Float
-  cost              Float
-  profit            Float
-  categoryIds       Json     @map("category_ids")
-  type              String   @db.VarChar(32)
-  size              String   @db.VarChar(128)
-  published         Boolean  @default(true)
-  components        Json
-  assemblyTimeHours Float    @default(0) @map("assembly_time_hours")
-  grams             Float?
-  printTimeHours    Float?   @map("print_time_hours")
-  workTimeHours     Float?   @map("work_time_hours")
-  brandId           String?  @map("brand_id") @db.VarChar(64)
-  filamentType      String?  @map("filament_type") @db.VarChar(32)
-  resinType         String?  @map("resin_type") @db.VarChar(32)
-  washMinutes       Float?   @map("wash_minutes")
-  cureMinutes       Float?   @map("cure_minutes")
-  pressMinutes      Float?   @map("press_minutes")
-  paperType         String?  @map("paper_type") @db.VarChar(32)
-  impresoId         String?  @map("impreso_id") @db.VarChar(64)
-  widthCm           Float?   @map("width_cm")
-  heightCm          Float?   @map("height_cm")
-  estampadoPrints       Json @default("[]") @map("estampado_prints")
-  estampadoPressCycles  Json @default("[]") @map("estampado_press_cycles")
-  estampadoSupplies     Json @default("[]") @map("estampado_supplies")
-  packagingSupplies     Json @default("[]") @map("packaging_supplies")
-  sumPiecesPackaging    Boolean @default(false) @map("sum_pieces_packaging")
-  fdmFilaments          Json @default("[]") @map("fdm_filaments")
-  includesPieces        Boolean @default(false) @map("includes_pieces")
-  attachments           Json    @default("[]") @map("attachments")
-  stock                 Int     @default(0)
-  colorId               String? @map("color_id") @db.VarChar(64)
-  /** Gramos de purga AMS por unidad (FDM). */
-  purgeGrams            Float?  @map("purge_grams")
-  /** Cantidad de cambios de color del .3mf (informativo). */
-  colorChanges          Int?    @map("color_changes")
-  /** Impresora FDM preferida (id de MachineProfile con cola). */
-  preferredPrinterId    String? @map("preferred_printer_id") @db.VarChar(64)
-  /** Descuento propio del producto: % (0–99) o monto fijo; nunca los dos. */
-  discountPercent       Float?  @map("discount_percent")
-  discountAmount        Float?  @map("discount_amount")
-  /** Precio fijo de catálogo (null = precio calculado). */
-  suggestedPrice        Float?  @map("suggested_price")
-  /** % de ganancia guardado del proceso (§16.6); null = margen del área en Ajustes. */
-  processMarginPercent  Float?  @map("process_margin_percent")
+  id                   String   @id @db.VarChar(64)
+  name                 String   @db.VarChar(255)
+  description          String?  @db.Text
+  images               Json
+  updatedAt            DateTime @map("updated_at")
+  price                Float
+  cost                 Float
+  profit               Float
+  categoryIds          Json     @map("category_ids")
+  type                 String   @db.VarChar(32)
+  size                 String   @db.VarChar(128)
+  published            Boolean  @default(true)
+  components           Json
+  assemblyTimeHours    Float    @default(0) @map("assembly_time_hours")
+  grams                Float?
+  printTimeHours       Float?   @map("print_time_hours")
+  workTimeHours        Float?   @map("work_time_hours")
+  brandId              String?  @map("brand_id") @db.VarChar(64)
+  filamentType         String?  @map("filament_type") @db.VarChar(32)
+  resinType            String?  @map("resin_type") @db.VarChar(32)
+  washMinutes          Float?   @map("wash_minutes")
+  cureMinutes          Float?   @map("cure_minutes")
+  pressMinutes         Float?   @map("press_minutes")
+  paperType            String?  @map("paper_type") @db.VarChar(32)
+  impresoId            String?  @map("impreso_id") @db.VarChar(64)
+  widthCm              Float?   @map("width_cm")
+  heightCm             Float?   @map("height_cm")
+  estampadoPrints      Json     @default("[]") @map("estampado_prints")
+  estampadoPressCycles Json     @default("[]") @map("estampado_press_cycles")
+  estampadoSupplies    Json     @default("[]") @map("estampado_supplies")
+  packagingSupplies    Json     @default("[]") @map("packaging_supplies")
+  sumPiecesPackaging   Boolean  @default(false) @map("sum_pieces_packaging")
+  fdmFilaments         Json     @default("[]") @map("fdm_filaments")
+  includesPieces       Boolean  @default(false) @map("includes_pieces")
+  attachments          Json     @default("[]") @map("attachments")
+  stock                Int      @default(0)
+  colorId              String?  @map("color_id") @db.VarChar(64)
+  /**
+   * Gramos de purga AMS por unidad (FDM).
+   */
+  purgeGrams           Float?   @map("purge_grams")
+  /**
+   * Cantidad de cambios de color del .3mf (informativo).
+   */
+  colorChanges         Int?     @map("color_changes")
+  /**
+   * Impresora FDM preferida (id de MachineProfile con cola).
+   */
+  preferredPrinterId   String?  @map("preferred_printer_id") @db.VarChar(64)
+  /**
+   * Descuento propio del producto: % (0–99) o monto fijo; nunca los dos.
+   */
+  discountPercent      Float?   @map("discount_percent")
+  discountAmount       Float?   @map("discount_amount")
+  /**
+   * Precio fijo de catálogo (null = precio calculado).
+   */
+  suggestedPrice       Float?   @map("suggested_price")
+  /**
+   * % de ganancia guardado del proceso (§16.6); null = margen del área en Ajustes.
+   */
+  processMarginPercent Float?   @map("process_margin_percent")
+  /**
+   * [{ characteristicId, optionIds, separatesStock }] (§31).
+   */
+  characteristics      Json?
+  /**
+   * [{ options: [{ characteristicId, optionId }], quantity }]
+   */
+  variantStock         Json?    @map("variant_stock")
+  /**
+   * [{ options: [{ characteristicId, optionIds }], price }]
+   */
+  variantPrices        Json?    @map("variant_prices")
 
   @@map("products")
 }
@@ -132,9 +156,13 @@ model Product {
 model TiendanubeProductLink {
   storeProductId String   @id @map("store_product_id") @db.VarChar(32)
   storeVariantId String?  @map("store_variant_id") @db.VarChar(32)
-  /** null = el producto se borró en Odell; no se vuelve a crear. */
+  /**
+   * null = el producto se borró en Odell; no se vuelve a crear.
+   */
   productId      String?  @map("product_id") @db.VarChar(64)
-  /** true = lo creó la importación (puede faltarle el costo). */
+  /**
+   * true = lo creó la importación (puede faltarle el costo).
+   */
   imported       Boolean  @default(false)
   createdAt      DateTime @map("created_at")
 
@@ -144,7 +172,9 @@ model TiendanubeProductLink {
 /// Categoría de Tiendanube ya copiada a Odell (§29.6).
 model TiendanubeCategoryLink {
   storeCategoryId String   @id @map("store_category_id") @db.VarChar(32)
-  /** null = la categoría se borró en Odell; no se vuelve a crear. */
+  /**
+   * null = la categoría se borró en Odell; no se vuelve a crear.
+   */
   categoryId      String?  @map("category_id") @db.VarChar(64)
   createdAt       DateTime @map("created_at")
 
@@ -155,7 +185,9 @@ model TiendanubeCategoryLink {
 model Characteristic {
   id           String   @id @db.VarChar(64)
   name         String   @db.VarChar(255)
-  /** [{ id, label }] en orden. */
+  /**
+   * [{ id, label }] en orden.
+   */
   options      Json
   forSupplies  Boolean  @map("for_supplies")
   forProducts  Boolean  @map("for_products")
@@ -182,7 +214,9 @@ model Supply {
   spoolGrams        Int?     @map("spool_grams")
   colorId           String?  @map("color_id") @db.VarChar(64)
   priceHistory      Json     @default("[]") @map("price_history")
-  /** [{ characteristicId, optionId }] (§31). */
+  /**
+   * [{ characteristicId, optionId }] (§31).
+   */
   characteristics   Json?
   updatedAt         DateTime @map("updated_at")
 
@@ -191,31 +225,31 @@ model Supply {
 }
 
 model Supplier {
-  id                     String   @id @db.VarChar(64)
-  name                   String   @db.VarChar(255)
-  leadTimeBusinessDays   Int      @default(3) @map("lead_time_business_days")
-  contact                String?  @db.Text
-  notes                  String?  @db.Text
-  createdAt              DateTime @map("created_at")
-  updatedAt              DateTime @map("updated_at")
+  id                   String   @id @db.VarChar(64)
+  name                 String   @db.VarChar(255)
+  leadTimeBusinessDays Int      @default(3) @map("lead_time_business_days")
+  contact              String?  @db.Text
+  notes                String?  @db.Text
+  createdAt            DateTime @map("created_at")
+  updatedAt            DateTime @map("updated_at")
 
   @@map("suppliers")
 }
 
 model Spool {
-  id              String    @id @db.VarChar(64)
-  code            String    @db.VarChar(32)
-  supplyId        String    @map("supply_id") @db.VarChar(64)
-  initialGrams    Float     @map("initial_grams")
-  remainingGrams  Float     @map("remaining_grams")
-  locationKind    String    @map("location_kind") @db.VarChar(16)
-  printerId       String?   @map("printer_id") @db.VarChar(64)
-  slot            Int?
-  shelfText       String?   @map("shelf_text") @db.VarChar(255)
-  openedAt        DateTime  @map("opened_at")
-  finishedAt      DateTime? @map("finished_at")
-  createdAt       DateTime  @map("created_at")
-  updatedAt       DateTime  @map("updated_at")
+  id             String    @id @db.VarChar(64)
+  code           String    @db.VarChar(32)
+  supplyId       String    @map("supply_id") @db.VarChar(64)
+  initialGrams   Float     @map("initial_grams")
+  remainingGrams Float     @map("remaining_grams")
+  locationKind   String    @map("location_kind") @db.VarChar(16)
+  printerId      String?   @map("printer_id") @db.VarChar(64)
+  slot           Int?
+  shelfText      String?   @map("shelf_text") @db.VarChar(255)
+  openedAt       DateTime  @map("opened_at")
+  finishedAt     DateTime? @map("finished_at")
+  createdAt      DateTime  @map("created_at")
+  updatedAt      DateTime  @map("updated_at")
 
   @@index([supplyId])
   @@index([printerId])
@@ -223,15 +257,15 @@ model Spool {
 }
 
 model SupplyMovement {
-  id        String   @id @db.VarChar(64)
-  supplyId  String   @map("supply_id") @db.VarChar(64)
-  delta     Float
-  grams     Float?
-  reason    String   @db.VarChar(32)
-  jobId     String?  @map("job_id") @db.VarChar(64)
-  spoolId   String?  @map("spool_id") @db.VarChar(64)
-  at        DateTime
-  userId    String?  @map("user_id") @db.VarChar(128)
+  id       String   @id @db.VarChar(64)
+  supplyId String   @map("supply_id") @db.VarChar(64)
+  delta    Float
+  grams    Float?
+  reason   String   @db.VarChar(32)
+  jobId    String?  @map("job_id") @db.VarChar(64)
+  spoolId  String?  @map("spool_id") @db.VarChar(64)
+  at       DateTime
+  userId   String?  @map("user_id") @db.VarChar(128)
 
   @@index([supplyId])
   @@index([at])
@@ -251,37 +285,41 @@ model Impreso {
 }
 
 model Order {
-  id           String   @id @db.VarChar(64)
-  customerId   String?  @map("customer_id") @db.VarChar(64)
-  customerName String   @map("customer_name") @db.VarChar(255)
-  services     Json
-  status       String   @db.VarChar(32)
-  total        Float
-  priceType    String   @default("lista") @map("price_type") @db.VarChar(16)
-  wholesaleApplied Boolean @default(false) @map("wholesale_applied")
-  salesChannel String?  @map("sales_channel") @db.VarChar(32)
-  /** uid de Firebase del responsable. Es el mismo valor que se copia a las tareas. */
-  responsibleUserId String? @map("responsible_user_id") @db.VarChar(128)
-  discountPercent Float @default(0) @map("discount_percent")
-  discountAmount  Float @default(0) @map("discount_amount")
-  /** Motivo de venta a pérdida (código) y nota opcional. */
-  lossReason      String? @map("loss_reason") @db.VarChar(32)
-  lossReasonNote  String? @map("loss_reason_note") @db.VarChar(255)
-  description  String?  @db.Text
-  attachments  Json     @default("[]") @map("attachments")
-  notes        String?  @db.Text
-  createdAt    DateTime @map("created_at")
-  dueDate      DateTime @map("due_date")
-  statusHistory Json    @default("[]") @map("status_history")
-  priceHistory  Json    @default("[]") @map("price_history")
-  deliveryHistory Json  @default("[]") @map("delivery_history")
-  payments      Json    @default("[]")
-  activityHistory Json  @default("[]") @map("activity_history")
+  id                String    @id @db.VarChar(64)
+  customerId        String?   @map("customer_id") @db.VarChar(64)
+  customerName      String    @map("customer_name") @db.VarChar(255)
+  services          Json
+  status            String    @db.VarChar(32)
+  total             Float
+  priceType         String    @default("lista") @map("price_type") @db.VarChar(16)
+  wholesaleApplied  Boolean   @default(false) @map("wholesale_applied")
+  salesChannel      String?   @map("sales_channel") @db.VarChar(32)
+  /**
+   * uid de Firebase del responsable. Es el mismo valor que se copia a las tareas.
+   */
+  responsibleUserId String?   @map("responsible_user_id") @db.VarChar(128)
+  discountPercent   Float     @default(0) @map("discount_percent")
+  discountAmount    Float     @default(0) @map("discount_amount")
+  /**
+   * Motivo de venta a pérdida (código) y nota opcional.
+   */
+  lossReason        String?   @map("loss_reason") @db.VarChar(32)
+  lossReasonNote    String?   @map("loss_reason_note") @db.VarChar(255)
+  description       String?   @db.Text
+  attachments       Json      @default("[]") @map("attachments")
+  notes             String?   @db.Text
+  createdAt         DateTime  @map("created_at")
+  dueDate           DateTime  @map("due_date")
+  statusHistory     Json      @default("[]") @map("status_history")
+  priceHistory      Json      @default("[]") @map("price_history")
+  deliveryHistory   Json      @default("[]") @map("delivery_history")
+  payments          Json      @default("[]")
+  activityHistory   Json      @default("[]") @map("activity_history")
   /// Factura C marcada a mano (§29.4).
-  invoiceType   String? @map("invoice_type") @db.VarChar(8)
-  invoiceNumber String? @map("invoice_number") @db.VarChar(32)
-  invoicedAt    DateTime? @map("invoiced_at")
-  createdByAgent Boolean @default(false) @map("created_by_agent")
+  invoiceType       String?   @map("invoice_type") @db.VarChar(8)
+  invoiceNumber     String?   @map("invoice_number") @db.VarChar(32)
+  invoicedAt        DateTime? @map("invoiced_at")
+  createdByAgent    Boolean   @default(false) @map("created_by_agent")
 
   customer Customer?   @relation(fields: [customerId], references: [id], onDelete: Restrict)
   items    OrderItem[]
@@ -291,53 +329,65 @@ model Order {
 }
 
 model OrderItem {
-  id          String @id @db.VarChar(80)
-  orderId     String @map("order_id") @db.VarChar(64)
-  sortIndex   Int    @map("sort_index")
-  serviceType String @map("service_type") @db.VarChar(32)
-  productId   String? @map("product_id") @db.VarChar(64)
-  productName String @map("product_name") @db.VarChar(255)
-  quantity    Int
-  unitPrice   Float  @map("unit_price")
-  /** Precio de lista cuando la línea cobró mayorista. */
-  listUnitPrice Float? @map("list_unit_price")
-  /** Precio unitario editado a mano; se respeta al reabrir / recalcular. */
-  unitPriceManual Boolean @default(false) @map("unit_price_manual")
-  /** Costo unitario al cotizar (snapshot; no se pisa por cambios de Ajustes). */
-  unitCost    Float? @map("unit_cost")
-  includesPrint Boolean @default(false) @map("includes_print")
-  printPaperType String? @map("print_paper_type") @db.VarChar(32)
-  printWidthCm Float? @map("print_width_cm")
-  printLengthCm Float? @map("print_length_cm")
-  printImpresoId String? @map("print_impreso_id") @db.VarChar(64)
-  designUnitPrice Float? @map("design_unit_price")
-  printTimeHours Float? @map("print_time_hours")
-  grams         Float?
-  filamentType  String? @map("filament_type") @db.VarChar(32)
-  /** Presupuesto/pedido manual 3D: fdm | resina. */
-  printProcess  String? @map("print_process") @db.VarChar(16)
-  resinType     String? @map("resin_type") @db.VarChar(32)
-  washMinutes   Float?  @map("wash_minutes")
-  cureMinutes   Float?  @map("cure_minutes")
-  workTimeHours Float?  @map("work_time_hours")
-  laborNote     String? @map("labor_note") @db.Text
-  fdmFilaments  Json    @default("[]") @map("fdm_filaments")
-  budgetedHours Float?  @map("budgeted_hours")
-  chargeMode    String? @map("charge_mode") @db.VarChar(16)
-  workKind      String? @map("work_kind") @db.VarChar(64)
-  deliverables  Json    @default("[]")
-  includesRevisions  Boolean @default(false) @map("includes_revisions")
-  needsClientProduct Boolean @default(false) @map("needs_client_product")
-  linkPrint          Boolean @default(false) @map("link_print")
-  estampadoPrints      Json @default("[]") @map("estampado_prints")
-  estampadoPressCycles Json @default("[]") @map("estampado_press_cycles")
-  estampadoSupplies    Json @default("[]") @map("estampado_supplies")
-  packagingSupplies    Json @default("[]") @map("packaging_supplies")
-  deliveredQuantity Int @default(0) @map("delivered_quantity")
-  reservedQuantity Int @default(0) @map("reserved_quantity")
-  productionRequiredQuantity Int @default(0) @map("production_required_quantity")
-  producedQuantity Int @default(0) @map("produced_quantity")
-  deliveredFromProductionQuantity Int @default(0) @map("delivered_from_production_quantity")
+  id                              String  @id @db.VarChar(80)
+  orderId                         String  @map("order_id") @db.VarChar(64)
+  sortIndex                       Int     @map("sort_index")
+  serviceType                     String  @map("service_type") @db.VarChar(32)
+  productId                       String? @map("product_id") @db.VarChar(64)
+  productName                     String  @map("product_name") @db.VarChar(255)
+  quantity                        Int
+  unitPrice                       Float   @map("unit_price")
+  /**
+   * Precio de lista cuando la línea cobró mayorista.
+   */
+  listUnitPrice                   Float?  @map("list_unit_price")
+  /**
+   * Precio unitario editado a mano; se respeta al reabrir / recalcular.
+   */
+  unitPriceManual                 Boolean @default(false) @map("unit_price_manual")
+  /**
+   * Costo unitario al cotizar (snapshot; no se pisa por cambios de Ajustes).
+   */
+  unitCost                        Float?  @map("unit_cost")
+  includesPrint                   Boolean @default(false) @map("includes_print")
+  printPaperType                  String? @map("print_paper_type") @db.VarChar(32)
+  printWidthCm                    Float?  @map("print_width_cm")
+  printLengthCm                   Float?  @map("print_length_cm")
+  printImpresoId                  String? @map("print_impreso_id") @db.VarChar(64)
+  designUnitPrice                 Float?  @map("design_unit_price")
+  printTimeHours                  Float?  @map("print_time_hours")
+  grams                           Float?
+  filamentType                    String? @map("filament_type") @db.VarChar(32)
+  /**
+   * Presupuesto/pedido manual 3D: fdm | resina.
+   */
+  printProcess                    String? @map("print_process") @db.VarChar(16)
+  resinType                       String? @map("resin_type") @db.VarChar(32)
+  washMinutes                     Float?  @map("wash_minutes")
+  cureMinutes                     Float?  @map("cure_minutes")
+  workTimeHours                   Float?  @map("work_time_hours")
+  laborNote                       String? @map("labor_note") @db.Text
+  fdmFilaments                    Json    @default("[]") @map("fdm_filaments")
+  budgetedHours                   Float?  @map("budgeted_hours")
+  chargeMode                      String? @map("charge_mode") @db.VarChar(16)
+  workKind                        String? @map("work_kind") @db.VarChar(64)
+  deliverables                    Json    @default("[]")
+  includesRevisions               Boolean @default(false) @map("includes_revisions")
+  needsClientProduct              Boolean @default(false) @map("needs_client_product")
+  linkPrint                       Boolean @default(false) @map("link_print")
+  estampadoPrints                 Json    @default("[]") @map("estampado_prints")
+  estampadoPressCycles            Json    @default("[]") @map("estampado_press_cycles")
+  estampadoSupplies               Json    @default("[]") @map("estampado_supplies")
+  packagingSupplies               Json    @default("[]") @map("packaging_supplies")
+  deliveredQuantity               Int     @default(0) @map("delivered_quantity")
+  reservedQuantity                Int     @default(0) @map("reserved_quantity")
+  productionRequiredQuantity      Int     @default(0) @map("production_required_quantity")
+  producedQuantity                Int     @default(0) @map("produced_quantity")
+  deliveredFromProductionQuantity Int     @default(0) @map("delivered_from_production_quantity")
+  /**
+   * [{ characteristicId, optionId, name, label }] (§31).
+   */
+  characteristics                 Json?
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -346,27 +396,29 @@ model OrderItem {
 }
 
 model Quote {
-  id              String   @id @db.VarChar(64)
-  customerId      String?  @map("customer_id") @db.VarChar(64)
-  customerName    String   @map("customer_name") @db.VarChar(255)
-  services        Json
-  status          String   @default("borrador") @db.VarChar(32)
-  total           Float
-  priceType       String   @default("lista") @map("price_type") @db.VarChar(16)
-  wholesaleApplied Boolean @default(false) @map("wholesale_applied")
-  salesChannel    String?  @map("sales_channel") @db.VarChar(32)
-  discountPercent Float    @default(0) @map("discount_percent")
-  discountAmount  Float    @default(0) @map("discount_amount")
-  /** Motivo de venta a pérdida (código) y nota opcional. */
-  lossReason      String?  @map("loss_reason") @db.VarChar(32)
-  lossReasonNote  String?  @map("loss_reason_note") @db.VarChar(255)
-  description     String?  @db.Text
-  attachments     Json     @default("[]") @map("attachments")
-  quotedAt        DateTime @map("quoted_at")
-  createdAt       DateTime @map("created_at")
-  orderId         String?  @map("order_id") @db.VarChar(64)
+  id               String   @id @db.VarChar(64)
+  customerId       String?  @map("customer_id") @db.VarChar(64)
+  customerName     String   @map("customer_name") @db.VarChar(255)
+  services         Json
+  status           String   @default("borrador") @db.VarChar(32)
+  total            Float
+  priceType        String   @default("lista") @map("price_type") @db.VarChar(16)
+  wholesaleApplied Boolean  @default(false) @map("wholesale_applied")
+  salesChannel     String?  @map("sales_channel") @db.VarChar(32)
+  discountPercent  Float    @default(0) @map("discount_percent")
+  discountAmount   Float    @default(0) @map("discount_amount")
+  /**
+   * Motivo de venta a pérdida (código) y nota opcional.
+   */
+  lossReason       String?  @map("loss_reason") @db.VarChar(32)
+  lossReasonNote   String?  @map("loss_reason_note") @db.VarChar(255)
+  description      String?  @db.Text
+  attachments      Json     @default("[]") @map("attachments")
+  quotedAt         DateTime @map("quoted_at")
+  createdAt        DateTime @map("created_at")
+  orderId          String?  @map("order_id") @db.VarChar(64)
 
-  customer Customer?  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customer Customer?   @relation(fields: [customerId], references: [id], onDelete: Restrict)
   items    QuoteItem[]
 
   @@index([customerId])
@@ -375,48 +427,60 @@ model Quote {
 }
 
 model QuoteItem {
-  id              String  @id @db.VarChar(80)
-  quoteId         String  @map("quote_id") @db.VarChar(64)
-  sortIndex       Int     @map("sort_index")
-  serviceType     String  @map("service_type") @db.VarChar(32)
-  productId       String? @map("product_id") @db.VarChar(64)
-  productName     String  @map("product_name") @db.VarChar(255)
-  quantity        Int
-  unitPrice       Float   @map("unit_price")
-  /** Precio de lista cuando la línea cobró mayorista. */
-  listUnitPrice   Float?  @map("list_unit_price")
-  /** Precio unitario editado a mano; se respeta al reabrir / recalcular. */
-  unitPriceManual Boolean @default(false) @map("unit_price_manual")
-  /** Costo unitario al cotizar (snapshot; no se pisa por cambios de Ajustes). */
-  unitCost        Float?  @map("unit_cost")
-  includesPrint   Boolean @default(false) @map("includes_print")
-  printPaperType  String? @map("print_paper_type") @db.VarChar(32)
-  printWidthCm    Float?  @map("print_width_cm")
-  printLengthCm   Float?  @map("print_length_cm")
-  printImpresoId  String? @map("print_impreso_id") @db.VarChar(64)
-  designUnitPrice Float?  @map("design_unit_price")
-  printTimeHours  Float?  @map("print_time_hours")
-  grams           Float?
-  filamentType    String? @map("filament_type") @db.VarChar(32)
-  /** Presupuesto/pedido manual 3D: fdm | resina. */
-  printProcess    String? @map("print_process") @db.VarChar(16)
-  resinType       String? @map("resin_type") @db.VarChar(32)
-  washMinutes     Float?  @map("wash_minutes")
-  cureMinutes     Float?  @map("cure_minutes")
-  workTimeHours   Float?  @map("work_time_hours")
-  laborNote       String? @map("labor_note") @db.Text
-  fdmFilaments    Json    @default("[]") @map("fdm_filaments")
-  budgetedHours   Float?  @map("budgeted_hours")
-  chargeMode      String? @map("charge_mode") @db.VarChar(16)
-  workKind        String? @map("work_kind") @db.VarChar(64)
-  deliverables    Json    @default("[]")
-  includesRevisions  Boolean @default(false) @map("includes_revisions")
-  needsClientProduct Boolean @default(false) @map("needs_client_product")
-  linkPrint          Boolean @default(false) @map("link_print")
-  estampadoPrints      Json @default("[]") @map("estampado_prints")
-  estampadoPressCycles Json @default("[]") @map("estampado_press_cycles")
-  estampadoSupplies    Json @default("[]") @map("estampado_supplies")
-  packagingSupplies    Json @default("[]") @map("packaging_supplies")
+  id                   String  @id @db.VarChar(80)
+  quoteId              String  @map("quote_id") @db.VarChar(64)
+  sortIndex            Int     @map("sort_index")
+  serviceType          String  @map("service_type") @db.VarChar(32)
+  productId            String? @map("product_id") @db.VarChar(64)
+  productName          String  @map("product_name") @db.VarChar(255)
+  quantity             Int
+  unitPrice            Float   @map("unit_price")
+  /**
+   * Precio de lista cuando la línea cobró mayorista.
+   */
+  listUnitPrice        Float?  @map("list_unit_price")
+  /**
+   * Precio unitario editado a mano; se respeta al reabrir / recalcular.
+   */
+  unitPriceManual      Boolean @default(false) @map("unit_price_manual")
+  /**
+   * Costo unitario al cotizar (snapshot; no se pisa por cambios de Ajustes).
+   */
+  unitCost             Float?  @map("unit_cost")
+  includesPrint        Boolean @default(false) @map("includes_print")
+  printPaperType       String? @map("print_paper_type") @db.VarChar(32)
+  printWidthCm         Float?  @map("print_width_cm")
+  printLengthCm        Float?  @map("print_length_cm")
+  printImpresoId       String? @map("print_impreso_id") @db.VarChar(64)
+  designUnitPrice      Float?  @map("design_unit_price")
+  printTimeHours       Float?  @map("print_time_hours")
+  grams                Float?
+  filamentType         String? @map("filament_type") @db.VarChar(32)
+  /**
+   * Presupuesto/pedido manual 3D: fdm | resina.
+   */
+  printProcess         String? @map("print_process") @db.VarChar(16)
+  resinType            String? @map("resin_type") @db.VarChar(32)
+  washMinutes          Float?  @map("wash_minutes")
+  cureMinutes          Float?  @map("cure_minutes")
+  workTimeHours        Float?  @map("work_time_hours")
+  laborNote            String? @map("labor_note") @db.Text
+  fdmFilaments         Json    @default("[]") @map("fdm_filaments")
+  budgetedHours        Float?  @map("budgeted_hours")
+  chargeMode           String? @map("charge_mode") @db.VarChar(16)
+  workKind             String? @map("work_kind") @db.VarChar(64)
+  deliverables         Json    @default("[]")
+  includesRevisions    Boolean @default(false) @map("includes_revisions")
+  needsClientProduct   Boolean @default(false) @map("needs_client_product")
+  linkPrint            Boolean @default(false) @map("link_print")
+  estampadoPrints      Json    @default("[]") @map("estampado_prints")
+  estampadoPressCycles Json    @default("[]") @map("estampado_press_cycles")
+  estampadoSupplies    Json    @default("[]") @map("estampado_supplies")
+  packagingSupplies    Json    @default("[]") @map("packaging_supplies")
+  /**
+   * [{ characteristicId, optionId, name, label }] (§31).
+   */
+  characteristics      Json?
 
   quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
 
@@ -425,39 +489,41 @@ model QuoteItem {
 }
 
 model PrintJob {
-  id             String    @id @db.VarChar(64)
-  orderId        String    @map("order_id") @db.VarChar(64)
-  orderItemIndex Int       @map("order_item_index")
-  customerName   String    @map("customer_name") @db.VarChar(255)
-  productName    String    @map("product_name") @db.VarChar(255)
-  productId      String?   @map("product_id") @db.VarChar(64)
-  type           String    @db.VarChar(32)
-  status         String    @db.VarChar(32)
-  active         Boolean   @default(false)
-  priority       Int
-  machine        String    @db.VarChar(128)
-  estimatedHours Float     @map("estimated_hours")
-  dueDate        DateTime  @map("due_date")
-  startedAt      DateTime? @map("started_at")
-  completedAt    DateTime? @map("completed_at")
-  taskType        String    @default("SERVICE") @map("task_type") @db.VarChar(32)
-  quantity        Int       @default(1)
-  archived        Boolean   @default(false)
-  blockedReason   String?   @map("blocked_reason") @db.VarChar(255)
-  responsibleUserId String? @map("responsible_user_id") @db.VarChar(128)
+  id                          String    @id @db.VarChar(64)
+  orderId                     String    @map("order_id") @db.VarChar(64)
+  orderItemIndex              Int       @map("order_item_index")
+  customerName                String    @map("customer_name") @db.VarChar(255)
+  productName                 String    @map("product_name") @db.VarChar(255)
+  productId                   String?   @map("product_id") @db.VarChar(64)
+  type                        String    @db.VarChar(32)
+  status                      String    @db.VarChar(32)
+  active                      Boolean   @default(false)
+  priority                    Int
+  machine                     String    @db.VarChar(128)
+  estimatedHours              Float     @map("estimated_hours")
+  dueDate                     DateTime  @map("due_date")
+  startedAt                   DateTime? @map("started_at")
+  completedAt                 DateTime? @map("completed_at")
+  taskType                    String    @default("SERVICE") @map("task_type") @db.VarChar(32)
+  quantity                    Int       @default(1)
+  archived                    Boolean   @default(false)
+  blockedReason               String?   @map("blocked_reason") @db.VarChar(255)
+  responsibleUserId           String?   @map("responsible_user_id") @db.VarChar(128)
   suppliesAvailableNotifiedAt DateTime? @map("supplies_available_notified_at")
-  /** JSON: [{ requirementKey, supplyId }] de esta tarea. */
-  supplyReplacements String? @map("supply_replacements") @db.Text
-  printerId      String?   @map("printer_id") @db.VarChar(64)
-  queuePosition  Int?      @map("queue_position")
-  notes               String?   @db.Text
-  actualHours         Float?    @map("actual_hours")
-  priorityOverride    Int?      @map("priority_override")
-  responsibleManual   Boolean   @default(false) @map("responsible_manual")
-  failures            String?   @db.Text
-  reprintOfJobId      String?   @map("reprint_of_job_id") @db.VarChar(64)
-  consumedAt          DateTime? @map("consumed_at")
-  consumedSpools      Json?     @map("consumed_spools")
+  /**
+   * JSON: [{ requirementKey, supplyId }] de esta tarea.
+   */
+  supplyReplacements          String?   @map("supply_replacements") @db.Text
+  printerId                   String?   @map("printer_id") @db.VarChar(64)
+  queuePosition               Int?      @map("queue_position")
+  notes                       String?   @db.Text
+  actualHours                 Float?    @map("actual_hours")
+  priorityOverride            Int?      @map("priority_override")
+  responsibleManual           Boolean   @default(false) @map("responsible_manual")
+  failures                    String?   @db.Text
+  reprintOfJobId              String?   @map("reprint_of_job_id") @db.VarChar(64)
+  consumedAt                  DateTime? @map("consumed_at")
+  consumedSpools              Json?     @map("consumed_spools")
 
   @@index([orderId])
   @@map("print_jobs")
@@ -468,7 +534,9 @@ model RetailSale {
   total           Float
   discountPercent Float            @default(0) @map("discount_percent")
   discountAmount  Float            @default(0) @map("discount_amount")
-  /** Motivo de venta a pérdida (código) y nota opcional. */
+  /**
+   * Motivo de venta a pérdida (código) y nota opcional.
+   */
   lossReason      String?          @map("loss_reason") @db.VarChar(32)
   lossReasonNote  String?          @map("loss_reason_note") @db.VarChar(255)
   notes           String?          @db.Text
@@ -480,24 +548,28 @@ model RetailSale {
   invoiceNumber   String?          @map("invoice_number") @db.VarChar(32)
   invoicedAt      DateTime?        @map("invoiced_at")
   /// Feria donde se hizo la venta (null = mostrador común).
-  fairId    String?          @map("fair_id") @db.VarChar(64)
-  soldAt    DateTime         @map("sold_at")
-  createdAt DateTime         @map("created_at")
-  items     RetailSaleItem[]
+  fairId          String?          @map("fair_id") @db.VarChar(64)
+  soldAt          DateTime         @map("sold_at")
+  createdAt       DateTime         @map("created_at")
+  items           RetailSaleItem[]
 
   @@index([fairId])
   @@map("retail_sales")
 }
 
 model RetailSaleItem {
-  id           String @id @db.VarChar(80)
-  retailSaleId String @map("retail_sale_id") @db.VarChar(64)
-  sortIndex    Int    @map("sort_index")
-  productId    String? @map("product_id") @db.VarChar(64)
-  productName  String @map("product_name") @db.VarChar(255)
-  quantity     Int
-  unitPrice    Float  @map("unit_price")
-  lineTotal    Float  @map("line_total")
+  id              String  @id @db.VarChar(80)
+  retailSaleId    String  @map("retail_sale_id") @db.VarChar(64)
+  sortIndex       Int     @map("sort_index")
+  productId       String? @map("product_id") @db.VarChar(64)
+  productName     String  @map("product_name") @db.VarChar(255)
+  quantity        Int
+  unitPrice       Float   @map("unit_price")
+  lineTotal       Float   @map("line_total")
+  /**
+   * [{ characteristicId, optionId, name, label }] (§31).
+   */
+  characteristics Json?
 
   retailSale RetailSale @relation(fields: [retailSaleId], references: [id], onDelete: Cascade)
 
@@ -506,20 +578,20 @@ model RetailSaleItem {
 }
 
 model TreasuryExpense {
-  id          String   @id @db.VarChar(64)
-  direction    String   @default("expense") @db.VarChar(16)
-  category    String   @db.VarChar(32)
-  name        String   @default("") @db.VarChar(255)
-  quantity    Float    @default(1)
-  unitPrice   Float    @default(0) @map("unit_price")
+  id          String    @id @db.VarChar(64)
+  direction   String    @default("expense") @db.VarChar(16)
+  category    String    @db.VarChar(32)
+  name        String    @default("") @db.VarChar(255)
+  quantity    Float     @default(1)
+  unitPrice   Float     @default(0) @map("unit_price")
   amount      Float
-  description String?  @db.VarChar(255)
-  referenceId String?  @map("reference_id") @db.VarChar(64)
-  account     String   @default("caja") @db.VarChar(32)
+  description String?   @db.VarChar(255)
+  referenceId String?   @map("reference_id") @db.VarChar(64)
+  account     String    @default("caja") @db.VarChar(32)
   voidedAt    DateTime? @map("voided_at")
-  voidReason  String?  @map("void_reason") @db.VarChar(255)
-  occurredAt  DateTime @map("occurred_at")
-  createdAt   DateTime @map("created_at")
+  voidReason  String?   @map("void_reason") @db.VarChar(255)
+  occurredAt  DateTime  @map("occurred_at")
+  createdAt   DateTime  @map("created_at")
 
   @@index([referenceId])
   @@map("treasury_expenses")
@@ -657,8 +729,8 @@ model AppUser {
   createdAt   DateTime @map("created_at")
   updatedAt   DateTime @map("updated_at")
 
-  userRoles             UserRole[]
-  permissionOverrides   UserPermissionOverride[]
+  userRoles           UserRole[]
+  permissionOverrides UserPermissionOverride[]
 
   @@map("app_users")
 }

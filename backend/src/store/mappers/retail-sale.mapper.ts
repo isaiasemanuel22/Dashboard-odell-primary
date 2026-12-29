@@ -1,5 +1,7 @@
 import { PaymentMethod, TreasuryAccount } from '../../common/enums';
+import { Prisma } from '@prisma/client';
 import { RetailSale, RetailSaleItem } from '../../common/interfaces';
+import { fromJson, jsonOrNull } from '../../prisma/json.util';
 import {
   invoiceFromColumns,
   invoiceToColumns,
@@ -26,8 +28,16 @@ export function mapRetailSaleItemFromDb(item: {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  characteristics?: Prisma.JsonValue;
 }): RetailSaleItem {
   return {
+    ...(Array.isArray(item.characteristics) && item.characteristics.length
+      ? {
+          characteristics: fromJson<RetailSaleItem['characteristics']>(
+            item.characteristics,
+          ),
+        }
+      : {}),
     productId: item.productId ?? undefined,
     productName: item.productName,
     quantity: item.quantity,
@@ -115,6 +125,7 @@ export function mapRetailSaleItemToDb(
     sortIndex: index,
     productId: item.productId ?? null,
     productName: item.productName,
+    characteristics: jsonOrNull(item.characteristics),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     lineTotal: item.lineTotal,

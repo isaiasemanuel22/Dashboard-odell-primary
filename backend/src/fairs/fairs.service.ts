@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../products/product-variants.util';
 import {
   BadRequestException,
   Injectable,
@@ -159,7 +160,7 @@ export class FairsService {
           method: sale.method ?? PaymentMethod.EFECTIVO,
           items: sale.items.map((item) => ({
             productId: item.productId,
-            name: item.productName,
+            name: lineDisplayName(item),
             quantity: item.quantity,
             unitPrice: item.unitPrice,
           })),

@@ -22,6 +22,7 @@ import {
   OrderDeliveryLine,
   OrderItem,
   OrderOverview,
+  Product,
 } from '../common/interfaces';
 import { CreateOrderDto, UpdateOrderDto } from '../common/dto';
 import {
@@ -77,7 +78,19 @@ import {
   ProductRepository,
 } from '../store/repositories';
 import { StoreService } from '../store/store.service';
-import { productSalePrice } from '../common/utils/product-discount.util';
+import {
+  isCompleteSelection,
+  lineDisplayName,
+  moveStock,
+  physicalStockFor,
+  resolveSelection,
+  salePriceForSelection,
+  selectionKey,
+} from '../products/product-variants.util';
+import {
+  productReservations,
+  variantContext,
+} from '../products/product-stock.util';
 import {
   ORDER_RICH_TEXT_MAX_LENGTH,
   hasRichTextContent,
@@ -125,9 +138,11 @@ export class OrdersService {
       ...(sourceQuote ? { sourceQuote: { id: sourceQuote.id } } : {}),
       tasks: this.printJobs.findByOrderId(id),
       alerts: this.orderTasks.buildOperationalAlerts(order),
-      priceNotices: listOrderPriceNotices(order, (productId) => {
+      priceNotices: listOrderPriceNotices(order, (productId, item) => {
         const product = this.products.findById(productId);
-        return product ? productSalePrice(product) : undefined;
+        return product
+          ? salePriceForSelection(product, item.characteristics)
+          : undefined;
       }),
     };
   }
@@ -147,16 +162,18 @@ export class OrdersService {
       if (!item.productId || item.unitPriceManual === true) return;
       const product = this.products.findById(item.productId);
       const listPrice = item.listUnitPrice ?? item.unitPrice;
-      if (!product || productSalePrice(product) === listPrice) return;
+      if (!product) return;
+      const salePrice = salePriceForSelection(product, item.characteristics);
+      if (salePrice === listPrice) return;
       changes.push({
         index,
         productId: item.productId,
-        productName: item.productName,
+        productName: lineDisplayName(item),
         previousUnitPrice: item.unitPrice,
       });
       // El precio de catálogo es el de venta (lista − descuento del producto);
       // el mayorista se reaplica después.
-      item.unitPrice = productSalePrice(product);
+      item.unitPrice = salePrice;
       delete item.listUnitPrice;
     });
 
@@ -198,14 +215,16 @@ export class OrdersService {
       if (!item.productId || item.unitPriceManual === true) return;
       const product = this.products.findById(item.productId);
       const listPrice = orderLineListPrice(item);
-      if (!product || productSalePrice(product) === listPrice) return;
+      if (!product) return;
+      const salePrice = salePriceForSelection(product, item.characteristics);
+      if (salePrice === listPrice) return;
       const kept = rememberKeptLinePrice(
         order,
         index,
         listPrice,
-        productSalePrice(product),
+        salePrice,
         item.productId,
-        item.productName,
+        lineDisplayName(item),
       );
       if (kept) changed = true;
     });
@@ -235,7 +254,11 @@ export class OrdersService {
 
     const priceType =
       data.priceType ?? this.defaultPriceTypeForCustomer(customer);
-    const normalizedItems = this.normalizeOrderItems(data.items);
+    // Las líneas de un presupuesto ya estaban guardadas: se conservan.
+    const normalizedItems = this.normalizeOrderItems(
+      data.items,
+      options.keepQuotedPrices ? data.items : [],
+    );
     const priced = options.keepQuotedPrices
       ? {
           items: normalizedItems,
@@ -294,7 +317,7 @@ export class OrdersService {
   /**
    * Para cada línea que llega, la posición que tenía en el pedido guardado
    * (undefined si es nueva). Las líneas no traen id: primero se busca la misma
-   * línea (servicio, producto y nombre) en cualquier posición, así quitar una
+   * línea (servicio, producto, nombre y lo elegido) en cualquier posición, así quitar una
    * línea no corre las demás; después, en la misma posición, el mismo servicio
    * y producto (línea renombrada).
    */
@@ -306,7 +329,9 @@ export class OrdersService {
     const sameLine = (a: OrderItem, b: OrderItem, withName: boolean) =>
       a.serviceType === b.serviceType &&
       a.productId === b.productId &&
-      (!withName || a.productName === b.productName);
+      (!withName ||
+        (a.productName === b.productName &&
+          selectionKey(a.characteristics) === selectionKey(b.characteristics)));
 
     const byLine = incoming.map((item) => {
       const index = current.findIndex(
@@ -387,7 +412,7 @@ export class OrdersService {
 
     const incomingItems =
       data.items !== undefined
-        ? this.normalizeOrderItems(data.items)
+        ? this.normalizeOrderItems(data.items, current.items)
         : undefined;
     const previousIndexes = incomingItems
       ? this.matchPreviousItems(incomingItems, current.items)
@@ -407,7 +432,7 @@ export class OrdersService {
         const delivered = item.deliveredQuantity ?? 0;
         if (Number(item.quantity) < delivered - 1e-9) {
           throw new BadRequestException(
-            `"${item.productName}": ya se entregaron ${delivered}, la cantidad no puede ser menor`,
+            `"${lineDisplayName(item)}": ya se entregaron ${delivered}, la cantidad no puede ser menor`,
           );
         }
       }
@@ -813,7 +838,7 @@ export class OrdersService {
       quantity: Number(line.quantity),
     }));
     const seen = new Set<number>();
-    const stockNeeded = new Map<string, number>();
+    const stockNeeded: { item: OrderItem; quantity: number }[] = [];
     for (const line of normalized) {
       if (
         !Number.isInteger(line.orderItemIndex) ||
@@ -831,7 +856,7 @@ export class OrdersService {
       const pending = item.quantity - (item.deliveredQuantity ?? 0);
       if (line.quantity > pending + QUANTITY_EPSILON) {
         throw new BadRequestException(
-          `No hay cantidad disponible para entregar "${item.productName}"`,
+          `No hay cantidad disponible para entregar "${lineDisplayName(item)}"`,
         );
       }
       if (options.force) continue;
@@ -847,43 +872,37 @@ export class OrdersService {
       if (line.quantity > available + QUANTITY_EPSILON) {
         throw new BadRequestException(
           available <= 0 && !item.productId
-            ? `No se puede entregar "${item.productName}": la tarea todavía no está terminada`
-            : `No hay cantidad disponible para entregar "${item.productName}"`,
+            ? `No se puede entregar "${lineDisplayName(item)}": la tarea todavía no está terminada`
+            : `No hay cantidad disponible para entregar "${lineDisplayName(item)}"`,
         );
       }
 
-      // Stock físico: se valida acá, antes de mutar nada (varias líneas
-      // pueden compartir producto, por eso se acumula).
       const reserved = Math.min(line.quantity, item.reservedQuantity ?? 0);
       if (reserved > 0 && item.productId) {
-        const needed = (stockNeeded.get(item.productId) ?? 0) + reserved;
-        stockNeeded.set(item.productId, needed);
-        const product = this.products.findById(item.productId);
-        if (!product || (product.stock ?? 0) < needed - QUANTITY_EPSILON) {
-          throw new BadRequestException(
-            `Stock físico inconsistente para "${item.productName}"`,
-          );
-        }
+        stockNeeded.push({ item, quantity: reserved });
       }
     }
+    this.assertPhysicalStock(stockNeeded);
 
-    for (const line of normalized) {
+    // Primero las líneas con todo elegido: las viejas toman de lo que quede.
+    for (const line of this.completeSelectionFirst(order, normalized)) {
       const item = order.items[line.orderItemIndex];
       const fromStock = Math.min(line.quantity, item.reservedQuantity ?? 0);
       if (fromStock > 0 && item.productId) {
         const product = this.products.findById(item.productId);
-        if (!options.force) {
-          // Ya validado en el primer pase.
-          if (product) {
-            product.stock = (product.stock ?? 0) - fromStock;
-            this.products.save(product);
-          }
-        } else if (product) {
-          const take = Math.min(fromStock, product.stock ?? 0);
-          if (take > 0) {
-            product.stock = (product.stock ?? 0) - take;
-            this.products.save(product);
-          }
+        if (product) {
+          // Sin `force` ya se validó en el primer pase.
+          const take = options.force
+            ? Math.min(
+                fromStock,
+                physicalStockFor(
+                  product,
+                  item.characteristics,
+                  variantContext(this.store),
+                ),
+              )
+            : fromStock;
+          if (take > 0) this.takeStock(order, item, product, take);
         }
         item.reservedQuantity = (item.reservedQuantity ?? 0) - fromStock;
       }
@@ -906,6 +925,80 @@ export class OrdersService {
     });
     this.orderTasks.syncOrderStatusFromTasks(order.id);
     return this.orders.save(order);
+  }
+
+  /**
+   * Stock físico: se valida antes de mutar nada. Varias líneas pueden compartir
+   * producto (o celda), por eso se descuenta sobre una copia.
+   */
+  private assertPhysicalStock(
+    needed: { item: OrderItem; quantity: number }[],
+  ): void {
+    const context = variantContext(this.store);
+    const copies = new Map<string, Product>();
+    const ordered = [...needed].sort(
+      (a, b) =>
+        Number(this.hasCompleteSelection(b.item)) -
+        Number(this.hasCompleteSelection(a.item)),
+    );
+    for (const { item, quantity } of ordered) {
+      const productId = item.productId as string;
+      const product = this.products.findById(productId);
+      const copy =
+        copies.get(productId) ?? (product ? { ...product } : undefined);
+      if (
+        !copy ||
+        physicalStockFor(copy, item.characteristics, context) <
+          quantity - QUANTITY_EPSILON
+      ) {
+        throw new BadRequestException(
+          `Stock físico inconsistente para "${lineDisplayName(item)}"`,
+        );
+      }
+      moveStock(copy, item.characteristics, -quantity, context);
+      copies.set(productId, copy);
+    }
+  }
+
+  private hasCompleteSelection(item: OrderItem): boolean {
+    const product = item.productId
+      ? this.products.findById(item.productId)
+      : undefined;
+    return (
+      !product ||
+      isCompleteSelection(
+        product,
+        item.characteristics,
+        variantContext(this.store),
+      )
+    );
+  }
+
+  private completeSelectionFirst<T extends { orderItemIndex: number }>(
+    order: Order,
+    lines: T[],
+  ): T[] {
+    return [...lines].sort(
+      (a, b) =>
+        Number(this.hasCompleteSelection(order.items[b.orderItemIndex])) -
+        Number(this.hasCompleteSelection(order.items[a.orderItemIndex])),
+    );
+  }
+
+  private takeStock(
+    order: Order,
+    item: OrderItem,
+    product: Product,
+    quantity: number,
+  ): void {
+    moveStock(
+      product,
+      item.characteristics,
+      -quantity,
+      variantContext(this.store),
+      productReservations(this.store, product.id, order.id),
+    );
+    this.products.save(product);
   }
 
   /**
@@ -934,10 +1027,16 @@ export class OrdersService {
       return;
     }
     const product = this.products.findById(item.productId);
-    const take = Math.min(uncovered, Math.max(product?.stock ?? 0, 0));
+    const physical = product
+      ? physicalStockFor(
+          product,
+          item.characteristics,
+          variantContext(this.store),
+        )
+      : 0;
+    const take = Math.min(uncovered, Math.max(physical, 0));
     if (product && take > 0) {
-      product.stock = (product.stock ?? 0) - take;
-      this.products.save(product);
+      this.takeStock(order, item, product, take);
     }
     if (uncovered - take > 0) {
       this.orderTasks.consumeSuppliesForDeliveredUnits(
@@ -1010,15 +1109,44 @@ export class OrdersService {
     ];
   }
 
-  normalizeOrderItems(items: OrderItem[]): OrderItem[] {
+  /** `previous`: líneas ya guardadas, que se conservan sin exigir la elección. */
+  normalizeOrderItems(
+    items: OrderItem[],
+    previous: OrderItem[] = [],
+  ): OrderItem[] {
+    const saved = [...previous];
     return normalizeIncomingOrderItems(items, {
-      resolveOrderUnitPrice: (serviceType, productId, clientUnitPrice) =>
+      resolveOrderUnitPrice: (
+        serviceType,
+        productId,
+        clientUnitPrice,
+        selection,
+      ) =>
         this.costCalculator.resolveOrderUnitPrice(
           serviceType,
           productId,
           clientUnitPrice,
+          selection,
         ),
       findProductById: (productId) => this.products.findById(productId),
+      resolveSelection: (item, productId, line) => {
+        const product = this.products.findById(productId);
+        if (!product?.characteristics?.length) return undefined;
+        const kept = saved.findIndex(
+          (entry) =>
+            entry.productId === productId &&
+            entry.serviceType === item.serviceType &&
+            selectionKey(entry.characteristics) ===
+              selectionKey(item.characteristics),
+        );
+        if (kept >= 0) return saved.splice(kept, 1)[0].characteristics;
+        return resolveSelection(
+          product,
+          item.characteristics,
+          variantContext(this.store),
+          line,
+        );
+      },
     });
   }
 

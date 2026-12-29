@@ -5,6 +5,7 @@ import {
   OrderPriceNotice,
 } from '../common/interfaces';
 import { appendOrderPriceHistory } from './order-price-history.util';
+import { lineDisplayName } from '../products/product-variants.util';
 
 export type { OrderPriceNotice };
 
@@ -22,21 +23,24 @@ export function orderLineListPrice(item: {
 
 export function listOrderPriceNotices(
   order: Order,
-  currentPrice: (productId: string) => number | undefined,
+  currentPrice: (
+    productId: string,
+    item: Order['items'][number],
+  ) => number | undefined,
 ): OrderPriceNotice[] {
   if (order.status === OrderStatus.CANCELADO) return [];
 
   const notices: OrderPriceNotice[] = [];
   order.items.forEach((item, itemIndex) => {
     if (!item.productId || item.unitPriceManual === true) return;
-    const current = currentPrice(item.productId);
+    const current = currentPrice(item.productId, item);
     const agreed = orderLineListPrice(item);
     if (current === undefined || current === agreed) return;
     if (isLinePriceKept(order, itemIndex, agreed, current)) return;
     notices.push({
       itemIndex,
       productId: item.productId,
-      productName: item.productName,
+      productName: lineDisplayName(item),
       agreedUnitPrice: agreed,
       currentUnitPrice: current,
     });

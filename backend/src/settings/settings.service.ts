@@ -67,6 +67,7 @@ import {
 } from '../common/paper-cost.util';
 import { MachineProfileRole, SupplyCategory } from '../common/enums';
 import { validateColorConfig } from '../common/color.util';
+import { COLOR_CHARACTERISTIC_ID } from '../products/product-variants.util';
 import { StoreService } from '../store/store.service';
 import { RealtimeScope } from '../realtime/realtime.types';
 import {
@@ -969,6 +970,18 @@ export class SettingsService {
     if (inUse) {
       throw new BadRequestException(
         'No se puede eliminar: el color está asignado a uno o más insumos',
+      );
+    }
+    const inProducts = (this.store.products ?? []).some((product) =>
+      product.characteristics?.some(
+        (item) =>
+          item.characteristicId === COLOR_CHARACTERISTIC_ID &&
+          item.optionIds.includes(id),
+      ),
+    );
+    if (inProducts) {
+      throw new BadRequestException(
+        'No se puede eliminar: el color se usa en uno o más productos',
       );
     }
     this.store.generalSettings.colors = (

@@ -8,7 +8,7 @@ import {
   OrderPayment,
 } from '../../common/interfaces';
 import { ensureOrderStatusHistory } from '../../orders/order-status-history.util';
-import { fromJson, toInputJson } from '../../prisma/json.util';
+import { fromJson, jsonOrNull, toInputJson } from '../../prisma/json.util';
 import { normalizeProductAttachments } from '../../products/product-attachment.util';
 import { normalizeServiceType } from '../../common/service-type.util';
 import { normalizeFdmFilaments } from '../../products/fdm-product.util';
@@ -92,6 +92,7 @@ export function mapOrderItemFromDb(item: {
   productionRequiredQuantity?: number;
   producedQuantity?: number;
   deliveredFromProductionQuantity?: number;
+  characteristics?: Prisma.JsonValue;
 }): OrderItem {
   const filaments = normalizeFdmFilaments(
     fromJson<FdmFilamentLine[]>(item.fdmFilaments ?? []),
@@ -112,6 +113,13 @@ export function mapOrderItemFromDb(item: {
       (item.serviceType as OrderItem['serviceType']),
     productId: item.productId ?? undefined,
     productName: item.productName,
+    ...(Array.isArray(item.characteristics) && item.characteristics.length
+      ? {
+          characteristics: fromJson<OrderItem['characteristics']>(
+            item.characteristics,
+          ),
+        }
+      : {}),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     listUnitPrice:
@@ -312,6 +320,7 @@ export function mapOrderItemToDb(
     serviceType: item.serviceType,
     productId: item.productId ?? null,
     productName: item.productName,
+    characteristics: jsonOrNull(item.characteristics),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     listUnitPrice:

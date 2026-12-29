@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../products/product-variants.util';
 import type Anthropic from '@anthropic-ai/sdk';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AlertsNotifier } from '../alerts/alerts-notifier';
@@ -386,7 +387,7 @@ export class AttendantTools {
         quoteId: quote.id,
         total: quote.total,
         items: quote.items.map((item) => ({
-          nombre: item.productName,
+          nombre: lineDisplayName(item),
           cantidad: item.quantity,
           precioUnitario: item.unitPrice,
         })),

@@ -1,3 +1,4 @@
+import { lineDisplayName } from '../products/product-variants.util';
 import { OrderStatus } from '../common/enums';
 import { ClientReceivable } from '../common/interfaces';
 import { outstandingCents } from '../common/utils/money.util';
@@ -76,11 +77,20 @@ export function computeReceivables(
 }
 
 function receivableSummary(order: {
-  items?: { productName?: string }[];
+  items?: { productName?: string; characteristics?: { label: string }[] }[];
   description?: string;
 }): string {
   const names = (order.items ?? [])
-    .map((item) => item.productName?.trim())
+    .map((item) => {
+      const productName = item.productName?.trim();
+      return (
+        productName &&
+        lineDisplayName({
+          productName,
+          characteristics: item.characteristics,
+        })
+      );
+    })
     .filter((name): name is string => !!name);
   if (names.length) return names.join(' · ');
   return (order.description ?? '')

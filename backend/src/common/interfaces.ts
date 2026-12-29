@@ -310,6 +310,35 @@ export interface SupplyCharacteristic {
   optionId: string;
 }
 
+/** Referencia a una opción; `color` es un characteristicId reservado (§31). */
+export interface OptionRef {
+  characteristicId: string;
+  optionId: string;
+}
+
+/** Elección de una línea, con la foto de los nombres para el historial. */
+export interface SelectedCharacteristic extends OptionRef {
+  name: string;
+  label: string;
+}
+
+export interface ProductCharacteristic {
+  characteristicId: string;
+  optionIds: string[];
+  separatesStock: boolean;
+}
+
+export interface VariantStockCell {
+  /** Solo las características que separan stock, una opción de cada una. */
+  options: OptionRef[];
+  quantity: number;
+}
+
+export interface VariantPrice {
+  options: { characteristicId: string; optionIds: string[] }[];
+  price: number;
+}
+
 export interface Supply {
   id: string;
   name: string;
@@ -552,6 +581,12 @@ export interface ProductBase {
   stock?: number;
   /** Disponible para nuevas operaciones. No se persiste. */
   stockOverview?: ProductStockOverview;
+  /** Características del producto (§31); ausente = sin características. */
+  characteristics?: ProductCharacteristic[];
+  variantStock?: VariantStockCell[];
+  variantPrices?: VariantPrice[];
+  /** Calculado al leer; no se persiste. */
+  variantAvailability?: (ProductStockOverview & { options: OptionRef[] })[];
 }
 
 export interface Product3D extends ProductBase {
@@ -678,6 +713,8 @@ export interface OrderItem {
   serviceType: ServiceType;
   productId?: string;
   productName: string;
+  /** Lo elegido del producto (§31). */
+  characteristics?: SelectedCharacteristic[];
   quantity: number;
   /** Precio que se cobra (lista o mayorista ya aplicado). */
   unitPrice: number;
@@ -1046,6 +1083,7 @@ export interface PrintJobActor {
 }
 
 export interface RetailSaleItem {
+  characteristics?: SelectedCharacteristic[];
   productId?: string;
   productName: string;
   quantity: number;
@@ -1075,6 +1113,7 @@ export interface RetailSale {
 }
 
 export type CreateRetailSaleItemDto = {
+  characteristics?: SelectedCharacteristic[] | OptionRef[];
   productId?: string;
   productName?: string;
   quantity: number;
@@ -1099,6 +1138,7 @@ export type CreateRetailSaleDto = {
 export type UpdateRetailSaleDto = Partial<CreateRetailSaleDto>;
 
 export interface SaleEntryItem {
+  characteristics?: SelectedCharacteristic[];
   productId?: string;
   productName: string;
   quantity: number;
@@ -1437,6 +1477,9 @@ export interface TreasuryOverview {
 
 /** Payload de creación/actualización alineado con el DTO HTTP. */
 export type CreateProductDto = {
+  characteristics?: ProductCharacteristic[];
+  variantStock?: VariantStockCell[];
+  variantPrices?: VariantPrice[];
   name: string;
   description?: string;
   type: ProductType;

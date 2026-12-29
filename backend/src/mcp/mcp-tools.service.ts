@@ -11,7 +11,11 @@ import { buildProductStockOverview } from '../products/product-stock.util';
 import { QuotesService } from '../quotes/quotes.service';
 import { StoreChangeService } from '../store/store-change.service';
 import { StoreService } from '../store/store.service';
-import { catalogLine, findPublishedProduct } from './catalog-line.util';
+import {
+  catalogLine,
+  findPublishedProduct,
+  productOptions,
+} from './catalog-line.util';
 
 const PENDING_APPROVAL = 'pendiente de aprobación';
 
@@ -38,6 +42,9 @@ export class McpToolsService {
         name: product.name,
         price: productSalePrice(product),
         stock: buildProductStockOverview(this.store, product.id),
+        ...(product.characteristics?.length
+          ? { characteristics: productOptions(this.store, product) }
+          : {}),
       }));
   }
 

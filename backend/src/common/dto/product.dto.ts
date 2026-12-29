@@ -46,6 +46,12 @@ function NotWithDiscountPercent() {
   };
 }
 
+import {
+  ProductCharacteristicDto,
+  VariantPriceDto,
+  VariantStockCellDto,
+} from './characteristic-selection.dto';
+
 export class ProductComponentDto {
   @IsString()
   @MaxLength(64)
@@ -355,6 +361,24 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => ProductComponentDto)
   components?: ProductComponentDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductCharacteristicDto)
+  characteristics?: ProductCharacteristicDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => VariantStockCellDto)
+  variantStock?: VariantStockCellDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => VariantPriceDto)
+  variantPrices?: VariantPriceDto[];
 }
 
 export class UpdateProductDto extends PartialType(CreateProductDto) {}

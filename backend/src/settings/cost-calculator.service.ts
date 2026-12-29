@@ -65,7 +65,8 @@ import {
   supplyPriceItems,
 } from '../products/price-items.util';
 import { productToPricingInput } from '../products/product-pricing-input.util';
-import { productSalePrice } from '../common/utils/product-discount.util';
+import { salePriceForSelection } from '../products/product-variants.util';
+import { OptionRef } from '../common/interfaces';
 import { processMarginPercent } from '../products/product-margin.util';
 import {
   calcFilamentCost,
@@ -723,13 +724,13 @@ export class CostCalculatorService {
     return this.costFromPriceAndMargin(unitPrice, margin);
   }
 
-  resolveCatalogUnitPrice(productId: string): number {
+  resolveCatalogUnitPrice(productId: string, selection?: OptionRef[]): number {
     const product = this.store.getProductById(productId);
     if (!product) {
       throw new BadRequestException(`Producto ${productId} no encontrado`);
     }
     // Precio de venta: lista − descuento propio del producto (§16.1.2).
-    return productSalePrice(product);
+    return salePriceForSelection(product, selection);
   }
 
   resolveCatalogUnitCost(productId: string): number {
@@ -876,6 +877,7 @@ export class CostCalculatorService {
     serviceType: ServiceType,
     productId: string | undefined,
     clientUnitPrice: number,
+    selection?: OptionRef[],
   ): number {
     if (isDesignService(serviceType) || !productId) {
       return clientUnitPrice;
@@ -885,7 +887,7 @@ export class CostCalculatorService {
       return clientUnitPrice;
     }
 
-    return this.resolveCatalogUnitPrice(productId);
+    return this.resolveCatalogUnitPrice(productId, selection);
   }
 
   getDefaultFilamentPrice(

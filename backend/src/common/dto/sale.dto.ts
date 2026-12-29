@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsEnum,
   IsIn,
   IsNumber,
@@ -13,6 +14,7 @@ import { LOSS_REASON_CODES, LOSS_REASON_NOTE_MAX } from '../loss-reason';
 import { PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
 import { PaymentMethod, TreasuryAccount } from '../enums';
+import { CharacteristicSelectionDto } from './characteristic-selection.dto';
 
 export class CreateRetailSaleItemDto {
   @IsOptional()
@@ -24,6 +26,12 @@ export class CreateRetailSaleItemDto {
   @IsString()
   @MaxLength(255)
   productName?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CharacteristicSelectionDto)
+  characteristics?: CharacteristicSelectionDto[];
 
   @IsNumber()
   @Min(0.0001)

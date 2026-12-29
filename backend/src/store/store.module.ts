@@ -1,4 +1,6 @@
 import { forwardRef, Global, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { SchemaReadyGuard } from './schema-ready.guard';
 import { RealtimeModule } from '../realtime/realtime.module';
 import {
   CategoryRepository,
@@ -39,6 +41,7 @@ import { StoreService } from './store.service';
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,
     TiendanubeCategoryLinkRepository,
+    { provide: APP_GUARD, useClass: SchemaReadyGuard },
   ],
   exports: [
     StoreService,

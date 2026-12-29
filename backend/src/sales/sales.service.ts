@@ -21,6 +21,7 @@ import {
 } from '../common/dto';
 import {
   Order,
+  Product,
   RetailSale,
   RetailSaleItem,
   SaleEntry,
@@ -63,7 +64,21 @@ import {
   resolveLossReason,
 } from '../common/utils/loss-sale.util';
 import { computeAreaProfitBalances } from './profit-area.util';
-import { buildProductStockOverview } from '../products/product-stock.util';
+import {
+  buildProductStockOverview,
+  productReservations,
+  variantContext,
+} from '../products/product-stock.util';
+import {
+  isCompleteSelection,
+  lineDisplayName,
+  matchesSelection,
+  moveStock,
+  resolveSelection,
+  selectionKey,
+  stockDimensions,
+  variantAvailability,
+} from '../products/product-variants.util';
 
 @Injectable()
 export class SalesService {
@@ -168,6 +183,7 @@ export class SalesService {
         current.items.map((item) => ({
           productId: item.productId,
           productName: item.productName,
+          characteristics: item.characteristics,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
         })),
@@ -196,6 +212,7 @@ export class SalesService {
       id,
       current.createdAt,
       current.invoice,
+      current.items,
     );
     this.applyRetailStockChange(current.items, updated.items);
     return this.retailSales.save(updated);
@@ -295,6 +312,9 @@ export class SalesService {
     const items: SaleEntryItem[] = order.items.map((item) => ({
       productId: item.productId,
       productName: item.productName,
+      ...(item.characteristics
+        ? { characteristics: item.characteristics }
+        : {}),
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       unitCost: item.unitCost,
@@ -449,12 +469,16 @@ export class SalesService {
     id?: string,
     createdAt?: string,
     invoice?: RetailSale['invoice'],
+    previous: RetailSaleItem[] = [],
   ): RetailSale {
     if (!data.items?.length) {
       throw new BadRequestException('Agregá al menos un producto al carrito');
     }
 
-    const items = data.items.map((item) => this.buildRetailItem(item));
+    const saved = [...previous];
+    const items = data.items.map((item, index) =>
+      this.buildRetailItem(item, index + 1, saved),
+    );
     const discount = normalizeDiscountFields(data);
     const subtotal = calculateItemsSubtotal(items);
     const total = calculateTotalWithDiscount(subtotal, discount);
@@ -498,7 +522,11 @@ export class SalesService {
     };
   }
 
-  private buildRetailItem(data: CreateRetailSaleItemDto): RetailSaleItem {
+  private buildRetailItem(
+    data: CreateRetailSaleItemDto,
+    line: number,
+    saved: RetailSaleItem[],
+  ): RetailSaleItem {
     const quantity = Number(data.quantity);
     let unitPrice = Number(data.unitPrice);
 
@@ -508,13 +536,35 @@ export class SalesService {
 
     const productId = data.productId?.trim() || undefined;
     let productName = data.productName?.trim() ?? '';
+    let characteristics: RetailSaleItem['characteristics'];
 
     if (productId) {
       const product = this.products.findById(productId);
       if (!product) {
         throw new NotFoundException(`Producto ${productId} no encontrado`);
       }
-      unitPrice = this.costCalculator.resolveCatalogUnitPrice(productId);
+      if (product.characteristics?.length && this.store) {
+        // Una línea ya guardada se conserva sin exigir la elección.
+        const kept = saved.findIndex(
+          (item) =>
+            item.productId === productId &&
+            selectionKey(item.characteristics) ===
+              selectionKey(data.characteristics),
+        );
+        characteristics =
+          kept >= 0
+            ? saved.splice(kept, 1)[0].characteristics
+            : resolveSelection(
+                product,
+                data.characteristics,
+                variantContext(this.store),
+                line,
+              );
+      }
+      unitPrice = this.costCalculator.resolveCatalogUnitPrice(
+        productId,
+        characteristics,
+      );
       if (!productName) {
         productName = product.name;
       }
@@ -531,6 +581,7 @@ export class SalesService {
     return {
       productId,
       productName,
+      ...(characteristics ? { characteristics } : {}),
       quantity,
       unitPrice,
       lineTotal: quantity * unitPrice,
@@ -541,23 +592,33 @@ export class SalesService {
     previous: RetailSaleItem[],
     next: RetailSaleItem[],
   ): void {
+    const context = this.store ? variantContext(this.store) : undefined;
+    const usesCells = (productId: string) => {
+      const product = this.products.findById(productId);
+      return (
+        !!product && !!context && stockDimensions(product, context).length > 0
+      );
+    };
     const deltas = new Map<string, number>();
-    for (const item of previous) {
-      if (item.productId) {
-        deltas.set(
-          item.productId,
-          (deltas.get(item.productId) ?? 0) + item.quantity,
-        );
+    // Productos con stock por opción: se netea por producto y elección.
+    const cellDeltas = new Map<string, Map<string, CellDelta>>();
+    const addDelta = (item: RetailSaleItem, delta: number) => {
+      if (!item.productId) return;
+      if (!usesCells(item.productId)) {
+        deltas.set(item.productId, (deltas.get(item.productId) ?? 0) + delta);
+        return;
       }
-    }
-    for (const item of next) {
-      if (item.productId) {
-        deltas.set(
-          item.productId,
-          (deltas.get(item.productId) ?? 0) - item.quantity,
-        );
-      }
-    }
+      const lines =
+        cellDeltas.get(item.productId) ?? new Map<string, CellDelta>();
+      const key = selectionKey(item.characteristics);
+      lines.set(key, {
+        selection: item.characteristics,
+        delta: (lines.get(key)?.delta ?? 0) + delta,
+      });
+      cellDeltas.set(item.productId, lines);
+    };
+    for (const item of previous) addDelta(item, item.quantity);
+    for (const item of next) addDelta(item, -item.quantity);
 
     const sold = new Set(next.map((item) => item.productId));
     const apply: [
@@ -589,11 +650,58 @@ export class SalesService {
       }
       apply.push([product, delta]);
     }
+    const cellResults = [...cellDeltas].map(([productId, lines]) =>
+      this.planCellStockChange(productId, [...lines.values()]),
+    );
     for (const [product, delta] of apply) {
       product.stock = Math.max(0, (product.stock ?? 0) + delta);
       this.products.save(product);
     }
+    for (const { product, copy } of cellResults) {
+      product.stock = copy.stock;
+      product.variantStock = copy.variantStock;
+      this.products.save(product);
+    }
   }
+
+  /** Valida y calcula sobre una copia: si algo no alcanza, no se toca nada. */
+  private planCellStockChange(productId: string, lines: CellDelta[]) {
+    const store = this.store as StoreService;
+    const product = this.products.findById(productId) as Product;
+    const context = variantContext(store);
+    const reservations = productReservations(store, productId);
+    const copy = { ...product };
+    const complete = (line: CellDelta) =>
+      Number(isCompleteSelection(copy, line.selection, context));
+    // Primero las devoluciones; después lo vendido, lo más preciso antes.
+    const ordered = [...lines].sort(
+      (a, b) =>
+        Number(b.delta > 0) - Number(a.delta > 0) || complete(b) - complete(a),
+    );
+    for (const { selection, delta } of ordered) {
+      if (delta === 0) continue;
+      if (delta < 0) {
+        const rows = variantAvailability(copy, context, reservations).filter(
+          (row) => matchesSelection(row.options, selection),
+        );
+        const available = rows.reduce((sum, row) => sum + row.available, 0);
+        const reserved = rows.reduce((sum, row) => sum + row.reserved, 0);
+        if (-delta > available) {
+          throw new BadRequestException(
+            `Stock insuficiente de ${lineDisplayName({ productName: product.name, characteristics: selection })}: hay ${available} disponibles` +
+              (reserved > 0 ? ` (${reserved} reservadas para pedidos)` : ''),
+          );
+        }
+      }
+      moveStock(copy, selection, delta, context, reservations);
+    }
+    return { product, copy };
+  }
+}
+
+interface CellDelta {
+  selection: RetailSaleItem['characteristics'];
+  delta: number;
 }
 
 function roundCents(value: number): number {
