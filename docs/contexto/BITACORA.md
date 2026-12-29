@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Plan de talles (propuesto, sin aprobar)
+Rama: `feat/categorias` · Solo lectura, sin cambios de código
+Hecho: relevado. Las 9 remeras de la tienda tienen talle (S a XXL) y color (blanco y negro), 10 combinaciones cada una, todas con stock sin límite; precios
+disparejos en Cool Wolf, Mickey, Wolverine, Enduro y Deadpool. Propuesta técnica: `products.variants` (JSON: id, etiqueta, talle, color, precio, stock, prenda,
+variante de la tienda) y `variant_id`/`variant_label` en las líneas de pedido, presupuesto y venta; funciones únicas de disponible, movimiento de stock y
+precio; lectura alternativa si faltan las columnas al publicar.
+Encontrado (ya pasaba): un estampado de catálogo a producir cuenta dos veces sus insumos (`order-tasks.service.ts`, `listedSupplyLines` suma los del producto y
+los copiados a la línea); confirmado con una prueba temporal: 1 taza pide 2. Por lectura, sin probar: vender un combo armable no descuenta sus piezas
+(`sales.service.ts`, `applyRetailStockChange`).
+Pendiente: OK de Isaías al plan y al descuento de la prenda lisa por talle y color.
+
 ## 2026-12-28 · Categorías ordenadas en producción
 Rama: `feat/categorias` · Solo datos de producción, desde la pantalla «Categorías» con la sesión de Isaías; sin cambios de código
 Hecho: unidas Set Pateleria → Set Pasteleria y Fidget → Juguetes › Fidget antiestres. Pasadas a subcategoría: Articulados y Mini flexibles (Juguetes),
