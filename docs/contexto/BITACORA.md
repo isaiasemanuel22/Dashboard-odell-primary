@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Características sobre el formulario real de insumos
+Rama: `feat/categorias` · Sin cambios de código
+Hecho: Isaías marcó que el dibujo pisaba su formulario de insumos (estaba armado de cero). Rehecho en el lienzo: el formulario conserva todos sus campos y
+orden, y suma la sección «Características» después de Color (`CaElegir`, `CaVarios`, `CaNueva`); el listado conserva pestañas, filtros y columnas (`CaInsumos`).
+Se eligen con «+ Agregar característica»; se puede crear una nueva o sumar una opción ahí mismo; «Cargar varios» pide una cantidad por talle.
+Supuesto: Color y Marca siguen siendo campos propios, no características del insumo.
+Pendiente: `CaProducto` y `CaPedido` son dibujos simplificados, sin comparar con los formularios reales; OK de Isaías; mobile sin dibujar.
+
 ## 2026-12-28 · Diseño de «Características» en el lienzo
 Rama: `feat/categorias` · Sin cambios de código
 Hecho: página «Características» en el lienzo «Odell Dashboard – pantallas unificadas», con 4 pantallas de escritorio: Ajustes, Insumos, Producto y Pedido

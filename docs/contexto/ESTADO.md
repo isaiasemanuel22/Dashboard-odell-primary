@@ -1,4 +1,4 @@
-# Estado de Odell — al 2026-12-28
+# Estado de Odell — al 2026-12-29
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
@@ -88,7 +88,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
-- 2026-12-28: plan de talles, ahora «Características» para productos e insumos, propuesto y dibujado en el lienzo (página «Características»); espera OK (bitácora). Error confirmado sin corregir: un estampado de catálogo a producir cuenta doble sus insumos.
+- 2026-12-29: «Características» para productos e insumos, dibujado en el lienzo; insumos ya sobre el formulario real, faltan producto y pedido; espera OK (bitácora). Error confirmado sin corregir: un estampado de catálogo a producir cuenta doble sus insumos.
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
   permanente y variables META_* en Heroku (detalle en la bitácora).
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
