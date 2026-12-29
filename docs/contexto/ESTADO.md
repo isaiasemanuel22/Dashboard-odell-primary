@@ -22,9 +22,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
-  en «Actualizar» (§29.6). Falta que Isaías toque «Actualizar» en producción. Segunda parte: Odell actualiza la tienda.
+  en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; falta que apruebe el orden de categorías (bitácora). Segunda parte: Odell actualiza la tienda.
 - 2026-12-28: publicado en la v79 `feat/tiendanube-importar` (con cambio de esquema: tabla `tiendanube_product_links`):
-  botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Falta que Isaías lo use en producción. Sigue la etapa 2: talles (9 remeras esperan).
+  botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Usado en producción el 2026-12-28. Sigue la etapa 2: talles (9 remeras esperan).
 - 2026-12-28: publicado en la v76 `feat/tiendanube`: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
   Conectada en producción (2026-12-28): solo 3 productos se emparejan por nombre (1 distinto), 71 solo en Odell y 51 solo en la tienda.
   Quiere gestionar productos, pedidos, clientes, campañas y facturación.
