@@ -1,0 +1,334 @@
+@use '../shared/styles/variables' as *;
+@use 'editor-buttons' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Los botones proyectados (`[editorActions]`) toman el mismo estilo. */
+:host ::ng-deep {
+  @include editor-buttons;
+}
+
+.ed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  color: $color-text;
+  container-type: inline-size;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.ed-bar,
+.ed-meta,
+.ed-rh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ed-bar,
+.ed-meta,
+.ed-grp {
+  flex-wrap: wrap;
+}
+
+.ed-grp {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  &--top {
+    align-items: flex-start;
+  }
+}
+
+.ed-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ed-seg {
+  display: inline-flex;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  overflow: hidden;
+
+  button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    background: #fff;
+    font-family: inherit;
+    font-size: $font-control;
+    font-weight: 500;
+    color: $color-text-label;
+    cursor: pointer;
+
+    & + button {
+      border-left: 1px solid $color-border-input;
+    }
+
+    &.on {
+      background: $color-primary-dark;
+      color: #fff;
+    }
+
+    &:disabled {
+      background: $color-surface-subtle;
+      color: $color-text-muted;
+      cursor: default;
+    }
+  }
+}
+
+.ed-drop {
+  position: relative;
+}
+
+.ed-menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(300px, 80vw);
+  padding: 6px;
+  background: #fff;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  box-shadow: $shadow-modal;
+}
+
+.ed-mi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 48px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  font-family: inherit;
+  font-size: $font-control;
+  font-weight: 500;
+  color: $color-text;
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    font-size: $font-meta;
+    font-weight: 400;
+    color: $color-text-muted;
+  }
+
+  &.on {
+    background: $color-primary-bg;
+  }
+}
+
+.ed-status,
+.ed-error,
+.ed-note {
+  margin: 0;
+  font-size: $font-control;
+}
+
+.ed-status {
+  color: $color-primary-dark;
+}
+
+.ed-error {
+  color: $color-error;
+}
+
+.ed-note {
+  color: $color-text-muted;
+
+  &--end {
+    text-align: right;
+  }
+}
+
+.ed-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+
+.ed-main,
+.ed-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ed-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 424px;
+  overflow: hidden;
+  background: $color-surface-muted;
+  border: 1px solid $color-divider;
+  border-radius: 12px;
+}
+
+.ed-stage {
+  flex: none;
+  line-height: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 2px 12px rgba(15, 42, 58, 0.14);
+  background: repeating-conic-gradient(#dce7ee 0 25%, #fff 0 50%) 0 0 / 20px 20px;
+
+  &:focus-visible {
+    outline: 2px solid $color-primary-dark;
+    outline-offset: 2px;
+  }
+}
+
+.ed-meta {
+  flex-direction: row;
+  font-size: $font-control;
+  color: $color-text-muted;
+}
+
+.ed-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: $color-text-label;
+
+  input {
+    width: 150px;
+    height: 40px;
+    margin: 0;
+    accent-color: $color-primary-dark;
+  }
+}
+
+.ed-panel h3 {
+  margin: 0;
+  font-size: $font-emphasis;
+}
+
+.ed-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid $color-border;
+  border-radius: 10px;
+}
+
+.ed-rh {
+  font-size: $font-control;
+  font-weight: 700;
+}
+
+.ed-ib {
+  width: 40px;
+  padding: 0;
+  flex: none;
+}
+
+.ed-crop {
+  font-size: $font-control;
+}
+
+.ed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  gap: 4px;
+}
+
+.ed-pos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid $color-border-input;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: $color-border-input;
+  }
+
+  &.on {
+    background: $color-primary-bg;
+    border-color: $color-primary-dark;
+
+    i {
+      width: 16px;
+      height: 16px;
+      background: $color-primary-dark;
+    }
+  }
+}
+
+@container (max-width: 720px) {
+  .ed-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .ed {
+    padding: 10px;
+  }
+
+  .ed-area {
+    height: min(424px, 100vw);
+  }
+
+  /* El menú ocupa el ancho del editor para no salirse de la pantalla. */
+  .ed-drop {
+    position: static;
+  }
+
+  .ed-menu {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+
+  .ed-drop:has(.ed-menu) {
+    width: 100%;
+  }
+}

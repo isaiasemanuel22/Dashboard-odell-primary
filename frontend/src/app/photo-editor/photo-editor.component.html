@@ -1,0 +1,196 @@
+<div class="ed">
+  <div class="ed-bar">
+    <div class="ed-grp">
+      <button type="button" class="ed-b" [disabled]="!session.canUndo" (click)="session.undo()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10" /></svg>
+        Deshacer
+      </button>
+      <button
+        type="button"
+        class="ed-b"
+        [class.on]="session.showOriginal"
+        [attr.aria-pressed]="session.showOriginal"
+        (click)="toggleOriginal()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" /></svg>
+        Ver original
+      </button>
+    </div>
+    <div class="ed-grp">
+      <div class="ed-seg" role="group" aria-label="Formato de descarga">
+        <button type="button" [class.on]="format === 'jpg'" [attr.aria-pressed]="format === 'jpg'" [disabled]="forcePng" (click)="setFormat('jpg')">JPG</button>
+        <button type="button" [class.on]="format === 'png'" [attr.aria-pressed]="format === 'png'" (click)="setFormat('png')">PNG</button>
+      </div>
+      <ng-content select="[editorActions]" />
+    </div>
+  </div>
+  @if (forcePng) {
+    <p class="ed-note ed-note--end">Sin fondo se descarga en PNG</p>
+  }
+
+  <div class="ed-grp" role="group" aria-label="Ajustes de la foto">
+    <button
+      type="button"
+      class="ed-b"
+      data-action="remove-bg"
+      [class.on]="settings.removeBg"
+      [attr.aria-pressed]="settings.removeBg"
+      [disabled]="photo?.bgStatus === 'error'"
+      (click)="toggleRemoveBg()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l9-11 5 4-7 8H8z" /></svg>
+      Borrar fondo
+    </button>
+    <button type="button" class="ed-b" [class.on]="!!settings.background" [attr.aria-pressed]="!!settings.background" (click)="toggleBackground()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M16 8h.01" /></svg>
+      Agregar fondo
+    </button>
+    <button type="button" class="ed-b" [class.on]="!!settings.logo" [attr.aria-pressed]="!!settings.logo" (click)="toggleLogo()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
+      Agregar logo
+    </button>
+    <button type="button" class="ed-b" [class.on]="!!settings.frame" [attr.aria-pressed]="!!settings.frame" (click)="toggleFrame()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM7 7h10v10H7z" /></svg>
+      Agregar marco
+    </button>
+    <div class="ed-drop" #cropWrap>
+      <button type="button" class="ed-b" [class.on]="settings.crop !== 'none'" aria-haspopup="true" [attr.aria-expanded]="menuOpen" (click)="menuOpen = !menuOpen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15" /></svg>
+        Recortar para ▾
+      </button>
+      @if (menuOpen) {
+        <div class="ed-menu" role="group" aria-label="Medidas para recortar">
+          @for (size of sizes; track size.id) {
+            <button type="button" class="ed-mi" [class.on]="settings.crop === size.id" [attr.aria-pressed]="settings.crop === size.id" (click)="pickCrop(size.id)">
+              {{ size.label }}
+              <span>{{ size.width ? size.width + ' × ' + size.height : 'medida original' }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (working) {
+    <p class="ed-status" role="status">{{ working }}</p>
+  }
+  @if (photo?.bgStatus === 'error') {
+    <p class="ed-error" role="alert">{{ photo?.bgError }}</p>
+  }
+  @if (uploadError) {
+    <p class="ed-error" role="alert">{{ uploadError }}</p>
+  }
+
+  <div class="ed-work">
+    <div class="ed-main">
+      <div class="ed-area" #area>
+        <div
+          class="ed-stage"
+          tabindex="0"
+          role="group"
+          aria-label="Vista de la foto. Arrastrá o usá las flechas para acomodarla"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp()"
+          (pointercancel)="onPointerUp()"
+          (keydown)="onKey($event)"
+        >
+          <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
+        </div>
+      </div>
+      <div class="ed-meta">
+        <span>Arrastrá la foto para acomodarla · {{ sizeText }}</span>
+        <div class="ed-grp">
+          <label class="ed-range">
+            Tamaño de la foto
+            <input type="range" [min]="minScale" [max]="maxScale" step="5" [value]="settings.scale" (input)="setScale($any($event.target).value)" />
+          </label>
+          <button type="button" class="ed-b" (click)="center()">Centrar</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="ed-panel" aria-label="Lo que se aplicó">
+      <h3>Lo que se aplicó</h3>
+      @if (nothingApplied) {
+        <p class="ed-note">Todavía no cambiaste nada. Tocá un botón.</p>
+      }
+      @if (settings.removeBg) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Borrar fondo</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar Borrar fondo" (click)="toggleRemoveBg()">✕</button>
+          </div>
+        </div>
+      }
+      @if (settings.background; as background) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Fondo</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar el fondo agregado" (click)="toggleBackground()">✕</button>
+          </div>
+          <div class="ed-grp" role="group" aria-label="Fondo">
+            @for (option of backgrounds; track option.kind) {
+              <button type="button" class="ed-b" [class.on]="background.kind === option.kind" [attr.aria-pressed]="background.kind === option.kind" (click)="pickBackground(option.kind)">
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          @if (!settings.removeBg && photo?.bgStatus !== 'error') {
+            <p class="ed-note">Para que se vea, prendé «Borrar fondo».</p>
+          }
+        </div>
+      }
+      @if (settings.logo; as logo) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Logo</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar el logo" (click)="toggleLogo()">✕</button>
+          </div>
+          <div class="ed-grp ed-grp--top">
+            <div class="ed-grid" role="group" aria-label="Posición del logo">
+              @for (spot of logoSpots; track spot; let i = $index) {
+                <button type="button" class="ed-pos" [class.on]="logo.position === i" [attr.aria-label]="spot" [attr.aria-pressed]="logo.position === i" (click)="setLogo({ position: i })"><i></i></button>
+              }
+            </div>
+            <div class="ed-col" role="group" aria-label="Tamaño del logo">
+              @for (option of logoSizes; track option.size) {
+                <button type="button" class="ed-b" [class.on]="logo.size === option.size" [attr.aria-pressed]="logo.size === option.size" (click)="setLogo({ size: option.size })">
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </div>
+          <button type="button" class="ed-b" (click)="openPicker('logo')">Subir otro logo</button>
+        </div>
+      }
+      @if (settings.frame; as frame) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Marco</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar el marco" (click)="toggleFrame()">✕</button>
+          </div>
+          <div class="ed-grp" role="group" aria-label="Marco">
+            <button type="button" class="ed-b" [class.on]="frame.kind === 'odell'" [attr.aria-pressed]="frame.kind === 'odell'" (click)="pickFrame('odell')">Marco Odell</button>
+            <button type="button" class="ed-b" [class.on]="frame.kind === 'thin'" [attr.aria-pressed]="frame.kind === 'thin'" (click)="pickFrame('thin')">Marco fino</button>
+            <button type="button" class="ed-b" [class.on]="frame.kind === 'upload'" [attr.aria-pressed]="frame.kind === 'upload'" (click)="pickFrame('upload')">Subir marco</button>
+          </div>
+        </div>
+      }
+      @if (settings.crop !== 'none') {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Recorte</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar el recorte" (click)="pickCrop('none')">✕</button>
+          </div>
+          <div>
+            <div class="ed-crop">{{ cropName }}</div>
+            <div class="ed-note">{{ sizeText }}</div>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+
+  <input #picker type="file" hidden (change)="onPicked($event)" (cancel)="$event.stopPropagation()" />
+</div>

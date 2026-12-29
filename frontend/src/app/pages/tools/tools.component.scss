@@ -1,0 +1,172 @@
+@use '../../shared/styles/variables' as *;
+@use '../../photo-editor/editor-buttons' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+@include editor-buttons;
+
+.tools {
+  min-width: 0;
+
+  &.is-drag {
+    outline: 2px dashed $color-primary;
+    outline-offset: 4px;
+  }
+
+  &__tabs {
+    display: flex;
+    border-bottom: 1px solid $color-border;
+    margin-bottom: 14px;
+  }
+
+  &__tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 6px;
+    border-bottom: 3px solid $color-primary-dark;
+    font-size: $font-body;
+    font-weight: 700;
+    color: $color-primary-dark;
+  }
+
+  &__error {
+    color: $color-error;
+    font-size: $font-body;
+  }
+
+  &__note {
+    color: $color-success;
+    font-size: $font-body;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 3rem 1rem;
+    text-align: center;
+    background: $color-surface;
+    border: 1.5px dashed $color-primary;
+    border-radius: 12px;
+
+    h3,
+    p {
+      margin: 0;
+    }
+
+    p {
+      color: $color-text-muted;
+      font-size: $font-body;
+    }
+  }
+
+  &__cols {
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  &__photos {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+
+    h3 {
+      margin: 0;
+      font-size: $font-emphasis;
+    }
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__item {
+    position: relative;
+    flex: none;
+  }
+
+  &__thumb {
+    display: block;
+    width: 100%;
+    padding: 4px;
+    border: 2px solid $color-border;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+
+    &.on {
+      border-color: $color-primary-dark;
+      background: $color-primary-bg;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+  }
+
+  &__remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
+    border: 1px solid $color-border-input;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  &__add {
+    border-style: dashed;
+  }
+
+  &__check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    min-height: 40px;
+    font-size: $font-control;
+    color: $color-text-label;
+
+    input {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: $color-primary-dark;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .tools {
+    padding: 0.75rem;
+
+    &__cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__list {
+      flex-direction: row;
+      overflow-x: auto;
+    }
+
+    &__item {
+      width: 104px;
+    }
+  }
+}

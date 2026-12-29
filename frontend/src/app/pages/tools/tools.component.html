@@ -1,0 +1,63 @@
+<db-mobile-bar class="mobile-only" title="Herramientas" backLink="/mas" />
+
+<div class="tools" [class.is-drag]="drop.dragOver" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+  <header class="page-header desktop-only">
+    <div>
+      <h2>Herramientas</h2>
+      <p>Editá fotos y descargalas listas para publicar</p>
+    </div>
+  </header>
+
+  <nav class="tools__tabs" aria-label="Herramientas disponibles">
+    <span class="tools__tab" aria-current="page">Editor de fotos</span>
+  </nav>
+
+  @if (error) {
+    <p class="tools__error" role="alert">{{ error }}</p>
+  }
+  @if (note) {
+    <p class="tools__note" role="status">{{ note }}</p>
+  }
+
+  <input #files type="file" multiple hidden [accept]="accept" (change)="onInput($event)" />
+
+  @if (!session.photos.length) {
+    <section class="tools__empty">
+      <h3>Elegí o arrastrá tus fotos</h3>
+      <p>Podés borrar el fondo, sumar el logo o un marco y recortarlas a la medida de cada red.</p>
+      <button type="button" class="ed-b pri" (click)="files.click()">+ Subir fotos</button>
+    </section>
+  } @else {
+    <div class="tools__cols">
+      <aside class="tools__photos" aria-label="Fotos">
+        <h3>Fotos</h3>
+        <div class="tools__list">
+          @for (photo of session.photos; track photo.id; let i = $index) {
+            <div class="tools__item">
+              <button type="button" class="tools__thumb" [class.on]="photo.id === session.activeId" [attr.aria-pressed]="photo.id === session.activeId" [attr.aria-label]="'Editar la foto ' + (i + 1)" (click)="session.select(photo.id)">
+                <img [src]="thumbs.get(photo.id)" alt="" />
+              </button>
+              <button type="button" class="tools__remove" [attr.aria-label]="'Quitar la foto ' + (i + 1)" (click)="remove(photo)">✕</button>
+            </div>
+          }
+        </div>
+        <button type="button" class="ed-b tools__add" (click)="files.click()">+ Subir fotos</button>
+        @if (session.photos.length > 1) {
+          <label class="tools__check">
+            <input type="checkbox" [checked]="session.applyAll" (change)="session.setApplyAll($any($event.target).checked)" />
+            <span>Aplicar lo mismo a las {{ session.photos.length }} fotos</span>
+          </label>
+        }
+      </aside>
+
+      <db-photo-editor [session]="session">
+        <button editorActions type="button" class="ed-b" [disabled]="busy" (click)="saveToProduct()">
+          Guardar en un producto
+        </button>
+        <button editorActions type="button" class="ed-b pri" [disabled]="busy" (click)="download()">
+          Descargar
+        </button>
+      </db-photo-editor>
+    </div>
+  }
+</div>

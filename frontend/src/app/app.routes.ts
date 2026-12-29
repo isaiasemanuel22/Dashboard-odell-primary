@@ -199,6 +199,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'herramientas',
+        canDeactivate: [settingsUnsavedChangesGuard],
+        loadComponent: () =>
+          import('./pages/tools/tools.component').then((m) => m.ToolsComponent),
+      },
+      {
         path: 'ajustes',
         loadComponent: () =>
           import('./pages/settings/settings-layout/settings-layout.component').then(

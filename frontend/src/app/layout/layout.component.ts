@@ -85,6 +85,7 @@ export class LayoutComponent implements OnInit {
     { label: 'Productos', route: '/productos', icon: 'products' },
     { label: 'Insumos', route: '/insumos', icon: 'supplies' },
     { label: 'Clientes', route: '/clientes', icon: 'customers' },
+    { label: 'Herramientas', route: '/herramientas', icon: 'tools' },
     { label: 'Ajustes', route: '/ajustes', icon: 'settings' },
   ];
 

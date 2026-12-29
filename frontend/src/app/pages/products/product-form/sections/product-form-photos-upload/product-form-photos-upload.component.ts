@@ -7,12 +7,17 @@ import {
   inject,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
+import { Dialog } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import {
   DbFileUploadComponent,
   FileUploadSession,
 } from '@dashboard-form';
 import type { DbFileUploadFn } from '@dashboard-form';
 import { ProductFormFacade } from '../../product-form.facade';
+import type { DbFileUploadEditTarget } from '../../../../../components/dashboard-form/db-file-upload/db-file-upload.types';
+import { BreakpointService } from '../../../../../core/services/breakpoint.service';
+import { formDialogConfig } from '../../../../../modals/form-dialog.config';
 
 @Component({
   selector: 'app-product-form-photos-upload',
@@ -36,6 +41,47 @@ export class ProductFormPhotosUploadComponent {
 
   readonly session = new FileUploadSession();
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
+  private readonly breakpoint = inject(BreakpointService);
+  private editorOpen = false;
+
+  /** Una foto pendiente editada no está en el formulario: igual es un cambio. */
+  get hasEditedPhotos(): boolean {
+    return !!this.upload?.editedPending && this.upload.hasPendingUploads;
+  }
+
+  async editPhoto(target: DbFileUploadEditTarget): Promise<void> {
+    if (this.editorOpen) return;
+    this.editorOpen = true;
+    const { PhotoEditorDialogComponent } = await import(
+      '../../../../../modals/photo-editor-dialog/photo-editor-dialog.component'
+    );
+    const isMobile = this.breakpoint.isMobile();
+    const base = formDialogConfig('xl', { isMobile, overlay: this.overlay });
+    const apply = async (change: Promise<void> | undefined) => {
+      try {
+        await change;
+      } finally {
+        this.cdr.markForCheck();
+      }
+    };
+    const ref = this.dialog.open(PhotoEditorDialogComponent, {
+      ...base,
+      panelClass: [...base.panelClass, 'form-dialog-panel--order-fullscreen'],
+      ariaLabel: 'Editar foto',
+      closeOnNavigation: false,
+      data: {
+        source: target.source,
+        onReplace: (file: File) => apply(this.upload?.replaceEdited(target, file)),
+        onCopy: (file: File) => apply(this.upload?.addEditedCopy(target, file)),
+      },
+    });
+    ref.closed.subscribe(() => {
+      this.editorOpen = false;
+      this.cdr.markForCheck();
+    });
+  }
 
   onDragOver(event: DragEvent): void {
     this.session.onDragOver(event);

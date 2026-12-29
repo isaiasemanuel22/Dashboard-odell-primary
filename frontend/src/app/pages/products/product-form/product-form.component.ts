@@ -166,6 +166,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   hasUnsavedChanges(): boolean {
     // Las características se comparan contra lo cargado: solo las cambia el usuario.
     if (this.variantSnapshot() !== this.variantBaseline) return true;
+    if (this.mediaSection?.hasEditedPhotos) return true;
     if (!this.userEdited) return false;
     // Un click sin cambio real (o la carga inicial) no cuenta como modificación.
     return this.snapshot() !== this.baseline;

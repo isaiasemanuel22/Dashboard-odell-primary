@@ -18,6 +18,7 @@ import { DbButtonComponent } from '../../db-button/db-button.component';
 import { MediaUrlPipe } from '../../../shared/pipes/labels.pipe';
 import { FileUploadSession } from '../file-upload/file-upload.session';
 import {
+  DbFileUploadEditTarget,
   DbFileUploadFn,
   DbFileUploadStagedItem,
 } from './db-file-upload.types';
@@ -54,7 +55,14 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
   /** Si hay uploadFn, muestra preview local y espera confirmación antes de subir. */
   @Input() previewBeforeUpload = true;
 
+  /** Muestra «Editar» en cada foto y «Portada» en la primera. */
+  @Input() editable = false;
+
   @Output() filesSelected = new EventEmitter<File[]>();
+  @Output() editRequested = new EventEmitter<DbFileUploadEditTarget>();
+
+  /** Se reemplazó o copió una foto todavía sin subir. */
+  editedPending = false;
 
   readonly inputId = `db-file-upload-${++dbFileUploadId}`;
   files: string[] = [];
@@ -125,6 +133,64 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
     this.staged = [];
     if (emitTouch) {
       this.onTouched();
+    }
+  }
+
+  /**
+   * Cambia la foto editada en su mismo lugar. Si ya estaba subida se sube
+   * enseguida; si estaba pendiente, solo cambia el archivo.
+   */
+  replaceEdited(target: DbFileUploadEditTarget, file: File): Promise<void> {
+    return this.putEdited(target, file, false);
+  }
+
+  /** Agrega la foto editada justo después de la original. */
+  addEditedCopy(target: DbFileUploadEditTarget, file: File): Promise<void> {
+    return this.putEdited(target, file, true);
+  }
+
+  private async putEdited(
+    target: DbFileUploadEditTarget,
+    file: File,
+    copy: boolean,
+  ): Promise<void> {
+    const gone = () => new Error('La foto ya no está en el producto.');
+    if (copy && this.maxFiles !== undefined && this.totalCount >= this.maxFiles) {
+      throw new Error('No entran más fotos.');
+    }
+
+    if (target.kind === 'pending') {
+      const index = this.staged.findIndex((item) => item.id === target.key);
+      if (index < 0) throw gone();
+      const next = {
+        id: copy ? FileUploadSession.stagedId() : target.key,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      };
+      if (!copy) URL.revokeObjectURL(this.staged[index].previewUrl);
+      const staged = [...this.staged];
+      staged.splice(copy ? index + 1 : index, copy ? 0 : 1, next);
+      this.staged = staged;
+      this.editedPending = true;
+      this.onTouched();
+      return;
+    }
+
+    if (!this.uploadFn) throw new Error('No se puede subir la foto.');
+    this.uploading = true;
+    try {
+      const url = await this.uploadFn(file).catch((err: unknown) => {
+        throw new Error(FileUploadSession.uploadError(err));
+      });
+      const index = this.files.indexOf(target.key);
+      if (index < 0) throw gone();
+      const files = [...this.files];
+      files.splice(copy ? index + 1 : index, copy ? 0 : 1, url);
+      this.files = files;
+      this.emitChange();
+      this.onTouched();
+    } finally {
+      this.uploading = false;
     }
   }
 

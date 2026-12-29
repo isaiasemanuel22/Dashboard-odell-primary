@@ -38,6 +38,10 @@ export class ProductFormMediaSectionComponent {
     this.attachments?.addFiles(files);
   }
 
+  get hasEditedPhotos(): boolean {
+    return !!this.photos?.hasEditedPhotos;
+  }
+
   async ensureUploads(): Promise<boolean> {
     if (!(await this.photos?.ensureUploaded())) return false;
     return (await this.attachments?.ensureUploaded()) ?? false;

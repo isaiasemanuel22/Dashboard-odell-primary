@@ -1,0 +1,47 @@
+@use '../shared/styles/variables' as *;
+
+/* Botones del editor, también para los que proyecta cada pantalla. */
+@mixin editor-buttons {
+  .ed-b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid $color-border-input;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: $font-control;
+    font-weight: 500;
+    color: $color-text-label;
+    cursor: pointer;
+    box-sizing: border-box;
+
+    &.on {
+      background: $color-primary-bg;
+      border-color: $color-primary-dark;
+      color: $color-primary-dark;
+    }
+
+    &.pri {
+      background: $color-primary-dark;
+      border-color: $color-primary-dark;
+      color: #fff;
+      padding: 0 16px;
+    }
+
+    &:disabled {
+      background: $color-surface-subtle;
+      border-color: $color-border;
+      color: $color-text-muted;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $color-primary-dark;
+      outline-offset: 2px;
+    }
+  }
+}

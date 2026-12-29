@@ -1,1 +1,43 @@
 @use '../styles/db-form';
+
+/* Sin `editable` el envoltorio no participa del layout. */
+.db-file-upload__item {
+  display: contents;
+}
+
+.db-file-upload__item--editable {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.db-file-upload__cover {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: #0d7aaa;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.db-file-upload__edit {
+  width: 72px;
+  min-height: 40px;
+  border: 1px solid #b8d9e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

@@ -1,31 +1,63 @@
 <ng-template #uploadContent>
   <div class="db-file-upload__row">
     @for (file of files; track file; let i = $index) {
-      <div class="db-file-upload__thumb">
-        <img [src]="file | mediaUrl" [alt]="thumbAlt || 'Imagen subida'" />
-        <db-button
-          label="✕"
-          variant="delete"
-          format="overlay"
-          [disabled]="disabled || uploading"
-          ariaLabel="Eliminar imagen"
-          (clicked)="removeFile(i)"
-        />
+      <div class="db-file-upload__item" [class.db-file-upload__item--editable]="editable">
+        <div class="db-file-upload__thumb">
+          <img [src]="file | mediaUrl" [alt]="thumbAlt || 'Imagen subida'" />
+          @if (editable && i === 0) {
+            <span class="db-file-upload__cover">Portada</span>
+          }
+          <db-button
+            label="✕"
+            variant="delete"
+            format="overlay"
+            [disabled]="disabled || uploading"
+            ariaLabel="Eliminar imagen"
+            (clicked)="removeFile(i)"
+          />
+        </div>
+        @if (editable) {
+          <button
+            type="button"
+            class="db-file-upload__edit"
+            [attr.aria-label]="'Editar la foto ' + (i + 1)"
+            [disabled]="disabled || uploading"
+            (click)="editRequested.emit({ kind: 'saved', key: file, source: file })"
+          >
+            Editar
+          </button>
+        }
       </div>
     }
 
-    @for (item of staged; track item.id) {
-      <div class="db-file-upload__thumb db-file-upload__thumb--pending">
-        <img [src]="item.previewUrl" [alt]="thumbAlt || 'Vista previa'" />
-        <span class="db-file-upload__badge">Pendiente</span>
-        <db-button
-          label="✕"
-          variant="delete"
-          format="overlay"
-          [disabled]="disabled || uploading"
-          ariaLabel="Quitar vista previa"
-          (clicked)="removeStaged(item.id)"
-        />
+    @for (item of staged; track item.id; let i = $index) {
+      <div class="db-file-upload__item" [class.db-file-upload__item--editable]="editable">
+        <div class="db-file-upload__thumb db-file-upload__thumb--pending">
+          <img [src]="item.previewUrl" [alt]="thumbAlt || 'Vista previa'" />
+          <span class="db-file-upload__badge">Pendiente</span>
+          @if (editable && !files.length && i === 0) {
+            <span class="db-file-upload__cover">Portada</span>
+          }
+          <db-button
+            label="✕"
+            variant="delete"
+            format="overlay"
+            [disabled]="disabled || uploading"
+            ariaLabel="Quitar vista previa"
+            (clicked)="removeStaged(item.id)"
+          />
+        </div>
+        @if (editable) {
+          <button
+            type="button"
+            class="db-file-upload__edit"
+            [attr.aria-label]="'Editar la foto ' + (files.length + i + 1)"
+            [disabled]="disabled || uploading"
+            (click)="editRequested.emit({ kind: 'pending', key: item.id, source: item.file })"
+          >
+            Editar
+          </button>
+        }
       </div>
     }
 

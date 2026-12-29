@@ -177,6 +177,12 @@ export class MoreComponent implements OnInit {
         icon: 'fairs',
       },
       {
+        label: 'Herramientas',
+        subtitle: 'Editor de fotos',
+        route: '/herramientas',
+        icon: 'tools',
+      },
+      {
         label: 'Ajustes',
         subtitle: 'Costos, márgenes, usuarios',
         route: '/ajustes',

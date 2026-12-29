@@ -16,6 +16,8 @@
     addLabel="Elegir archivos"
     [thumbAlt]="facade.name"
     [uploadFn]="uploadFn"
+    [editable]="true"
+    (editRequested)="editPhoto($event)"
   />
 </div>
 <p class="file-card__note">La primera es la portada</p>
