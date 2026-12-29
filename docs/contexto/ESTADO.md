@@ -84,11 +84,12 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Precios de catálogo guardados no se recalcularon con la regla de insumos × 2 +
   margen de error ni con la lista de combos: cada producto con insumos los toma
   al usar «Usar precio calculado» o «Actualizar precios».
-- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150 y E151 pendientes; E152 publicado en la v75.
+- Errores reportados: corregidos hasta E135; E132 sin reproducir; E136–E146 pendientes (E139–E146 de la ronda 2026-11-21); E147–E149 publicados en la v71; E150, E151 y E153 pendientes; E152 publicado en la v75.
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
-- 2026-12-29: Características publicado completo (v81 Ajustes e Insumos, v82 producto, pedido, presupuesto, mostrador y ferias, §31), con el arreglo del doble conteo de insumos y de stock entre líneas del mismo pedido. Falta: mirarlo en producción con sesión, el documento del presupuesto con talle y color, contar las remeras lisas y pasar las 16 a talle y tela (mostrar la lista antes).
+- 2026-12-29: Características publicado completo (v81 Ajustes e Insumos, v82 producto, pedido, presupuesto, mostrador y ferias, §31), con el arreglo del doble conteo de insumos y de stock entre líneas del mismo pedido. Falta: mirarlo en producción con sesión, el documento del presupuesto con talle y color, contar las remeras lisas y pasar las 16 a talle y tela (lo hace Isaías a mano).
+- 2026-12-29: editor de fotos: dos propuestas dibujadas en el lienzo (página «Editor de fotos»), sin programar; espera que Isaías elija.
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token
   permanente y variables META_* en Heroku (detalle en la bitácora).
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`

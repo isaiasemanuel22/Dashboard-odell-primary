@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Editor de fotos: dos propuestas dibujadas (sin programar)
+Rama: solo dibujo · Lienzo, página «Editor de fotos»: `FoHerramientas` y `FoProducto`
+Hecho: pedido de Isaías: editar fotos con un texto y con botones que se combinan (borrar fondo, agregar fondo, logo abajo a la derecha, marco, recortar para). Propuesta 1: ítem Herramientas. Propuesta 2: crear/editar producto como página, con el editor adentro. Se pueden tocar.
+Supuestos: medidas de «Recortar para» (Tiendanube 1280 × 1280 y 1280 × 2250; Instagram 1080 × 1350 y 1080 × 1080; historia 1080 × 1920); la foto original no se pierde; editar con texto usa un servicio pago por foto.
+Pendiente: que Isaías elija; medidas y logo reales; servicio y clave para editar con texto; probar la calidad de «Borrar fondo» con fotos suyas. Las 16 remeras lisas las pasa Isaías a mano.
+
 ## 2026-12-29 · Publicadas las Características en Producto y al vender (v82)
 Rama: `feat/caracteristicas-producto` → `main` en `f42d3ca` · Heroku v82, con cambio de esquema
 Hecho: OK de Isaías. Push a GitHub y Heroku y `db:push:heroku` sin ACCEPT_DATA_LOSS (solo columnas nuevas). Tras el reinicio cargó los datos sin errores.
