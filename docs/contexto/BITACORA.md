@@ -22,6 +22,12 @@ Supuestos: va en todas las barras, no solo en Impresos; con costo $ 0 no se mues
 Discrepancia sin tocar: en un pedido, el «Calculado» de una línea de catálogo usa siempre el % del área; las barras usan el % guardado en el producto si lo tiene (§16.6).
 Pendiente: OK para publicar.
 
+## 2026-12-29 · Publicadas las Características en Producto y al vender (v82)
+Rama: `feat/caracteristicas-producto` → `main` en `f42d3ca` · Heroku v82, con cambio de esquema
+Hecho: OK de Isaías. Push a GitHub y Heroku y `db:push:heroku` sin ACCEPT_DATA_LOSS (solo columnas nuevas). Tras el reinicio cargó los datos sin errores.
+Decisiones: el cambio de talle con unidades ya hechas queda como hoy (Isaías, para esta versión).
+Pendiente: mirarlo con sesión (Chrome no estaba conectado), incluidas las tareas «Hacer…» que pudieron aparecer; documento del presupuesto; contar las remeras lisas y pasar las 16 a talle y tela.
+
 ## 2026-12-29 · Características en Producto y al vender (sin publicar)
 Rama: `feat/caracteristicas-producto` · con cambio de esquema (columnas nullable en `products`, `order_items`, `quote_items`, `retail_sale_items`)
 Hecho: el producto marca las opciones que vende, con stock por talle y color, «Otros precios» e insumo según lo elegido; pedido, presupuesto, mostrador y ferias piden elegir (§31).
