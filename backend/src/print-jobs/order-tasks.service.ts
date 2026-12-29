@@ -1044,19 +1044,14 @@ export class OrderTasksService implements OnModuleInit {
     return false;
   }
 
+  /** Los insumos de la línea (copia de la receta); si no trae, los del producto. */
   private listedSupplyLines(job: PrintJob): EstampadoSupplyLine[] {
-    const lines: EstampadoSupplyLine[] = [];
-    if (job.productId) {
-      const product = this.store.getProductById(job.productId);
-      if (product && 'supplies' in product && product.supplies?.length) {
-        lines.push(...product.supplies);
-      }
-    }
     const item = this.orderItemOf(job);
-    if (item?.estampadoSupplies?.length) {
-      lines.push(...item.estampadoSupplies);
-    }
-    return lines;
+    if (item?.estampadoSupplies?.length) return item.estampadoSupplies;
+    const product = job.productId
+      ? this.store.getProductById(job.productId)
+      : undefined;
+    return product && 'supplies' in product ? (product.supplies ?? []) : [];
   }
 
   private orderItemOf(job: PrintJob): OrderItem | undefined {

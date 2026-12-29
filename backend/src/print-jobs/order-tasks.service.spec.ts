@@ -1224,3 +1224,71 @@ describe('OrderTasksService', () => {
     expect(failure?.supplyId).toBe('sup-rojo');
   });
 });
+
+describe('OrderTasksService: insumos de un estampado de catálogo', () => {
+  it('descuenta una sola vez la receta copiada en la línea', () => {
+    const store = new StoreService();
+    store.applyState(createEmptyState());
+    const supplies = [{ id: 'l1', supplyId: 'sup-1', quantity: 1 }];
+    store.supplies.push({
+      id: 'sup-1',
+      name: 'Remera lisa',
+      category: SupplyCategory.GENERAL,
+      unit: 'u',
+      quantity: 10,
+      minStock: 0,
+      unitPrice: 100,
+      priceFromSettings: false,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    store.products.push({
+      id: 'prod-1',
+      name: 'Remera',
+      type: ProductType.ESTAMPADO,
+      images: [],
+      attachments: [],
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      price: 1,
+      cost: 1,
+      profit: 0,
+      categoryIds: [],
+      size: '',
+      published: true,
+      components: [],
+      assemblyTimeHours: 0,
+      includesPieces: false,
+      prints: [],
+      pressCycles: [],
+      supplies,
+    });
+    const order: Order = {
+      id: 'ord-1',
+      customerId: 'cust-1',
+      customerName: 'Cliente',
+      services: [ServiceType.ESTAMPADO],
+      items: [
+        {
+          serviceType: ServiceType.ESTAMPADO,
+          productId: 'prod-1',
+          productName: 'Remera',
+          quantity: 2,
+          unitPrice: 1,
+          estampadoSupplies: supplies,
+        },
+      ],
+      status: OrderStatus.PENDIENTE,
+      total: 2,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      dueDate: '2026-01-10T00:00:00.000Z',
+    };
+    store.orders.push(order);
+    const service = new OrderTasksService(store);
+    service.syncOrderTasks(order);
+    const job = store.printJobs.find(
+      (item) => item.taskType === TaskType.PRODUCTION,
+    )!;
+    job.status = PrintJobStatus.TERMINADO;
+    service.consumeStockOnce(job);
+    expect(store.supplies[0].quantity).toBe(8);
+  });
+});
