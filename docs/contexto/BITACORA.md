@@ -14,6 +14,15 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-28 · Categorías ordenadas en producción
+Rama: `feat/categorias` · Solo datos de producción, desde la pantalla «Categorías» con la sesión de Isaías; sin cambios de código
+Hecho: unidas Set Pateleria → Set Pasteleria y Fidget → Juguetes › Fidget antiestres. Pasadas a subcategoría: Articulados y Mini flexibles (Juguetes),
+Chop (Para beber), Ceramica, Plastico y Asa Corazón (Tazas), Navidad Combo (Navidad), Soporte para celular (Accesorios). Quedan 22 principales y 11
+subcategorías. Comprobado tras recargar: 101 publicados, mismos precios en los productos tocados. Tiendanube no se modificó.
+Decisiones: Isaías aprobó la tabla completa («Ordená todo»).
+Pendiente: completar el costo de los 38 productos nuevos; precio de «Auriculares» y «Flork porta maceta»; tipo de «Taza de plástico personalizada» y
+«Set de Jardin Personalizado».
+
 ## 2026-12-28 · Primer «Actualizar» en producción, revisado con sesión
 Rama: `feat/categorias` · Solo lectura, sin cambios de código ni de datos
 Hecho: Isaías tocó «Actualizar» y terminó sin errores. En producción hay 38 productos nuevos marcados «Falta completar costo» (27 publicados y 11 no
