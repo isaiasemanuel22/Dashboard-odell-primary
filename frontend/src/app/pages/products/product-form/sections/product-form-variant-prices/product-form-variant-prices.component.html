@@ -1,0 +1,99 @@
+@if (visible) {
+  <section class="vp" aria-labelledby="variant-prices-title">
+    <h4 id="variant-prices-title">Otros precios</h4>
+
+    @for (row of rows; track row.index) {
+      <div class="vp__row">
+        <span class="vp__label">{{ row.label }}</span>
+        <db-input
+          class="vp__price"
+          type="number"
+          inputmode="numeric"
+          [min]="0"
+          [step]="1"
+          [ariaLabel]="'Precio para ' + row.label"
+          [ngModel]="row.price || ''"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="setPrice(row.index, $event)"
+        />
+        <div class="vp__links">
+          <button
+            type="button"
+            class="vp__link"
+            [attr.aria-label]="'Editar precio de ' + row.label"
+            (click)="open(row.index)"
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            class="vp__link"
+            [attr.aria-label]="'Quitar precio de ' + row.label"
+            (click)="remove(row.index)"
+          >
+            Quitar
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (editing === null) {
+      <db-button
+        label="+ Otro precio"
+        variant="secondary"
+        format="soft"
+        buttonType="button"
+        (clicked)="open(-1)"
+      />
+    } @else {
+      <div class="vp__editor" (keydown.enter)="$event.preventDefault()">
+        @for (item of sale; track item.id) {
+          <div>
+            <p class="vp__name">{{ item.name }}</p>
+            <div class="vp__opts" role="group" [attr.aria-label]="item.name">
+              @for (option of item.options; track option.id) {
+                <button
+                  type="button"
+                  class="vp__op"
+                  [class.vp__op--on]="isDraft(item.id, option.id)"
+                  [attr.aria-pressed]="isDraft(item.id, option.id)"
+                  (click)="toggle(item.id, option.id)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        <db-input
+          label="Precio"
+          type="number"
+          inputmode="numeric"
+          [min]="0"
+          [step]="1"
+          [(ngModel)]="draftPrice"
+          [ngModelOptions]="{ standalone: true }"
+        />
+        @if (error) {
+          <p class="vp__error" role="alert">{{ error }}</p>
+        }
+        <div class="vp__actions">
+          <db-button
+            label="Cancelar"
+            variant="cancel"
+            format="soft"
+            buttonType="button"
+            (clicked)="close()"
+          />
+          <db-button
+            [label]="editing < 0 ? 'Agregar precio' : 'Cambiar precio'"
+            variant="primary"
+            format="solid"
+            buttonType="button"
+            (clicked)="save()"
+          />
+        </div>
+      </div>
+    }
+  </section>
+}

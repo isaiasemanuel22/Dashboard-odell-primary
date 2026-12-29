@@ -1,4 +1,8 @@
 import {
+  hasPriceRange,
+  variantMinPrice,
+} from '../../shared/utils/product-variants.util';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -111,6 +115,21 @@ export class ProductMobileCardComponent {
     productDiscountLabel(this.product()),
   );
 
+  /** Con precios distintos por opción se muestra «Desde» el menor (§31). */
+  protected readonly priceRange = computed(() =>
+    hasPriceRange(this.product()),
+  );
+
+  protected readonly shownListPrice = computed(() =>
+    this.priceRange() ? variantMinPrice(this.product()) : this.listPrice(),
+  );
+
+  protected readonly shownSalePrice = computed(() =>
+    this.priceRange()
+      ? productSalePrice({ ...this.product(), price: this.shownListPrice() })
+      : this.salePrice(),
+  );
+
   protected readonly wholesalePrice = computed((): number | null => {
     const product = this.product();
     const area = resolveProfitArea(product);
@@ -151,12 +170,12 @@ export class ProductMobileCardComponent {
       style: 'currency',
       currency: 'ARS',
       maximumFractionDigits: 0,
-    }).format(this.salePrice());
+    }).format(this.shownSalePrice());
     const margin = this.markupLabel();
     const parts = [
       product.name,
       this.subtitle(),
-      `${this.hasDiscount() ? 'venta' : 'lista'} ${list}`,
+      `${this.hasDiscount() ? 'venta' : 'lista'}${this.priceRange() ? ' desde' : ''} ${list}`,
     ];
     if (margin) parts.push(`margen total ${margin}`);
     if (product.costPending) parts.push('falta completar costo');

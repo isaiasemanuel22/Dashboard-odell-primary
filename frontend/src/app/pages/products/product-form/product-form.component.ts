@@ -49,6 +49,8 @@ import { ProductFormProductionFieldsComponent } from './sections/product-form-pr
 import { ProductFormComponentsSectionComponent, ProductFormComponentsValue } from './sections/product-form-components-section.component';
 import { ProductFormCategoriesSectionComponent } from './sections/product-form-categories-section.component';
 import { ProductFormMediaSectionComponent } from './sections/product-form-media-section.component';
+import { ProductFormCharacteristicsComponent } from './sections/product-form-characteristics/product-form-characteristics.component';
+import { FormDialogService } from '../../../modals/form-dialog.service';
 import { ProductFormPricingSectionComponent } from './sections/product-form-pricing-section.component';
 import {
   ProductForm3mfImportComponent,
@@ -81,6 +83,7 @@ type AccordionKey = 'datos' | 'piezas' | 'produccion' | 'media' | 'precio';
     ProductFormPricingSectionComponent,
     ProductForm3mfImportComponent,
     ProductFormMissingSummaryComponent,
+    ProductFormCharacteristicsComponent,
   ],
   providers: [ProductFormFacade, ProductFormPricingService],
   templateUrl: './product-form.component.html',
@@ -92,6 +95,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly breakpoint = inject(BreakpointService);
   private readonly settingsFacade = inject(SettingsFacade);
+  private readonly formDialogs = inject(FormDialogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly destroy$ = new Subject<void>();
 
@@ -159,16 +163,39 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
 
   /** True si el usuario tocó el form y se perderían cambios al cerrar. */
   hasUnsavedChanges(): boolean {
+    // Las características se comparan contra lo cargado: solo las cambia el usuario.
+    if (this.variantSnapshot() !== this.variantBaseline) return true;
     if (!this.userEdited) return false;
     // Un click sin cambio real (o la carga inicial) no cuenta como modificación.
     return this.snapshot() !== this.baseline;
   }
 
   private baseline = '';
+  private variantBaseline = '';
+
+  private variantSnapshot(): string {
+    const { characteristics, variantStock, variantPrices } =
+      this.facade.form.controls;
+    return JSON.stringify([
+      characteristics.value,
+      variantStock.value,
+      variantPrices.value,
+    ]);
+  }
 
   private snapshot(): string {
-    const { categoryPicker, componentPicker, componentQty, ...rest } =
-      this.facade.form.getRawValue();
+    const {
+      categoryPicker,
+      componentPicker,
+      componentQty,
+      characteristics,
+      variantStock,
+      variantPrices,
+      ...rest
+    } = this.facade.form.getRawValue();
+    void characteristics;
+    void variantStock;
+    void variantPrices;
     void categoryPicker;
     void componentPicker;
     void componentQty;
@@ -307,10 +334,14 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         return { acc: 'produccion', blockTitle: 'Impresos', field: '.line-table__measure input, .dynamic-list-dimensions input', selector: FIELDS };
       case 'insumo':
         return { acc: 'produccion', blockTitle: 'Insumos', field: 'select', selector: FIELDS };
+      case 'precio en «Otros precios»':
+        return { acc: 'precio', selector: 'app-product-form-variant-prices' };
       case 'precio fijo':
         return { acc: 'precio', selector: '.unit-price__control' };
       default:
-        return { acc: 'datos' };
+        return label.startsWith('opciones de ')
+          ? { acc: 'datos', selector: 'app-product-form-characteristics' }
+          : { acc: 'datos' };
     }
   }
 
@@ -454,6 +485,10 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         this.cdr.markForCheck();
       });
     this.baseline = this.snapshot();
+    this.variantBaseline = this.variantSnapshot();
+    this.facade.characteristicsSync$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.cdr.markForCheck());
     this.facade.basicFieldsSync$
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -483,13 +518,64 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     if (changes['product'] && !changes['product'].firstChange) {
       this.facade.setProduct(this.product);
       this.baseline = this.snapshot();
+      this.variantBaseline = this.variantSnapshot();
       this.syncBasicFields();
       this.syncCategoryIds();
       this.syncComponentsValue();
     }
   }
 
+  get showCharacteristics(): boolean {
+    return (
+      this.productType !== ProductType.COMBO && !this.facade.includesPieces
+    );
+  }
+
+  onVariantStockChange(): void {
+    this.syncBasicFields();
+    this.cdr.markForCheck();
+  }
+
   onBasicFieldsChange(value: ProductFormBasicFieldsValue): void {
+    const usesPieces =
+      value.type === ProductType.COMBO || value.includesPieces;
+    if (
+      usesPieces &&
+      this.facade.form.controls.characteristics.value.length > 0
+    ) {
+      this.confirmDropCharacteristics(value);
+      return;
+    }
+    this.applyBasicFields(value);
+  }
+
+  private confirmDropCharacteristics(value: ProductFormBasicFieldsValue): void {
+    this.formDialogs
+      .openConfirm({
+        title: 'Quitar características',
+        message:
+          'Un combo o un producto con piezas no lleva características. Si seguís, se quitan.',
+        confirmLabel: 'Quitar',
+        confirmVariant: 'delete',
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.facade.clearVariants();
+          // El stock pudo cambiar al juntar las opciones.
+          this.applyBasicFields({
+            ...value,
+            finishedStock: this.facade.basicFieldsValue.finishedStock,
+          });
+          this.syncBasicFields();
+        } else {
+          // Vuelve a mostrar lo que había.
+          this.syncBasicFields();
+        }
+        this.cdr.markForCheck();
+      });
+  }
+
+  private applyBasicFields(value: ProductFormBasicFieldsValue): void {
     const previousType = this.basicFields?.type;
     this.basicFields = value;
     this.facade.patchBasicFields(value);

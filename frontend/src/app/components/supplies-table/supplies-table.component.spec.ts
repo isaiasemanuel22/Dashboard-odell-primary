@@ -15,6 +15,7 @@ const talle: Characteristic = {
   createdAt: '',
   usedOptionIds: ['s', 'm'],
   suppliesCount: 2,
+  productsCount: 0,
 };
 
 function shirt(optionId: string, quantity: number): Supply {

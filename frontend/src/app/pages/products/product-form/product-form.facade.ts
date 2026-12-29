@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, merge, Subject, Subscription, takeUntil } from 'rxjs';
 import {
+  Characteristic,
   CreateProductPayload,
   ImpresoWithCost,
   Product,
@@ -12,6 +13,14 @@ import { CatalogFacade } from '../../../store/catalog/catalog.facade';
 import { SettingsFacade } from '../../../store/settings/settings.facade';
 import { ProductFormPricingFacade } from './store/product-form-pricing/product-form-pricing.facade';
 import { SuppliesFacade } from '../../../store/supplies/supplies.facade';
+import { CharacteristicsService } from '../../../core/services/characteristics.service';
+import {
+  separatingEntries,
+  effectiveStock,
+  effectivePrices,
+  stockTotal,
+  variantPayload,
+} from './sections/product-form-characteristics/product-form-characteristics.util';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { ImpresosService } from '../../../core/services/impresos.service';
 import { ProductPayloadBuilderService } from './services/product-payload-builder.service';
@@ -71,6 +80,7 @@ export class ProductFormFacade {
   private readonly settingsFacade = inject(SettingsFacade);
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly pricingStore = inject(ProductFormPricingFacade);
+  private readonly characteristicsService = inject(CharacteristicsService);
   private readonly destroy$ = new Subject<void>();
 
   readonly productTypeOptions = productTypeOptions();
@@ -80,6 +90,9 @@ export class ProductFormFacade {
 
   catalogProducts: Product[] = [];
   impresos: ImpresoWithCost[] = [];
+  /** Características de Ajustes (§31). */
+  characteristicCatalog: Characteristic[] = [];
+  readonly characteristicsSync$ = new Subject<void>();
   product: Product | null = null;
 
   legacyImagesNotice = '';
@@ -115,6 +128,7 @@ export class ProductFormFacade {
     this.suppliesFacade.load(false);
 
     this.loadImpresos();
+    this.loadCharacteristics();
 
     if (product) {
       this.resetForm();
@@ -269,6 +283,71 @@ export class ProductFormFacade {
     return isFormResina(this.form);
   }
 
+  /** Saca las características (combo o producto con piezas, §31). */
+  clearVariants(): void {
+    const separating = separatingEntries(
+      this.form.controls.characteristics.value,
+      this.characteristicCatalog,
+    );
+    // El stock repartido queda como total del producto.
+    if (separating.length) {
+      this.form.controls.finishedStock.setValue(
+        stockTotal(
+          effectiveStock(this.form.controls.variantStock.value, separating),
+        ),
+      );
+    }
+    this.form.patchValue({
+      characteristics: [],
+      variantStock: [],
+      variantPrices: [],
+    });
+  }
+
+  /** El stock terminado sale de la suma de las opciones (§31). */
+  get stockFromVariants(): boolean {
+    return (
+      !this.usesPieceAssembly &&
+      separatingEntries(
+        this.form.controls.characteristics.value,
+        this.characteristicCatalog,
+      ).length > 0
+    );
+  }
+
+  get hasVariantPrices(): boolean {
+    return (
+      !this.usesPieceAssembly &&
+      effectivePrices(
+        this.form.controls.variantPrices.value,
+        this.form.controls.characteristics.value,
+        this.characteristicCatalog,
+      ).length > 0
+    );
+  }
+
+  private get missingVariantFields(): string[] {
+    const characteristics = this.form.controls.characteristics.value;
+    const missing = characteristics
+      .filter((entry) => !entry.optionIds.length)
+      .map((entry) => {
+        const name =
+          this.characteristicCatalog.find(
+            (item) => item.id === entry.characteristicId,
+          )?.name ?? 'Color';
+        return `opciones de ${name.toLowerCase()}`;
+      });
+    const prices = effectivePrices(
+      this.form.controls.variantPrices.value,
+      characteristics,
+      this.characteristicCatalog,
+    );
+    if (prices.some((item) => !(item.price > 0))) {
+      missing.push('precio en «Otros precios»');
+    }
+    return missing;
+  }
+
   get printedMaterialError(): string | null {
     if (!this.is3D || this.usesPieceAssembly) return null;
 
@@ -293,6 +372,7 @@ export class ProductFormFacade {
   /** Obligatorios que hoy solo se avisan al guardar; se listan en "Faltan". */
   get missingRequiredFields(): string[] {
     const missing: string[] = [];
+    if (!this.usesPieceAssembly) missing.push(...this.missingVariantFields);
     if (this.usesPieceAssembly) {
       if (this.isCombo && this.components.length < 1) {
         missing.push('al menos una pieza');
@@ -424,7 +504,28 @@ export class ProductFormFacade {
       sizeLengthCm: v.sizeLengthCm,
       sizeHeightCm: v.sizeHeightCm,
       impresos: this.impresos,
+      ...variantPayload(
+        {
+          characteristics: v.characteristics,
+          variantStock: v.variantStock,
+          variantPrices: v.variantPrices,
+        },
+        this.characteristicCatalog,
+      ),
     });
+  }
+
+  private loadCharacteristics(): void {
+    this.characteristicsService
+      .watch()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((items) => {
+        this.characteristicCatalog = items;
+        this.characteristicsSync$.next();
+      });
+    this.characteristicsService
+      .refresh()
+      .subscribe({ error: () => undefined });
   }
 
   private setupFormSubscriptions(): void {

@@ -10,6 +10,9 @@ import {
   EstampadoSupplyLine,
   FdmFilamentLine,
   ProductAttachment,
+  ProductCharacteristic,
+  VariantStockEntry,
+  VariantPrice,
 } from '../../../../core/models';
 import {
   normalizeColorChanges,
@@ -66,6 +69,10 @@ export interface ProductPayloadInput {
   sizeLengthCm: number;
   sizeHeightCm: number;
   impresos: any[];
+  /** Ya filtradas para mandar (§31); vacías = sin características. */
+  characteristics?: ProductCharacteristic[];
+  variantStock?: VariantStockEntry[];
+  variantPrices?: VariantPrice[];
 }
 
 /**
@@ -148,6 +155,10 @@ export class ProductPayloadBuilderService {
       assemblyTimeHours:
         usesPieceAssembly ? Number(input.assemblyTimeHours) || 0 : 0,
       packagingSupplies: input.packagingLines ?? [],
+      // Un combo o un producto con piezas no lleva características (§31).
+      characteristics: usesPieceAssembly ? [] : (input.characteristics ?? []),
+      variantStock: usesPieceAssembly ? [] : (input.variantStock ?? []),
+      variantPrices: usesPieceAssembly ? [] : (input.variantPrices ?? []),
       sumPiecesPackaging: input.isCombo ? input.sumPiecesPackaging === true : false,
       ...(input.isCombo
         ? { supplies: input.supplyLines }

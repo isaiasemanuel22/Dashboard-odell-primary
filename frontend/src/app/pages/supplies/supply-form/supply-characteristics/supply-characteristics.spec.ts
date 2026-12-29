@@ -27,6 +27,7 @@ const talle: Characteristic = {
   createdAt: '',
   usedOptionIds: [],
   suppliesCount: 0,
+  productsCount: 0,
 };
 
 describe('Características en el formulario de insumo (§31)', () => {

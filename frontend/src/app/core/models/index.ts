@@ -548,8 +548,48 @@ export interface Characteristic {
   forProducts: boolean;
   chosenOnSale: boolean;
   createdAt: string;
+  /** Las usadas por insumos o por productos. */
   usedOptionIds: string[];
   suppliesCount: number;
+  productsCount: number;
+}
+
+/** Una opción elegida. Con `characteristicId: 'color'` es un color de Ajustes. */
+export interface OptionRef {
+  characteristicId: string;
+  optionId: string;
+}
+
+/** Característica de un producto, con las opciones que se venden (§31). */
+export interface ProductCharacteristic {
+  characteristicId: string;
+  optionIds: string[];
+  separatesStock: boolean;
+}
+
+export interface VariantStockEntry {
+  options: OptionRef[];
+  quantity: number;
+}
+
+/** Excepción al precio general: aplica si todas sus entradas coinciden. */
+export interface VariantPrice {
+  options: { characteristicId: string; optionIds: string[] }[];
+  price: number;
+}
+
+/** Solo lectura: lo calcula el backend. */
+export interface VariantAvailability {
+  options: OptionRef[];
+  physical: number;
+  reserved: number;
+  available: number;
+}
+
+/** Elección de una línea vendida; `name` y `label` los completa el backend. */
+export interface LineCharacteristic extends OptionRef {
+  name?: string;
+  label?: string;
 }
 
 export interface CharacteristicPayload {
@@ -871,6 +911,12 @@ export interface ProductBase {
   packagingSupplies?: EstampadoSupplyLine[];
   /** Combo: suma además el packaging de cada pieza × cantidad (§27.4). */
   sumPiecesPackaging?: boolean;
+  /** Ausentes o vacíos = sin características (§31). */
+  characteristics?: ProductCharacteristic[];
+  /** Solo las que separan stock; combinación ausente = 0. */
+  variantStock?: VariantStockEntry[];
+  variantPrices?: VariantPrice[];
+  variantAvailability?: VariantAvailability[];
 }
 
 export interface ProductStockOverview {
@@ -1063,6 +1109,7 @@ export interface OrderItemPayload {
 }
 
 export interface OrderItem extends OrderItemPayload {
+  characteristics?: LineCharacteristic[];
   itemKind?: OrderItemKind;
   fromStock?: number;
   toProduce?: number;
@@ -1204,10 +1251,9 @@ export type CreateOrderPayload = Omit<
 
 export type UpdateOrderPayload = Partial<CreateOrderPayload>;
 
-export type QuoteItem = Omit<
-  OrderItemPayload,
-  never
->;
+export type QuoteItem = OrderItemPayload & {
+  characteristics?: LineCharacteristic[];
+};
 
 export interface Quote {
   id: string;
@@ -1859,6 +1905,7 @@ export interface CreateTreasuryTransferPayload {
 }
 
 export interface RetailSaleItem {
+  characteristics?: LineCharacteristic[];
   productId?: string;
   productName: string;
   quantity: number;

@@ -110,7 +110,10 @@
           <span class="m-lbl">{{
             hasDiscount ? "Precio de venta" : "Precio de lista"
           }}</span>
-          <span class="pd-m__kv">{{ displayPrice | currencyArs }}</span>
+          <span class="pd-m__kv"
+            >{{ fromPrice !== null ? 'Desde ' : ''
+            }}{{ fromPrice ?? displayPrice | currencyArs }}</span
+          >
           @if (hasDiscount) {
             <span class="pd-m__ks">
               <s>{{ listPrice | currencyArs }}</s>
@@ -140,6 +143,16 @@
 
       @for (warning of priceWarnings; track $index) {
         <p class="pd-warn" role="alert">{{ warning }}</p>
+      }
+
+      @if (hasVariants) {
+        <h2 class="m-sec-t">Opciones</h2>
+        <div class="m-card">
+          <app-product-detail-variants
+            [product]="product"
+            [colors]="colorCatalog"
+          />
+        </div>
       }
 
       <h2 class="m-sec-t">Stock</h2>
@@ -307,6 +320,11 @@
       <div class="detail-panels">
         <section class="panel">
           <h3>Precios</h3>
+          @if (fromPrice !== null) {
+            <p class="pd-wholesale">
+              Desde {{ fromPrice | currencyArs }} según las opciones
+            </p>
+          }
           @if (hasDiscount) {
             <p class="pd-list-price">
               Precio de lista <s>{{ listPrice | currencyArs }}</s>
@@ -414,6 +432,16 @@
             }
           </dl>
         </section>
+
+        @if (hasVariants) {
+          <section class="panel">
+            <h3>Opciones</h3>
+            <app-product-detail-variants
+              [product]="product"
+              [colors]="colorCatalog"
+            />
+          </section>
+        }
 
         <section class="panel">
           <h3>Stock terminado</h3>

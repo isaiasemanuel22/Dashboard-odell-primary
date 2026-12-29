@@ -56,6 +56,7 @@ import { ProductFormPricingFacade } from '../store/product-form-pricing/product-
 import { ProductFormFacade } from '../product-form.facade';
 import { ProductFormPricingService } from '../product-form-pricing.service';
 import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
+import { ProductFormVariantPricesComponent } from './product-form-variant-prices/product-form-variant-prices.component';
 
 type PriceMode = 'calculated' | 'fixed';
 
@@ -68,6 +69,7 @@ type PriceMode = 'calculated' | 'fixed';
     CurrencyArsPipe,
     DbSegmentedControlComponent,
     PriceItemsTableComponent,
+    ProductFormVariantPricesComponent,
   ],
   templateUrl: './product-form-pricing-section.component.html',
   styleUrl: './product-form-pricing-section.component.scss',

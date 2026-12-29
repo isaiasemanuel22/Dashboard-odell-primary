@@ -1,0 +1,107 @@
+@use '../../../../../shared/styles/variables' as *;
+
+.vp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-surface;
+}
+
+h4,
+.vp__name,
+.vp__error {
+  margin: 0;
+}
+
+h4 {
+  font-size: $font-emphasis;
+  font-weight: 700;
+}
+
+.vp__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.vp__label {
+  font-size: $font-body;
+  overflow-wrap: anywhere;
+}
+
+.vp__links {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+}
+
+.vp__link {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: $color-primary-dark;
+  font-family: inherit;
+  font-size: $font-meta;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vp__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.vp__name {
+  margin-bottom: 0.3rem;
+  font-size: $font-meta;
+  font-weight: 500;
+  color: $color-text-label;
+}
+
+.vp__opts,
+.vp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vp__actions {
+  justify-content: flex-end;
+}
+
+.vp__op {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  background: $color-surface;
+  color: $color-text-label;
+  font-family: inherit;
+  font-size: $font-body;
+  font-weight: 500;
+  cursor: pointer;
+
+  &--on {
+    border-color: $color-primary-dark;
+    background: $color-primary-bg;
+    color: $color-primary-dark;
+    box-shadow: inset 0 0 0 1px $color-primary-dark;
+  }
+}
+
+.vp__error {
+  font-size: $font-meta;
+  color: $color-error;
+}
+
+.vp__link:focus-visible,
+.vp__op:focus-visible {
+  outline: 2px solid $color-primary-dark;
+  outline-offset: 2px;
+}

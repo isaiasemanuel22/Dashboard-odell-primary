@@ -24,6 +24,10 @@ import { FormDialogShellComponent } from './form-dialog-shell/form-dialog-shell.
 export interface CharacteristicDialogData {
   /** «+ Otra opción»: abre directo para sumar opciones a esa característica. */
   optionFor?: string;
+  /** Se abre desde un producto: la característica nueva queda para productos. */
+  forProduct?: boolean;
+  /** Abre directo en «Nueva característica». */
+  createNew?: boolean;
   isAdded: (id: string) => boolean;
   add: (id: string) => void;
   remove: (id: string) => void;
@@ -62,12 +66,29 @@ export interface CharacteristicDialogData {
             />
             <div class="ch__field" role="group" aria-label="Se usa en">
               <span class="ch__lbl">Se usa en</span>
-              <db-checkbox label="Insumos" [checked]="true" [disabled]="true" />
-              <db-checkbox
-                label="Productos"
-                [(ngModel)]="forProducts"
-                name="characteristicProducts"
-              />
+              @if (data.forProduct) {
+                <db-checkbox
+                  label="Productos"
+                  [checked]="true"
+                  [disabled]="true"
+                />
+                <db-checkbox
+                  label="Insumos"
+                  [(ngModel)]="forSupplies"
+                  name="characteristicSupplies"
+                />
+              } @else {
+                <db-checkbox
+                  label="Insumos"
+                  [checked]="true"
+                  [disabled]="true"
+                />
+                <db-checkbox
+                  label="Productos"
+                  [(ngModel)]="forProducts"
+                  name="characteristicProducts"
+                />
+              }
             </div>
           }
 
@@ -114,7 +135,7 @@ export interface CharacteristicDialogData {
 
           <div class="ch__foot">
             <db-button
-              [label]="optionFor ? 'Cancelar' : 'Volver'"
+              [label]="optionFor || data.createNew ? 'Cancelar' : 'Volver'"
               variant="cancel"
               format="soft"
               buttonType="button"
@@ -191,6 +212,7 @@ export class CharacteristicDialogComponent implements OnInit {
   creating = false;
   name = '';
   forProducts = true;
+  forSupplies = true;
   /** Opciones nuevas todavía sin guardar. */
   added: string[] = [];
   text = '';
@@ -211,6 +233,7 @@ export class CharacteristicDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.data.createNew) this.startNew();
     this.service
       .watch()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -236,13 +259,14 @@ export class CharacteristicDialogComponent implements OnInit {
     this.creating = true;
     this.name = '';
     this.forProducts = true;
+    this.forSupplies = true;
     this.added = [];
     this.text = '';
     this.error = '';
   }
 
   back(): void {
-    if (this.data.optionFor) {
+    if (this.data.optionFor || this.data.createNew) {
       this.close();
       return;
     }
@@ -293,8 +317,8 @@ export class CharacteristicDialogComponent implements OnInit {
       : this.service.create({
           name: this.name.trim(),
           options: options.map((label) => ({ label })),
-          forSupplies: true,
-          forProducts: this.forProducts,
+          forSupplies: this.data.forProduct ? this.forSupplies : true,
+          forProducts: this.data.forProduct ? true : this.forProducts,
           chosenOnSale: true,
         });
     const known = new Set(current?.options.map((option) => option.id));
@@ -302,15 +326,16 @@ export class CharacteristicDialogComponent implements OnInit {
     request.subscribe({
       next: (saved) => {
         this.saving = false;
-        // De lo recién creado queda elegida la primera opción.
+        // De lo recién creado queda elegida la primera opción; en un producto
+        // se marcan todas las que se escribieron.
         this.data.select(
           saved.id,
           saved.options
             .filter((option) => !known.has(option.id))
             .map((option) => option.id)
-            .slice(0, current ? undefined : 1),
+            .slice(0, current || this.data.forProduct ? undefined : 1),
         );
-        if (this.data.optionFor) {
+        if (this.data.optionFor || this.data.createNew) {
           this.close();
           return;
         }

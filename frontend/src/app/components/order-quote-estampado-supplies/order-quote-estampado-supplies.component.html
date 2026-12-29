@@ -19,5 +19,8 @@
       [name]="(isPackaging ? 'packaging-' : 'estampado-supplies-') + lineIndex"
       (ngModelChange)="onSuppliesChange($event)"
     />
+    @for (note of notes; track $index) {
+      <p class="supply-match-note">{{ note }}</p>
+    }
   </div>
 </details>

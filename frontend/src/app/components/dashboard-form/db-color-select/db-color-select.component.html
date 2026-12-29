@@ -22,16 +22,22 @@
       [disabled]="disabled"
       [attr.aria-expanded]="panelOpen"
       aria-haspopup="dialog"
-      [attr.aria-label]="label ? 'Elegir ' + label : 'Elegir color'"
+      [attr.aria-label]="
+        addLabel || (label ? 'Elegir ' + label : 'Elegir color')
+      "
       (click)="openPanel($event.currentTarget)"
     >
-      <span
-        class="db-color-select__swatch db-color-select__swatch--preview"
-        [class.db-color-select__swatch--indistinto]="!selected.hex"
-        [style.background-color]="selected.hex || null"
-      ></span>
+      @if (!addLabel) {
+        <span
+          class="db-color-select__swatch db-color-select__swatch--preview"
+          [class.db-color-select__swatch--indistinto]="!selected.hex"
+          [style.background-color]="selected.hex || null"
+        ></span>
+      }
       <div class="db-color-select__preview-text">
-        <span class="db-color-select__preview-label">{{ selected.label }}</span>
+        <span class="db-color-select__preview-label">{{
+          addLabel || selected.label
+        }}</span>
         @if (appearance !== 'popover') {
           @if (selected.hex) {
             <span class="db-color-select__preview-hex">{{ selected.hex }}</span>
@@ -91,17 +97,19 @@
       }
 
       @let picked = selectedOption();
-      <div class="db-color-select__picked">
-        <span
-          class="db-color-select__swatch"
-          [class.db-color-select__swatch--indistinto]="!picked.hex"
-          [style.background-color]="picked.hex || null"
-        ></span>
-        <strong>{{ picked.label }}</strong>
-        @if (picked.hex) {
-          <span>{{ picked.hex }}</span>
-        }
-      </div>
+      @if (!addLabel) {
+        <div class="db-color-select__picked">
+          <span
+            class="db-color-select__swatch"
+            [class.db-color-select__swatch--indistinto]="!picked.hex"
+            [style.background-color]="picked.hex || null"
+          ></span>
+          <strong>{{ picked.label }}</strong>
+          @if (picked.hex) {
+            <span>{{ picked.hex }}</span>
+          }
+        </div>
+      }
     </div>
 </ng-template>
 

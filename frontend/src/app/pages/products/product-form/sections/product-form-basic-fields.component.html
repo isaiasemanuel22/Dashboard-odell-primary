@@ -40,6 +40,8 @@
         name="finishedStock"
         [min]="0"
         [step]="1"
+        [readonly]="stockLocked"
+        [hint]="stockLocked ? 'Se suma de las opciones' : ''"
         [(ngModel)]="finishedStock"
         [ngModelOptions]="{ standalone: true }"
         (ngModelChange)="onFieldChange()"

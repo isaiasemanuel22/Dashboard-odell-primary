@@ -20,6 +20,7 @@ function characteristic(
     createdAt: '',
     usedOptionIds: [],
     suppliesCount: 0,
+    productsCount: 0,
   };
 }
 

@@ -76,7 +76,7 @@ export class CharacteristicsSettingsComponent implements OnInit {
       header: 'Nombre',
       type: 'primary',
       note: (row) =>
-        row.item && row.item.suppliesCount > 0
+        row.item && this.isInUse(row.item)
           ? { text: this.inUseText(row.item), tone: 'muted' }
           : null,
     },
@@ -99,14 +99,14 @@ export class CharacteristicsSettingsComponent implements OnInit {
       id: 'eliminar',
       label: 'Eliminar',
       danger: true,
-      hidden: (row) => !row.item || row.item.suppliesCount > 0,
+      hidden: (row) => !row.item || this.isInUse(row.item),
     },
     {
       id: 'eliminar-en-uso',
       label: 'Eliminar (en uso)',
       danger: true,
       disabled: () => true,
-      hidden: (row) => !row.item || row.item.suppliesCount === 0,
+      hidden: (row) => !row.item || !this.isInUse(row.item),
     },
   ];
 
@@ -128,7 +128,7 @@ export class CharacteristicsSettingsComponent implements OnInit {
     this.load();
     this.realtime.bindSmartReload(
       this.destroyRef,
-      ['settings', 'supplies'],
+      ['settings', 'supplies', 'products'],
       () => this.service.refreshIfLoaded(),
     );
   }
@@ -157,10 +157,18 @@ export class CharacteristicsSettingsComponent implements OnInit {
     return !item || item.chosenOnSale ? 'Se elige' : 'Solo informa';
   }
 
+  isInUse(item: Characteristic): boolean {
+    return item.suppliesCount > 0 || item.productsCount > 0;
+  }
+
   inUseText(item: Characteristic): string {
-    const count = item.suppliesCount;
-    const noun = count === 1 ? 'insumo' : 'insumos';
-    return `En uso por ${count} ${noun}: no se puede eliminar`;
+    const count = (total: number, noun: string) =>
+      total > 0 ? [`${total} ${noun}${total === 1 ? '' : 's'}`] : [];
+    const users = [
+      ...count(item.suppliesCount, 'insumo'),
+      ...count(item.productsCount, 'producto'),
+    ].join(' y ');
+    return `En uso por ${users}: no se puede eliminar`;
   }
 
   openEditor(item?: Characteristic): void {
@@ -210,7 +218,7 @@ export class CharacteristicsSettingsComponent implements OnInit {
   }
 
   remove(item: Characteristic): void {
-    if (item.suppliesCount > 0) return;
+    if (this.isInUse(item)) return;
     this.formDialogs
       .openConfirm({
         title: 'Eliminar característica',

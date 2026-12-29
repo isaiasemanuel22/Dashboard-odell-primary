@@ -12,6 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import {
+  Characteristic,
   FilamentType,
   OrderLineDraft,
   ProductType,
@@ -28,6 +29,8 @@ import {
 import { OrderQuote3dCompositionComponent } from '../../../orders/order-form/linea/order-quote-3d-composition/order-quote-3d-composition.component';
 import { OrderQuoteEstampadoSuppliesComponent } from '../../../../components/order-quote-estampado-supplies/order-quote-estampado-supplies.component';
 import { supplyLinesValue } from '../../../../shared/utils/supply-line-value.util';
+import { SupplyMatchNotes } from '../../../../components/order-quote-estampado-supplies/supply-match-notes';
+import { supplyMatchNotes } from './product-form-characteristics/supply-match-notes.util';
 import { SuppliesService } from '../../../../core/services/settings.service';
 import { Supply } from '../../../../core/models';
 import { OrderQuoteEstampadoCompositionComponent } from '../../../orders/order-form/linea/order-quote-estampado-composition/order-quote-estampado-composition.component';
@@ -43,6 +46,7 @@ import { ProductFormAmsPurgeRowComponent } from './product-form-ams-purge-row/pr
 
 @Component({
   selector: 'app-product-form-production-fields',
+  providers: [SupplyMatchNotes],
   standalone: true,
   imports: [
     ReactiveFormsModule,
@@ -69,6 +73,9 @@ export class ProductFormProductionFieldsComponent implements OnInit, OnChanges {
   @Input() includesPieces = false;
   @Input() printHoursFrom3mf = false;
   @Input() purgeFrom3mf = false;
+  /** Características de Ajustes (§31), para la leyenda de cada insumo. */
+  @Input() characteristicCatalog: Characteristic[] = [];
+  private readonly matchNotes = inject(SupplyMatchNotes);
 
   /** Puente mutable hacia los bloques de quote (mutan el draft in-place). */
   line: OrderLineDraft = this.createDraft(ProductType.FDM);
@@ -85,20 +92,36 @@ export class ProductFormProductionFieldsComponent implements OnInit, OnChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((items) => {
         this.supplies = items;
+        this.refreshSupplyNotes();
         this.cdr.markForCheck();
       });
     this.hydrateLineFromForm();
+    this.refreshSupplyNotes();
 
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         if (this.writing) return;
+        this.refreshSupplyNotes();
         this.hydrateLineFromForm();
         this.cdr.markForCheck();
       });
   }
 
+  private refreshSupplyNotes(): void {
+    if (!this.form) return;
+    this.matchNotes.lines.set(
+      supplyMatchNotes(
+        this.form.controls.characteristics.value,
+        this.form.controls.supplyLines.value,
+        this.supplies,
+        this.characteristicCatalog,
+      ),
+    );
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['characteristicCatalog']) this.refreshSupplyNotes();
     if (changes['productType'] && !changes['productType'].firstChange) {
       this.hydrateLineFromForm();
       this.cdr.markForCheck();
@@ -189,6 +212,7 @@ export class ProductFormProductionFieldsComponent implements OnInit, OnChanges {
     this.syncedSupplies = structuredClone(synced.supplyLines ?? []);
     this.syncedCycles = structuredClone(synced.pressCycles ?? []);
     this.writing = false;
+    this.refreshSupplyNotes();
     this.cdr.markForCheck();
   }
 

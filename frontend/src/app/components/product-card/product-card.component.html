@@ -69,14 +69,20 @@
       <div>
         @if (hasDiscount) {
           <small>Venta</small>
-          <strong>{{ salePrice | currencyArs }}</strong>
+          <strong
+            >{{ hasPriceRange ? 'Desde ' : ''
+            }}{{ shownSalePrice | currencyArs }}</strong
+          >
           <span class="product-card__list-struck">
-            <s>{{ listPrice | currencyArs }}</s>
+            <s>{{ shownListPrice | currencyArs }}</s>
             <em class="product-card__discount-tag">{{ discountTag }}</em>
           </span>
         } @else {
           <small>Lista</small>
-          <strong>{{ listPrice | currencyArs }}</strong>
+          <strong
+            >{{ hasPriceRange ? 'Desde ' : ''
+            }}{{ shownListPrice | currencyArs }}</strong
+          >
         }
       </div>
       <div>

@@ -29,14 +29,20 @@
       <div class="pmc__price">
         @if (hasDiscount()) {
           <span class="pmc__price-label">Venta</span>
-          <strong class="pmc__price-value">{{ salePrice() | currencyArs }}</strong>
+          <strong class="pmc__price-value"
+            >{{ priceRange() ? 'Desde ' : ''
+            }}{{ shownSalePrice() | currencyArs }}</strong
+          >
           <span class="pmc__struck">
-            <s>{{ listPrice() | currencyArs }}</s>
+            <s>{{ shownListPrice() | currencyArs }}</s>
             <em class="pmc__discount-tag">{{ discountTag() }}</em>
           </span>
         } @else {
           <span class="pmc__price-label">Lista</span>
-          <strong class="pmc__price-value">{{ listPrice() | currencyArs }}</strong>
+          <strong class="pmc__price-value"
+            >{{ priceRange() ? 'Desde ' : ''
+            }}{{ shownListPrice() | currencyArs }}</strong
+          >
         }
       </div>
       @if (wholesalePrice(); as mayorista) {

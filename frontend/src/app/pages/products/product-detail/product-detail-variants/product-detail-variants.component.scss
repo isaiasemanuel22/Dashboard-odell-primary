@@ -1,0 +1,67 @@
+@use '../../../../shared/styles/variables' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pdv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+
+  dt {
+    font-size: $font-meta;
+    color: $color-text-muted;
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0.2rem 0 0;
+  }
+}
+
+.pdv__tag {
+  padding: 2px 10px;
+  border: 1px solid $color-border;
+  border-radius: 999px;
+  font-size: $font-body;
+}
+
+.pdv__title {
+  margin: 0.8rem 0 0.3rem;
+  font-size: $font-meta;
+  font-weight: 500;
+  color: $color-text-label;
+}
+
+.pdv__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: $font-body;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 6px 10px;
+  border-bottom: 1px solid $color-border;
+  text-align: center;
+  white-space: nowrap;
+}
+
+th[scope='row'],
+thead th:first-child {
+  text-align: left;
+}
+
+.pdv__zero {
+  color: $color-text-muted;
+}

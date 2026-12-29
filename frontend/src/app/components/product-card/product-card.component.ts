@@ -46,6 +46,10 @@ import {
   productDiscountLabel,
   productSalePrice,
 } from '../../shared/utils/product-discount.util';
+import {
+  hasPriceRange,
+  variantMinPrice,
+} from '../../shared/utils/product-variants.util';
 import { ProductImageCarouselComponent } from '../product-image-carousel/product-image-carousel.component';
 import { DbRowMenuComponent } from '../db-row-menu/db-row-menu.component';
 import { CostPendingTagComponent } from '../cost-pending-tag/cost-pending-tag.component';
@@ -137,6 +141,21 @@ export class ProductCardComponent {
 
   get discountTag(): string {
     return productDiscountLabel(this.product);
+  }
+
+  /** Con precios distintos por opción se muestra «Desde» el menor (§31). */
+  get hasPriceRange(): boolean {
+    return hasPriceRange(this.product);
+  }
+
+  get shownListPrice(): number {
+    return this.hasPriceRange ? variantMinPrice(this.product) : this.listPrice;
+  }
+
+  get shownSalePrice(): number {
+    return this.hasPriceRange
+      ? productSalePrice({ ...this.product, price: this.shownListPrice })
+      : this.salePrice;
   }
 
   /** Null si el área no aplica o el descuento está inactivo → mostrar «—». */

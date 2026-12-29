@@ -23,6 +23,7 @@ const talle: Characteristic = {
   createdAt: '',
   usedOptionIds: ['s'],
   suppliesCount: 2,
+  productsCount: 0,
 };
 
 describe('CharacteristicsSettingsComponent (§31)', () => {

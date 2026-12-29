@@ -68,12 +68,12 @@
           <button
             type="button"
             class="st-m__opt"
-            [disabled]="editing.suppliesCount > 0"
+            [disabled]="isInUse(editing)"
             (click)="remove(editing)"
           >
             Eliminar
           </button>
-          @if (editing.suppliesCount > 0) {
+          @if (isInUse(editing)) {
             <span class="st-m__hint">{{ inUseText(editing) }}</span>
           }
         }

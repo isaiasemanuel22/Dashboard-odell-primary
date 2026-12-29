@@ -132,6 +132,12 @@ import {
 } from '../../../shared/utils/product-discount.util';
 import { UserAccessService } from '../../../core/services/user-access.service';
 import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
+import {
+  hasPriceRange,
+  hasVariants,
+  variantMinPrice,
+} from '../../../shared/utils/product-variants.util';
+import { ProductDetailVariantsComponent } from './product-detail-variants/product-detail-variants.component';
 
 @Component({
   selector: 'app-product-detail',
@@ -158,6 +164,7 @@ import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
     ProductComponentsTableComponent,
     ProductDetailProductionComponent,
     ProductDetailEstampadoComponent,
+    ProductDetailVariantsComponent,
   ],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
@@ -301,6 +308,17 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   /** Precio de venta: lista − descuento propio. Base del mayorista y del margen. */
   get displayPrice(): number {
     return this.product ? productSalePrice(this.product) : 0;
+  }
+
+  get hasVariants(): boolean {
+    return hasVariants(this.product);
+  }
+
+  /** Menor precio de venta si hay precios distintos por opción (§31). */
+  get fromPrice(): number | null {
+    const product = this.product;
+    if (!product || !hasPriceRange(product)) return null;
+    return productSalePrice({ ...product, price: variantMinPrice(product) });
   }
 
   get hasDiscount(): boolean {

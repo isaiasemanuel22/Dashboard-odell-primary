@@ -62,6 +62,8 @@ export class ProductFormBasicFieldsComponent implements OnInit {
   nameTouched = false;
   /** El formulario pide marcar en rojo lo que falta. */
   @Input() showErrors = false;
+  /** El stock se suma de las opciones (§31): el campo es de solo lectura. */
+  @Input() stockLocked = false;
   includesPieces = false;
   finishedStock = 0;
   /** '' = cualquiera (null en el form). */

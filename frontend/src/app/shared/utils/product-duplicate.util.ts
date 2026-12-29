@@ -70,6 +70,10 @@ export function buildProductDuplicatePayload(
     includesPieces: src.includesPieces,
     components,
     assemblyTimeHours: src.assemblyTimeHours ?? 0,
+    // Opciones y precios se copian; el stock por opción arranca en 0 (§31).
+    characteristics: src.characteristics ?? [],
+    variantStock: [],
+    variantPrices: src.variantPrices ?? [],
   };
 
   if (src.type === ProductType.COMBO) {

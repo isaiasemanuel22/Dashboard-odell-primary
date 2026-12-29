@@ -78,6 +78,8 @@ export class DbColorSelectComponent
   @Input() required = false;
   @Input() disabled = false;
   @Input() appearance: 'panel' | 'popover' = 'panel';
+  /** Modo «sumar colores»: el botón muestra este texto y no hay «Indistinto». */
+  @Input() addLabel = '';
   /** Filtra qué insumos marcan `inStock` (FDM). */
   @Input() filamentType?: FilamentType | null;
   /** Filtra qué insumos marcan `inStock` (resina). */
@@ -181,6 +183,7 @@ export class DbColorSelectComponent
   }
 
   get indistintoOption(): DbColorSelectOption | undefined {
+    if (this.addLabel) return undefined;
     return this.filteredOptions.find((option) => !option.hex && !option.inStock);
   }
 

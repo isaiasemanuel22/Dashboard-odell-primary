@@ -1,0 +1,42 @@
+<dl class="pdv">
+  @for (item of options; track item.id) {
+    <div>
+      <dt>{{ item.name }}</dt>
+      <dd>
+        @for (label of item.labels; track $index) {
+          <span class="pdv__tag">{{ label }}</span>
+        }
+      </dd>
+    </div>
+  }
+</dl>
+
+@if (grid; as table) {
+  <p class="pdv__title">{{ table.title }}</p>
+  <div class="pdv__scroll">
+    <table [attr.aria-label]="table.title">
+      <thead>
+        <tr>
+          @if (table.rowHeader) {
+            <th scope="col">{{ table.rowHeader }}</th>
+          }
+          @for (column of table.columns; track $index) {
+            <th scope="col">{{ column }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of table.rows; track line.key) {
+          <tr>
+            @if (table.rowHeader) {
+              <th scope="row">{{ line.label }}</th>
+            }
+            @for (cell of line.cells; track cell.key) {
+              <td [class.pdv__zero]="cell.quantity <= 0">{{ cell.quantity }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

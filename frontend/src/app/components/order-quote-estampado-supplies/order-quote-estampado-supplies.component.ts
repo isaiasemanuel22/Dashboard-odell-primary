@@ -23,6 +23,7 @@ import {
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
 import { supplyDisplayName } from '../../shared/utils/supply-name.util';
+import { SupplyMatchNotes } from './supply-match-notes';
 
 const NO_PACKAGING: NonNullable<OrderLineDraft['packagingSupplies']> = [];
 
@@ -45,6 +46,13 @@ export class OrderQuoteEstampadoSuppliesComponent implements OnInit {
   /** «packaging»: edita `line.packagingSupplies` (editable también en catálogo, §27.3). */
   @Input() mode: SupplyLineMode = 'supplies';
   @Input() suppliesCost = 0;
+  private readonly matchNotes = inject(SupplyMatchNotes, { optional: true });
+
+  /** Qué insumo se descuenta según lo vendido (§31). */
+  get notes(): string[] {
+    return this.mode === 'supplies' ? (this.matchNotes?.lines() ?? []) : [];
+  }
+
   @Output() changed = new EventEmitter<void>();
 
   private supplies: Supply[] = [];

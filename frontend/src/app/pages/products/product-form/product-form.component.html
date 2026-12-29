@@ -50,6 +50,7 @@
               [preferredPrinterOptions]="preferredPrinterOptions"
               [hideTypeSwitch]="isMobile()"
               [showErrors]="showMissingErrors"
+              [stockLocked]="facade.stockFromVariants"
               (valueChange)="onBasicFieldsChange($event)"
             >
               @if (showFdm3mfImport) {
@@ -75,6 +76,13 @@
                 (valueChange)="onCategoriesChange($event)"
               />
             </app-product-form-basic-fields>
+            @if (showCharacteristics) {
+              <app-product-form-characteristics
+                [form]="facade.form"
+                [catalog]="facade.characteristicCatalog"
+                (stockChanged)="onVariantStockChange()"
+              />
+            }
           </div>
         </div>
 
@@ -140,6 +148,7 @@
               [form]="facade.form"
               [productType]="productType"
               [includesPieces]="facade.includesPieces"
+              [characteristicCatalog]="facade.characteristicCatalog"
               [printHoursFrom3mf]="sourcedFrom3mf.printHours"
               [purgeFrom3mf]="sourcedFrom3mf.purge"
             />

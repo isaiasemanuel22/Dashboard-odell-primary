@@ -90,7 +90,11 @@
     </div>
 
     <div class="unit-price">
-      <span class="unit-price__label">Precio unitario</span>
+      <span class="unit-price__label">{{
+        facade.hasVariantPrices
+          ? 'Precio unitario (los demás)'
+          : 'Precio unitario'
+      }}</span>
       @if (priceMode === 'fixed') {
         <div class="unit-price__box">
           <input
@@ -116,6 +120,11 @@
         </button>
       }
     </div>
+
+    <app-product-form-variant-prices
+      [form]="form"
+      [catalog]="facade.characteristicCatalog"
+    />
 
     <div class="discount-box">
       <span class="unit-price__label">Descuento del producto</span>

@@ -28,6 +28,7 @@ import {
   sumComponentsPrice,
 } from '../../../../shared/utils/product.helpers';
 import { computeAssemblableUnits } from '../../../../shared/utils/stock.helpers';
+import { hasVariants } from '../../../../shared/utils/product-variants.util';
 import { CurrencyArsPipe } from '../../../../shared/pipes/labels.pipe';
 import { ProductComponentsTableComponent } from '../../../../components/product-components-table/product-components-table.component';
 import { ProductPiecePickerComponent } from '../../../../components/product-piece-picker/product-piece-picker.component';
@@ -197,6 +198,10 @@ export class ProductFormComponentsSectionComponent implements OnInit, OnDestroy 
 
   get excludeIds(): string[] {
     const ids = this.components.map((component) => component.productId);
+    // Un producto con características no puede ser pieza (§31).
+    ids.push(
+      ...this.pickerProducts.filter(hasVariants).map((product) => product.id),
+    );
     if (this.editingProductId) ids.push(this.editingProductId);
     return ids;
   }

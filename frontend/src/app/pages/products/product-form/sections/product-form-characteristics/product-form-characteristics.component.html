@@ -1,0 +1,146 @@
+<section class="car" aria-labelledby="product-characteristics-title">
+  <div class="car__head">
+    <div>
+      <h4 id="product-characteristics-title">Características</h4>
+      <p class="car__hint">Marcá las opciones que vendés</p>
+    </div>
+    <db-button
+      label="+ Agregar característica"
+      variant="primary-outline"
+      format="solid"
+      buttonType="button"
+      [attr.aria-expanded]="adding"
+      (clicked)="adding = !adding"
+    />
+  </div>
+
+  @if (adding) {
+    <div class="car__opts" role="group" aria-label="Agregar característica">
+      @for (item of available; track item.id) {
+        <button type="button" class="car__op" (click)="add(item.id)">
+          {{ item.name }}
+        </button>
+      }
+      <button type="button" class="car__op car__op--new" (click)="createNew()">
+        + Crear una nueva
+      </button>
+    </div>
+  }
+
+  @let list = rows;
+  @if (!list.length) {
+    <p class="car__hint">Sin características: el producto queda como hoy.</p>
+  }
+
+  @for (row of list; track row.id) {
+    <div class="car__item">
+      <div class="car__row">
+        <p class="car__name">{{ row.name }}</p>
+        <div class="car__links">
+          @if (row.infoOnly) {
+            <span class="car__hint">Solo informa</span>
+          } @else {
+            <db-checkbox
+              label="Separa stock"
+              [ngModel]="row.separatesStock"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setSeparates(row.id, $event)"
+            />
+          }
+          <button
+            type="button"
+            class="car__link"
+            [attr.aria-label]="'Quitar ' + row.name"
+            (click)="remove(row.id)"
+          >
+            Quitar
+          </button>
+        </div>
+      </div>
+      <div class="car__opts" role="group" [attr.aria-label]="row.name">
+        @for (option of row.options; track option.id) {
+          <button
+            type="button"
+            class="car__op"
+            [class.car__op--on]="option.on"
+            [attr.aria-pressed]="option.on"
+            (click)="toggleOption(row.id, option.id)"
+          >
+            @if (option.hex) {
+              <span
+                class="car__swatch"
+                [style.background-color]="option.hex"
+                aria-hidden="true"
+              ></span>
+            }
+            {{ option.label }}
+          </button>
+        }
+        @if (row.isColor) {
+          <db-color-select
+            class="car__color"
+            appearance="popover"
+            addLabel="+ Agregar color"
+            [ngModel]="colorPick"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="pickColor($event)"
+          />
+        } @else {
+          <button
+            type="button"
+            class="car__op car__op--new"
+            (click)="addOption(row.id)"
+          >
+            + Otra opción
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (grid; as table) {
+    <div class="car__stock">
+      <p class="car__name">{{ table.title }}</p>
+      @if (unassigned) {
+        <p class="car__warn" role="status">Tenías {{ unassigned }} sin repartir</p>
+      }
+      <div class="car__scroll">
+        <table>
+          <thead>
+            <tr>
+              @if (table.rowHeader) {
+                <th scope="col">{{ table.rowHeader }}</th>
+              }
+              @for (column of table.columns; track $index) {
+                <th scope="col">{{ column }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of table.rows; track line.key) {
+              <tr>
+                @if (table.rowHeader) {
+                  <th scope="row">{{ line.label }}</th>
+                }
+                @for (cell of line.cells; track cell.key) {
+                  <td>
+                    <db-input
+                      type="number"
+                      inputmode="numeric"
+                      [min]="0"
+                      [step]="1"
+                      [ariaLabel]="cell.aria"
+                      [ngModel]="cell.quantity"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="setQuantity(cell, $event)"
+                    />
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

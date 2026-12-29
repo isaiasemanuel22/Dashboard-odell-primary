@@ -14,6 +14,9 @@ import {
   FdmFilamentLine,
   CostBreakdown,
   INDISTINTO_COLOR_ID,
+  ProductCharacteristic,
+  VariantStockEntry,
+  VariantPrice,
 } from '../../../../core/models';
 import {
   createEmptyFdmFilamentLine,
@@ -65,6 +68,10 @@ export interface ProductFormState {
   supplyLines: EstampadoSupplyLine[];
   /** Packaging del producto (§27). */
   packagingLines: EstampadoSupplyLine[];
+  /** Características del producto (§31). */
+  characteristics: ProductCharacteristic[];
+  variantStock: VariantStockEntry[];
+  variantPrices: VariantPrice[];
   /** Combo: suma el packaging de las piezas (§27.4). */
   sumPiecesPackaging: boolean;
   filamentLines: FdmFilamentLine[];
@@ -127,6 +134,9 @@ export type ProductFormGroup = FormGroup<{
   packagingLines: FormControl<ProductFormState['packagingLines']>;
   sumPiecesPackaging: FormControl<boolean>;
   filamentLines: FormControl<ProductFormState['filamentLines']>;
+  characteristics: FormControl<ProductCharacteristic[]>;
+  variantStock: FormControl<VariantStockEntry[]>;
+  variantPrices: FormControl<VariantPrice[]>;
 }>;
 
 /**
@@ -165,6 +175,9 @@ export class ProductFormStateManagerService {
       pressCycles: [],
       supplyLines: [],
       packagingLines: [],
+      characteristics: [],
+      variantStock: [],
+      variantPrices: [],
       sumPiecesPackaging: false,
       filamentLines: [createEmptyFdmFilamentLine()],
       filamentType: FilamentType.PLA,
@@ -256,6 +269,13 @@ export class ProductFormStateManagerService {
       filamentLines: new FormControl(state.filamentLines, {
         nonNullable: true,
       }),
+      characteristics: new FormControl(state.characteristics, {
+        nonNullable: true,
+      }),
+      variantStock: new FormControl(state.variantStock, { nonNullable: true }),
+      variantPrices: new FormControl(state.variantPrices, {
+        nonNullable: true,
+      }),
     });
   }
 
@@ -300,6 +320,9 @@ export class ProductFormStateManagerService {
         packagingLines: state.packagingLines,
         sumPiecesPackaging: state.sumPiecesPackaging,
         filamentLines: state.filamentLines,
+        characteristics: state.characteristics,
+        variantStock: state.variantStock,
+        variantPrices: state.variantPrices,
       },
       { emitEvent: false },
     );
@@ -335,6 +358,9 @@ export class ProductFormStateManagerService {
     state.discountAmount =
       Number(product.discountAmount) > 0 ? Number(product.discountAmount) : null;
     state.categoryIds = [...(product.categoryIds ?? [])];
+    state.characteristics = structuredClone(product.characteristics ?? []);
+    state.variantStock = structuredClone(product.variantStock ?? []);
+    state.variantPrices = structuredClone(product.variantPrices ?? []);
     state.packagingLines = structuredClone(product.packagingSupplies ?? []).map(
       (line) => ({ ...line, colorId: normalizeColorId(line.colorId) }),
     );

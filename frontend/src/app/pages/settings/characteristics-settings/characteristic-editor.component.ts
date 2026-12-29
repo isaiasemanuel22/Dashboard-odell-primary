@@ -17,7 +17,7 @@ import {
 })
 export class CharacteristicEditorComponent {
   @Input({ required: true }) draft!: CharacteristicDraft;
-  /** Opciones que usa algún insumo: se renombran y mueven, no se quitan. */
+  /** Opciones que usa algún insumo o producto: se renombran y mueven, no se quitan. */
   @Input() usedOptionIds: string[] = [];
 
   readonly move = moveOption;
