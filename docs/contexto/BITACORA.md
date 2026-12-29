@@ -14,6 +14,16 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Características en Ajustes e Insumos
+Rama: `feat/caracteristicas` · Commits: `dd55a77`, `90f3169`, `2535400` y el de las pantallas · Sin publicar, con cambio de esquema
+Hecho: Isaías aprobó el diseño (§31). Ajustes › Características (alta, orden, uso, borrado protegido), sección Características en el formulario de insumo
+sin tocar el resto, «Cargar varios» (`POST /supplies/batch`, todos o ninguno), listado agrupado con cuadro por talle y nombre completo del insumo en
+selectores, avisos, tareas y compras. Tabla `characteristics` y columna `supplies.characteristics`, aplicadas en local.
+Pruebas: backend 844, frontend 426, build OK; usado en local en escritorio y celular (crear, cargar 3 talles, editar, crear desde el insumo).
+Supuestos: la pantalla de Ajustes no pide admin (como Proveedores e Impresos); desde Billetera, «Cargar varios» suma a la compra solo el primero creado.
+Pendiente: OK para publicar. Entre el deploy y `db:push:heroku` + reinicio, los insumos se leen pero no se guardan. Sigue: producto y pedido, y el doble
+conteo de insumos en estampados de catálogo. En la base local quedaron Talle, Tela y «Remera lisa» S/M/L de ejemplo.
+
 ## 2026-12-29 · Características: producto y pedido sobre los formularios reales
 Rama: `feat/categorias` · Sin cambios de código
 Hecho: `CaProducto` y `CaPedido` rehechos en el lienzo con los bloques de los formularios reales de Estampado. Producto: sección «Características» antes de la
