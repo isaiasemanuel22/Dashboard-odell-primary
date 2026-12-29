@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Publicadas las Características de Ajustes e Insumos (v81)
+Rama: `feat/caracteristicas` → `main` en `c8f1ee7` · Heroku v81, con cambio de esquema
+Hecho: OK de Isaías. Push a GitHub y Heroku y `db:push:heroku` sin ACCEPT_DATA_LOSS (tabla `characteristics`, columna `supplies.characteristics`).
+La app arrancó sin tablas faltantes. No se miró con sesión: Chrome no estaba conectado.
+Pendiente: mirarlo con sesión; pasar las 16 remeras lisas a talle y tela, mostrando antes la lista. Sigue Producto en `feat/caracteristicas-producto`.
+
 ## 2026-12-29 · Características en Ajustes e Insumos
 Rama: `feat/caracteristicas` · Commits: `dd55a77`, `90f3169`, `2535400` y el de las pantallas · Sin publicar, con cambio de esquema
 Hecho: Isaías aprobó el diseño (§31). Ajustes › Características (alta, orden, uso, borrado protegido), sección Características en el formulario de insumo
