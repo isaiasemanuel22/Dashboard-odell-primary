@@ -17,6 +17,10 @@ import {
   Bambu3mfPlate,
   parseBambu3mfPlatesFile,
 } from '../../../../../shared/utils/bambu-3mf.parser';
+import {
+  GCODE_READ_ONLY_HINT,
+  isGcodeFileName,
+} from '../../../../../shared/utils/gcode-file.util';
 import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import { OrderLine3mfData, platesToOrderLineData } from './order-line-3mf.util';
 
@@ -77,6 +81,11 @@ export class OrderLine3mfImportComponent {
     this.dragOver = false;
     const file = event.dataTransfer?.files?.[0];
     if (file) void this.loadFile(file);
+  }
+
+  /** El archivo cargado es G-code: no queda en Adjuntos. */
+  get readOnlyHint(): string {
+    return isGcodeFileName(this.fileName) ? GCODE_READ_ONLY_HINT : '';
   }
 
   async loadFile(file: File): Promise<void> {

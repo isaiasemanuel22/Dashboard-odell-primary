@@ -2678,12 +2678,25 @@ Pedido por Isaías el 2026-12-27.
 - Si el archivo trae varias placas, se elige **una** o **todas sumadas** en la
   misma línea.
 - Si la línea ya tenía gramos u horas, pide confirmación antes de reemplazarlos.
-- El archivo queda en «Adjuntos» del pedido o presupuesto (dentro del máximo
-  de 10).
+- Si es un `.3mf` común, queda en «Adjuntos» del pedido o presupuesto (dentro
+  del máximo de 10). El `.gcode.3mf` no se guarda (§30.2).
 - La línea no guarda la purga aparte (como sí hace el producto): se suma a los
   gramos de cada filamento en proporción a sus gramos, y la pantalla avisa
   cuántos gramos son de purga. Así entra al costo y al descuento de stock.
 - Un `.3mf` sin laminar no trae gramos ni horas: avisa y no cambia la línea.
+
+### 30.2. Qué archivos se guardan
+
+Decidido por Isaías el 2026-12-30. Reemplaza lo que decía §30.1 sobre guardar
+el archivo laminado.
+
+- El `.gcode` (Bambu Studio lo exporta como `.gcode.3mf`) **solo se lee** para
+  completar los datos y se descarta: no se guarda en productos, pedidos ni
+  presupuestos.
+- En impresión 3D se guardan los `.3mf`, los `.stl` y los archivos de resina.
+- En estampado se guarda el PNG o el archivo de Corel. Por ahora queda general:
+  no se limita a esos tipos.
+- Los `.gcode.3mf` guardados antes de esta regla no se borran.
 
 ---
 

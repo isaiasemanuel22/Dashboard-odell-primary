@@ -13,6 +13,7 @@ import {
   FileUploadSession,
 } from '@dashboard-form';
 import type { DbAttachmentUploadFn } from '@dashboard-form';
+import { ProductType } from '../../../../../core/models';
 import { ProductFormFacade } from '../../product-form.facade';
 
 @Component({
@@ -32,6 +33,20 @@ import { ProductFormFacade } from '../../product-form.facade';
 export class ProductFormAttachmentsUploadComponent {
   @Input({ required: true }) facade!: ProductFormFacade;
   @Input({ required: true }) uploadFn!: DbAttachmentUploadFn;
+  @Input() productType = ProductType.FDM;
+
+  get typeHint(): string {
+    switch (this.productType) {
+      case ProductType.FDM:
+        return '3MF, STL o referencias';
+      case ProductType.RESINA:
+        return 'STL, archivo de resina o referencias';
+      case ProductType.ESTAMPADO:
+        return 'PNG, Corel, PDF o referencias';
+      default:
+        return 'STL, 3MF, PDF o referencias';
+    }
+  }
 
   @ViewChild(DbAttachmentUploadComponent)
   private upload?: DbAttachmentUploadComponent;

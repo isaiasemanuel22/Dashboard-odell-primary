@@ -24,6 +24,10 @@ import {
   DbAttachmentUploadStagedItem,
 } from './db-attachment-upload.types';
 import { formatFileSizeEsAr } from '../../../shared/utils/file-size.util';
+import {
+  GCODE_NOT_STORED_MESSAGE,
+  isGcodeFileName,
+} from '../../../shared/utils/gcode-file.util';
 
 let dbAttachmentUploadId = 0;
 
@@ -70,6 +74,8 @@ export class DbAttachmentUploadComponent
   staged: DbAttachmentUploadStagedItem[] = [];
   uploading = false;
   uploadError = '';
+  /** Aparte de `uploadError`: subir el resto de la tanda no lo borra. */
+  rejectedNotice = '';
 
   private onChange: (value: ProductAttachment[]) => void = () => {};
   private onTouched: () => void = () => {};
@@ -174,8 +180,12 @@ export class DbAttachmentUploadComponent
   addFiles(selected: File[]): void {
     if (!selected.length || !this.canAddMore) return;
 
+    const storable = selected.filter((file) => !isGcodeFileName(file.name));
+    this.rejectedNotice =
+      storable.length < selected.length ? GCODE_NOT_STORED_MESSAGE : '';
+
     const filesToProcess = FileUploadSession.withinLimit(
-      selected,
+      storable,
       this.totalCount,
       this.maxFiles,
     );

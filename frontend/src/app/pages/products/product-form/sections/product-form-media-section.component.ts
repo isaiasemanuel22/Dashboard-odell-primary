@@ -8,6 +8,7 @@ import type {
   DbAttachmentUploadFn,
   DbFileUploadFn,
 } from '@dashboard-form';
+import { ProductType } from '../../../../core/models';
 import { ProductFormFacade } from '../product-form.facade';
 import { ProductFormAttachmentsUploadComponent } from './product-form-attachments-upload/product-form-attachments-upload.component';
 import { ProductFormPhotosUploadComponent } from './product-form-photos-upload/product-form-photos-upload.component';
@@ -25,6 +26,7 @@ import { ProductFormPhotosUploadComponent } from './product-form-photos-upload/p
 })
 export class ProductFormMediaSectionComponent {
   @Input({ required: true }) facade!: ProductFormFacade;
+  @Input({ required: true }) productType!: ProductType;
   @Input({ required: true }) uploadProductImage!: DbFileUploadFn;
   @Input({ required: true }) uploadProductAttachment!: DbAttachmentUploadFn;
 

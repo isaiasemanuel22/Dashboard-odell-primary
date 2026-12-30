@@ -4,7 +4,7 @@
   </svg>
 </span>
 <p class="drop__title">Archivos adjuntos</p>
-<p class="drop__hint">STL, 3MF, PDF o referencias</p>
+<p class="drop__hint">{{ typeHint }}</p>
 <div class="drop__upload" [formGroup]="facade.form">
   <db-attachment-upload
     formControlName="attachments"

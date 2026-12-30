@@ -14,6 +14,7 @@ import {
   DestroyRef,
   inject,
 } from '@angular/core';
+import { isGcodeFileName } from '../../../shared/utils/gcode-file.util';
 import { scrollToField } from '../../../shared/utils/form-missing.util';
 import {
   isSupplyOrderLine,
@@ -316,6 +317,8 @@ export class OrderFormComponent implements OnChanges, OnInit {
   /** Guarda en Adjuntos el .3mf cargado en una línea (§30.1); devuelve el aviso si no pudo. */
   readonly attach3mf = async (file: File): Promise<string | null> => {
     this.userEdited = true;
+    // El G-code solo se lee: no se sube ni se espera ninguna subida.
+    if (isGcodeFileName(file.name)) return null;
     const repeated = this.attachments.some(
       (item) => item.name === file.name && item.size === file.size,
     );
@@ -480,7 +483,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
       return this.quoteSubmitMissing(false);
     }
     const missing: string[] = [];
-    if (this.pending3mfUploads) missing.push('que termine de subir el .3mf');
+    if (this.pending3mfUploads) missing.push('que termine de subir el archivo');
 
     if (!this.customerId.trim()) missing.push('cliente');
     if (!this.responsibleUserId.trim()) missing.push('responsable');
@@ -570,7 +573,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     // Un presupuesto Enviado conserva su estado: se valida completo.
     if (this.keepsQuoteStatus) asDraft = false;
     const missing: string[] = [];
-    if (this.pending3mfUploads) missing.push('que termine de subir el .3mf');
+    if (this.pending3mfUploads) missing.push('que termine de subir el archivo');
     const relevant = this.lines
       .map((line, index) => ({ line, index }))
       .filter(({ line }) => !isLineBlank(line));

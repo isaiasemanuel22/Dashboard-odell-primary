@@ -83,14 +83,14 @@
 </ng-template>
 
 @if (label) {
-  <db-form-field [label]="label" [hint]="hint" [error]="error || uploadError">
+  <db-form-field [label]="label" [hint]="hint" [error]="error || uploadError || rejectedNotice">
     <ng-container *ngTemplateOutlet="uploadContent" />
   </db-form-field>
 } @else {
   <div class="db-attachment-upload">
     <ng-container *ngTemplateOutlet="uploadContent" />
-    @if (error || uploadError) {
-      <db-form-error>{{ error || uploadError }}</db-form-error>
+    @if (error || uploadError || rejectedNotice) {
+      <db-form-error>{{ error || uploadError || rejectedNotice }}</db-form-error>
     }
   </div>
 }

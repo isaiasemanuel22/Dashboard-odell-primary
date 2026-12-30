@@ -114,12 +114,14 @@ export class UploadController {
       throw new BadRequestException('No se recibió ningún archivo');
     }
 
-    const validation = validateUploadedAttachment(file);
+    const validation = validateUploadedAttachment(file, attachmentFolder);
     if (!validation.ok) {
       this.storage.deleteFile(file.path);
       throw new BadRequestException(validation.reason);
     }
 
+    // Se guarda con el MIME normalizado, no con el que mandó el navegador.
+    file.mimetype = validation.mime;
     const stored = await this.storage.saveUploadedFile(file, attachmentFolder);
     return {
       url: stored.publicUrl,
