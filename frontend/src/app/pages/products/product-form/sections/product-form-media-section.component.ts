@@ -42,6 +42,14 @@ export class ProductFormMediaSectionComponent {
     return !!this.photos?.hasEditedPhotos;
   }
 
+  get hasUnsavedPhotoEdit(): boolean {
+    return !!this.photos?.hasUnsavedEdit;
+  }
+
+  warnUnsavedPhotoEdit(): void {
+    this.photos?.warnUnsavedEdit();
+  }
+
   async ensureUploads(): Promise<boolean> {
     if (!(await this.photos?.ensureUploaded())) return false;
     return (await this.attachments?.ensureUploaded()) ?? false;

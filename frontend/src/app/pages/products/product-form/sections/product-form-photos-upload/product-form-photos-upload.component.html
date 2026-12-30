@@ -1,23 +1,47 @@
-<span class="file-card__icon" aria-hidden="true">
-  <svg viewBox="0 0 24 24">
-    <rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" />
-    <circle cx="9" cy="10" r="1.4" fill="currentColor" />
-    <path d="M7 16l3.2-3.2a1 1 0 0 1 1.4 0L16 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-  </svg>
-</span>
-<p class="file-card__title">Fotos y reels</p>
-<p class="file-card__hint">Arrastralas o</p>
-@if (facade.legacyImagesNotice) {
-  <p class="file-card__hint">{{ facade.legacyImagesNotice }}</p>
-}
-<div [formGroup]="facade.form">
-  <db-file-upload
-    formControlName="images"
-    addLabel="Elegir archivos"
-    [thumbAlt]="facade.name"
-    [uploadFn]="uploadFn"
-    [editable]="true"
-    (editRequested)="editPhoto($event)"
-  />
+<div
+  class="photos"
+  [class.is-drag]="session.dragOver"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  @if (facade.legacyImagesNotice) {
+    <p class="photos__notice">{{ facade.legacyImagesNotice }}</p>
+  }
+  <div [formGroup]="facade.form">
+    <db-file-upload
+      formControlName="images"
+      variant="cards"
+      addLabel="+ Elegir archivos"
+      addHint="La primera es la portada"
+      [thumbAlt]="facade.name"
+      [uploadFn]="uploadFn"
+      [editable]="true"
+      [editingKey]="editing?.target?.key ?? null"
+      [beforeRemove]="beforeRemove"
+      (editRequested)="editPhoto($event)"
+      (stagedUploaded)="onStagedUploaded($event)"
+    />
+  </div>
 </div>
-<p class="file-card__note">La primera es la portada</p>
+
+@if (editing) {
+  @for (current of [editing]; track current.id) {
+    @defer (on immediate) {
+      <app-inline-photo-editor
+        #editor
+        [source]="current.target.source"
+        [heading]="heading"
+        [onReplace]="replace"
+        [onCopy]="copy"
+        (closed)="onEditorClosed()"
+      />
+    } @loading {
+      <p class="photos__notice" role="status">Abriendo el editor…</p>
+    } @error {
+      <p class="photos__error" role="alert">
+        No se pudo abrir el editor. Recargá la página y probá de nuevo.
+      </p>
+    }
+  }
+}

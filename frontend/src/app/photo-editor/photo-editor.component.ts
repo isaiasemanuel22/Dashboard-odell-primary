@@ -4,13 +4,16 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  EventEmitter,
   HostListener,
   Input,
   OnDestroy,
   OnInit,
+  Output,
   ViewChild,
   inject,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { PhotoEditorSession } from './photo-editor.session';
 import { PhotoCorrectorComponent } from './photo-corrector.component';
@@ -43,7 +46,7 @@ type UploadKind = 'background' | 'logo' | 'frame';
 @Component({
   selector: 'db-photo-editor',
   standalone: true,
-  imports: [PhotoCorrectorComponent],
+  imports: [NgTemplateOutlet, PhotoCorrectorComponent],
   templateUrl: './photo-editor.component.html',
   styleUrl: './photo-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +55,12 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
   @Input({ required: true }) session!: PhotoEditorSession;
+  /** `form`: metido en un formulario, en una columna y con las acciones al pie. */
+  @Input() variant: 'tool' | 'form' = 'tool';
+  /** Solo `form`: texto de la barra de arriba y nota del pie. */
+  @Input() heading = '';
+  @Input() note = '';
+  @Output() closeRequested = new EventEmitter<void>();
 
   @ViewChild('area') private area?: ElementRef<HTMLElement>;
   @ViewChild('canvas') private canvas?: ElementRef<HTMLCanvasElement>;

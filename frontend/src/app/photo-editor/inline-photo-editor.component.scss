@@ -1,0 +1,65 @@
+@use '../shared/styles/variables' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+  text-align: left;
+  /* Deja lugar al encabezado fijo al llevarlo a la vista. */
+  scroll-margin-top: 72px;
+}
+
+.inline-editor:focus {
+  outline: none;
+}
+
+.inline-editor:focus-visible {
+  outline: 2px solid $color-primary-dark;
+  outline-offset: 2px;
+}
+
+.inline-editor__warning,
+.inline-editor__error,
+.inline-editor__hint {
+  margin: 0 0 8px;
+  font-size: $font-control;
+}
+
+.inline-editor__warning {
+  padding: 8px 12px;
+  border: 1px solid $color-warning-border;
+  border-radius: 10px;
+  background: $color-warning-bg;
+  color: $color-warning-text;
+}
+
+.inline-editor__error {
+  color: $color-error;
+}
+
+.inline-editor__hint {
+  color: $color-text-muted;
+}
+
+.inline-editor__pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.inline-editor__close {
+  min-height: 40px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  background: $color-surface;
+  font-family: inherit;
+  font-size: $font-control;
+  cursor: pointer;
+}

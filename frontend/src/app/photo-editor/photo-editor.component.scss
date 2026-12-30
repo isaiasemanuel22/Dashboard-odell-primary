@@ -310,6 +310,44 @@
   }
 }
 
+/* Variante `form`: una columna, «Lo que se aplicó» debajo y acciones al pie. */
+.ed--form {
+  .ed-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ed-fix-near {
+    display: inline-flex;
+  }
+
+  .ed-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+
+    > h3,
+    > .ed-note {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid $color-divider;
+}
+
+@container (max-width: 520px) {
+  .ed--form .ed-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @container (max-width: 720px) {
   .ed-work {
     grid-template-columns: minmax(0, 1fr);

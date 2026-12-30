@@ -1,3 +1,4 @@
+@use '../../../shared/styles/variables' as *;
 @use '../styles/db-form';
 
 /* Sin `editable` el envoltorio no participa del layout. */
@@ -40,4 +41,192 @@
     opacity: 0.5;
     cursor: default;
   }
+}
+
+/* Variante `cards`. */
+.db-file-upload__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.db-file-upload__card,
+.db-file-upload__card-add {
+  box-sizing: border-box;
+  width: 132px;
+  border-radius: 12px;
+  background: $color-surface;
+}
+
+.db-file-upload__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 2px solid $color-border;
+
+  &.on {
+    border-color: $color-primary-dark;
+    background: $color-primary-bg;
+  }
+}
+
+.db-file-upload__card-img {
+  height: 104px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: $color-surface-muted;
+
+  &--editable {
+    cursor: pointer;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.db-file-upload__card-tag,
+.db-file-upload__card-pending {
+  position: absolute;
+  left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.db-file-upload__card-tag {
+  top: 10px;
+  background: $color-primary-dark;
+  color: #fff;
+}
+
+.db-file-upload__card-pending {
+  top: 84px;
+  background: $color-warning-bg;
+  color: $color-warning-text;
+}
+
+/* Zona táctil de 40 px con un círculo más chico a la vista. */
+.db-file-upload__card-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid $color-border-input;
+    border-radius: 999px;
+    background: $color-surface;
+    color: $color-danger-text;
+    font-size: 12px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.db-file-upload__card-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  background: $color-surface;
+  color: $color-text-label;
+  font-family: inherit;
+  font-size: $font-control;
+  font-weight: 500;
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.db-file-upload__card-add {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 8px;
+  border: 1.5px dashed $color-border-input;
+  color: $color-primary-dark;
+  font-size: $font-control;
+  text-align: center;
+  cursor: pointer;
+
+  strong {
+    font-weight: 500;
+  }
+
+  span {
+    color: $color-text-muted;
+    font-size: $font-meta;
+  }
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &:focus-within,
+  &:hover {
+    border-color: $color-primary-dark;
+  }
+}
+
+.db-file-upload__card-remove:focus-visible,
+.db-file-upload__card-edit:focus-visible,
+.db-file-upload__card-add:focus-within {
+  outline: 2px solid $color-primary-dark;
+  outline-offset: 2px;
+}
+
+.db-file-upload__cards + .db-file-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }

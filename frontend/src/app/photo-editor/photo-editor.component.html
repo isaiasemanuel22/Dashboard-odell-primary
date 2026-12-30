@@ -1,4 +1,4 @@
-<div class="ed">
+<div class="ed" [class.ed--form]="variant === 'form'">
   <div class="ed-bar">
     <div class="ed-grp">
       <button type="button" class="ed-b" [disabled]="!session.canUndo" (click)="session.undo()">
@@ -18,14 +18,17 @@
       </button>
     </div>
     <div class="ed-grp">
-      <div class="ed-seg" role="group" aria-label="Formato de descarga">
-        <button type="button" [class.on]="format === 'jpg'" [attr.aria-pressed]="format === 'jpg'" [disabled]="forcePng" (click)="setFormat('jpg')">JPG</button>
-        <button type="button" [class.on]="format === 'png'" [attr.aria-pressed]="format === 'png'" (click)="setFormat('png')">PNG</button>
-      </div>
-      <ng-content select="[editorActions]" />
+      @if (variant === 'form') {
+        <span class="ed-note">{{ heading }}</span>
+        <button type="button" class="ed-b ed-ib" aria-label="Cerrar el editor" (click)="closeRequested.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      } @else {
+        <ng-container *ngTemplateOutlet="exportControls" />
+      }
     </div>
   </div>
-  @if (forcePng) {
+  @if (forcePng && variant === 'tool') {
     <p class="ed-note ed-note--end">Sin fondo se descarga en PNG</p>
   }
 
@@ -203,5 +206,27 @@
     </section>
   </div>
 
+  @if (variant === 'form') {
+    <div class="ed-actions">
+      <div>
+        <p class="ed-note">{{ note }}</p>
+        @if (forcePng) {
+          <p class="ed-note">Sin fondo se descarga en PNG</p>
+        }
+      </div>
+      <div class="ed-grp">
+        <ng-container *ngTemplateOutlet="exportControls" />
+      </div>
+    </div>
+  }
+
   <input #picker type="file" hidden (change)="onPicked($event)" (cancel)="$event.stopPropagation()" />
 </div>
+
+<ng-template #exportControls>
+  <div class="ed-seg" role="group" aria-label="Formato de descarga">
+    <button type="button" [class.on]="format === 'jpg'" [attr.aria-pressed]="format === 'jpg'" [disabled]="forcePng" (click)="setFormat('jpg')">JPG</button>
+    <button type="button" [class.on]="format === 'png'" [attr.aria-pressed]="format === 'png'" (click)="setFormat('png')">PNG</button>
+  </div>
+  <ng-content select="[editorActions]" />
+</ng-template>

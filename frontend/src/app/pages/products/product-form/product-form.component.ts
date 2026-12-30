@@ -167,6 +167,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     // Las características se comparan contra lo cargado: solo las cambia el usuario.
     if (this.variantSnapshot() !== this.variantBaseline) return true;
     if (this.mediaSection?.hasEditedPhotos) return true;
+    if (this.mediaSection?.hasUnsavedPhotoEdit) return true;
     if (!this.userEdited) return false;
     // Un click sin cambio real (o la carga inicial) no cuenta como modificación.
     return this.snapshot() !== this.baseline;
@@ -818,6 +819,13 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async onSubmit(): Promise<void> {
+    // Una foto a medio editar no se pierde en silencio: se frena y se avisa.
+    if (this.mediaSection?.hasUnsavedPhotoEdit) {
+      this.accMedia = true;
+      this.cdr.markForCheck();
+      this.mediaSection.warnUnsavedPhotoEdit();
+      return;
+    }
     if (!(await this.mediaSection?.ensureUploads())) {
       return;
     }
