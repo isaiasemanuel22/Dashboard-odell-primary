@@ -30,6 +30,7 @@ import {
   openPhotoFile,
   openPhotoUrl,
 } from './photo-files.util';
+import type { PartChoice } from './parts-menu.component';
 
 /** Editor de una foto metido dentro de un formulario (§32). */
 @Component({
@@ -49,6 +50,7 @@ import {
           variant="form"
           [session]="session"
           [heading]="heading"
+          [listPhotos]="listPhotos"
           note="Si querés conservar la original, usá Guardar como copia."
           (closeRequested)="requestClose()"
         >
@@ -84,6 +86,8 @@ export class InlinePhotoEditorComponent implements OnInit, AfterViewInit {
   @Input({ required: true }) onReplace!: (file: File) => Promise<void>;
   @Input({ required: true }) onCopy!: (file: File) => Promise<void>;
   @Input() heading = '';
+  /** Las otras fotos del producto, para sumar a esta. */
+  @Input() listPhotos: (() => readonly PartChoice[]) | null = null;
   @Output() closed = new EventEmitter<void>();
 
   @ViewChild('region', { static: true }) private region!: ElementRef<HTMLElement>;
@@ -201,10 +205,7 @@ export class InlinePhotoEditorComponent implements OnInit, AfterViewInit {
 
   private async render(maxBytes?: number): Promise<File> {
     const photo = this.session.active!;
-    if (this.session.effective(photo).removeBg) {
-      await this.session.ensureCutout(photo);
-      if (photo.bgStatus === 'error') throw new Error(photo.bgError);
-    }
+    await this.session.ensureReady(photo);
     const layers = this.session.layers(photo, await loadBrandLogo());
     const result = await exportPhoto(layers, this.session.format, maxBytes);
     return exportFile(photo.name, result);

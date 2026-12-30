@@ -150,12 +150,7 @@ export class ToolsComponent implements SettingsUnsavedChanges {
   }
 
   private async render(photo: EditorPhoto, maxBytes?: number): Promise<File> {
-    if (this.session.effective(photo).removeBg) {
-      await this.session.ensureCutout(photo);
-      if (photo.bgStatus === 'error') {
-        throw new Error(`${photo.name}: ${photo.bgError}`);
-      }
-    }
+    await this.session.ensureReady(photo);
     const layers = this.session.layers(photo, await loadBrandLogo());
     const result = await exportPhoto(layers, this.session.format, maxBytes);
     return exportFile(photo.name, result);

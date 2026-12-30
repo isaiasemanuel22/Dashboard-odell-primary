@@ -1,6 +1,7 @@
 /**
- * Lo calculado para «Mejorar» y «Sombra». Guarda solo la última foto: al mover
- * un control no se vuelve a leer ni a calcular lo que no cambió.
+ * Lo calculado para dibujar la foto en curso: copias chicas, contornos, mejora y
+ * sombras, una vez por imagen. Al mover algo no se vuelve a calcular lo que no
+ * cambió, y al pasar a otra foto se suelta todo.
  */
 import { Drawable } from './photo-composition.util';
 import {
@@ -11,68 +12,100 @@ import {
   buildTone,
 } from './photo-enhance.util';
 import { createCanvas } from './photo-files.util';
+import { Bounds, visibleBounds } from './photo-products.util';
 import { ShadowLayer, buildShadow } from './photo-shadow.util';
 import { EnhanceSettings, ShadowSettings } from './photo-settings';
 
 /** Lado mayor de la foto mejorada en la vista previa. */
 export const PREVIEW_SIDE = 1600;
+/** Lado mayor de la copia de cada producto sumado. */
+export const PART_SIDE = 1280;
 
-interface ToneCache {
-  image: Drawable;
+interface Entry {
+  /** Cambia cuando se repinta la misma imagen (correcciones). */
   revision: number;
-  base: ImageData;
-  canvas: HTMLCanvasElement;
-  levels: Levels | null;
-  key: string;
+  small?: HTMLCanvasElement;
+  bounds?: Bounds;
+  tone?: {
+    base: ImageData;
+    canvas: HTMLCanvasElement;
+    levels: Levels | null;
+    key: string;
+  };
+  shadow?: { key: string; layer: ShadowLayer | null };
+}
+
+function shrink(image: Drawable, side: number): HTMLCanvasElement {
+  const factor = Math.min(1, side / Math.max(image.width, image.height));
+  const canvas = createCanvas({ width: image.width * factor, height: image.height * factor });
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 export class PhotoLooks {
-  private tone: ToneCache | null = null;
-  private cast: {
-    image: Drawable;
-    revision: number;
-    key: string;
-    layer: ShadowLayer | null;
-  } | null = null;
+  private readonly entries = new Map<Drawable, Entry>();
 
-  /** `revision` cambia cuando se repinta la misma imagen (correcciones). */
+  /** Copia reducida para la vista previa. */
+  small(image: Drawable, revision: number): HTMLCanvasElement {
+    return (this.entry(image, revision).small ??= shrink(image, PART_SIDE));
+  }
+
+  bounds(image: Drawable, revision: number): Bounds {
+    return (this.entry(image, revision).bounds ??= visibleBounds(image));
+  }
+
   preview(image: Drawable, revision: number, enhance: EnhanceSettings): HTMLCanvasElement {
-    let cache = this.tone;
-    if (cache?.image !== image || cache.revision !== revision) {
+    const entry = this.entry(image, revision);
+    if (!entry.tone) {
       const factor = Math.min(1, PREVIEW_SIDE / Math.max(image.width, image.height));
       const canvas = createCanvas({ width: image.width * factor, height: image.height * factor });
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       const base = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      cache = this.tone = { image, revision, base, canvas, levels: null, key: '' };
+      entry.tone = { base, canvas, levels: null, key: '' };
     }
+    const tone = entry.tone;
     const { auto, brightness, contrast, color } = enhance;
     const key = `${auto}|${brightness}|${contrast}|${color}`;
-    if (cache.key !== key) {
-      if (auto) cache.levels ??= autoLevels(image);
-      const { width, height } = cache.canvas;
+    if (tone.key !== key) {
+      if (auto) tone.levels ??= autoLevels(image);
+      const { width, height } = tone.canvas;
       const out = new ImageData(width, height);
-      applyTone(cache.base.data, out.data, buildTone(enhance, cache.levels ?? NEUTRAL_LEVELS));
-      cache.canvas.getContext('2d')!.putImageData(out, 0, 0);
-      cache.key = key;
+      applyTone(tone.base.data, out.data, buildTone(enhance, tone.levels ?? NEUTRAL_LEVELS));
+      tone.canvas.getContext('2d')!.putImageData(out, 0, 0);
+      tone.key = key;
     }
-    return cache.canvas;
+    return tone.canvas;
   }
 
   shadow(image: Drawable, revision: number, settings: ShadowSettings): ShadowLayer | null {
+    const entry = this.entry(image, revision);
     const key = `${settings.type}|${settings.strength}`;
-    const cache = this.cast;
-    if (cache?.image === image && cache.revision === revision && cache.key === key) {
-      return cache.layer;
+    if (entry.shadow?.key !== key) {
+      entry.shadow = { key, layer: buildShadow(image, settings) };
     }
-    const layer = buildShadow(image, settings);
-    this.cast = { image, revision, key, layer };
-    return layer;
+    return entry.shadow.layer;
   }
 
   release(): void {
-    if (this.tone) this.tone.canvas.width = this.tone.canvas.height = 0;
-    this.tone = null;
-    this.cast = null;
+    for (const entry of this.entries.values()) this.drop(entry);
+    this.entries.clear();
+  }
+
+  private entry(image: Drawable, revision: number): Entry {
+    let entry = this.entries.get(image);
+    if (entry?.revision !== revision) {
+      if (entry) this.drop(entry);
+      entry = { revision };
+      this.entries.set(image, entry);
+    }
+    return entry;
+  }
+
+  /** Las sombras no se vacían: una exportación puede estar dibujándolas. */
+  private drop({ small, tone }: Entry): void {
+    for (const canvas of [small, tone?.canvas]) {
+      if (canvas) canvas.width = canvas.height = 0;
+    }
   }
 }

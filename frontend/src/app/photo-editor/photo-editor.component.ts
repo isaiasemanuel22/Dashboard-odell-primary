@@ -34,9 +34,29 @@ import { EnhanceChange, EnhanceMenuComponent } from './enhance-menu.component';
 import { TemplatesMenuComponent } from './templates-menu.component';
 import { TextEdit, TextRowComponent } from './text-row.component';
 import { PhotoTemplate, templatePatch } from './photo-templates';
+import { PartChoice, PartsMenuComponent } from './parts-menu.component';
+import { PartRowComponent, PartView } from './part-row.component';
+import {
+  WHOLE,
+  imageRect,
+  placeBeside,
+  productRect,
+  restack,
+  stackOf,
+  visibleBounds,
+} from './photo-products.util';
 import { loadTextFonts, textBox } from './photo-text.util';
 import { WorkerTapSelector } from './tap-select/worker-tap-selector';
-import { clampOffset, composePhoto, fitInside, outputSize } from './photo-composition.util';
+import {
+  CompositionLayers,
+  ProductLayer,
+  Rect,
+  clampOffset,
+  composePhoto,
+  fitInside,
+  outputSize,
+  photoRect,
+} from './photo-composition.util';
 import {
   ACCEPTED_IMAGES,
   backgroundFile,
@@ -64,6 +84,8 @@ import {
   ShadowStrength,
   ShadowType,
   TextItem,
+  ExtraItem,
+  MAX_EXTRAS,
   MAX_TEXTS,
   enhanceOrNull,
   newText,
@@ -71,7 +93,7 @@ import {
   photoSize,
 } from './photo-settings';
 
-type UploadKind = 'background' | 'logo' | 'frame';
+type UploadKind = 'background' | 'logo' | 'frame' | 'part';
 
 /** Imagen cargada que todavía no quedó en la galería. */
 interface PendingSave {
@@ -101,6 +123,8 @@ let localBackground = 0;
     EnhanceMenuComponent,
     TemplatesMenuComponent,
     TextRowComponent,
+    PartsMenuComponent,
+    PartRowComponent,
   ],
   templateUrl: './photo-editor.component.html',
   styleUrl: './photo-editor.component.scss',
@@ -120,6 +144,8 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Solo `form`: texto de la barra de arriba y nota del pie. */
   @Input() heading = '';
   @Input() note = '';
+  /** Solo `form`: las otras fotos del producto, para sumar. */
+  @Input() listPhotos: (() => readonly PartChoice[]) | null = null;
   @Output() closeRequested = new EventEmitter<void>();
 
   @ViewChild('area') private area?: ElementRef<HTMLElement>;
@@ -129,6 +155,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('bgWrap') private bgWrap?: ElementRef<HTMLElement>;
   @ViewChild('enhanceWrap') private enhanceWrap?: ElementRef<HTMLElement>;
   @ViewChild('moreWrap') private moreWrap?: ElementRef<HTMLElement>;
+  @ViewChild(PartsMenuComponent, { read: ElementRef })
+  set partsMenu(menu: ElementRef<HTMLElement> | undefined) {
+    this.place(menu);
+  }
   @ViewChild(TemplatesMenuComponent, { read: ElementRef })
   set templatesMenu(menu: ElementRef<HTMLElement> | undefined) {
     this.place(menu);
@@ -185,10 +215,19 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   /** Desplegable abierto: nunca hay dos a la vez. */
-  menu: 'crop' | 'background' | 'enhance' | 'more' | 'templates' | null = null;
+  menu: 'crop' | 'background' | 'enhance' | 'more' | 'templates' | 'parts' | null = null;
+  readonly maxExtras = MAX_EXTRAS;
+  choices: readonly PartChoice[] = [];
+  openingPart = false;
+  private readonly partThumbs = new Map<string, { key: string; url: string }>();
   readonly maxTexts = MAX_TEXTS;
   /** Texto elegido sobre la foto. */
   selectedId: string | null = null;
+  /**
+   * Se está editando desde una fila: la foto queda fija arriba. No cambia al
+   * tocar sobre la foto, para que no se achique bajo el dedo.
+   */
+  private pinned = false;
   private typing = 0;
   uploadError = '';
   /** Aviso mientras se abre un fondo de la galería. */
@@ -206,8 +245,9 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   logo: HTMLCanvasElement | null = null;
   private uploading: UploadKind = 'background';
   private drag: {
-    /** Texto que se arrastra; sin él se mueve la foto. */
+    /** Texto o producto sumado que se arrastra; sin ellos se mueve la foto. */
     text: string | null;
+    part: string | null;
     pointerId: number;
     x: number;
     y: number;
@@ -225,7 +265,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     // Lo preparado para tocar piezas dura lo que dure el editor.
     this.selector.retain();
     this.subscription = this.session.changes.subscribe(() => {
-      if (this.fixingId && !this.fixing) this.fixingId = null;
+      if (this.fixingId && !this.fixing) this.fixingId = this.session.fixId = null;
       this.refresh();
     });
     void loadTextFonts().then(() => this.refresh());
@@ -273,19 +313,24 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get fixing(): boolean {
-    return this.canFix && this.fixingId === this.photo!.id;
+    if (!this.fixingId || !this.photo) return false;
+    if (this.fixingId === this.photo.id) return this.canFix;
+    const item = this.settings.extras.find((extra) => extra.id === this.fixingId);
+    return !!item && !item.keepBg && this.session.part(item.id)?.bgStatus === 'done';
   }
 
-  startFixing(): void {
-    if (!this.canFix) return;
+  /** Sin `part` se corrige la foto; con él, ese producto sumado. */
+  startFixing(part: string | null = null): void {
+    if (!part && !this.canFix) return;
     this.session.showOriginal = false;
     this.menu = null;
-    this.fixingId = this.photo!.id;
+    this.fixingId = part ?? this.photo!.id;
+    this.session.fixId = part;
     this.refresh();
   }
 
   stopFixing(): void {
-    this.fixingId = null;
+    this.fixingId = this.session.fixId = null;
     this.refresh();
   }
 
@@ -307,6 +352,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       !s.shadow &&
       !s.enhance &&
       !s.texts.length &&
+      !s.extras.length &&
       s.crop === 'none'
     );
   }
@@ -349,8 +395,193 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   toggleMenu(menu: 'crop' | 'background' | 'enhance' | 'more'): void {
-    const open = this.menu === menu || (menu === 'more' && this.menu === 'templates');
+    const inside = this.menu === 'templates' || this.menu === 'parts';
+    const open = this.menu === menu || (menu === 'more' && inside);
     this.menu = open ? null : menu;
+  }
+
+  openParts(event: Event): void {
+    event.stopPropagation();
+    this.choices = this.listPhotos
+      ? this.listPhotos()
+      : this.session.photos
+          .filter((photo) => photo !== this.photo)
+          .map((photo) => ({
+            key: photo.id,
+            name: photo.name,
+            thumb: this.thumbOf(photo.id, photo.source, 0),
+          }));
+    this.menu = 'parts';
+    this.cdr.markForCheck();
+  }
+
+  openPartFile(): void {
+    this.menu = null;
+    this.openPicker('part');
+  }
+
+  /** Otra foto abierta llega con su recorte; una del producto se baja primero. */
+  async pickPart(choice: PartChoice): Promise<void> {
+    this.menu = null;
+    await this.openPart(async () => {
+      if (choice.source !== undefined) {
+        const bitmap =
+          typeof choice.source === 'string'
+            ? await openPhotoUrl(choice.source)
+            : await openPhotoFile(choice.source);
+        return { name: choice.name, bitmap, cutout: null };
+      }
+      const other = this.session.photos.find((photo) => photo.id === choice.key);
+      if (!other) throw new Error('Esa foto ya no está.');
+      const done = this.session.cutoutResult(other);
+      let cutout: HTMLCanvasElement | null = null;
+      if (done) {
+        cutout = document.createElement('canvas');
+        cutout.width = done.width;
+        cutout.height = done.height;
+        cutout.getContext('2d')!.drawImage(done, 0, 0);
+      }
+      return { name: other.name, bitmap: await createImageBitmap(other.source), cutout };
+    });
+  }
+
+  get parts(): PartView[] {
+    const stack = stackOf(this.settings);
+    const rows: PartView[] = [];
+    // De adelante hacia atrás, como se ven.
+    for (let at = stack.length - 1; at >= 0; at--) {
+      const item = stack[at];
+      const part = item && this.session.part(item.id);
+      if (!item || !part) continue;
+      const image = this.session.cutoutResult(part) ?? part.source;
+      const percent = part.bgProgress?.ratio;
+      rows.push({
+        id: item.id,
+        name: part.name,
+        thumb: this.thumbOf(item.id, image, part.revision),
+        size: item.size,
+        keepBg: item.keepBg,
+        status: part.bgStatus === 'done' || part.bgStatus === 'error' ? part.bgStatus : 'working',
+        progress:
+          part.bgProgress?.phase === 'download' && percent != null
+            ? `Preparando la herramienta… ${Math.floor(Math.min(1, percent) * 100)} %`
+            : 'Borrando el fondo…',
+        error: part.bgError,
+        retry: part.bgRetry,
+        canForward: at < stack.length - 1,
+        canBack: at > 0,
+      });
+    }
+    return rows;
+  }
+
+  resizePart(id: string, size: number): void {
+    this.changePart(id, { size }, `part-size-${id}-${this.typing}`);
+  }
+
+  movePart(id: string, step: 1 | -1): void {
+    this.session.update(restack(this.settings, id, step));
+  }
+
+  keepPartBackground(id: string): void {
+    this.changePart(id, { keepBg: true }, null);
+  }
+
+  retryPart(id: string): void {
+    this.session.retryPart(id);
+  }
+
+  removePart(id: string): void {
+    const at = this.settings.extras.findIndex((item) => item.id === id);
+    if (at < 0) return;
+    if (this.selectedId === id) this.selectedId = null;
+    this.session.update({
+      extras: this.settings.extras.filter((item) => item.id !== id),
+      mainAt: this.settings.mainAt - (at < this.settings.mainAt ? 1 : 0),
+    });
+  }
+
+  private async openPart(
+    load: () => Promise<{ name: string; bitmap: ImageBitmap; cutout: HTMLCanvasElement | null }>,
+  ): Promise<void> {
+    const session = this.session;
+    const target = session.activeId;
+    this.uploadError = '';
+    this.openingPart = true;
+    this.refresh();
+    try {
+      const { name, bitmap, cutout } = await load();
+      // Si mientras tanto se cerró o se cambió de foto, no se suma a otra.
+      if (this.destroyed || session.activeId !== target || !this.photo) bitmap.close();
+      else this.addPart(name, bitmap, cutout);
+    } catch (error) {
+      this.uploadError = (error as Error).message;
+    }
+    this.openingPart = false;
+    this.refresh();
+  }
+
+  private addPart(name: string, bitmap: ImageBitmap, cutout: HTMLCanvasElement | null): void {
+    const settings = this.settings;
+    if (settings.extras.length >= MAX_EXTRAS) {
+      bitmap.close();
+      return;
+    }
+    const part = this.session.addPart(name.replace(/\.[a-z0-9]{2,5}$/i, ''), bitmap, cutout);
+    const box = outputSize(this.photo!.source, settings.crop);
+    const done = this.session.cutoutResult(part);
+    const place = placeBeside(
+      box,
+      this.mainRect(box),
+      done ? visibleBounds(done) : WHOLE,
+      bitmap,
+      settings.extras.length,
+    );
+    this.session.update({ extras: [...settings.extras, { id: part.id, keepBg: false, ...place }] });
+    this.selectedId = part.id;
+  }
+
+  /** Lo que se ve del producto principal, en píxeles de la caja. */
+  private mainRect(box: { width: number; height: number }): Rect {
+    const layers = this.session.layers(this.photo!, null, true);
+    const rect = photoRect(box, layers.photo, layers.settings, layers.cutout);
+    const bounds = layers.cutout ? visibleBounds(layers.photo) : WHOLE;
+    return {
+      x: rect.x + bounds.x * rect.width,
+      y: rect.y + bounds.y * rect.height,
+      width: bounds.width * rect.width,
+      height: bounds.height * rect.height,
+    };
+  }
+
+  private thumbOf(id: string, image: ImageBitmap | HTMLCanvasElement, revision: number): string {
+    const key = `${image.width}x${image.height}:${revision}:${image instanceof HTMLCanvasElement}`;
+    const known = this.partThumbs.get(id);
+    if (known?.key === key) return known.url;
+    const canvas = document.createElement('canvas');
+    const factor = 96 / Math.max(image.width, image.height, 1);
+    canvas.width = Math.max(1, Math.round(image.width * factor));
+    canvas.height = Math.max(1, Math.round(image.height * factor));
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL('image/png');
+    this.partThumbs.set(id, { key, url });
+    return url;
+  }
+
+  private changePart(id: string, patch: Partial<ExtraItem>, tag: string | null): void {
+    const extras = this.settings.extras.map((item) =>
+      item.id === id ? { ...item, ...patch } : item,
+    );
+    this.session.update({ extras }, tag);
+  }
+
+  private movePartTo(id: string, x: number, y: number, tag: string): void {
+    const inside = (value: number) => Math.max(0, Math.min(1, value));
+    this.changePart(id, { x: inside(x), y: inside(y) }, tag);
+  }
+
+  private get selectedPart(): ExtraItem | null {
+    return this.view.extras.find((item) => item.id === this.selectedId) ?? null;
   }
 
   openTemplates(event: Event): void {
@@ -428,6 +659,16 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     return free ?? 0.5;
   }
 
+  get rowEditing(): boolean {
+    return this.pinned && !this.fixing && !!(this.selectedText || this.selectedPart);
+  }
+
+  /** Se entró a una fila de texto o de producto. */
+  editRow(id: string): void {
+    this.pinned = true;
+    this.selectText(id);
+  }
+
   selectText(id: string | null): void {
     this.selectedId = id;
     this.cdr.markForCheck();
@@ -455,10 +696,25 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Recuadro del texto elegido, en porcentajes: nunca forma parte de la foto. */
   get selection(): { left: string; top: string; width: string; height: string } | null {
-    const item = this.selectedText;
-    if (!item || !this.photo) return null;
+    if (!this.photo) return null;
     const box = outputSize(this.photo.source, this.view.crop);
-    const at = textBox(box, item, this.view.crop);
+    const item = this.selectedText;
+    let at: Rect;
+    if (item) at = textBox(box, item, this.view.crop);
+    else {
+      const id = this.selectedPart?.id;
+      const layer = id
+        ? this.session.layers(this.photo, null, true).extras?.find((extra) => extra.id === id)
+        : null;
+      if (!layer) return null;
+      const rect = productRect(box, layer.image, layer.bounds, layer);
+      at = {
+        x: rect.x / box.width,
+        y: rect.y / box.height,
+        width: rect.width / box.width,
+        height: rect.height / box.height,
+      };
+    }
     const percent = (value: number) => `${value * 100}%`;
     return {
       left: percent(at.x),
@@ -775,6 +1031,11 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
         this.setLogo({ image });
         return;
       }
+      if (kind === 'part') {
+        const name = file.name;
+        await this.openPart(async () => ({ name, bitmap, cutout: null }));
+        return;
+      }
       if (kind === 'background') {
         await this.loadBackground(file, bitmap);
         return;
@@ -795,13 +1056,15 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.session.showOriginal || !this.photo || event.button > 0) return;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
     const hit = this.textAt(event);
-    this.selectText(hit?.id ?? null);
-    const center = hit ? this.textCenter(hit) : null;
+    const part = hit ? null : this.partAt(event);
+    this.selectText(hit?.id ?? part?.id ?? null);
+    const center = hit ? this.textCenter(hit) : part;
     const offset = this.clamped(this.settings);
     const offsetX = center?.x ?? offset.offsetX;
     const offsetY = center?.y ?? offset.offsetY;
     this.drag = {
       text: hit?.id ?? null,
+      part: part?.id ?? null,
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -819,10 +1082,12 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const x = drag.offsetX + (event.clientX - drag.x) / box.width;
     const y = drag.offsetY + (event.clientY - drag.y) / box.height;
     if (drag.text) this.moveText(drag.text, x, y, drag.tag);
+    else if (drag.part) this.movePartTo(drag.part, x, y, drag.tag);
     else this.move(x, y, drag.tag);
   }
 
   onPointerUp(): void {
+    if (!this.selectedId) this.pinned = false;
     this.drag = null;
   }
 
@@ -835,9 +1100,11 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     const step = steps[event.key];
     const text = this.selectedText;
-    if (text && event.key === 'Delete') {
+    const part = this.selectedPart;
+    if (event.key === 'Delete' && (text || part)) {
       event.preventDefault();
-      this.removeText(text.id);
+      if (text) this.removeText(text.id);
+      else this.removePart(part!.id);
       return;
     }
     if (!step || !this.photo || this.session.showOriginal) return;
@@ -847,6 +1114,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       this.moveText(text.id, center.x + step[0], center.y + step[1], 'text-keys');
       return;
     }
+    if (part) {
+      this.movePartTo(part.id, part.x + step[0], part.y + step[1], 'part-keys');
+      return;
+    }
     const { offsetX, offsetY } = this.clamped(this.settings);
     this.move(offsetX + step[0], offsetY + step[1], 'keys');
   }
@@ -854,7 +1125,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Esc con un desplegable abierto lo cierra solo a él, no el diálogo. */
   @HostListener('keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (!this.menu && !this.selectedText) return;
+    if (!this.menu && !this.selectedText && !this.selectedPart) return;
     event.preventDefault();
     event.stopPropagation();
     if (this.menu) this.menu = null;
@@ -871,10 +1142,64 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       enhance: this.enhanceWrap,
       more: this.moreWrap,
       templates: this.moreWrap,
+      parts: this.moreWrap,
     }[this.menu];
     if (wrap?.nativeElement.contains(event.target as Node)) return;
     this.menu = null;
     this.cdr.markForCheck();
+  }
+
+  /** El producto sumado que se ve en ese punto; el de más adelante gana. */
+  private partAt(event: PointerEvent): ExtraItem | null {
+    const canvas = this.canvas?.nativeElement;
+    if (!canvas || !this.photo || !this.view.extras.length) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const box = outputSize(this.photo.source, this.view.crop);
+    const x = ((event.clientX - bounds.left) / bounds.width) * box.width;
+    const y = ((event.clientY - bounds.top) / bounds.height) * box.height;
+    const layers = this.session.layers(this.photo, null, true);
+    const stack: (ProductLayer | null)[] = [...(layers.extras ?? [])];
+    stack.splice(layers.mainAt ?? 0, 0, null);
+    stack.reverse();
+    // Primero el píxel justo; después, un margen para el dedo.
+    const reach = (10 * box.width) / bounds.width;
+    for (const spread of [0, reach]) {
+      for (const layer of stack) {
+        const hit = this.opaque(box, layers, layer, x, y, spread);
+        if (!hit) continue;
+        return layer ? (this.view.extras.find((item) => item.id === layer.id) ?? null) : null;
+      }
+    }
+    return null;
+  }
+
+  /** Si hay algo visible del producto (`null`: el principal) en ese punto. */
+  private opaque(
+    box: { width: number; height: number },
+    layers: CompositionLayers,
+    layer: ProductLayer | null,
+    x: number,
+    y: number,
+    spread: number,
+  ): boolean {
+    const image = layer ? layer.image : layers.photo;
+    const rect = layer
+      ? imageRect(productRect(box, image, layer.bounds, layer), layer.bounds)
+      : photoRect(box, image, layers.settings, layers.cutout);
+    const probe = document.createElement('canvas');
+    probe.width = probe.height = 1;
+    const ctx = probe.getContext('2d', { willReadFrequently: true })!;
+    const offsets = spread
+      ? [[-spread, 0], [spread, 0], [0, -spread], [0, spread]]
+      : [[0, 0]];
+    return offsets.some(([dx, dy]) => {
+      const u = (x + dx - rect.x) / rect.width;
+      const v = (y + dy - rect.y) / rect.height;
+      if (u < 0 || v < 0 || u >= 1 || v >= 1) return false;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.drawImage(image, Math.floor(u * image.width), Math.floor(v * image.height), 1, 1, 0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3] >= 128;
+    });
   }
 
   /** Dibuja la vista previa con la misma composición que la exportación. */

@@ -1,4 +1,4 @@
-<div class="ed" [class.ed--form]="variant === 'form'" [class.ed--writing]="!!selectedText && !fixing">
+<div class="ed" [class.ed--form]="variant === 'form'" [class.ed--writing]="rowEditing">
   <div class="ed-bar">
     <div class="ed-grp">
       <button type="button" class="ed-b" [disabled]="!session.canUndo" (click)="session.undo()">
@@ -117,8 +117,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6" /></svg>
       Texto
     </button>
-    <div class="ed-drop" #moreWrap [class.ed-drop--open]="menu === 'templates'">
-      <button type="button" class="ed-b" data-action="more" aria-haspopup="true" [attr.aria-expanded]="menu === 'more' || menu === 'templates'" (click)="toggleMenu('more')">
+    <div class="ed-drop" #moreWrap [class.ed-drop--open]="menu === 'templates' || menu === 'parts'">
+      <button type="button" class="ed-b" data-action="more" aria-haspopup="true" [attr.aria-expanded]="menu === 'more' || menu === 'templates' || menu === 'parts'" (click)="toggleMenu('more')">
         Más ▾
       </button>
       @if (menu === 'more') {
@@ -127,10 +127,22 @@
             Plantillas
             <span>Oferta, precio, historia y más</span>
           </button>
+          <button type="button" class="ed-mi" data-action="parts" [disabled]="settings.extras.length >= maxExtras" (click)="openParts($event)">
+            Sumar otro producto
+            <span>{{ settings.extras.length >= maxExtras ? 'Ya sumaste ' + maxExtras : 'Varios productos en la misma foto' }}</span>
+          </button>
         </div>
       }
       @if (menu === 'templates') {
         <db-templates-menu [cutout]="cutoutNow" [settings]="settings" [logo]="logo" (pick)="applyTemplate($event)" />
+      }
+      @if (menu === 'parts') {
+        <db-parts-menu
+          [choices]="choices"
+          [listTitle]="listPhotos ? 'Fotos de este producto' : 'Fotos abiertas'"
+          (upload)="openPartFile()"
+          (pick)="pickPart($event)"
+        />
       }
     </div>
   </div>
@@ -146,6 +158,9 @@
   }
   @if (openingBackground) {
     <p class="ed-status" role="status">Abriendo el fondo…</p>
+  }
+  @if (openingPart) {
+    <p class="ed-status" role="status">Abriendo la foto…</p>
   }
   @if (savingBackground) {
     <p class="ed-status" role="status">Guardando en la galería…</p>
@@ -208,11 +223,31 @@
           [item]="item"
           [index]="i"
           [selected]="selectedId === item.id"
-          (choose)="selectText(item.id)"
+          (focusin)="editRow(item.id)"
+          (choose)="editRow(item.id)"
           (edit)="editText(item.id, $event)"
           (released)="endTextEdit()"
           (remove)="removeText(item.id)"
         />
+      }
+      @for (part of parts; track part.id) {
+        <db-part-row
+          [attr.data-part]="part.id"
+          [class.on]="selectedId === part.id"
+          [part]="part"
+          (focusin)="editRow(part.id)"
+          (choose)="editRow(part.id)"
+          (resize)="resizePart(part.id, $event)"
+          (released)="endTextEdit()"
+          (move)="movePart(part.id, $event)"
+          (fix)="startFixing(part.id)"
+          (retry)="retryPart(part.id)"
+          (keepBackground)="keepPartBackground(part.id)"
+          (remove)="removePart(part.id)"
+        />
+      }
+      @if (session.applyAll && settings.extras.length) {
+        <p class="ed-note">Los productos sumados quedan solo en esta foto.</p>
       }
       @if (settings.removeBg) {
         <div class="ed-row">

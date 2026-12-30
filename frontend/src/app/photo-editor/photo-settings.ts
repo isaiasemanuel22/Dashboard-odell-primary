@@ -129,6 +129,20 @@ export function pendingMarkers(texts: readonly TextItem[]): string[] {
     .map((item) => item.marker!);
 }
 
+export const MAX_EXTRAS = 4;
+
+/** Otro producto puesto sobre la foto. La imagen la guarda la sesión. */
+export interface ExtraItem {
+  readonly id: string;
+  /** Centro de lo visible, como fracción de la caja. */
+  x: number;
+  y: number;
+  /** Lado mayor de lo visible, como fracción del lado menor de la caja. */
+  size: number;
+  /** Se usa la foto entera, sin borrarle el fondo. */
+  keepBg: boolean;
+}
+
 export interface PhotoSettings {
   removeBg: boolean;
   background: {
@@ -149,6 +163,10 @@ export interface PhotoSettings {
   /** Vale solo para la foto del producto. */
   enhance: EnhanceSettings | null;
   texts: readonly TextItem[];
+  /** Productos sumados, de atrás hacia adelante. Son de esta foto: no se copian. */
+  extras: readonly ExtraItem[];
+  /** Cuántos de ellos quedan detrás del principal. */
+  mainAt: number;
   crop: CropId;
   scale: number;
   /** Desplazamiento desde el centro, como fracción de la caja. */
@@ -164,6 +182,8 @@ export const DEFAULT_SETTINGS: Readonly<PhotoSettings> = Object.freeze({
   shadow: null,
   enhance: null,
   texts: [],
+  extras: [],
+  mainAt: 0,
   crop: 'none',
   scale: 100,
   offsetX: 0,
@@ -187,6 +207,8 @@ export function sameSettings(a: PhotoSettings, b: PhotoSettings): boolean {
     a.logo?.image === b.logo?.image &&
     a.logo?.safe === b.logo?.safe &&
     JSON.stringify(a.texts) === JSON.stringify(b.texts) &&
+    JSON.stringify(a.extras) === JSON.stringify(b.extras) &&
+    a.mainAt === b.mainAt &&
     !a.logo === !b.logo &&
     a.frame?.kind === b.frame?.kind &&
     a.frame?.image === b.frame?.image &&

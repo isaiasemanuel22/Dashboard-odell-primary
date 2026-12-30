@@ -5,7 +5,7 @@ import {
   BackgroundRemovalProgress,
   BackgroundRemover,
 } from './background-remover';
-import { CompositionLayers, Drawable } from './photo-composition.util';
+import { CompositionLayers, Drawable, ProductLayer, outputSize } from './photo-composition.util';
 import {
   PieceMask,
   Point,
@@ -17,7 +17,13 @@ import {
 import { enhanceImage } from './photo-enhance.util';
 import { createCanvas } from './photo-files.util';
 import { PhotoLooks } from './photo-looks';
-import { DEFAULT_SETTINGS, PhotoSettings, sameSettings } from './photo-settings';
+import { WHOLE, productRect } from './photo-products.util';
+import {
+  DEFAULT_SETTINGS,
+  ExtraItem,
+  PhotoSettings,
+  sameSettings,
+} from './photo-settings';
 
 const MAX_HISTORY = 30;
 const NO_STROKES: readonly Stroke[] = [];
@@ -52,6 +58,38 @@ interface Snapshot {
 }
 
 let photoId = 0;
+let partId = 0;
+
+function newPhoto(
+  id: string,
+  name: string,
+  source: ImageBitmap,
+  settings: PhotoSettings,
+): EditorPhoto {
+  return {
+    id,
+    name,
+    source,
+    settings,
+    delivered: null,
+    deliveredStrokes: NO_STROKES,
+    strokes: NO_STROKES,
+    corrected: null,
+    revision: 0,
+    cutout: null,
+    bgStatus: 'idle',
+    bgProgress: null,
+    bgError: '',
+    bgRetry: false,
+  };
+}
+
+/** Los productos sumados son de cada foto: al copiar ajustes no viajan. */
+function keepExtras(next: PhotoSettings, own: PhotoSettings): PhotoSettings {
+  return next.extras === own.extras && next.mainAt === own.mainAt
+    ? next
+    : { ...next, extras: own.extras, mainAt: own.mainAt };
+}
 
 function sameStrokes(a: readonly Stroke[], b: readonly Stroke[]): boolean {
   return a.length === b.length && a.every((stroke, i) => stroke === b[i]);
@@ -76,6 +114,10 @@ export class PhotoEditorSession {
   showOriginal = false;
 
   private readonly looks = new PhotoLooks();
+  /** Productos sumados: se procesan como una foto, pero no se listan. */
+  private readonly parts = new Map<string, EditorPhoto>();
+  /** Producto sumado que se está corrigiendo; sin él se corrige la foto. */
+  fixId: string | null = null;
   private history: Snapshot[] = [];
   private lastTag: string | null = null;
   /** Foto del trazo que se está pintando. */
@@ -91,6 +133,15 @@ export class PhotoEditorSession {
 
   get active(): EditorPhoto | null {
     return this.photos.find((photo) => photo.id === this.activeId) ?? null;
+  }
+
+  /** Sobre qué trabajan las correcciones. */
+  get editing(): EditorPhoto | null {
+    return (this.fixId ? this.parts.get(this.fixId) : null) ?? this.active;
+  }
+
+  part(id: string): EditorPhoto | null {
+    return this.parts.get(id) ?? null;
   }
 
   get canUndo(): boolean {
@@ -132,38 +183,121 @@ export class PhotoEditorSession {
   layers(photo: EditorPhoto, logo: Drawable | null, preview = false): CompositionLayers {
     const settings = this.effective(photo);
     const result = settings.removeBg ? this.cutoutResult(photo) : null;
-    const image = result ?? photo.source;
+    let image: Drawable = result ?? photo.source;
     const shadow =
       result && settings.shadow
         ? this.looks.shadow(result, photo.revision, settings.shadow)
         : null;
-    const layers = { photo: image, cutout: !!result, settings, logo, shadow };
-    if (!settings.enhance) return layers;
-    if (preview) {
-      return { ...layers, photo: this.looks.preview(image, photo.revision, settings.enhance) };
+    /** Lienzos armados solo para exportar. */
+    const temporary: HTMLCanvasElement[] = [];
+    if (settings.enhance) {
+      if (preview) image = this.looks.preview(image, photo.revision, settings.enhance);
+      else temporary.push((image = enhanceImage(image, settings.enhance)));
     }
-    const full = enhanceImage(image, settings.enhance);
-    return { ...layers, photo: full, release: () => (full.width = full.height = 0) };
+    const box = outputSize(photo.source, settings.crop);
+    const extras: ProductLayer[] = [];
+    let mainAt = 0;
+    for (const [index, item] of settings.extras.entries()) {
+      const layer = this.partLayer(item, settings, box, preview, temporary);
+      if (!layer) continue;
+      extras.push(layer);
+      if (index < settings.mainAt) mainAt++;
+    }
+    return {
+      photo: image,
+      cutout: !!result,
+      settings,
+      logo,
+      shadow,
+      extras,
+      mainAt,
+      ...(temporary.length
+        ? { release: () => temporary.forEach((canvas) => (canvas.width = canvas.height = 0)) }
+        : {}),
+    };
+  }
+
+  /** `null` mientras el producto no tenga qué mostrar. */
+  private partLayer(
+    item: ExtraItem,
+    settings: PhotoSettings,
+    box: { width: number; height: number },
+    preview: boolean,
+    temporary: HTMLCanvasElement[],
+  ): ProductLayer | null {
+    const part = this.parts.get(item.id);
+    if (!part) return null;
+    const full = item.keepBg ? part.source : this.cutoutResult(part);
+    if (!full) return null;
+    const bounds = item.keepBg ? WHOLE : this.looks.bounds(full, part.revision);
+    const shadow =
+      settings.shadow && !item.keepBg
+        ? this.looks.shadow(full, part.revision, settings.shadow)
+        : null;
+    let image: Drawable;
+    if (preview) {
+      image = this.looks.small(full, part.revision);
+      if (settings.enhance) image = this.looks.preview(image, part.revision, settings.enhance);
+    } else {
+      image = full;
+      if (settings.enhance) {
+        // Se mejora al tamaño en que va a quedar, no a la medida de su foto.
+        const drawn = productRect(box, full, bounds, item);
+        const factor = Math.min(1, drawn.width / (bounds.width * full.width));
+        const sized = createCanvas({ width: full.width * factor, height: full.height * factor });
+        sized.getContext('2d')!.drawImage(full, 0, 0, sized.width, sized.height);
+        image = enhanceImage(sized, settings.enhance);
+        sized.width = sized.height = 0;
+        temporary.push(image as HTMLCanvasElement);
+      }
+    }
+    return { id: item.id, image, bounds, x: item.x, y: item.y, size: item.size, shadow };
+  }
+
+  /**
+   * Prepara un producto para sumar; lo pone en la foto el `update` que sigue.
+   * Con `cutout` ya viene recortado de otra foto abierta.
+   */
+  addPart(name: string, source: ImageBitmap, cutout: HTMLCanvasElement | null = null): EditorPhoto {
+    const part = newPhoto(`part-${++partId}`, name, source, DEFAULT_SETTINGS);
+    if (cutout) {
+      part.cutout = cutout;
+      part.bgStatus = 'done';
+    }
+    this.parts.set(part.id, part);
+    void this.ensureCutout(part);
+    return part;
+  }
+
+  retryPart(id: string): void {
+    const part = this.parts.get(id);
+    if (part?.bgStatus !== 'error') return;
+    part.bgStatus = 'idle';
+    part.bgError = '';
+    this.jobs.delete(id);
+    void this.ensureCutout(part);
+  }
+
+  /** Espera los recortes que pide la foto antes de exportarla. */
+  async ensureReady(photo: EditorPhoto): Promise<void> {
+    if (this.effective(photo).removeBg) {
+      await this.ensureCutout(photo);
+      if (photo.bgStatus === 'error') throw new Error(`${photo.name}: ${photo.bgError}`);
+    }
+    for (const item of this.effective(photo).extras) {
+      const part = this.parts.get(item.id);
+      if (!part || item.keepBg) continue;
+      await this.ensureCutout(part);
+      if (part.bgStatus === 'error') {
+        throw new Error(`${part.name}: ${part.bgError} Usá «Usar con fondo» o quitalo.`);
+      }
+    }
   }
 
   add(name: string, source: ImageBitmap): EditorPhoto {
     const shared = this.applyAll ? this.active?.settings : undefined;
-    const photo: EditorPhoto = {
-      id: `photo-${++photoId}`,
-      name,
-      source,
-      settings: shared ?? DEFAULT_SETTINGS,
-      delivered: null,
-      deliveredStrokes: NO_STROKES,
-      strokes: NO_STROKES,
-      corrected: null,
-      revision: 0,
-      cutout: null,
-      bgStatus: 'idle',
-      bgProgress: null,
-      bgError: '',
-      bgRetry: false,
-    };
+    const settings = shared ? keepExtras(shared, DEFAULT_SETTINGS) : DEFAULT_SETTINGS;
+    const photo = newPhoto(`photo-${++photoId}`, name, source, settings);
     this.photos = [...this.photos, photo];
     this.activeId ??= photo.id;
     this.startRemovals();
@@ -190,10 +324,13 @@ export class PhotoEditorSession {
     }
     this.lastTag = null;
     if (!this.photos.length) this.history = [];
+    this.collectParts();
     this.emit();
   }
 
   select(id: string): void {
+    if (id !== this.activeId) this.looks.release();
+    this.fixId = null;
     this.activeId = id;
     this.showOriginal = false;
     this.lastTag = null;
@@ -215,7 +352,10 @@ export class PhotoEditorSession {
     }
     if (!tag || tag !== this.lastTag) this.remember();
     this.lastTag = tag;
-    for (const photo of this.targets()) photo.settings = next;
+    for (const photo of this.targets()) {
+      photo.settings = photo === active ? next : keepExtras(next, photo.settings);
+    }
+    this.collectParts();
     this.startRemovals();
     this.emit();
   }
@@ -227,7 +367,7 @@ export class PhotoEditorSession {
     this.applyAll = value;
     const settings = this.active?.settings;
     if (value && settings) {
-      for (const photo of this.photos) photo.settings = settings;
+      for (const photo of this.photos) photo.settings = keepExtras(settings, photo.settings);
       this.startRemovals();
     }
     this.emit();
@@ -241,12 +381,16 @@ export class PhotoEditorSession {
       photo.settings = snapshot.settings.get(photo.id) ?? photo.settings;
       this.restoreStrokes(photo, snapshot.strokes.get(photo.id) ?? photo.strokes);
     }
+    for (const part of this.parts.values()) {
+      this.restoreStrokes(part, snapshot.strokes.get(part.id) ?? part.strokes);
+    }
     this.applyAll = snapshot.applyAll;
     if (this.photos.some((photo) => photo.id === snapshot.activeId)) {
       this.activeId = snapshot.activeId;
     }
     this.lastTag = null;
     this.showOriginal = false;
+    this.collectParts();
     this.startRemovals();
     this.emit();
   }
@@ -256,9 +400,9 @@ export class PhotoEditorSession {
     photo.deliveredStrokes = this.visibleStrokes(photo);
   }
 
-  /** Empieza un trazo sobre la foto activa; todo el trazo es un paso. */
+  /** Empieza un trazo sobre la foto que se corrige; todo el trazo es un paso. */
   beginStroke(mode: StrokeMode, radius: number, point: Point, smart = false): void {
-    const photo = this.active;
+    const photo = this.editing;
     if (!photo?.cutout) return;
     this.remember();
     this.lastTag = null;
@@ -311,7 +455,7 @@ export class PhotoEditorSession {
 
   /** Recupera o quita una pieza tocada de la foto activa; es un paso. */
   addPiece(mode: StrokeMode, point: Point, piece: PieceMask): void {
-    const photo = this.active;
+    const photo = this.editing;
     if (!photo?.cutout) return;
     this.remember();
     this.lastTag = null;
@@ -325,7 +469,7 @@ export class PhotoEditorSession {
 
   /** Tocar otra vez la última pieza la deja como estaba. */
   revertPiece(): void {
-    const photo = this.active;
+    const photo = this.editing;
     if (!photo?.strokes.at(-1)?.piece) return;
     this.remember();
     this.lastTag = null;
@@ -335,7 +479,7 @@ export class PhotoEditorSession {
 
   /** Saca todas las correcciones de la foto activa. */
   resetCorrections(): void {
-    const photo = this.active;
+    const photo = this.editing;
     if (!photo?.strokes.length) return;
     this.remember();
     this.lastTag = null;
@@ -361,10 +505,11 @@ export class PhotoEditorSession {
     if (this.disposed) return;
     this.disposed = true;
     this.remover.release();
-    for (const photo of this.photos) {
+    for (const photo of [...this.photos, ...this.parts.values()]) {
       photo.source.close();
       release(photo);
     }
+    this.parts.clear();
     for (const asset of this.assets) asset.close();
     this.looks.release();
     this.assets.clear();
@@ -375,7 +520,7 @@ export class PhotoEditorSession {
   }
 
   private async removeBackground(photo: EditorPhoto): Promise<void> {
-    if (this.disposed || !this.photos.includes(photo)) return;
+    if (this.disposed || !(this.photos.includes(photo) || this.parts.has(photo.id))) return;
     try {
       photo.cutout = await this.remover.remove(photo.source, (progress) => {
         photo.bgProgress = progress;
@@ -406,7 +551,30 @@ export class PhotoEditorSession {
   }
 
   private visibleStrokes(photo: EditorPhoto): readonly Stroke[] {
-    return this.effective(photo).removeBg ? photo.strokes : NO_STROKES;
+    const { removeBg, extras } = this.effective(photo);
+    return [
+      ...(removeBg ? photo.strokes : NO_STROKES),
+      ...extras.flatMap((item) => this.parts.get(item.id)?.strokes ?? NO_STROKES),
+    ];
+  }
+
+  /** Suelta los productos que ya no están en ninguna foto ni en «Deshacer». */
+  private collectParts(): void {
+    const used = new Set<string>();
+    for (const photo of this.photos) {
+      const states = [photo.settings, ...this.history.map((step) => step.settings.get(photo.id))];
+      for (const settings of states) settings?.extras.forEach((item) => used.add(item.id));
+    }
+    for (const [id, part] of this.parts) {
+      if (used.has(id)) continue;
+      this.parts.delete(id);
+      this.jobs.delete(id);
+      part.source.close();
+      release(part);
+      if (part.cutout) part.cutout.width = part.cutout.height = 0;
+      this.looks.release();
+      if (this.fixId === id) this.fixId = null;
+    }
   }
 
   private restoreStrokes(photo: EditorPhoto, strokes: readonly Stroke[]): void {
@@ -438,7 +606,9 @@ export class PhotoEditorSession {
   private remember(): void {
     this.history.push({
       settings: new Map(this.photos.map((photo) => [photo.id, photo.settings])),
-      strokes: new Map(this.photos.map((photo) => [photo.id, photo.strokes])),
+      strokes: new Map(
+        [...this.photos, ...this.parts.values()].map((photo) => [photo.id, photo.strokes]),
+      ),
       activeId: this.activeId,
       applyAll: this.applyAll,
     });

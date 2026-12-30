@@ -11,6 +11,7 @@ import {
 } from './photo-settings';
 import { paintBackground } from './photo-backgrounds';
 import type { ShadowLayer } from './photo-shadow.util';
+import { Bounds, imageRect, productRect } from './photo-products.util';
 import { STORY_MARGIN, drawTexts } from './photo-text.util';
 
 export interface Size {
@@ -113,6 +114,17 @@ export function logoRect(
   };
 }
 
+/** Un producto sumado, listo para dibujar. */
+export interface ProductLayer {
+  id: string;
+  image: Drawable;
+  bounds: Bounds;
+  x: number;
+  y: number;
+  size: number;
+  shadow: ShadowLayer | null;
+}
+
 export interface CompositionLayers {
   photo: Drawable;
   /** `photo` es la versión sin fondo. */
@@ -122,15 +134,18 @@ export interface CompositionLayers {
   logo: Drawable | null;
   /** Sombra de la silueta, entre el fondo y la foto. */
   shadow?: ShadowLayer | null;
+  /** Productos sumados, de atrás hacia adelante; `mainAt` van detrás del principal. */
+  extras?: readonly ProductLayer[];
+  mainAt?: number;
   /** Libera lo armado solo para exportar. */
   release?: () => void;
 }
 
-/** Orden fijo: fondo, sombra, foto, marco, logo, textos. `base` rellena lo que quede vacío (JPG). */
+/** Orden fijo: fondo, productos (cada uno sobre su sombra), marco, logo, textos. `base` rellena lo que quede vacío (JPG). */
 export function composePhoto(
   ctx: CanvasRenderingContext2D,
   box: Size,
-  { photo, cutout, settings, logo, shadow }: CompositionLayers,
+  { photo, cutout, settings, logo, shadow, extras = [], mainAt = 0 }: CompositionLayers,
   base?: string,
 ): void {
   const { width, height } = box;
@@ -143,17 +158,27 @@ export function composePhoto(
 
   if (settings.background) paintBackground(ctx, settings.background, width, height);
 
-  const rect = photoRect(box, photo, settings, cutout);
-  if (shadow) {
-    ctx.drawImage(
-      shadow.image,
-      rect.x + shadow.x * rect.width,
-      rect.y + shadow.y * rect.height,
-      shadow.width * rect.width,
-      shadow.height * rect.height,
+  const paint = (image: Drawable, rect: Rect, cast?: ShadowLayer | null) => {
+    if (cast) {
+      ctx.drawImage(
+        cast.image,
+        rect.x + cast.x * rect.width,
+        rect.y + cast.y * rect.height,
+        cast.width * rect.width,
+        cast.height * rect.height,
+      );
+    }
+    ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+  };
+  const product = (item: ProductLayer) =>
+    paint(
+      item.image,
+      imageRect(productRect(box, item.image, item.bounds, item), item.bounds),
+      item.shadow,
     );
-  }
-  ctx.drawImage(photo, rect.x, rect.y, rect.width, rect.height);
+  extras.slice(0, mainAt).forEach(product);
+  paint(photo, photoRect(box, photo, settings, cutout), shadow);
+  extras.slice(mainAt).forEach(product);
 
   if (settings.frame) drawFrame(ctx, box, settings.frame);
 

@@ -12,6 +12,8 @@ import {
   FileUploadSession,
 } from '@dashboard-form';
 import type { DbFileUploadFn } from '@dashboard-form';
+import { resolveMediaUrl } from '../../../../../shared/utils/media-url.util';
+import type { PartChoice } from '../../../../../photo-editor/parts-menu.component';
 import { ProductFormFacade } from '../../product-form.facade';
 import type { DbFileUploadEditTarget } from '../../../../../components/dashboard-form/db-file-upload/db-file-upload.types';
 // Se usa solo dentro de `@defer`: el editor se descarga al abrirlo.
@@ -64,6 +66,19 @@ export class ProductFormPhotosUploadComponent {
     const index = this.editingIndex();
     return `Editando la foto ${index + 1}${index === 0 ? ' (portada)' : ''}`;
   }
+
+  /** Las otras fotos del producto, para sumar a la que se edita. */
+  readonly otherPhotos = (): PartChoice[] => {
+    const upload = this.upload;
+    if (!upload) return [];
+    const all = [
+      ...upload.files.map((url) => ({ key: url, thumb: resolveMediaUrl(url) ?? url, source: url })),
+      ...upload.staged.map((item) => ({ key: item.id, thumb: item.previewUrl, source: item.file })),
+    ];
+    return all
+      .map((item, index) => ({ ...item, name: `Foto ${index + 1}` }))
+      .filter((item) => item.key !== this.editing?.target.key);
+  };
 
   warnUnsavedEdit(): void {
     this.editor?.warn(UNSAVED_PHOTO_MESSAGE);

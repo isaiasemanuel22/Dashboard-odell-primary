@@ -125,7 +125,7 @@ export class PhotoCorrectorComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   get photo(): EditorPhoto | null {
-    return this.session.active;
+    return this.session.editing;
   }
 
   get hasStrokes(): boolean {
