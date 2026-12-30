@@ -17,6 +17,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { PhotoEditorSession } from './photo-editor.session';
 import { PhotoCorrectorComponent } from './photo-corrector.component';
+import { WorkerTapSelector } from './tap-select/worker-tap-selector';
 import { clampOffset, composePhoto, fitInside, outputSize } from './photo-composition.util';
 import {
   ACCEPTED_IMAGES,
@@ -53,6 +54,7 @@ type UploadKind = 'background' | 'logo' | 'frame';
 })
 export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly selector = inject(WorkerTapSelector);
 
   @Input({ required: true }) session!: PhotoEditorSession;
   /** `form`: metido en un formulario, en una columna y con las acciones al pie. */
@@ -115,6 +117,8 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private subscription?: Subscription;
 
   ngOnInit(): void {
+    // Lo preparado para tocar piezas dura lo que dure el editor.
+    this.selector.retain();
     this.subscription = this.session.changes.subscribe(() => {
       if (this.fixingId && !this.fixing) this.fixingId = null;
       this.refresh();
@@ -134,6 +138,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.selector.release();
     this.subscription?.unsubscribe();
     this.observer?.disconnect();
     cancelAnimationFrame(this.frameRequest);

@@ -9,12 +9,14 @@ export interface ModelSource {
   bytes: number;
   fetchFn: (url: string) => Promise<Response>;
   cacheStorage?: CacheStorage;
+  /** Nombre del caché; sin indicar, el del modelo que quita el fondo. */
+  cacheName?: string;
   /** Solo se llama si hay que bajarlo. */
   onProgress?: (ratio: number) => void;
 }
 
 export async function loadModel(source: ModelSource): Promise<Uint8Array> {
-  const cache = await openCache(source.cacheStorage);
+  const cache = await openCache(source.cacheStorage, source.cacheName ?? MODEL_CACHE);
   const stored = await readCached(cache, source);
   if (stored) return stored;
 
@@ -27,9 +29,12 @@ export async function loadModel(source: ModelSource): Promise<Uint8Array> {
   return bytes;
 }
 
-async function openCache(storage?: CacheStorage): Promise<Cache | null> {
+async function openCache(
+  storage: CacheStorage | undefined,
+  name: string,
+): Promise<Cache | null> {
   try {
-    return (await storage?.open(MODEL_CACHE)) ?? null;
+    return (await storage?.open(name)) ?? null;
   } catch {
     return null;
   }

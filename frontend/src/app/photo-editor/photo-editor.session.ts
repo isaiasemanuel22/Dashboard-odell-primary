@@ -7,6 +7,7 @@ import {
 } from './background-remover';
 import { CompositionLayers, Drawable } from './photo-composition.util';
 import {
+  PieceMask,
   Point,
   Stroke,
   StrokeMode,
@@ -288,6 +289,29 @@ export class PhotoEditorSession {
     this.stroking = null;
     const before = this.history.pop()?.strokes.get(photo.id);
     this.restoreStrokes(photo, before ?? photo.strokes.slice(0, -1));
+    this.emit();
+  }
+
+  /** Recupera o quita una pieza tocada de la foto activa; es un paso. */
+  addPiece(mode: StrokeMode, point: Point, piece: PieceMask): void {
+    const photo = this.active;
+    if (!photo?.cutout) return;
+    this.remember();
+    this.lastTag = null;
+    if (!photo.corrected) this.rebuild(photo);
+    const stroke: Stroke = { mode, radius: 0, points: [point], piece };
+    photo.strokes = [...photo.strokes, stroke];
+    paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
+    this.emit();
+  }
+
+  /** Tocar otra vez la última pieza la deja como estaba. */
+  revertPiece(): void {
+    const photo = this.active;
+    if (!photo?.strokes.at(-1)?.piece) return;
+    this.remember();
+    this.lastTag = null;
+    this.restoreStrokes(photo, photo.strokes.slice(0, -1));
     this.emit();
   }
 

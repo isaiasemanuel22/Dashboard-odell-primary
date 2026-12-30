@@ -8,3 +8,17 @@ sha256: feed6f32a5e707ca7e939576b2d891b23fb9eb4114749657a5efc64e8651e43a
 
 Si se cambia el archivo, actualizar MODEL_BYTES y MODEL_CACHE en
 src/app/photo-editor/background-removal/model-download.ts.
+
+slimsam-77-vision-encoder-q8.onnx y slimsam-77-decoder-q8.onnx: reconocen la pieza que
+se toca al corregir el borrado (corren en el navegador).
+
+Origen: https://huggingface.co/Xenova/slimsam-77-uniform
+Revisión: 5850ab45f587c112167512ffef949107115e26a0
+Archivos: vision_encoder_quantized.onnx y prompt_encoder_mask_decoder_quantized.onnx
+Licencia: Apache-2.0
+Tamaño: 8882165 bytes y 4903810 bytes
+sha256 (encoder): cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971
+sha256 (decoder): cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2
+
+Si se cambia un archivo, actualizar SAM_MODELS y SAM_CACHE en
+src/app/photo-editor/tap-select/protocol.ts.
