@@ -40,6 +40,40 @@ export const BACKGROUND_COLORS = {
 export type BackgroundKind = keyof typeof BACKGROUND_COLORS | 'preset' | 'image';
 export type LogoSize = 's' | 'm' | 'l';
 export type FrameKind = 'odell' | 'thin' | 'upload';
+export type ShadowType = 'contact' | 'float';
+export type ShadowStrength = 'soft' | 'medium' | 'strong';
+
+export interface ShadowSettings {
+  type: ShadowType;
+  strength: ShadowStrength;
+}
+
+export interface EnhanceSettings {
+  /** «Mejorar solo»: se calcula para cada foto. */
+  auto: boolean;
+  /** Los tres van de -100 a 100; 0 no cambia nada. */
+  brightness: number;
+  contrast: number;
+  color: number;
+}
+
+export const DEFAULT_SHADOW: Readonly<ShadowSettings> = Object.freeze({
+  type: 'contact',
+  strength: 'medium',
+});
+
+export const NO_ENHANCE: Readonly<EnhanceSettings> = Object.freeze({
+  auto: false,
+  brightness: 0,
+  contrast: 0,
+  color: 0,
+});
+
+/** Sin nada prendido no hay mejora: así la foto no cuenta como editada. */
+export function enhanceOrNull(enhance: EnhanceSettings): EnhanceSettings | null {
+  const { auto, brightness, contrast, color } = enhance;
+  return auto || brightness || contrast || color ? enhance : null;
+}
 
 /** Lado mayor del logo, como fracción del lado menor de la foto. */
 export const LOGO_SCALE: Record<LogoSize, number> = { s: 0.13, m: 0.19, l: 0.27 };
@@ -58,6 +92,10 @@ export interface PhotoSettings {
   /** `position` 0–8 en una grilla 3×3 (8 = abajo a la derecha). */
   logo: { position: number; size: LogoSize; image?: HTMLCanvasElement } | null;
   frame: { kind: FrameKind; image?: ImageBitmap } | null;
+  /** Solo se ve con el fondo borrado. */
+  shadow: ShadowSettings | null;
+  /** Vale solo para la foto del producto. */
+  enhance: EnhanceSettings | null;
   crop: CropId;
   scale: number;
   /** Desplazamiento desde el centro, como fracción de la caja. */
@@ -70,6 +108,8 @@ export const DEFAULT_SETTINGS: Readonly<PhotoSettings> = Object.freeze({
   background: null,
   logo: null,
   frame: null,
+  shadow: null,
+  enhance: null,
   crop: 'none',
   scale: 100,
   offsetX: 0,
@@ -94,6 +134,12 @@ export function sameSettings(a: PhotoSettings, b: PhotoSettings): boolean {
     !a.logo === !b.logo &&
     a.frame?.kind === b.frame?.kind &&
     a.frame?.image === b.frame?.image &&
+    a.shadow?.type === b.shadow?.type &&
+    a.shadow?.strength === b.shadow?.strength &&
+    a.enhance?.auto === b.enhance?.auto &&
+    a.enhance?.brightness === b.enhance?.brightness &&
+    a.enhance?.contrast === b.enhance?.contrast &&
+    a.enhance?.color === b.enhance?.color &&
     a.crop === b.crop &&
     a.scale === b.scale &&
     a.offsetX === b.offsetX &&

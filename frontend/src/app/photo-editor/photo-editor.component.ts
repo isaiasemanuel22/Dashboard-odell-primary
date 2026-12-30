@@ -30,6 +30,7 @@ import {
   backgroundThumb,
 } from './photo-backgrounds';
 import { PhotoCorrectorComponent } from './photo-corrector.component';
+import { EnhanceChange, EnhanceMenuComponent } from './enhance-menu.component';
 import { WorkerTapSelector } from './tap-select/worker-tap-selector';
 import { clampOffset, composePhoto, fitInside, outputSize } from './photo-composition.util';
 import {
@@ -46,12 +47,19 @@ import {
   CropId,
   DEFAULT_LOGO,
   DEFAULT_SETTINGS,
+  DEFAULT_SHADOW,
+  EnhanceSettings,
   FrameKind,
   LogoSize,
   MAX_SCALE,
   MIN_SCALE,
+  NO_ENHANCE,
   PHOTO_SIZES,
   PhotoSettings,
+  ShadowSettings,
+  ShadowStrength,
+  ShadowType,
+  enhanceOrNull,
   photoSize,
 } from './photo-settings';
 
@@ -76,13 +84,19 @@ let localBackground = 0;
 @Component({
   selector: 'db-photo-editor',
   standalone: true,
-  imports: [NgTemplateOutlet, PhotoCorrectorComponent, BackgroundMenuComponent],
+  imports: [
+    NgTemplateOutlet,
+    PhotoCorrectorComponent,
+    BackgroundMenuComponent,
+    EnhanceMenuComponent,
+  ],
   templateUrl: './photo-editor.component.html',
   styleUrl: './photo-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly selector = inject(WorkerTapSelector);
   private readonly gallery = inject(PhotoBackgroundsService);
   private readonly uploads = inject(MediaUploadService);
@@ -101,10 +115,22 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('picker') private picker?: ElementRef<HTMLInputElement>;
   @ViewChild('cropWrap') private cropWrap?: ElementRef<HTMLElement>;
   @ViewChild('bgWrap') private bgWrap?: ElementRef<HTMLElement>;
+  @ViewChild('enhanceWrap') private enhanceWrap?: ElementRef<HTMLElement>;
   @ViewChild(BackgroundMenuComponent, { read: ElementRef })
   set backgroundMenu(menu: ElementRef<HTMLElement> | undefined) {
-    // Recién abierto y ya dibujado: que se vea entero sobre el pie fijo.
-    if (menu) requestAnimationFrame(() => menu.nativeElement.scrollIntoView({ block: 'nearest' }));
+    this.reveal(menu);
+  }
+  @ViewChild(EnhanceMenuComponent, { read: ElementRef })
+  set enhanceMenu(menu: ElementRef<HTMLElement> | undefined) {
+    if (!menu) return;
+    // Si no entra hacia la derecha del botón, se abre hacia la izquierda.
+    const element = menu.nativeElement;
+    requestAnimationFrame(() => {
+      const edge = this.host.nativeElement.getBoundingClientRect().right;
+      element.classList.toggle('flip', element.getBoundingClientRect().right > edge);
+    });
+    // En el celular se lleva arriba para ver la foto mientras se ajusta.
+    this.reveal(menu, window.matchMedia('(max-width: 768px)').matches ? 'start' : 'nearest');
   }
 
   readonly accept = ACCEPTED_IMAGES;
@@ -115,6 +141,15 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     { size: 's', label: 'Chico' },
     { size: 'm', label: 'Mediano' },
     { size: 'l', label: 'Grande' },
+  ];
+  readonly shadowTypes: { type: ShadowType; label: string }[] = [
+    { type: 'contact', label: 'Apoyado' },
+    { type: 'float', label: 'Flotando' },
+  ];
+  readonly shadowStrengths: { strength: ShadowStrength; label: string }[] = [
+    { strength: 'soft', label: 'Suave' },
+    { strength: 'medium', label: 'Media' },
+    { strength: 'strong', label: 'Fuerte' },
   ];
   readonly logoSpots = [
     'Arriba a la izquierda',
@@ -129,7 +164,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   /** Desplegable abierto: nunca hay dos a la vez. */
-  menu: 'crop' | 'background' | null = null;
+  menu: 'crop' | 'background' | 'enhance' | null = null;
   uploadError = '';
   /** Aviso mientras se abre un fondo de la galería. */
   openingBackground = false;
@@ -154,6 +189,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     tag: string;
   } | null = null;
   private dragCount = 0;
+  private adjustCount = 0;
   private frameRequest = 0;
   private observer?: ResizeObserver;
   private subscription?: Subscription;
@@ -235,7 +271,15 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get nothingApplied(): boolean {
     const s = this.settings;
-    return !s.removeBg && !s.background && !s.logo && !s.frame && s.crop === 'none';
+    return (
+      !s.removeBg &&
+      !s.background &&
+      !s.logo &&
+      !s.frame &&
+      !s.shadow &&
+      !s.enhance &&
+      s.crop === 'none'
+    );
   }
 
   get working(): string {
@@ -275,15 +319,81 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.session.update({ removeBg: !this.settings.removeBg });
   }
 
-  toggleMenu(menu: 'crop' | 'background'): void {
+  toggleMenu(menu: 'crop' | 'background' | 'enhance'): void {
     this.menu = this.menu === menu ? null : menu;
   }
 
-  /** «Cambiar», en la lista de lo aplicado: abre el mismo desplegable. */
-  openBackgroundMenu(event: Event): void {
+  /** «Cambiar» o «Ajustar», en la lista de lo aplicado: abre el mismo desplegable. */
+  openMenu(menu: 'background' | 'enhance', event: Event): void {
     event.stopPropagation();
-    this.menu = 'background';
+    this.menu = menu;
     this.cdr.markForCheck();
+  }
+
+  /** La sombra se ve: está prendida y el fondo, borrado. */
+  get shadowOn(): boolean {
+    return !!this.settings.shadow && this.settings.removeBg;
+  }
+
+  /** Sin recorte no hay sombra: prenderla también borra el fondo. */
+  toggleShadow(): void {
+    if (this.shadowOn) this.removeShadow();
+    else {
+      this.session.update({
+        shadow: this.settings.shadow ?? { ...DEFAULT_SHADOW },
+        removeBg: true,
+      });
+    }
+  }
+
+  setShadow(patch: Partial<ShadowSettings>): void {
+    const shadow = this.settings.shadow;
+    if (shadow) this.session.update({ shadow: { ...shadow, ...patch } });
+  }
+
+  removeShadow(): void {
+    this.session.update({ shadow: null });
+  }
+
+  toggleAutoEnhance(): void {
+    this.setEnhance({ auto: !this.settings.enhance?.auto });
+  }
+
+  /** Un arrastre entero es un solo paso de deshacer. */
+  adjustEnhance({ control, value }: EnhanceChange): void {
+    this.setEnhance({ [control]: value }, `enhance-${control}-${this.adjustCount}`);
+  }
+
+  endAdjust(): void {
+    this.adjustCount++;
+  }
+
+  resetEnhance(): void {
+    this.setEnhance({ brightness: 0, contrast: 0, color: 0 });
+  }
+
+  removeEnhance(): void {
+    this.session.update({ enhance: null });
+  }
+
+  get enhanceText(): string {
+    const enhance = this.settings.enhance;
+    if (!enhance) return '';
+    const values = (
+      [
+        ['Brillo', enhance.brightness],
+        ['Contraste', enhance.contrast],
+        ['Color', enhance.color],
+      ] as const
+    )
+      .filter(([, value]) => value)
+      .map(([label, value]) => `${label} ${value > 0 ? '+' : ''}${value}`);
+    return [...(enhance.auto ? ['Mejorar solo'] : []), ...values].join(' · ');
+  }
+
+  private setEnhance(patch: Partial<EnhanceSettings>, tag: string | null = null): void {
+    const enhance = { ...(this.settings.enhance ?? NO_ENHANCE), ...patch };
+    this.session.update({ enhance: enhanceOrNull(enhance) }, tag);
   }
 
   get backgroundName(): string {
@@ -541,7 +651,9 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
     if (!this.menu) return;
-    const wrap = this.menu === 'crop' ? this.cropWrap : this.bgWrap;
+    const wrap = { crop: this.cropWrap, background: this.bgWrap, enhance: this.enhanceWrap }[
+      this.menu
+    ];
     if (wrap?.nativeElement.contains(event.target as Node)) return;
     this.menu = null;
     this.cdr.markForCheck();
@@ -556,7 +668,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const view = this.view;
     const layers = this.session.showOriginal
       ? { photo: photo.source, cutout: false, settings: view, logo: null }
-      : this.session.layers(photo, this.logo);
+      : this.session.layers(photo, this.logo, true);
     const box = fitInside(outputSize(photo.source, view.crop), {
       width: Math.max(80, area.clientWidth - 16),
       height: Math.max(80, area.clientHeight - 16),
@@ -571,7 +683,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private clamped(settings: PhotoSettings): { offsetX: number; offsetY: number } {
     const photo = this.photo!;
-    const layers = this.session.layers(photo, null);
+    const layers = this.session.layers(photo, null, true);
     return clampOffset(
       outputSize(photo.source, settings.crop),
       layers.photo,
@@ -583,6 +695,14 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private move(offsetX: number, offsetY: number, tag: string): void {
     const next = this.clamped({ ...this.settings, offsetX, offsetY });
     this.session.update(next, tag);
+  }
+
+  /** Recién abierto y ya dibujado: que se vea entero sobre el pie fijo. */
+  private reveal(
+    menu: ElementRef<HTMLElement> | undefined,
+    block: ScrollLogicalPosition = 'nearest',
+  ): void {
+    if (menu) requestAnimationFrame(() => menu.nativeElement.scrollIntoView({ block }));
   }
 
   private refresh(): void {

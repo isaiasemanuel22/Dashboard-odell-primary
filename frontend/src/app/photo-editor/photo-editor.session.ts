@@ -14,7 +14,9 @@ import {
   applyStrokes,
   paintStroke,
 } from './photo-corrections.util';
+import { enhanceImage } from './photo-enhance.util';
 import { createCanvas } from './photo-files.util';
+import { PhotoLooks } from './photo-looks';
 import { DEFAULT_SETTINGS, PhotoSettings, sameSettings } from './photo-settings';
 
 const MAX_HISTORY = 30;
@@ -32,6 +34,8 @@ export interface EditorPhoto {
   strokes: readonly Stroke[];
   /** `cutout` con las correcciones; `null` si no hay ninguna. */
   corrected: HTMLCanvasElement | null;
+  /** Sube cada vez que se repinta `corrected`. */
+  revision: number;
   cutout: HTMLCanvasElement | null;
   bgStatus: 'idle' | 'working' | 'done' | 'error';
   bgProgress: BackgroundRemovalProgress | null;
@@ -59,6 +63,7 @@ function release(photo: EditorPhoto): void {
   photo.corrected.width = 0;
   photo.corrected.height = 0;
   photo.corrected = null;
+  photo.revision++;
 }
 
 export class PhotoEditorSession {
@@ -70,6 +75,7 @@ export class PhotoEditorSession {
   format: 'jpg' | 'png' = 'jpg';
   showOriginal = false;
 
+  private readonly looks = new PhotoLooks();
   private history: Snapshot[] = [];
   private lastTag: string | null = null;
   /** Foto del trazo que se está pintando. */
@@ -122,15 +128,22 @@ export class PhotoEditorSession {
       : photo.settings;
   }
 
-  layers(photo: EditorPhoto, logo: Drawable | null): CompositionLayers {
+  /** Con `preview`, la mejora se calcula en chico y se guarda para el próximo dibujo. */
+  layers(photo: EditorPhoto, logo: Drawable | null, preview = false): CompositionLayers {
     const settings = this.effective(photo);
     const result = settings.removeBg ? this.cutoutResult(photo) : null;
-    return {
-      photo: result ?? photo.source,
-      cutout: !!result,
-      settings,
-      logo,
-    };
+    const image = result ?? photo.source;
+    const shadow =
+      result && settings.shadow
+        ? this.looks.shadow(result, photo.revision, settings.shadow)
+        : null;
+    const layers = { photo: image, cutout: !!result, settings, logo, shadow };
+    if (!settings.enhance) return layers;
+    if (preview) {
+      return { ...layers, photo: this.looks.preview(image, photo.revision, settings.enhance) };
+    }
+    const full = enhanceImage(image, settings.enhance);
+    return { ...layers, photo: full, release: () => (full.width = full.height = 0) };
   }
 
   add(name: string, source: ImageBitmap): EditorPhoto {
@@ -144,6 +157,7 @@ export class PhotoEditorSession {
       deliveredStrokes: NO_STROKES,
       strokes: NO_STROKES,
       corrected: null,
+      revision: 0,
       cutout: null,
       bgStatus: 'idle',
       bgProgress: null,
@@ -169,6 +183,7 @@ export class PhotoEditorSession {
     this.photos = [...this.photos];
     photo.source.close();
     release(photo);
+    this.looks.release();
     if (this.stroking === photo) this.stroking = null;
     if (this.activeId === id) {
       this.activeId = (this.photos[index] ?? this.photos[index - 1])?.id ?? null;
@@ -269,6 +284,7 @@ export class PhotoEditorSession {
         stroke,
         last.points.length,
       );
+      photo.revision++;
     }
     this.emit();
   }
@@ -279,6 +295,7 @@ export class PhotoEditorSession {
     this.stroking = null;
     if (!photo || !stroke?.smart) return;
     paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
+    photo.revision++;
     this.emit();
   }
 
@@ -302,6 +319,7 @@ export class PhotoEditorSession {
     const stroke: Stroke = { mode, radius: 0, points: [point], piece };
     photo.strokes = [...photo.strokes, stroke];
     paintStroke(photo.corrected!.getContext('2d')!, photo.source, stroke);
+    photo.revision++;
     this.emit();
   }
 
@@ -348,6 +366,7 @@ export class PhotoEditorSession {
       release(photo);
     }
     for (const asset of this.assets) asset.close();
+    this.looks.release();
     this.assets.clear();
     this.photos = [];
     this.history = [];
@@ -402,6 +421,7 @@ export class PhotoEditorSession {
       photo.corrected = createCanvas(photo.source);
     }
     applyStrokes(photo.corrected, photo.cutout!, photo.source, photo.strokes);
+    photo.revision++;
   }
 
   private startRemovals(): void {

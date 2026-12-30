@@ -420,6 +420,12 @@
     position: static;
   }
 
+  /* Al final de la fila: el menú queda pegado a la foto. */
+  .ed-drop--open {
+    order: 1;
+    flex-basis: 100%;
+  }
+
   .ed-menu {
     position: static;
     width: 100%;

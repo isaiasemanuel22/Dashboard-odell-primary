@@ -86,6 +86,33 @@
         </div>
       }
     </div>
+    <div class="ed-drop" #enhanceWrap [class.ed-drop--open]="menu === 'enhance'">
+      <button type="button" class="ed-b" data-action="enhance" [class.on]="!!settings.enhance" aria-haspopup="true" [attr.aria-expanded]="menu === 'enhance'" (click)="toggleMenu('enhance')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L15 9M17 3v4M15 5h4M7 4v3M5.5 5.5h3M19 13v3M17.5 14.5h3" /></svg>
+        Mejorar ▾
+      </button>
+      @if (menu === 'enhance') {
+        <db-enhance-menu
+          [value]="settings.enhance"
+          (toggleAuto)="toggleAutoEnhance()"
+          (adjust)="adjustEnhance($event)"
+          (released)="endAdjust()"
+          (reset)="resetEnhance()"
+        />
+      }
+    </div>
+    <button
+      type="button"
+      class="ed-b"
+      data-action="shadow"
+      [class.on]="shadowOn"
+      [attr.aria-pressed]="shadowOn"
+      [disabled]="photo?.bgStatus === 'error' && !photo?.bgRetry"
+      (click)="toggleShadow()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM5 20c2-2 12-2 14 0-2 1.5-12 1.5-14 0z" /></svg>
+      Sombra
+    </button>
   </div>
 
   @if (working) {
@@ -171,11 +198,46 @@
           <div class="ed-grp">
             <img class="ed-thumb" [src]="backgroundThumb" alt="" width="56" height="56" />
             <span class="ed-thumb-name">{{ backgroundName }}</span>
-            <button type="button" class="ed-b" (click)="openBackgroundMenu($event)">Cambiar</button>
+            <button type="button" class="ed-b" (click)="openMenu('background', $event)">Cambiar</button>
           </div>
           @if (!settings.removeBg && photo?.bgStatus !== 'error') {
             <p class="ed-note">Para que se vea, prendé «Borrar fondo».</p>
           }
+        </div>
+      }
+      @if (settings.shadow; as shadow) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Sombra</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar la sombra" (click)="removeShadow()">✕</button>
+          </div>
+          <div class="ed-grp" role="group" aria-label="Tipo de sombra">
+            @for (option of shadowTypes; track option.type) {
+              <button type="button" class="ed-b" [class.on]="shadow.type === option.type" [attr.aria-pressed]="shadow.type === option.type" (click)="setShadow({ type: option.type })">
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          <div class="ed-grp" role="group" aria-label="Intensidad de la sombra">
+            @for (option of shadowStrengths; track option.strength) {
+              <button type="button" class="ed-b" [class.on]="shadow.strength === option.strength" [attr.aria-pressed]="shadow.strength === option.strength" (click)="setShadow({ strength: option.strength })">
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          @if (!settings.removeBg && photo?.bgStatus !== 'error') {
+            <p class="ed-note">Para que se vea, prendé «Borrar fondo».</p>
+          }
+        </div>
+      }
+      @if (settings.enhance) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Mejorar</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar la mejora" (click)="removeEnhance()">✕</button>
+          </div>
+          <div class="ed-crop">{{ enhanceText }}</div>
+          <button type="button" class="ed-b" (click)="openMenu('enhance', $event)">Ajustar</button>
         </div>
       }
       @if (settings.logo; as logo) {

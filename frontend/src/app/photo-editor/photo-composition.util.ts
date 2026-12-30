@@ -10,6 +10,7 @@ import {
   CropId,
 } from './photo-settings';
 import { paintBackground } from './photo-backgrounds';
+import type { ShadowLayer } from './photo-shadow.util';
 
 export interface Size {
   width: number;
@@ -115,13 +116,17 @@ export interface CompositionLayers {
   settings: PhotoSettings;
   /** Logo de la marca; lo reemplaza el que suba el usuario. */
   logo: Drawable | null;
+  /** Sombra de la silueta, entre el fondo y la foto. */
+  shadow?: ShadowLayer | null;
+  /** Libera lo armado solo para exportar. */
+  release?: () => void;
 }
 
-/** Orden fijo: fondo, foto, marco, logo. `base` rellena lo que quede vacío (JPG). */
+/** Orden fijo: fondo, sombra, foto, marco, logo. `base` rellena lo que quede vacío (JPG). */
 export function composePhoto(
   ctx: CanvasRenderingContext2D,
   box: Size,
-  { photo, cutout, settings, logo }: CompositionLayers,
+  { photo, cutout, settings, logo, shadow }: CompositionLayers,
   base?: string,
 ): void {
   const { width, height } = box;
@@ -135,6 +140,15 @@ export function composePhoto(
   if (settings.background) paintBackground(ctx, settings.background, width, height);
 
   const rect = photoRect(box, photo, settings, cutout);
+  if (shadow) {
+    ctx.drawImage(
+      shadow.image,
+      rect.x + shadow.x * rect.width,
+      rect.y + shadow.y * rect.height,
+      shadow.width * rect.width,
+      shadow.height * rect.height,
+    );
+  }
   ctx.drawImage(photo, rect.x, rect.y, rect.width, rect.height);
 
   if (settings.frame) drawFrame(ctx, box, settings.frame);

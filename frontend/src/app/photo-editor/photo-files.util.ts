@@ -155,28 +155,32 @@ export async function exportPhoto(
   const type = finalFormat === 'png' ? 'image/png' : 'image/jpeg';
   const qualities = finalFormat === 'png' ? [undefined] : [0.92, 0.85, 0.75, 0.65];
   let factor = 1;
-  for (;;) {
-    const canvas = createCanvas({
-      width: size.width * factor,
-      height: size.height * factor,
-    });
-    composePhoto(
-      canvas.getContext('2d')!,
-      canvas,
-      layers,
-      finalFormat === 'jpg' ? '#ffffff' : undefined,
-    );
-    for (const quality of qualities) {
-      const blob = await toBlob(canvas, type, quality);
-      if (blob.size <= maxBytes) {
-        const { width, height } = canvas;
-        return { blob, width, height, format: finalFormat };
+  try {
+    for (;;) {
+      const canvas = createCanvas({
+        width: size.width * factor,
+        height: size.height * factor,
+      });
+      composePhoto(
+        canvas.getContext('2d')!,
+        canvas,
+        layers,
+        finalFormat === 'jpg' ? '#ffffff' : undefined,
+      );
+      for (const quality of qualities) {
+        const blob = await toBlob(canvas, type, quality);
+        if (blob.size <= maxBytes) {
+          const { width, height } = canvas;
+          return { blob, width, height, format: finalFormat };
+        }
       }
+      if (Math.max(canvas.width, canvas.height) <= 64) {
+        throw new Error('No se pudo achicar la foto lo suficiente.');
+      }
+      factor *= 0.85;
     }
-    if (Math.max(canvas.width, canvas.height) <= 64) {
-      throw new Error('No se pudo achicar la foto lo suficiente.');
-    }
-    factor *= 0.85;
+  } finally {
+    layers.release?.();
   }
 }
 
