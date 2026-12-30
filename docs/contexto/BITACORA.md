@@ -19,6 +19,11 @@ Rama: `feat/menu-categorias` · Commits: `adf20ea` (v84), `080f5da` (v85) · Sin
 Hecho: v84, editor de fotos y características heredadas; v85, menú de categorías con subcategorías al costado. OK de Isaías para cada una. La app responde y el menú está en los archivos publicados.
 Pendiente: mirar las dos en producción con sesión y en un celular real.
 
+## 2026-12-29 · Publicados el editor de fotos y las características heredadas (v84)
+Rama: `feat/caracteristicas-heredadas` → `main` en `adf20ea` · Heroku v84, sin cambio de esquema; suma el modelo de 44 MB
+Hecho: OK de Isaías. Antes se unió la v83. Tests: 527 de frontend y 893 de backend; build OK. En producción, con sesión: `/api/health` ok, modelo servido completo y «Borrar fondo» con el tateti en 4,6 s (quedan restos claros en las celdas de abajo, se sacan con «Corregir»).
+Pendiente: «Guardar en un producto» con Firebase, pincel en un celular real y mirar las características heredadas en producción.
+
 ## 2026-12-29 · Menú de categorías con subcategorías al costado (sin publicar)
 Rama: `feat/menu-categorias` (sale de `main` en la v84) · Solo frontend, sin cambio de esquema
 Hecho: «Agregar categoría» del producto usa `db-cascade-select`: al señalar una principal con flechita abre el submenú al costado; en celular se despliega debajo. Mismas reglas (máximo 5, filtro por tipo). El submenú no se cierra al ir en diagonal («triángulo seguro» propio; el del CDK fallaba).
