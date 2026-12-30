@@ -2754,6 +2754,11 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
 - Está en los dos lados: en Herramientas y al cargar las fotos de un producto.
   Los botones se combinan entre sí: Borrar fondo, Agregar fondo, Agregar logo
   (de entrada, abajo a la derecha), Agregar marco y Recortar para.
+- «Agregar fondo» abre un desplegable y no pone ninguno solo (pedido de Isaías el
+  2026-12-30): se carga una imagen o se elige de la galería, que tiene fondos
+  listos y los que cargó el equipo. La imagen cargada se aplica y queda guardada
+  para todos. Quitarla de la galería pide confirmación y no cambia las fotos ya
+  guardadas. Elegir un fondo prende «Borrar fondo».
 - «Recortar para» ofrece las medidas de cada uso y deja acomodar la foto adentro.
 - «Borrar fondo» se hace gratis en el mismo dispositivo: la foto no sale a otro
   servicio.

@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-30 · «Agregar fondo» con desplegable y galería (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `a2b0b6e` (backend), `26adcb8` (frontend) · **Con cambio de esquema** (tabla nueva `photo_backgrounds`)
+Hecho: desplegable con «Cargar una imagen» y galería: 11 fondos listos dibujados por código y los que carga el equipo, compartidos. Si no se puede guardar en la galería, el fondo queda aplicado y ofrece «Reintentar».
+Decisiones: de Isaías, fondos listos + los del equipo. Supuesto: cualquier usuario activo puede cargar y quitar fondos, como hoy con productos.
+Probado: 612 tests de frontend y build; en local, en el producto, con respuestas simuladas del servidor (cargar, falla y reintento, quitar, elegir), en escritorio; a 375 px, el desplegable. Backend: 920 tests, corridos por el agente.
+Pendiente: `db push` local (con reinicio del backend y `prisma generate`) y `db:push:heroku` enseguida del push a Heroku; hasta entonces la galería no guarda y al eliminar un producto no se borran sus archivos. Falta la carga real contra Firebase y la base.
+
 ## 2026-12-30 · Corregir el borrado tocando la pieza (sin publicar)
 Rama: `feat/editor-en-producto` · Commit: `1699f25` · Solo frontend, sin cambio de esquema
 Hecho: a partir de una grabación de Isaías. Un toque recupera o quita la pieza entera (SlimSAM-77 q8, Apache-2.0, en el navegador; 13,8 MB que se bajan una vez por dispositivo). El borde se empareja con la foto original. El pincel queda plegado y ya no trae el fondo.
