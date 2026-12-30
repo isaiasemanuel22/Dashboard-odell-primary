@@ -223,6 +223,7 @@
 }
 
 .ed-stage {
+  position: relative;
   flex: none;
   line-height: 0;
   cursor: grab;
@@ -235,6 +236,24 @@
     outline: 2px solid $color-primary-dark;
     outline-offset: 2px;
   }
+}
+
+.ed-selection {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed $color-primary-dark;
+  outline: 2px solid #fff;
+  pointer-events: none;
+}
+
+/* Ocupa su línea, encima de los botones de descargar y guardar. */
+.ed-missing {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: $font-control;
+  font-weight: 500;
+  color: $color-error;
+  text-align: right;
 }
 
 .ed-meta {
@@ -368,6 +387,41 @@
 
   > .ed-grp {
     justify-content: flex-end;
+  }
+}
+
+/*
+ * Con un texto elegido y sus controles debajo (celular, o dentro de un
+ * formulario), la foto queda fija arriba mientras se edita.
+ */
+@mixin writing {
+  .ed-work {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ed-main {
+    display: contents;
+  }
+
+  .ed-area {
+    position: sticky;
+    /* La pantalla que tenga un encabezado fijo lo corre hacia abajo. */
+    top: var(--ed-sticky-top, 0);
+    z-index: 5;
+    flex: none;
+    height: 220px;
+  }
+}
+
+.ed--form.ed--writing {
+  @include writing;
+}
+
+@media (max-width: 768px) {
+  .ed--writing {
+    @include writing;
   }
 }
 

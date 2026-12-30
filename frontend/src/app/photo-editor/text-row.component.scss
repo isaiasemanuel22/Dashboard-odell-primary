@@ -1,0 +1,111 @@
+@use '../shared/styles/variables' as *;
+@use 'editor-buttons' as *;
+
+@include editor-buttons;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid $color-border;
+  border-radius: 10px;
+}
+
+:host(.on) {
+  border-color: $color-primary-dark;
+}
+
+.ed-rh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: $font-control;
+  font-weight: 700;
+}
+
+.ed-ib,
+.txt-icon {
+  width: 40px;
+  padding: 0;
+  flex: none;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid $color-border-input;
+  border-radius: 8px;
+  resize: vertical;
+  /* Que no quede debajo de la foto fija ni del pie. */
+  scroll-margin: 250px 0 200px;
+  font-family: inherit;
+  /* 16px: con menos, iOS hace zoom al escribir. */
+  font-size: 16px;
+  color: $color-text;
+}
+
+.txt-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: $font-control;
+  color: $color-text-label;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    accent-color: $color-primary-dark;
+  }
+}
+
+.txt-label {
+  font-size: $font-meta;
+  color: $color-text-muted;
+}
+
+.txt-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.txt-swatch {
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid $color-border-input;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &.on {
+    border: 3px solid #fff;
+    outline: 2px solid $color-primary-dark;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-primary-dark;
+    outline-offset: 2px;
+  }
+}
+
+input[type='color'].txt-swatch {
+  border-radius: 8px;
+  padding: 4px;
+  background: #fff;
+}

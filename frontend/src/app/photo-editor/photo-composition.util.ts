@@ -11,6 +11,7 @@ import {
 } from './photo-settings';
 import { paintBackground } from './photo-backgrounds';
 import type { ShadowLayer } from './photo-shadow.util';
+import { STORY_MARGIN, drawTexts } from './photo-text.util';
 
 export interface Size {
   width: number;
@@ -92,6 +93,7 @@ export function logoRect(
   logo: Size,
   settings: NonNullable<PhotoSettings['logo']>,
   framed: boolean,
+  crop: CropId = 'none',
 ): Rect {
   const min = Math.min(box.width, box.height);
   const factor = (min * LOGO_SCALE[settings.size]) / Math.max(logo.width, logo.height);
@@ -99,11 +101,13 @@ export function logoRect(
   const height = logo.height * factor;
   // Con marco, el logo se corre hacia adentro para no pisarlo.
   const margin = min * (framed ? 0.09 : 0.04);
-  const along = (step: number, outer: number, inner: number) =>
-    [margin, (outer - inner) / 2, outer - inner - margin][step];
+  const top =
+    settings.safe && crop === 'historia' ? Math.max(margin, box.height * STORY_MARGIN) : margin;
+  const along = (step: number, outer: number, inner: number, edge: number) =>
+    [edge, (outer - inner) / 2, outer - inner - edge][step];
   return {
-    x: along(settings.position % 3, box.width, width),
-    y: along(Math.floor(settings.position / 3), box.height, height),
+    x: along(settings.position % 3, box.width, width, margin),
+    y: along(Math.floor(settings.position / 3), box.height, height, top),
     width,
     height,
   };
@@ -122,7 +126,7 @@ export interface CompositionLayers {
   release?: () => void;
 }
 
-/** Orden fijo: fondo, sombra, foto, marco, logo. `base` rellena lo que quede vacío (JPG). */
+/** Orden fijo: fondo, sombra, foto, marco, logo, textos. `base` rellena lo que quede vacío (JPG). */
 export function composePhoto(
   ctx: CanvasRenderingContext2D,
   box: Size,
@@ -155,9 +159,11 @@ export function composePhoto(
 
   const mark = settings.logo?.image ?? logo;
   if (settings.logo && mark) {
-    const at = logoRect(box, mark, settings.logo, !!settings.frame);
+    const at = logoRect(box, mark, settings.logo, !!settings.frame, settings.crop);
     ctx.drawImage(mark, at.x, at.y, at.width, at.height);
   }
+
+  drawTexts(ctx, box, settings.texts, settings.crop);
 }
 
 function drawFrame(

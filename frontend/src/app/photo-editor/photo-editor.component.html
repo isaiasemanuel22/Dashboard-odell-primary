@@ -1,4 +1,4 @@
-<div class="ed" [class.ed--form]="variant === 'form'">
+<div class="ed" [class.ed--form]="variant === 'form'" [class.ed--writing]="!!selectedText && !fixing">
   <div class="ed-bar">
     <div class="ed-grp">
       <button type="button" class="ed-b" [disabled]="!session.canUndo" (click)="session.undo()">
@@ -113,6 +113,26 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM5 20c2-2 12-2 14 0-2 1.5-12 1.5-14 0z" /></svg>
       Sombra
     </button>
+    <button type="button" class="ed-b" data-action="text" [class.on]="!!settings.texts.length" [disabled]="settings.texts.length >= maxTexts" (click)="addText()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6" /></svg>
+      Texto
+    </button>
+    <div class="ed-drop" #moreWrap [class.ed-drop--open]="menu === 'templates'">
+      <button type="button" class="ed-b" data-action="more" aria-haspopup="true" [attr.aria-expanded]="menu === 'more' || menu === 'templates'" (click)="toggleMenu('more')">
+        Más ▾
+      </button>
+      @if (menu === 'more') {
+        <div class="ed-menu" role="group" aria-label="Más herramientas">
+          <button type="button" class="ed-mi" data-action="templates" (click)="openTemplates($event)">
+            Plantillas
+            <span>Oferta, precio, historia y más</span>
+          </button>
+        </div>
+      }
+      @if (menu === 'templates') {
+        <db-templates-menu [cutout]="cutoutNow" [settings]="settings" [logo]="logo" (pick)="applyTemplate($event)" />
+      }
+    </div>
   </div>
 
   @if (working) {
@@ -156,6 +176,9 @@
           (keydown)="onKey($event)"
         >
           <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
+          @if (selection; as box) {
+            <div class="ed-selection" aria-hidden="true" [style.left]="box.left" [style.top]="box.top" [style.width]="box.width" [style.height]="box.height"></div>
+          }
         </div>
       </div>
       @if (canFix) {
@@ -177,6 +200,19 @@
       <h3>Lo que se aplicó</h3>
       @if (nothingApplied) {
         <p class="ed-note">Todavía no cambiaste nada. Tocá un botón.</p>
+      }
+      @for (item of settings.texts; track item.id; let i = $index) {
+        <db-text-row
+          [attr.data-text]="item.id"
+          [class.on]="selectedId === item.id"
+          [item]="item"
+          [index]="i"
+          [selected]="selectedId === item.id"
+          (choose)="selectText(item.id)"
+          (edit)="editText(item.id, $event)"
+          (released)="endTextEdit()"
+          (remove)="removeText(item.id)"
+        />
       }
       @if (settings.removeBg) {
         <div class="ed-row">
@@ -309,6 +345,9 @@
 </div>
 
 <ng-template #exportControls>
+  @if (missing) {
+    <p class="ed-missing" role="status">Falta cambiar: {{ missing }}</p>
+  }
   <div class="ed-seg" role="group" aria-label="Formato de descarga">
     <button type="button" [class.on]="format === 'jpg'" [attr.aria-pressed]="format === 'jpg'" [disabled]="forcePng" (click)="setFormat('jpg')">JPG</button>
     <button type="button" [class.on]="format === 'png'" [attr.aria-pressed]="format === 'png'" (click)="setFormat('png')">PNG</button>

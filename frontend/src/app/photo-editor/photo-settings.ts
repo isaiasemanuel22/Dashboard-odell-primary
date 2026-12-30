@@ -78,6 +78,57 @@ export function enhanceOrNull(enhance: EnhanceSettings): EnhanceSettings | null 
 /** Lado mayor del logo, como fracción del lado menor de la foto. */
 export const LOGO_SCALE: Record<LogoSize, number> = { s: 0.13, m: 0.19, l: 0.27 };
 
+export type TextStyle = 'simple' | 'card';
+export type TextAlign = 'left' | 'center' | 'right';
+
+export const MAX_TEXTS = 6;
+/** Tamaño de la letra, como fracción del lado menor de la foto. */
+export const MIN_TEXT_SIZE = 0.03;
+export const MAX_TEXT_SIZE = 0.2;
+
+export interface TextItem {
+  readonly id: string;
+  text: string;
+  /** Centro del texto, como fracción de la caja. */
+  x: number;
+  y: number;
+  size: number;
+  color: string;
+  style: TextStyle;
+  cardColor: string;
+  align: TextAlign;
+  bold: boolean;
+  /** Con qué se creó: si cambió, lo escribió alguien. */
+  readonly initial: string;
+  /** Dato a completar; avisa mientras siga en el texto. */
+  readonly marker: string | null;
+}
+
+let textId = 0;
+
+export function newText(
+  seed: Partial<TextItem> & Pick<TextItem, 'text' | 'x' | 'y' | 'size'>,
+): TextItem {
+  return {
+    color: '#0f172a',
+    style: 'simple',
+    cardColor: '#0d7aaa',
+    align: 'center',
+    bold: false,
+    marker: null,
+    ...seed,
+    id: `text-${++textId}`,
+    initial: seed.text,
+  };
+}
+
+/** Marcadores que quedaron sin completar. */
+export function pendingMarkers(texts: readonly TextItem[]): string[] {
+  return texts
+    .filter((item) => item.marker && item.text.includes(item.marker))
+    .map((item) => item.marker!);
+}
+
 export interface PhotoSettings {
   removeBg: boolean;
   background: {
@@ -90,12 +141,14 @@ export interface PhotoSettings {
     key?: string;
   } | null;
   /** `position` 0–8 en una grilla 3×3 (8 = abajo a la derecha). */
-  logo: { position: number; size: LogoSize; image?: HTMLCanvasElement } | null;
+  /** `safe`: en una historia queda fuera de la zona de los botones. */
+  logo: { position: number; size: LogoSize; image?: HTMLCanvasElement; safe?: boolean } | null;
   frame: { kind: FrameKind; image?: ImageBitmap } | null;
   /** Solo se ve con el fondo borrado. */
   shadow: ShadowSettings | null;
   /** Vale solo para la foto del producto. */
   enhance: EnhanceSettings | null;
+  texts: readonly TextItem[];
   crop: CropId;
   scale: number;
   /** Desplazamiento desde el centro, como fracción de la caja. */
@@ -110,6 +163,7 @@ export const DEFAULT_SETTINGS: Readonly<PhotoSettings> = Object.freeze({
   frame: null,
   shadow: null,
   enhance: null,
+  texts: [],
   crop: 'none',
   scale: 100,
   offsetX: 0,
@@ -131,6 +185,8 @@ export function sameSettings(a: PhotoSettings, b: PhotoSettings): boolean {
     a.logo?.position === b.logo?.position &&
     a.logo?.size === b.logo?.size &&
     a.logo?.image === b.logo?.image &&
+    a.logo?.safe === b.logo?.safe &&
+    JSON.stringify(a.texts) === JSON.stringify(b.texts) &&
     !a.logo === !b.logo &&
     a.frame?.kind === b.frame?.kind &&
     a.frame?.image === b.frame?.image &&

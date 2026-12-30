@@ -31,6 +31,10 @@ import {
 } from './photo-backgrounds';
 import { PhotoCorrectorComponent } from './photo-corrector.component';
 import { EnhanceChange, EnhanceMenuComponent } from './enhance-menu.component';
+import { TemplatesMenuComponent } from './templates-menu.component';
+import { TextEdit, TextRowComponent } from './text-row.component';
+import { PhotoTemplate, templatePatch } from './photo-templates';
+import { loadTextFonts, textBox } from './photo-text.util';
 import { WorkerTapSelector } from './tap-select/worker-tap-selector';
 import { clampOffset, composePhoto, fitInside, outputSize } from './photo-composition.util';
 import {
@@ -59,7 +63,11 @@ import {
   ShadowSettings,
   ShadowStrength,
   ShadowType,
+  TextItem,
+  MAX_TEXTS,
   enhanceOrNull,
+  newText,
+  pendingMarkers,
   photoSize,
 } from './photo-settings';
 
@@ -75,6 +83,8 @@ interface PendingSave {
 }
 
 export const SAVE_BACKGROUND_ERROR = 'Se aplicó, pero no se pudo guardar en la galería';
+export const REPLACE_TEXTS_MESSAGE =
+  'La plantilla reemplaza los textos que escribiste. Podés volver con «Deshacer».';
 export const DELETE_BACKGROUND_MESSAGE =
   'Se quita para todo el equipo. Las fotos ya guardadas no cambian';
 
@@ -89,6 +99,8 @@ let localBackground = 0;
     PhotoCorrectorComponent,
     BackgroundMenuComponent,
     EnhanceMenuComponent,
+    TemplatesMenuComponent,
+    TextRowComponent,
   ],
   templateUrl: './photo-editor.component.html',
   styleUrl: './photo-editor.component.scss',
@@ -116,12 +128,21 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('cropWrap') private cropWrap?: ElementRef<HTMLElement>;
   @ViewChild('bgWrap') private bgWrap?: ElementRef<HTMLElement>;
   @ViewChild('enhanceWrap') private enhanceWrap?: ElementRef<HTMLElement>;
+  @ViewChild('moreWrap') private moreWrap?: ElementRef<HTMLElement>;
+  @ViewChild(TemplatesMenuComponent, { read: ElementRef })
+  set templatesMenu(menu: ElementRef<HTMLElement> | undefined) {
+    this.place(menu);
+  }
   @ViewChild(BackgroundMenuComponent, { read: ElementRef })
   set backgroundMenu(menu: ElementRef<HTMLElement> | undefined) {
     this.reveal(menu);
   }
   @ViewChild(EnhanceMenuComponent, { read: ElementRef })
   set enhanceMenu(menu: ElementRef<HTMLElement> | undefined) {
+    this.place(menu);
+  }
+
+  private place(menu: ElementRef<HTMLElement> | undefined): void {
     if (!menu) return;
     // Si no entra hacia la derecha del botón, se abre hacia la izquierda.
     const element = menu.nativeElement;
@@ -164,7 +185,11 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   /** Desplegable abierto: nunca hay dos a la vez. */
-  menu: 'crop' | 'background' | 'enhance' | null = null;
+  menu: 'crop' | 'background' | 'enhance' | 'more' | 'templates' | null = null;
+  readonly maxTexts = MAX_TEXTS;
+  /** Texto elegido sobre la foto. */
+  selectedId: string | null = null;
+  private typing = 0;
   uploadError = '';
   /** Aviso mientras se abre un fondo de la galería. */
   openingBackground = false;
@@ -178,9 +203,11 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Foto en modo corrección. */
   private fixingId: string | null = null;
 
-  private logo: HTMLCanvasElement | null = null;
+  logo: HTMLCanvasElement | null = null;
   private uploading: UploadKind = 'background';
   private drag: {
+    /** Texto que se arrastra; sin él se mueve la foto. */
+    text: string | null;
     pointerId: number;
     x: number;
     y: number;
@@ -201,6 +228,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this.fixingId && !this.fixing) this.fixingId = null;
       this.refresh();
     });
+    void loadTextFonts().then(() => this.refresh());
     void loadBrandLogo().then((logo) => {
       this.logo = logo;
       this.refresh();
@@ -278,6 +306,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       !s.frame &&
       !s.shadow &&
       !s.enhance &&
+      !s.texts.length &&
       s.crop === 'none'
     );
   }
@@ -319,8 +348,176 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.session.update({ removeBg: !this.settings.removeBg });
   }
 
-  toggleMenu(menu: 'crop' | 'background' | 'enhance'): void {
-    this.menu = this.menu === menu ? null : menu;
+  toggleMenu(menu: 'crop' | 'background' | 'enhance' | 'more'): void {
+    const open = this.menu === menu || (menu === 'more' && this.menu === 'templates');
+    this.menu = open ? null : menu;
+  }
+
+  openTemplates(event: Event): void {
+    // El botón desaparece al abrir: el clic no tiene que contar como de afuera.
+    event.stopPropagation();
+    this.menu = 'templates';
+    this.cdr.markForCheck();
+  }
+
+  /** El recorte de la foto en curso, para las miniaturas. */
+  get cutoutNow() {
+    const photo = this.photo;
+    return photo ? this.session.cutoutResult(photo) : null;
+  }
+
+  /** Un solo paso de deshacer; lo escrito se confirma antes de reemplazarlo. */
+  async applyTemplate(template: PhotoTemplate): Promise<void> {
+    this.menu = null;
+    this.refresh();
+    const photos = this.session.applyAll ? this.session.photos : [this.photo!];
+    const written = photos.some((photo) =>
+      photo.settings.texts.some((item) => item.text !== item.initial),
+    );
+    if (written) {
+      const confirmed = await firstValueFrom(
+        this.dialogs.openConfirm({
+          title: 'Usar la plantilla',
+          message: REPLACE_TEXTS_MESSAGE,
+          confirmLabel: 'Reemplazar',
+          cancelLabel: 'Cancelar',
+        }),
+      );
+      if (!confirmed || this.destroyed) return;
+    }
+    this.selectedId = null;
+    this.session.update(templatePatch(template, this.settings));
+    this.refresh();
+  }
+
+  addText(): void {
+    const texts = this.settings.texts;
+    if (!this.photo || texts.length >= MAX_TEXTS) return;
+    const item = newText({
+      text: 'Tu texto',
+      marker: 'Tu texto',
+      x: 0.5,
+      y: 0.12,
+      size: 0.075,
+      bold: true,
+    });
+    item.y = this.freeHeight(item);
+    this.menu = null;
+    this.stopFixing();
+    this.session.update({ texts: [...texts, item] });
+    this.selectedId = item.id;
+    this.cdr.detectChanges();
+    const field = this.host.nativeElement.querySelector<HTMLTextAreaElement>(
+      `[data-text="${item.id}"] textarea`,
+    );
+    field?.focus();
+    field?.select();
+  }
+
+  /** Altura donde el texto nuevo no tape a otro. */
+  private freeHeight(item: TextItem): number {
+    const crop = this.settings.crop;
+    const box = outputSize(this.photo!.source, crop);
+    const taken = this.settings.texts.map((text) => textBox(box, text, crop));
+    const free = [0.12, 0.88, 0.25, 0.75, 0.38, 0.62].find((y) => {
+      const at = textBox(box, { ...item, y }, crop);
+      return taken.every(
+        (other) => at.y >= other.y + other.height || other.y >= at.y + at.height,
+      );
+    });
+    return free ?? 0.5;
+  }
+
+  selectText(id: string | null): void {
+    this.selectedId = id;
+    this.cdr.markForCheck();
+  }
+
+  editText(id: string, { patch, group }: TextEdit): void {
+    this.changeText(id, patch, group ? `${group}-${id}-${this.typing}` : null);
+    if (patch.text !== undefined || patch.bold !== undefined) {
+      void loadTextFonts(this.settings.texts).then(() => this.refresh());
+    }
+  }
+
+  endTextEdit(): void {
+    this.typing++;
+  }
+
+  removeText(id: string): void {
+    this.session.update({ texts: this.settings.texts.filter((item) => item.id !== id) });
+    if (this.selectedId === id) this.selectedId = null;
+  }
+
+  get selectedText(): TextItem | null {
+    return this.view.texts.find((item) => item.id === this.selectedId) ?? null;
+  }
+
+  /** Recuadro del texto elegido, en porcentajes: nunca forma parte de la foto. */
+  get selection(): { left: string; top: string; width: string; height: string } | null {
+    const item = this.selectedText;
+    if (!item || !this.photo) return null;
+    const box = outputSize(this.photo.source, this.view.crop);
+    const at = textBox(box, item, this.view.crop);
+    const percent = (value: number) => `${value * 100}%`;
+    return {
+      left: percent(at.x),
+      top: percent(at.y),
+      width: percent(at.width),
+      height: percent(at.height),
+    };
+  }
+
+  /** Datos sin completar en lo que se va a descargar o guardar. */
+  get missing(): string {
+    const photos = this.session.applyAll ? this.session.photos : [this.photo];
+    const markers = photos.flatMap((photo) =>
+      photo ? pendingMarkers(this.session.effective(photo).texts) : [],
+    );
+    return [...new Set(markers)].join(', ');
+  }
+
+  private changeText(id: string, patch: Partial<TextItem>, tag: string | null): void {
+    const texts = this.settings.texts.map((item) =>
+      item.id === id ? { ...item, ...patch } : item,
+    );
+    this.session.update({ texts }, tag);
+  }
+
+  /** Mueve un texto sin dejarlo salir de la foto. */
+  private moveText(id: string, x: number, y: number, tag: string): void {
+    const item = this.settings.texts.find((text) => text.id === id);
+    if (!item || !this.photo) return;
+    const crop = this.settings.crop;
+    const at = textBox(outputSize(this.photo.source, crop), { ...item, x, y }, crop);
+    this.changeText(id, { x: at.x + at.width / 2, y: at.y + at.height / 2 }, tag);
+  }
+
+  private textCenter(item: TextItem): { x: number; y: number } {
+    const at = textBox(outputSize(this.photo!.source, this.view.crop), item, this.view.crop);
+    return { x: at.x + at.width / 2, y: at.y + at.height / 2 };
+  }
+
+  /** El texto de arriba en ese punto, con un área mínima para el dedo. */
+  private textAt(event: PointerEvent): TextItem | null {
+    const canvas = this.canvas?.nativeElement;
+    if (!canvas || !this.photo) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const box = outputSize(this.photo.source, this.view.crop);
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    const hit = [...this.view.texts].reverse().find((item) => {
+      const at = textBox(box, item, this.view.crop);
+      const extraX = Math.max(0, 40 / bounds.width - at.width) / 2;
+      const extraY = Math.max(0, 40 / bounds.height - at.height) / 2;
+      return (
+        x >= at.x - extraX &&
+        x <= at.x + at.width + extraX &&
+        y >= at.y - extraY &&
+        y <= at.y + at.height + extraY
+      );
+    });
+    return hit ?? null;
   }
 
   /** «Cambiar» o «Ajustar», en la lista de lo aplicado: abre el mismo desplegable. */
@@ -597,8 +794,14 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   onPointerDown(event: PointerEvent): void {
     if (this.session.showOriginal || !this.photo || event.button > 0) return;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    const { offsetX, offsetY } = this.clamped(this.settings);
+    const hit = this.textAt(event);
+    this.selectText(hit?.id ?? null);
+    const center = hit ? this.textCenter(hit) : null;
+    const offset = this.clamped(this.settings);
+    const offsetX = center?.x ?? offset.offsetX;
+    const offsetY = center?.y ?? offset.offsetY;
     this.drag = {
+      text: hit?.id ?? null,
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -613,11 +816,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const canvas = this.canvas?.nativeElement;
     if (!drag || drag.pointerId !== event.pointerId || !canvas) return;
     const box = canvas.getBoundingClientRect();
-    this.move(
-      drag.offsetX + (event.clientX - drag.x) / box.width,
-      drag.offsetY + (event.clientY - drag.y) / box.height,
-      drag.tag,
-    );
+    const x = drag.offsetX + (event.clientX - drag.x) / box.width;
+    const y = drag.offsetY + (event.clientY - drag.y) / box.height;
+    if (drag.text) this.moveText(drag.text, x, y, drag.tag);
+    else this.move(x, y, drag.tag);
   }
 
   onPointerUp(): void {
@@ -632,8 +834,19 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       ArrowDown: [0, 0.02],
     };
     const step = steps[event.key];
+    const text = this.selectedText;
+    if (text && event.key === 'Delete') {
+      event.preventDefault();
+      this.removeText(text.id);
+      return;
+    }
     if (!step || !this.photo || this.session.showOriginal) return;
     event.preventDefault();
+    if (text) {
+      const center = this.textCenter(text);
+      this.moveText(text.id, center.x + step[0], center.y + step[1], 'text-keys');
+      return;
+    }
     const { offsetX, offsetY } = this.clamped(this.settings);
     this.move(offsetX + step[0], offsetY + step[1], 'keys');
   }
@@ -641,19 +854,24 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Esc con un desplegable abierto lo cierra solo a él, no el diálogo. */
   @HostListener('keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (!this.menu) return;
+    if (!this.menu && !this.selectedText) return;
     event.preventDefault();
     event.stopPropagation();
-    this.menu = null;
+    if (this.menu) this.menu = null;
+    else this.selectedId = null;
     this.cdr.markForCheck();
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
     if (!this.menu) return;
-    const wrap = { crop: this.cropWrap, background: this.bgWrap, enhance: this.enhanceWrap }[
-      this.menu
-    ];
+    const wrap = {
+      crop: this.cropWrap,
+      background: this.bgWrap,
+      enhance: this.enhanceWrap,
+      more: this.moreWrap,
+      templates: this.moreWrap,
+    }[this.menu];
     if (wrap?.nativeElement.contains(event.target as Node)) return;
     this.menu = null;
     this.cdr.markForCheck();

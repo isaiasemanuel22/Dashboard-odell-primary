@@ -1,6 +1,7 @@
 /** Abrir fotos, exportarlas y descargarlas. */
 import { CompositionLayers, composePhoto, outputSize, Size } from './photo-composition.util';
 import { PhotoSettings } from './photo-settings';
+import { loadTextFonts } from './photo-text.util';
 
 /** Los formatos de imagen que acepta el backend (`upload.validation.ts`). */
 export const ACCEPTED_IMAGES = '.jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp';
@@ -156,6 +157,7 @@ export async function exportPhoto(
   const qualities = finalFormat === 'png' ? [undefined] : [0.92, 0.85, 0.75, 0.65];
   let factor = 1;
   try {
+    if (layers.settings.texts.length) await loadTextFonts(layers.settings.texts);
     for (;;) {
       const canvas = createCanvas({
         width: size.width * factor,

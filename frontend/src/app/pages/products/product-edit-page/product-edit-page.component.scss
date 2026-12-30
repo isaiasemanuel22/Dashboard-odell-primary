@@ -53,3 +53,15 @@
     container-type: inline-size;
   }
 }
+
+/*
+ * Celular: con un texto elegido sobre la foto, la vista queda fija arriba. En
+ * la pantalla scrolea la ventana y no el cuerpo del formulario.
+ */
+@media (max-width: 768px) {
+  :host ::ng-deep .m-form-shell__body:has(.ed--writing) {
+    overflow: visible;
+    /* Debajo del encabezado fijo del formulario. */
+    --ed-sticky-top: 56px;
+  }
+}
