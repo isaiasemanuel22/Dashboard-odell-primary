@@ -37,7 +37,7 @@ export const BACKGROUND_COLORS = {
   gray: '#e2e8f0',
 } as const;
 
-export type BackgroundKind = keyof typeof BACKGROUND_COLORS | 'image';
+export type BackgroundKind = keyof typeof BACKGROUND_COLORS | 'preset' | 'image';
 export type LogoSize = 's' | 'm' | 'l';
 export type FrameKind = 'odell' | 'thin' | 'upload';
 
@@ -46,7 +46,15 @@ export const LOGO_SCALE: Record<LogoSize, number> = { s: 0.13, m: 0.19, l: 0.27 
 
 export interface PhotoSettings {
   removeBg: boolean;
-  background: { kind: BackgroundKind; image?: HTMLCanvasElement | ImageBitmap } | null;
+  background: {
+    kind: BackgroundKind;
+    /** Cuál de los fondos dibujados (`kind: 'preset'`). */
+    preset?: string;
+    image?: HTMLCanvasElement | ImageBitmap;
+    /** Nombre de la imagen y su clave en la galería (`kind: 'image'`). */
+    name?: string;
+    key?: string;
+  } | null;
   /** `position` 0–8 en una grilla 3×3 (8 = abajo a la derecha). */
   logo: { position: number; size: LogoSize; image?: HTMLCanvasElement } | null;
   frame: { kind: FrameKind; image?: ImageBitmap } | null;
@@ -78,6 +86,7 @@ export function sameSettings(a: PhotoSettings, b: PhotoSettings): boolean {
   return (
     a.removeBg === b.removeBg &&
     a.background?.kind === b.background?.kind &&
+    a.background?.preset === b.background?.preset &&
     a.background?.image === b.background?.image &&
     a.logo?.position === b.logo?.position &&
     a.logo?.size === b.logo?.size &&

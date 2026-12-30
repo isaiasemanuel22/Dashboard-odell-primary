@@ -16,19 +16,33 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { PhotoEditorSession } from './photo-editor.session';
+import { firstValueFrom } from 'rxjs';
+import { MediaUploadService } from '../core/services/media-upload.service';
+import {
+  PhotoBackground,
+  PhotoBackgroundsService,
+} from '../core/services/photo-backgrounds.service';
+import { FormDialogService } from '../modals/form-dialog.service';
+import { BackgroundMenuComponent } from './background-menu.component';
+import {
+  ReadyBackground,
+  backgroundName,
+  backgroundThumb,
+} from './photo-backgrounds';
 import { PhotoCorrectorComponent } from './photo-corrector.component';
 import { WorkerTapSelector } from './tap-select/worker-tap-selector';
 import { clampOffset, composePhoto, fitInside, outputSize } from './photo-composition.util';
 import {
   ACCEPTED_IMAGES,
+  backgroundFile,
   hasTransparency,
   loadBrandLogo,
   needsPng,
   openPhotoFile,
+  openPhotoUrl,
   trimTransparent,
 } from './photo-files.util';
 import {
-  BackgroundKind,
   CropId,
   DEFAULT_LOGO,
   DEFAULT_SETTINGS,
@@ -43,11 +57,26 @@ import {
 
 type UploadKind = 'background' | 'logo' | 'frame';
 
+/** Imagen cargada que todavía no quedó en la galería. */
+interface PendingSave {
+  readonly key: string;
+  readonly name: string;
+  readonly file: File;
+  /** Ya subida: reintentar no vuelve a subirla. */
+  url: string;
+}
+
+export const SAVE_BACKGROUND_ERROR = 'Se aplicó, pero no se pudo guardar en la galería';
+export const DELETE_BACKGROUND_MESSAGE =
+  'Se quita para todo el equipo. Las fotos ya guardadas no cambian';
+
+let localBackground = 0;
+
 /** Editor de una foto. El estado vive en la sesión, que la arma cada pantalla. */
 @Component({
   selector: 'db-photo-editor',
   standalone: true,
-  imports: [NgTemplateOutlet, PhotoCorrectorComponent],
+  imports: [NgTemplateOutlet, PhotoCorrectorComponent, BackgroundMenuComponent],
   templateUrl: './photo-editor.component.html',
   styleUrl: './photo-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +84,9 @@ type UploadKind = 'background' | 'logo' | 'frame';
 export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly selector = inject(WorkerTapSelector);
+  private readonly gallery = inject(PhotoBackgroundsService);
+  private readonly uploads = inject(MediaUploadService);
+  private readonly dialogs = inject(FormDialogService);
 
   @Input({ required: true }) session!: PhotoEditorSession;
   /** `form`: metido en un formulario, en una columna y con las acciones al pie. */
@@ -68,17 +100,17 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('canvas') private canvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('picker') private picker?: ElementRef<HTMLInputElement>;
   @ViewChild('cropWrap') private cropWrap?: ElementRef<HTMLElement>;
+  @ViewChild('bgWrap') private bgWrap?: ElementRef<HTMLElement>;
+  @ViewChild(BackgroundMenuComponent, { read: ElementRef })
+  set backgroundMenu(menu: ElementRef<HTMLElement> | undefined) {
+    // Recién abierto y ya dibujado: que se vea entero sobre el pie fijo.
+    if (menu) requestAnimationFrame(() => menu.nativeElement.scrollIntoView({ block: 'nearest' }));
+  }
 
   readonly accept = ACCEPTED_IMAGES;
   readonly sizes = PHOTO_SIZES;
   readonly minScale = MIN_SCALE;
   readonly maxScale = MAX_SCALE;
-  readonly backgrounds: { kind: BackgroundKind; label: string }[] = [
-    { kind: 'white', label: 'Blanco' },
-    { kind: 'sky', label: 'Celeste' },
-    { kind: 'gray', label: 'Gris' },
-    { kind: 'image', label: 'Subir imagen' },
-  ];
   readonly logoSizes: { size: LogoSize; label: string }[] = [
     { size: 's', label: 'Chico' },
     { size: 'm', label: 'Mediano' },
@@ -96,8 +128,18 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     'Abajo a la derecha',
   ];
 
-  menuOpen = false;
+  /** Desplegable abierto: nunca hay dos a la vez. */
+  menu: 'crop' | 'background' | null = null;
   uploadError = '';
+  /** Aviso mientras se abre un fondo de la galería. */
+  openingBackground = false;
+  failedSave: PendingSave | null = null;
+  savingBackground = false;
+  /** Clave del fondo aplicado → id en la galería, cuando no coinciden. */
+  private readonly savedKeys = new Map<string, string>();
+  private readonly opened = new Map<string, ImageBitmap>();
+  private picking = 0;
+  private destroyed = false;
   /** Foto en modo corrección. */
   private fixingId: string | null = null;
 
@@ -138,6 +180,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.selector.release();
     this.subscription?.unsubscribe();
     this.observer?.disconnect();
@@ -172,7 +215,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   startFixing(): void {
     if (!this.canFix) return;
     this.session.showOriginal = false;
-    this.menuOpen = false;
+    this.menu = null;
     this.fixingId = this.photo!.id;
     this.refresh();
   }
@@ -224,7 +267,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   toggleOriginal(): void {
     this.session.showOriginal = !this.session.showOriginal;
-    this.menuOpen = false;
+    this.menu = null;
     this.refresh();
   }
 
@@ -232,11 +275,140 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.session.update({ removeBg: !this.settings.removeBg });
   }
 
-  toggleBackground(): void {
-    if (this.settings.background) {
-      this.session.update({ background: null });
-    } else {
-      this.session.update({ background: { kind: 'white' }, removeBg: true });
+  toggleMenu(menu: 'crop' | 'background'): void {
+    this.menu = this.menu === menu ? null : menu;
+  }
+
+  /** «Cambiar», en la lista de lo aplicado: abre el mismo desplegable. */
+  openBackgroundMenu(event: Event): void {
+    event.stopPropagation();
+    this.menu = 'background';
+    this.cdr.markForCheck();
+  }
+
+  get backgroundName(): string {
+    const background = this.settings.background;
+    return background ? backgroundName(background) : '';
+  }
+
+  get backgroundThumb(): string {
+    const background = this.settings.background;
+    return background ? backgroundThumb(background) : '';
+  }
+
+  get currentSavedBackground(): string | null {
+    const key = this.settings.background?.key;
+    return key ? (this.savedKeys.get(key) ?? key) : null;
+  }
+
+  pickReadyBackground({ value }: ReadyBackground): void {
+    this.picking++;
+    this.openingBackground = false;
+    this.applyBackground(value);
+  }
+
+  /** La imagen se baja al elegirla; gana la última elegida. */
+  async pickSavedBackground(item: PhotoBackground): Promise<void> {
+    const turn = ++this.picking;
+    const session = this.session;
+    const target = session.activeId;
+    this.menu = null;
+    this.uploadError = '';
+    let image = this.opened.get(item.id);
+    if (!image) {
+      this.openingBackground = true;
+      this.refresh();
+      try {
+        image = await openPhotoUrl(item.url);
+      } catch {
+        if (turn !== this.picking) return;
+        this.openingBackground = false;
+        this.uploadError = 'No se pudo abrir ese fondo. Probá de nuevo.';
+        this.refresh();
+        return;
+      }
+      if (this.destroyed) {
+        image.close();
+        return;
+      }
+      session.own(image);
+      this.opened.set(item.id, image);
+    }
+    if (turn !== this.picking) return;
+    this.openingBackground = false;
+    if (session.activeId === target) {
+      this.applyBackground({ kind: 'image', image, name: item.name, key: item.id });
+    }
+    this.refresh();
+  }
+
+  clearBackground(): void {
+    this.picking++;
+    this.openingBackground = false;
+    this.menu = null;
+    this.session.update({ background: null });
+    this.refresh();
+  }
+
+  async deleteBackground(item: PhotoBackground): Promise<void> {
+    this.menu = null;
+    this.refresh();
+    const confirmed = await firstValueFrom(
+      this.dialogs.openConfirm({
+        title: 'Quitar de la galería',
+        message: DELETE_BACKGROUND_MESSAGE,
+        confirmLabel: 'Quitar',
+        cancelLabel: 'Cancelar',
+      }),
+    );
+    if (!confirmed) return;
+    try {
+      await firstValueFrom(this.gallery.delete(item.id));
+    } catch {
+      this.uploadError = 'No se pudo quitar el fondo de la galería. Probá de nuevo.';
+      this.refresh();
+    }
+  }
+
+  async retrySave(): Promise<void> {
+    const pending = this.failedSave;
+    if (pending) await this.saveBackground(pending);
+  }
+
+  private applyBackground(background: NonNullable<PhotoSettings['background']>): void {
+    this.menu = null;
+    this.session.update({ background, removeBg: true });
+    this.refresh();
+  }
+
+  private async saveBackground(pending: PendingSave): Promise<void> {
+    this.failedSave = null;
+    this.savingBackground = true;
+    this.refresh();
+    try {
+      pending.url ||= await firstValueFrom(this.uploads.uploadProductImage(pending.file));
+      const saved = await firstValueFrom(this.gallery.create(pending.name, pending.url));
+      this.savedKeys.set(pending.key, saved.id);
+    } catch {
+      this.failedSave = pending;
+    }
+    this.savingBackground = false;
+    this.refresh();
+  }
+
+  /** La imagen elegida se aplica ya; la galería se guarda aparte. */
+  private async loadBackground(file: File, image: ImageBitmap): Promise<void> {
+    const key = `local-${++localBackground}`;
+    const name = file.name.replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 60) || 'Fondo';
+    this.picking++;
+    this.session.own(image);
+    this.applyBackground({ kind: 'image', image, name, key });
+    try {
+      const upload = await backgroundFile(name, image);
+      await this.saveBackground({ key, name, file: upload, url: '' });
+    } catch (error) {
+      this.uploadError = (error as Error).message;
+      this.refresh();
     }
   }
 
@@ -246,11 +418,6 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   toggleFrame(): void {
     this.session.update({ frame: this.settings.frame ? null : { kind: 'odell' } });
-  }
-
-  pickBackground(kind: BackgroundKind): void {
-    if (kind === 'image') this.openPicker('background');
-    else this.session.update({ background: { kind } });
   }
 
   pickFrame(kind: FrameKind): void {
@@ -264,7 +431,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   pickCrop(crop: CropId): void {
-    this.menuOpen = false;
+    this.menu = null;
     this.session.update({ crop, offsetX: 0, offsetY: 0 });
     this.refresh();
   }
@@ -301,16 +468,16 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
         this.setLogo({ image });
         return;
       }
+      if (kind === 'background') {
+        await this.loadBackground(file, bitmap);
+        return;
+      }
       if (kind === 'frame' && !hasTransparency(bitmap)) {
         bitmap.close();
         throw new Error('El marco tiene que ser un PNG con transparencia.');
       }
       session.own(bitmap);
-      session.update(
-        kind === 'frame'
-          ? { frame: { kind: 'upload', image: bitmap } }
-          : { background: { kind: 'image', image: bitmap } },
-      );
+      session.update({ frame: { kind: 'upload', image: bitmap } });
     } catch (error) {
       this.uploadError = (error as Error).message;
       this.refresh();
@@ -361,21 +528,22 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.move(offsetX + step[0], offsetY + step[1], 'keys');
   }
 
-  /** Esc con el menú abierto cierra solo el menú, no el diálogo. */
+  /** Esc con un desplegable abierto lo cierra solo a él, no el diálogo. */
   @HostListener('keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (!this.menuOpen) return;
+    if (!this.menu) return;
     event.preventDefault();
     event.stopPropagation();
-    this.menuOpen = false;
+    this.menu = null;
     this.cdr.markForCheck();
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
-    if (!this.menuOpen) return;
-    if (this.cropWrap?.nativeElement.contains(event.target as Node)) return;
-    this.menuOpen = false;
+    if (!this.menu) return;
+    const wrap = this.menu === 'crop' ? this.cropWrap : this.bgWrap;
+    if (wrap?.nativeElement.contains(event.target as Node)) return;
+    this.menu = null;
     this.cdr.markForCheck();
   }
 

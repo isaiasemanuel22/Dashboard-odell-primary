@@ -3,13 +3,13 @@
  * mismas funciones: solo cambia el tamaño.
  */
 import {
-  BACKGROUND_COLORS,
   LOGO_SCALE,
   MAX_SIDE,
   PhotoSettings,
   photoSize,
   CropId,
 } from './photo-settings';
+import { paintBackground } from './photo-backgrounds';
 
 export interface Size {
   width: number;
@@ -132,23 +132,7 @@ export function composePhoto(
     ctx.fillRect(0, 0, width, height);
   }
 
-  const background = settings.background;
-  if (background) {
-    if (background.kind === 'image') {
-      if (background.image) {
-        const cover = photoRect(
-          box,
-          background.image,
-          { scale: 100, offsetX: 0, offsetY: 0 },
-          false,
-        );
-        ctx.drawImage(background.image, cover.x, cover.y, cover.width, cover.height);
-      }
-    } else {
-      ctx.fillStyle = BACKGROUND_COLORS[background.kind];
-      ctx.fillRect(0, 0, width, height);
-    }
-  }
+  if (settings.background) paintBackground(ctx, settings.background, width, height);
 
   const rect = photoRect(box, photo, settings, cutout);
   ctx.drawImage(photo, rect.x, rect.y, rect.width, rect.height);

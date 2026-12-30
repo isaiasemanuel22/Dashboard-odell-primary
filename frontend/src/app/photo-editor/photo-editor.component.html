@@ -45,10 +45,23 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l9-11 5 4-7 8H8z" /></svg>
       Borrar fondo
     </button>
-    <button type="button" class="ed-b" [class.on]="!!settings.background" [attr.aria-pressed]="!!settings.background" (click)="toggleBackground()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M16 8h.01" /></svg>
-      Agregar fondo
-    </button>
+    <div class="ed-drop" #bgWrap>
+      <button type="button" class="ed-b" [class.on]="!!settings.background" aria-haspopup="true" [attr.aria-expanded]="menu === 'background'" (click)="toggleMenu('background')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M16 8h.01" /></svg>
+        Agregar fondo ▾
+      </button>
+      @if (menu === 'background') {
+        <db-background-menu
+          [current]="settings.background"
+          [currentSaved]="currentSavedBackground"
+          (upload)="openPicker('background')"
+          (pickReady)="pickReadyBackground($event)"
+          (pickSaved)="pickSavedBackground($event)"
+          (deleteSaved)="deleteBackground($event)"
+          (clear)="clearBackground()"
+        />
+      }
+    </div>
     <button type="button" class="ed-b" [class.on]="!!settings.logo" [attr.aria-pressed]="!!settings.logo" (click)="toggleLogo()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
       Agregar logo
@@ -58,11 +71,11 @@
       Agregar marco
     </button>
     <div class="ed-drop" #cropWrap>
-      <button type="button" class="ed-b" [class.on]="settings.crop !== 'none'" aria-haspopup="true" [attr.aria-expanded]="menuOpen" (click)="menuOpen = !menuOpen">
+      <button type="button" class="ed-b" [class.on]="settings.crop !== 'none'" aria-haspopup="true" [attr.aria-expanded]="menu === 'crop'" (click)="toggleMenu('crop')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15" /></svg>
         Recortar para ▾
       </button>
-      @if (menuOpen) {
+      @if (menu === 'crop') {
         <div class="ed-menu" role="group" aria-label="Medidas para recortar">
           @for (size of sizes; track size.id) {
             <button type="button" class="ed-mi" [class.on]="settings.crop === size.id" [attr.aria-pressed]="settings.crop === size.id" (click)="pickCrop(size.id)">
@@ -83,6 +96,18 @@
   }
   @if (uploadError) {
     <p class="ed-error" role="alert">{{ uploadError }}</p>
+  }
+  @if (openingBackground) {
+    <p class="ed-status" role="status">Abriendo el fondo…</p>
+  }
+  @if (savingBackground) {
+    <p class="ed-status" role="status">Guardando en la galería…</p>
+  }
+  @if (failedSave) {
+    <div class="ed-grp">
+      <p class="ed-error" role="alert">Se aplicó, pero no se pudo guardar en la galería</p>
+      <button type="button" class="ed-b" (click)="retrySave()">Reintentar</button>
+    </div>
   }
 
   @if (fixing) {
@@ -137,18 +162,16 @@
           }
         </div>
       }
-      @if (settings.background; as background) {
+      @if (settings.background) {
         <div class="ed-row">
           <div class="ed-rh">
             <span>Fondo</span>
-            <button type="button" class="ed-b ed-ib" aria-label="Quitar el fondo agregado" (click)="toggleBackground()">✕</button>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar el fondo agregado" (click)="clearBackground()">✕</button>
           </div>
-          <div class="ed-grp" role="group" aria-label="Fondo">
-            @for (option of backgrounds; track option.kind) {
-              <button type="button" class="ed-b" [class.on]="background.kind === option.kind" [attr.aria-pressed]="background.kind === option.kind" (click)="pickBackground(option.kind)">
-                {{ option.label }}
-              </button>
-            }
+          <div class="ed-grp">
+            <img class="ed-thumb" [src]="backgroundThumb" alt="" width="56" height="56" />
+            <span class="ed-thumb-name">{{ backgroundName }}</span>
+            <button type="button" class="ed-b" (click)="openBackgroundMenu($event)">Cambiar</button>
           </div>
           @if (!settings.removeBg && photo?.bgStatus !== 'error') {
             <p class="ed-note">Para que se vea, prendé «Borrar fondo».</p>

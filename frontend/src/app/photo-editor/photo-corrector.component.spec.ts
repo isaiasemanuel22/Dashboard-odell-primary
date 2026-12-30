@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BackgroundRemover } from './background-remover';
 import {
@@ -100,7 +101,7 @@ describe('modo corrección', () => {
     await session.ensureCutout(photo);
     selector = new FakeSelector();
     TestBed.configureTestingModule({
-      providers: [{ provide: WorkerTapSelector, useValue: selector }],
+      providers: [provideHttpClient(), { provide: WorkerTapSelector, useValue: selector }],
     });
     fixture = TestBed.createComponent(PhotoEditorComponent);
     fixture.componentRef.setInput('session', session);

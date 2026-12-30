@@ -158,6 +158,21 @@
   }
 }
 
+.ed-thumb {
+  border: 1px solid $color-border-input;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.ed-thumb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: $font-control;
+}
+
 .ed-status,
 .ed-error,
 .ed-note {

@@ -41,6 +41,34 @@ export function createCanvas({ width, height }: Size): HTMLCanvasElement {
   return canvas;
 }
 
+/** Lado mayor de un fondo guardado en la galería. */
+export const BACKGROUND_MAX_SIDE = 2560;
+
+/** La imagen lista para subir a la galería: achicada y dentro del límite. */
+export async function backgroundFile(
+  name: string,
+  image: ImageBitmap,
+  maxBytes = MAX_UPLOAD_BYTES,
+): Promise<File> {
+  const png = hasTransparency(image);
+  const type = png ? 'image/png' : 'image/jpeg';
+  let factor = Math.min(1, BACKGROUND_MAX_SIDE / Math.max(image.width, image.height));
+  for (;;) {
+    const canvas = createCanvas({ width: image.width * factor, height: image.height * factor });
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of png ? [undefined] : [0.92, 0.85, 0.75]) {
+      const blob = await toBlob(canvas, type, quality);
+      if (blob.size <= maxBytes) {
+        return new File([blob], `${name}.${png ? 'png' : 'jpg'}`, { type });
+      }
+    }
+    if (Math.max(canvas.width, canvas.height) <= 64) {
+      throw new Error('No se pudo achicar la imagen lo suficiente.');
+    }
+    factor *= 0.85;
+  }
+}
+
 /** Recorta el borde transparente (para el logo). */
 export function trimTransparent(source: ImageBitmap): HTMLCanvasElement {
   const canvas = createCanvas(source);

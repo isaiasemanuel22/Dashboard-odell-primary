@@ -1,0 +1,68 @@
+<button type="button" class="ed-b bgm-upload" (click)="upload.emit()">Cargar una imagen</button>
+<h4>Galería</h4>
+
+<section aria-label="Tus fondos">
+  <h5>Tus fondos</h5>
+  @if (failed) {
+    <div class="bgm-error" role="alert">
+      <span>No se pudieron traer tus fondos.</span>
+      <button type="button" class="ed-b" (click)="$event.stopPropagation(); load()">Reintentar</button>
+    </div>
+  } @else if (!items) {
+    <p role="status">Cargando tus fondos…</p>
+  } @else if (!items.length) {
+    <p>Todavía no cargaste fondos</p>
+  }
+  @if (items?.length) {
+    <ul class="bgm-grid">
+      @for (item of items; track item.id) {
+        <li>
+          <button
+            type="button"
+            class="bgm-thumb"
+            [class.on]="currentSaved === item.id"
+            [attr.aria-label]="'Fondo ' + item.name"
+            [attr.aria-pressed]="currentSaved === item.id"
+            [title]="item.name"
+            (click)="pickSaved.emit(item)"
+          >
+            <img [src]="item.url" alt="" loading="lazy" />
+          </button>
+          <button
+            type="button"
+            class="bgm-delete"
+            [attr.aria-label]="'Quitar ' + item.name + ' de la galería'"
+            (click)="deleteSaved.emit(item)"
+          >
+            Quitar
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section aria-label="Fondos listos">
+  <h5>Fondos listos</h5>
+  <ul class="bgm-grid">
+    @for (item of ready; track item.id) {
+      <li>
+        <button
+          type="button"
+          class="bgm-thumb"
+          [class.on]="isCurrent(item)"
+          [attr.aria-label]="'Fondo ' + item.name"
+          [attr.aria-pressed]="isCurrent(item)"
+          [title]="item.name"
+          (click)="pickReady.emit(item)"
+        >
+          <img [src]="thumb(item)" alt="" />
+        </button>
+      </li>
+    }
+  </ul>
+</section>
+
+@if (current) {
+  <button type="button" class="ed-b" (click)="clear.emit()">Quitar el fondo</button>
+}
