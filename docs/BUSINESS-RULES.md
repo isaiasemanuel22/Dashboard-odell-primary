@@ -2770,6 +2770,17 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
   foto original y «Borrar» quita. «Seguir el borde» viene prendido y al recuperar
   no trae el fondo; apagado es un pincel común. Las correcciones son de cada
   foto: no se copian con «Aplicar lo mismo».
+- Herramientas gratis sumadas a pedido de Isaías el 2026-12-30, todas en el mismo
+  dispositivo:
+  - «Sombra»: producto apoyado o flotando, en tres intensidades.
+  - «Mejorar»: automático y suave, o brillo, contraste y color a mano. Vale para
+    los productos, no para el fondo, el logo ni el marco.
+  - «Texto»: hasta 6 por foto. «Plantillas»: seis fijas; nunca inventan precios ni
+    datos, dejan un marcador y avisan si quedó sin cambiar, sin bloquear.
+  - «Sumar otro producto»: hasta 4 más, del dispositivo, del mismo producto o del
+    catálogo. Se acomodan solos. «Aplicar lo mismo» no los copia.
+  - «Borrar un detalle»: manchas o cosas chicas; no sirve para texto sobre un
+    estampado. «Agrandar»: más grande y apenas más nítida; no recupera detalle.
 - Crear y editar un producto es una pantalla propia, no una ventana (pedido de
   Isaías el 2026-12-30); el editor se abre ahí mismo, debajo de las fotos.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.

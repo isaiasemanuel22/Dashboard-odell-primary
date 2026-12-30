@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-30 · Editor de fotos: lo gratis de Photoroom (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `65ffd6d`, `508c7b6`, `54e8772`, `dc7270b` · Solo frontend, sin cambio de esquema propio
+Hecho: Sombra, Mejorar, Texto, Plantillas, Sumar otro producto (con buscador del catálogo y acomodo automático), Borrar un detalle y Agrandar (§32). Todo corre en el dispositivo, sin servicios ni modelos nuevos.
+Decisiones: de Isaías, sumar todo lo que sea gratis. Supuesto: plantillas fijas; guardar plantillas propias queda para después. Lo que pide IA paga (escenas, luz realista, remera en modelo, borrar objetos grandes) no se hizo.
+Probado: 680 tests y build; en local, en el producto: combo con otro producto y plantilla, borrar el logo de un fondo liso, agrandar con recorte; plantillas también a 375 px. No se guardó ni subió ninguna foto.
+Pendiente: celular real, Safari, memoria con varias fotos grandes y guardado real. Borrar texto sobre un estampado queda mal. Combo pasado a Historia: «$ precio» parece tapar «Qué incluye». Posible mejora: completar «$ precio» con el del producto.
+
 ## 2026-12-30 · «Agregar fondo» con desplegable y galería (sin publicar)
 Rama: `feat/editor-en-producto` · Commits: `a2b0b6e` (backend), `26adcb8` (frontend) · **Con cambio de esquema** (tabla nueva `photo_backgrounds`)
 Hecho: desplegable con «Cargar una imagen» y galería: 11 fondos listos dibujados por código y los que carga el equipo, compartidos. Si no se puede guardar en la galería, el fondo queda aplicado y ofrece «Reintentar».
