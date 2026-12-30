@@ -10,6 +10,6 @@ import { ProductsService } from './products.service';
   imports: [PricingModule, SettingsModule, UploadModule],
   controllers: [ProductsController],
   providers: [ProductsService, ProductFilesCleanupService],
-  exports: [ProductsService],
+  exports: [ProductsService, ProductFilesCleanupService],
 })
 export class ProductsModule {}

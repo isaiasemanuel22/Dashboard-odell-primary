@@ -110,6 +110,14 @@ const PATH_RULES: PathRule[] = [
     },
   },
   {
+    matches: (path) => path.includes('/photo-backgrounds'),
+    meta: {
+      collections: ['photoBackgrounds'],
+      scopes: ['settings'],
+      entity: 'settings',
+    },
+  },
+  {
     matches: (path) => path.includes('/chats'),
     meta: {
       collections: ['chatConversations', 'chatMessages'],

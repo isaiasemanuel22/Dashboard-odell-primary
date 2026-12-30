@@ -11,6 +11,7 @@ import {
   GeneralSettings,
   Impreso,
   Order,
+  PhotoBackground,
   PrintJob,
   Product,
   Quote,
@@ -38,6 +39,7 @@ export class StoreService {
   impresos: Impreso[] = [];
   categories: Category[] = [];
   characteristics: Characteristic[] = [];
+  photoBackgrounds: PhotoBackground[] = [];
   products: Product[] = [];
   customers: Customer[] = [];
   orders: Order[] = [];
@@ -82,6 +84,7 @@ export class StoreService {
     this.impresos = state.impresos;
     this.categories = state.categories;
     this.characteristics = state.characteristics ?? [];
+    this.photoBackgrounds = state.photoBackgrounds ?? [];
     this.products = state.products;
     this.customers = state.customers;
     this.orders = state.orders;
@@ -109,6 +112,7 @@ export class StoreService {
       impresos: this.impresos,
       categories: this.categories,
       characteristics: this.characteristics,
+      photoBackgrounds: this.photoBackgrounds,
       products: this.products,
       customers: this.customers,
       orders: this.orders,

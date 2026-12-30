@@ -823,3 +823,13 @@ model AgentRun {
   @@index([createdAt])
   @@map("agent_runs")
 }
+
+/// Fondo cargado por el equipo para el editor de fotos (§32).
+model PhotoBackground {
+  id        String   @id @db.VarChar(64)
+  name      String   @db.VarChar(255)
+  url       String   @db.Text
+  createdAt DateTime @map("created_at")
+
+  @@map("photo_backgrounds")
+}
