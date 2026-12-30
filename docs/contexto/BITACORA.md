@@ -14,6 +14,11 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Publicadas la v84 y la v85
+Rama: `feat/menu-categorias` · Commits: `adf20ea` (v84), `080f5da` (v85) · Sin cambio de esquema
+Hecho: v84, editor de fotos y características heredadas; v85, menú de categorías con subcategorías al costado. OK de Isaías para cada una. La app responde y el menú está en los archivos publicados.
+Pendiente: mirar las dos en producción con sesión y en un celular real.
+
 ## 2026-12-29 · Menú de categorías con subcategorías al costado (sin publicar)
 Rama: `feat/menu-categorias` (sale de `main` en la v84) · Solo frontend, sin cambio de esquema
 Hecho: «Agregar categoría» del producto usa `db-cascade-select`: al señalar una principal con flechita abre el submenú al costado; en celular se despliega debajo. Mismas reglas (máximo 5, filtro por tipo). El submenú no se cierra al ir en diagonal («triángulo seguro» propio; el del CDK fallaba).
