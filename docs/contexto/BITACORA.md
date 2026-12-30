@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Menú de categorías con subcategorías al costado (sin publicar)
+Rama: `feat/menu-categorias` (sale de `main` en la v84) · Solo frontend, sin cambio de esquema
+Hecho: «Agregar categoría» del producto usa `db-cascade-select`: al señalar una principal con flechita abre el submenú al costado; en celular se despliega debajo. Mismas reglas (máximo 5, filtro por tipo). El submenú no se cierra al ir en diagonal («triángulo seguro» propio; el del CDK fallaba).
+Probado: 552 tests de frontend y build; en local a 1366 y 375 px, y la diagonal a 4 velocidades en Chrome.
+Pendiente: OK de Isaías para publicar; celular real. `categoryPicker` quedó sin uso en `product-form-state-manager.service.ts`.
+
 ## 2026-12-29 · El producto hereda las características del insumo (sin publicar)
 Rama: `feat/caracteristicas-heredadas` (sale de `feat/editor-fotos`) · Sin cambio de esquema (`allOptions` dentro del Json de `characteristics`)
 Hecho: herencia al elegir el insumo, «Traer del insumo» en productos viejos y «Terminadas» / «Para hacer» por opción (§31). Decisión de Isaías: los dos números, separados.

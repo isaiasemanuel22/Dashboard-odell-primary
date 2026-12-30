@@ -1,0 +1,160 @@
+@use '../../../shared/styles/variables' as *;
+@use '../../../shared/styles/mobile' as mobile;
+
+:host {
+  display: block;
+}
+
+// Mismo aspecto que un db-select sin borde.
+.db-cascade__trigger {
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.35rem 2.25rem 0.35rem 0.75rem;
+  border: 0;
+  border-radius: $radius-sm;
+  overflow: hidden;
+  color: $color-text;
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-position: right calc(0.75rem + 5px) center;
+
+  &:focus-visible {
+    outline: 2px solid $color-primary-dark;
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    color: $color-text-muted;
+    background-color: #f8fafc;
+    cursor: not-allowed;
+  }
+
+  @include mobile.mobile-only {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+.db-cascade__panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: min(22rem, calc(100vw - 16px));
+  max-height: min(20rem, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 2px 0;
+  padding: 4px;
+  border: 1px solid $color-border-input;
+  border-radius: 10px;
+  background: $color-surface;
+  box-shadow: 0 12px 32px rgb(15 42 58 / 16%);
+
+  &--inline {
+    max-width: calc(100vw - 16px);
+  }
+
+  &--sub {
+    min-width: 11rem;
+    margin: 0;
+  }
+}
+
+.db-cascade__item,
+.db-cascade__toggle {
+  flex: none;
+  border: 0;
+  border-radius: $radius-xs;
+  background: transparent;
+  color: $color-text;
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    background: $color-primary-bg;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-primary-dark;
+    outline-offset: -2px;
+  }
+}
+
+.db-cascade__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.65rem;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  &--muted {
+    color: $color-text-muted;
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    color: $color-text-muted;
+    cursor: not-allowed;
+  }
+}
+
+.db-cascade__arrow {
+  flex: none;
+  color: $color-text-label;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+// Celular: las hijas van debajo y la flechita es un botón aparte.
+.db-cascade__panel--inline .db-cascade__item,
+.db-cascade__toggle {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.db-cascade__row {
+  display: flex;
+  flex: none;
+  gap: 4px;
+
+  .db-cascade__item {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.db-cascade__toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: $color-text-label;
+  font-size: 1.35rem;
+
+  span {
+    display: inline-block;
+    transition: transform 0.15s ease;
+  }
+
+  &[aria-expanded='true'] span {
+    transform: rotate(90deg);
+  }
+}
+
+.db-cascade__item--child {
+  padding-left: 1.75rem;
+}

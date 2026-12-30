@@ -89,6 +89,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-07: borradas todas las ramas ya unidas (local y GitHub); quedan solo `main` y `feat/v6-mercadopago`.
 
 ## Pendientes
+- 2026-12-29: menú de categorías con subcategorías al costado en el producto, hecho y probado en local en `feat/menu-categorias` (sale de la v84). Sin publicar, solo frontend; falta el OK de Isaías.
 - 2026-12-29: Características publicado completo (v81 Ajustes e Insumos, v82 producto, pedido, presupuesto, mostrador y ferias, §31), con el arreglo del doble conteo de insumos y de stock entre líneas del mismo pedido. Falta: mirarlo en producción con sesión, el documento del presupuesto con talle y color, contar las remeras lisas y pasar las 16 a talle y tela (lo hace Isaías a mano).
 - 2026-12-29: editor de fotos (§32) hecho en `feat/editor-fotos`, sin publicar: falta probar «Guardar en un producto» con Firebase y un celular real, y el OK de Isaías.
 - 2026-12-29: características heredadas del insumo y stock «Terminadas» / «Para hacer» (§31), hechas y probadas en local en `feat/caracteristicas-heredadas`, que incluye el editor de fotos. Sin publicar, sin cambio de esquema; falta el OK de Isaías.

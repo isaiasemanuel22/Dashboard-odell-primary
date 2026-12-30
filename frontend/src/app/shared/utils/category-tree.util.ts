@@ -1,3 +1,4 @@
+import type { DbCascadeOption } from '../../components/dashboard-form/db-cascade-select/db-cascade-select.types';
 import { Category, Product, ProductType } from '../../core/models';
 
 /** Categorías en dos niveles: principal y subcategorías. */
@@ -55,6 +56,36 @@ export function flattenCategoryTree(categories: Category[]): CategoryEntry[] {
       label: `${category.name} › ${child.name}`,
     })),
   ]);
+}
+
+/**
+ * Árbol para el menú de «agregar categoría»: elegibles son las permitidas y
+ * todavía no elegidas. Una principal que no lo es, pero tiene alguna hija
+ * elegible, queda deshabilitada (solo abre el submenú).
+ */
+export function categoryCascadeOptions(
+  categories: Category[],
+  allowedIds: Set<string>,
+  selectedIds: Set<string>,
+): DbCascadeOption[] {
+  const eligible = ({ id }: Category): boolean =>
+    allowedIds.has(id) && !selectedIds.has(id);
+  const toOption = ({ id, name }: Category): DbCascadeOption => ({
+    value: id,
+    label: name,
+  });
+  return buildCategoryTree(categories).flatMap(({ category, children }) => {
+    const options = children.filter(eligible).map(toOption);
+    const self = eligible(category);
+    if (!options.length) return self ? [toOption(category)] : [];
+    return [
+      {
+        ...toOption(category),
+        ...(self ? {} : { disabled: true }),
+        children: options,
+      },
+    ];
+  });
 }
 
 /** La categoría y, si es principal, sus subcategorías. */

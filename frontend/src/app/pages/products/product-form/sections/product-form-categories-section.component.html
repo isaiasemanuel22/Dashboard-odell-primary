@@ -16,14 +16,12 @@
           }
         </div>
       }
-      <db-select
-        name="categoryPicker"
-        [(ngModel)]="categoryPicker"
-        [ngModelOptions]="{ standalone: true }"
+      <db-cascade-select
         placeholder="Agregar categoría..."
+        ariaLabel="Agregar categoría"
         [options]="unselectedCategoryOptions"
         [disabled]="!canAddCategory"
-        (ngModelChange)="onPickerChange($event)"
+        (picked)="onPickerChange($event)"
       />
     </div>
     <db-button

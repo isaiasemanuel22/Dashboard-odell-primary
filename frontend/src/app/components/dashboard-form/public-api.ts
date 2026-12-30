@@ -9,6 +9,8 @@ export { DbInputComponent } from './db-input/db-input.component';
 export { DbDurationComponent } from './db-duration/db-duration.component';
 export { DbSelectComponent } from './db-select/db-select.component';
 export type { DbSelectOption } from './db-select/db-select.types';
+export { DbCascadeSelectComponent } from './db-cascade-select/db-cascade-select.component';
+export type { DbCascadeOption } from './db-cascade-select/db-cascade-select.types';
 export { DbColorSelectComponent } from './db-color-select/db-color-select.component';
 export type { DbColorSelectOption } from './db-color-select/db-color-select.types';
 export { DbAutocompleteComponent } from './db-autocomplete/db-autocomplete.component';

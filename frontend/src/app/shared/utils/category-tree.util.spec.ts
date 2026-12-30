@@ -1,6 +1,7 @@
 import { Category, ProductType } from '../../core/models';
 import {
   buildCategoryTree,
+  categoryCascadeOptions,
   categoryFilterOptionsFor,
   expandCategoryIds,
   flattenCategoryTree,
@@ -75,6 +76,55 @@ describe('category-tree.util', () => {
         (o) => o.value,
       ),
     ).toEqual(['all', 'Deco', 'Cuadros']);
+  });
+
+  describe('categoryCascadeOptions', () => {
+    const all = new Set(categories.map((c) => c.id));
+    const options = (allowed = all, selected: string[] = []) =>
+      categoryCascadeOptions(categories, allowed, new Set(selected));
+
+    it('pone las hijas bajo su principal, en orden', () => {
+      expect(options()).toEqual([
+        {
+          value: 'Cocina',
+          label: 'Cocina',
+          children: [{ value: 'Mates', label: 'Mates' }],
+        },
+        {
+          value: 'Deco',
+          label: 'Deco',
+          children: [{ value: 'Cuadros', label: 'Cuadros' }],
+        },
+        { value: 'Huerfana', label: 'Huerfana' },
+      ]);
+    });
+
+    it('deshabilita la principal ya elegida con hijas libres', () => {
+      expect(options(all, ['Cocina'])[0].disabled).toBeTrue();
+      expect(options(all, ['Cocina'])[0].children?.length).toBe(1);
+    });
+
+    it('deshabilita la principal de otro tipo con hija del tipo', () => {
+      expect(options(new Set(['Cuadros']))).toEqual([
+        {
+          value: 'Deco',
+          label: 'Deco',
+          disabled: true,
+          children: [{ value: 'Cuadros', label: 'Cuadros' }],
+        },
+      ]);
+    });
+
+    it('sin hijas libres no lleva submenú, y sin nada libre no aparece', () => {
+      expect(options(all, ['Mates'])[0]).toEqual({
+        value: 'Cocina',
+        label: 'Cocina',
+      });
+      expect(options(all, ['Mates', 'Cocina']).map((o) => o.value)).toEqual([
+        'Deco',
+        'Huerfana',
+      ]);
+    });
   });
 
   it('como padre solo ofrece principales distintas de ella', () => {

@@ -21,19 +21,10 @@
   border-radius: 10px;
   background: #fff;
 
-  db-select {
+  db-cascade-select {
     flex: 1 1 8rem;
     min-width: 0;
   }
-}
-
-.category-field ::ng-deep select {
-  border: 0;
-  box-shadow: none;
-  background-color: transparent;
-  min-height: 2.1rem;
-  padding-top: 0.35rem;
-  padding-bottom: 0.35rem;
 }
 
 .selected-categories {

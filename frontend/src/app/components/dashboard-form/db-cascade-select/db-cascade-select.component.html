@@ -1,0 +1,119 @@
+<button
+  #button
+  type="button"
+  class="db-cascade__trigger"
+  [disabled]="disabled"
+  [attr.aria-label]="ariaLabel || null"
+  [cdkMenuTriggerFor]="rootMenu"
+  (cdkMenuOpened)="onOpened(button)"
+  (cdkMenuClosed)="onClosed()"
+>
+  {{ placeholder }}
+</button>
+
+<ng-template #rootMenu>
+  <div
+    cdkMenu
+    dbCascadeMenuAim
+    class="db-cascade__panel"
+    [class.db-cascade__panel--inline]="inline"
+    [style.min-width.px]="triggerWidth"
+    [style.width.px]="inline ? triggerWidth : null"
+    [attr.aria-label]="ariaLabel || placeholder"
+  >
+    @for (option of options; track option.value) {
+      @if (inline && option.children?.length) {
+        <div class="db-cascade__row" role="none">
+          @if (option.disabled) {
+            <button
+              type="button"
+              dbCascadeStayItem
+              class="db-cascade__item db-cascade__item--muted"
+              [attr.data-value]="option.value"
+              (cdkMenuItemTriggered)="toggle(option)"
+            >
+              {{ option.label }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              cdkMenuItem
+              class="db-cascade__item"
+              [attr.data-value]="option.value"
+              (cdkMenuItemTriggered)="pick(option)"
+            >
+              {{ option.label }}
+            </button>
+          }
+          <button
+            type="button"
+            dbCascadeStayItem
+            class="db-cascade__toggle"
+            [attr.aria-label]="'Subcategorías de ' + option.label"
+            [attr.aria-expanded]="expanded.has(option.value)"
+            (cdkMenuItemTriggered)="toggle(option)"
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+        @if (expanded.has(option.value)) {
+          @for (child of option.children; track child.value) {
+            <button
+              type="button"
+              cdkMenuItem
+              class="db-cascade__item db-cascade__item--child"
+              [attr.data-value]="child.value"
+              [cdkMenuItemDisabled]="!!child.disabled"
+              (cdkMenuItemTriggered)="pick(child)"
+            >
+              {{ child.label }}
+            </button>
+          }
+        }
+      } @else if (option.children?.length) {
+        <button
+          #sub="cdkMenuTriggerFor"
+          type="button"
+          cdkMenuItem
+          class="db-cascade__item db-cascade__item--parent"
+          [class.db-cascade__item--muted]="option.disabled"
+          [attr.data-value]="option.value"
+          [cdkMenuTriggerFor]="submenu"
+          [cdkMenuTriggerData]="{ option: option }"
+          (click)="onParentClick(option, sub)"
+        >
+          <span>{{ option.label }}</span>
+          <span class="db-cascade__arrow" aria-hidden="true">›</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          cdkMenuItem
+          class="db-cascade__item"
+          [attr.data-value]="option.value"
+          [cdkMenuItemDisabled]="!!option.disabled"
+          (cdkMenuItemTriggered)="pick(option)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    }
+  </div>
+</ng-template>
+
+<ng-template #submenu let-option="option">
+  <div cdkMenu class="db-cascade__panel db-cascade__panel--sub" [attr.aria-label]="option.label">
+    @for (child of option.children; track child.value) {
+      <button
+        type="button"
+        cdkMenuItem
+        class="db-cascade__item"
+        [attr.data-value]="child.value"
+        [cdkMenuItemDisabled]="!!child.disabled"
+        (cdkMenuItemTriggered)="pick(child)"
+      >
+        {{ child.label }}
+      </button>
+    }
+  </div>
+</ng-template>

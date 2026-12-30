@@ -9,18 +9,15 @@ import {
   Output,
   inject,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { Category, ProductType } from '../../../../core/models';
 import { CatalogFacade } from '../../../../store/catalog/catalog.facade';
 import { DbButtonComponent } from '../../../../components/db-button/db-button.component';
+import { DbCascadeSelectComponent } from '@dashboard-form';
+import type { DbCascadeOption } from '@dashboard-form';
 import {
-  DbSelectComponent,
-} from '@dashboard-form';
-import type { DbSelectOption } from '@dashboard-form';
-import {
+  categoryCascadeOptions,
   categoryParent,
-  flattenCategoryTree,
 } from '../../../../shared/utils/category-tree.util';
 import { FormDialogService } from '../../../../modals/public-api';
 
@@ -28,8 +25,7 @@ import { FormDialogService } from '../../../../modals/public-api';
   selector: 'app-product-form-categories-section',
   standalone: true,
   imports: [
-    FormsModule,
-    DbSelectComponent,
+    DbCascadeSelectComponent,
     DbButtonComponent,
   ],
   templateUrl: './product-form-categories-section.component.html',
@@ -46,7 +42,6 @@ export class ProductFormCategoriesSectionComponent implements OnInit, OnDestroy 
 
   categoriesList: Category[] = [];
   categoryIds: string[] = [];
-  categoryPicker = '';
   /** El formulario pide marcar en rojo lo que falta. */
   @Input() set showErrors(value: boolean) {
     this._showErrors = value;
@@ -70,7 +65,6 @@ export class ProductFormCategoriesSectionComponent implements OnInit, OnDestroy 
 
     this.currentProductType = type;
     this.filterCategoryIdsForType();
-    this.categoryPicker = '';
     this.cdr.markForCheck();
   }
 
@@ -114,14 +108,12 @@ export class ProductFormCategoriesSectionComponent implements OnInit, OnDestroy 
     );
   }
 
-  get unselectedCategoryOptions(): DbSelectOption[] {
-    const allowed = new Set(this.filteredCategoriesList.map((c) => c.id));
-    return flattenCategoryTree(this.categoriesList)
-      .filter(
-        ({ category }) =>
-          allowed.has(category.id) && !this.categoryIds.includes(category.id),
-      )
-      .map(({ category, label }) => ({ value: category.id, label }));
+  get unselectedCategoryOptions(): DbCascadeOption[] {
+    return categoryCascadeOptions(
+      this.categoriesList,
+      new Set(this.filteredCategoriesList.map((c) => c.id)),
+      new Set(this.categoryIds),
+    );
   }
 
   categoryLabel(category: Category): string {
@@ -151,12 +143,10 @@ export class ProductFormCategoriesSectionComponent implements OnInit, OnDestroy 
       this.categoryIds.length >= 5 ||
       !this.canAddCategory
     ) {
-      this.categoryPicker = '';
       return;
     }
 
     this.categoryIds = [...this.categoryIds, id];
-    this.categoryPicker = '';
     this.emitIfLoaded();
   }
 
