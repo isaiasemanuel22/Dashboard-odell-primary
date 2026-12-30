@@ -3,6 +3,7 @@ import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { LayoutComponent } from './layout/layout.component';
 import { unsavedDialogGuard } from './modals/unsaved-dialog-guard';
 import { settingsUnsavedChangesGuard } from './pages/settings/settings-unsaved-changes';
+import { productUnsavedGuard } from './pages/products/product-edit-page/product-unsaved.guard';
 
 export const routes: Routes = [
   {
@@ -161,6 +162,22 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/products/products.component').then(
                 (m) => m.ProductsComponent,
+              ),
+          },
+          {
+            path: 'nuevo',
+            canDeactivate: [productUnsavedGuard],
+            loadComponent: () =>
+              import('./pages/products/product-edit-page/product-edit-page.component').then(
+                (m) => m.ProductEditPageComponent,
+              ),
+          },
+          {
+            path: ':id/editar',
+            canDeactivate: [productUnsavedGuard],
+            loadComponent: () =>
+              import('./pages/products/product-edit-page/product-edit-page.component').then(
+                (m) => m.ProductEditPageComponent,
               ),
           },
           {

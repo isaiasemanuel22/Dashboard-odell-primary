@@ -64,6 +64,7 @@ export interface MobileListPersistenceHandle<T extends MobileListScrollState> {
  */
 export function injectMobileListPersistence<T extends MobileListScrollState>(
   key: string,
+  options: { desktop?: boolean } = {},
 ): MobileListPersistenceHandle<T> {
   const stateService = inject(MobileListStateService);
   const breakpoint = inject(BreakpointService);
@@ -80,9 +81,9 @@ export function injectMobileListPersistence<T extends MobileListScrollState>(
     cancelRestore = null;
   });
 
-  const persist = (options: { keepScroll?: boolean } = {}): void => {
-    if (!breakpoint.isMobile() || !getSnapshot) return;
-    const scrollY = options.keepScroll
+  const persist = ({ keepScroll }: { keepScroll?: boolean } = {}): void => {
+    if ((!breakpoint.isMobile() && !options.desktop) || !getSnapshot) return;
+    const scrollY = keepScroll
       ? (stateService.read<T>(key)?.scrollY ?? 0)
       : window.scrollY;
     stateService.save(key, { ...getSnapshot(), scrollY } as T);

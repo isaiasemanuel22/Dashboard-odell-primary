@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -62,6 +63,10 @@ import {
   apply3mfResultToProductForm,
   buildComboPresetFromPieces,
 } from './product-form-3mf-apply';
+import {
+  GCODE_READ_ONLY_HINT,
+  isGcodeFileName,
+} from '../../../shared/utils/gcode-file.util';
 import { ProductFormPreset } from './product-form.view-model';
 
 const FIELDS = 'app-product-form-production-fields';
@@ -72,6 +77,7 @@ type AccordionKey = 'datos' | 'piezas' | 'produccion' | 'media' | 'precio';
   selector: 'app-product-form',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     DbFormComponent,
     DbFormErrorComponent,
@@ -88,7 +94,11 @@ type AccordionKey = 'datos' | 'piezas' | 'produccion' | 'media' | 'precio';
   ],
   providers: [ProductFormFacade, ProductFormPricingService],
   templateUrl: './product-form.component.html',
-  styleUrls: ['./product-form.component.scss', './product-form.mobile.scss'],
+  styleUrls: [
+    './product-form.component.scss',
+    './product-form.mobile.scss',
+    './product-form.page.scss',
+  ],
 })
 export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   readonly facade = inject(ProductFormFacade);
@@ -117,12 +127,14 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     purge: false,
   };
   /** .3mf leído en esta sesión (aún no necesariamente persistido). */
-  private sessionHas3mf = false;
+  private session3mfFile: File | null = null;
   /** Último .3mf ya agregado a adjuntos (elegir otra placa del mismo archivo no lo duplica). */
   private attached3mfFile: File | null = null;
   private applying3mf = false;
 
   @Input() product: Product | null = null;
+  /** `page`: la pantalla propia, con la columna de precio pegada al borde. */
+  @Input() layout: 'dialog' | 'page' = 'dialog';
   /** Valores iniciales al crear (combo armado desde un .3mf con varias placas). */
   @Input() preset: ProductFormPreset | null = null;
   @Input() loading = false;
@@ -714,11 +726,24 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     return this.productType === ProductType.FDM && !this.facade.includesPieces;
   }
 
-  get show3mfFooterHint(): boolean {
-    if (!this.showFdm3mfImport) return false;
-    if (this.sessionHas3mf || this.existing3mfAttachment) return true;
+  /** Aviso del pie sobre el archivo de Bambu; vacío si no hay ninguno. */
+  get footer3mfHint(): string {
+    if (!this.showFdm3mfImport) return '';
     const attachments = this.facade.form.controls.attachments.value ?? [];
-    return attachments.some((item) => /\.3mf$/i.test(item.name || ''));
+    const read = this.session3mfFile;
+    // «Volver a leer» un .gcode.3mf guardado antes: ese sí está adjunto.
+    const notStored =
+      !!read &&
+      isGcodeFileName(read.name) &&
+      !attachments.some(
+        (item) => item.name === read.name && item.size === read.size,
+      );
+    if (notStored) return GCODE_READ_ONLY_HINT;
+    const attached =
+      !!read || attachments.some((item) => /\.3mf$/i.test(item.name || ''));
+    return attached
+      ? 'El archivo queda adjunto al producto para reimprimir'
+      : '';
   }
 
   /** Primer adjunto .3mf del producto (edición). */
@@ -749,10 +774,13 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       printHours: payload.result.printHours != null,
       purge: payload.purgeGrams != null && payload.purgeGrams > 0,
     };
-    this.sessionHas3mf = true;
+    this.session3mfFile = payload.file;
     this.applying3mf = false;
 
-    if (this.attached3mfFile !== payload.file) {
+    if (
+      !isGcodeFileName(payload.file.name) &&
+      this.attached3mfFile !== payload.file
+    ) {
       this.attached3mfFile = payload.file;
       this.mediaSection?.addAttachmentFiles([payload.file]);
     }
@@ -782,6 +810,9 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Carga el preset (combo de piezas) sobre el formulario vacío de «Nuevo producto». */
   private applyPreset(preset: ProductFormPreset): void {
+    // El combo todavía no se guardó: salir pregunta si descartar. Se marca antes
+    // de cargarlo para que el preset no pase a ser el punto de comparación.
+    this.userEdited = true;
     this.facade.patchBasicFields({
       ...this.facade.basicFieldsValue,
       type: preset.type,
@@ -796,8 +827,6 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     this.syncCategoryIds();
     this.syncComponentsValue();
     this.accPiezas = true;
-    // El combo todavía no se guardó: cerrarlo con la X pregunta si descartar.
-    this.userEdited = true;
   }
 
   private syncBasicFields(): void {

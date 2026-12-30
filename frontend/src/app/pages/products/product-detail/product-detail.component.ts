@@ -710,44 +710,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** True desde el clic en Editar hasta que se cierra el diálogo (evita diálogos apilados). */
-  editOpening = false;
-
   openEdit(): void {
-    if (!this.product || this.editOpening) return;
-    this.editOpening = true;
-    this.cdr.markForCheck();
-
-    this.productsService.getProduct(this.product.id).subscribe({
-      next: (fresh) => {
-        this.formDialogs
-          .openProduct(fresh)
-          .pipe(
-            finalize(() => {
-              this.editOpening = false;
-              this.cdr.markForCheck();
-            }),
-          )
-          .subscribe((updated) => {
-            if (!updated) return;
-            this.reloadCurrentProduct();
-          });
-      },
-      error: (err) => {
-        this.editOpening = false;
-        this.cdr.markForCheck();
-        this.formDialogs
-          .openConfirm({
-            title: 'No se pudo cargar',
-            message: extractApiErrorMessage(
-              err,
-              'No se pudo cargar el producto',
-            ),
-            confirmLabel: 'Entendido',
-            alertOnly: true,
-          })
-          .subscribe();
-      },
+    if (!this.product) return;
+    void this.router.navigate(['/productos', this.product.id, 'editar'], {
+      state: { returnTo: `/productos/${this.product.id}` },
     });
   }
 

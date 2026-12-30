@@ -50,7 +50,6 @@ import { PanelDialogDirective } from '../../layout/panel-dialog.directive';
 import { ProductMobileCardComponent } from '../../components/product-mobile-card/product-mobile-card.component';
 import { extractApiErrorMessage } from '../../shared/utils/api-error';
 import {
-  clearCreateQuery,
   shouldOpenCreateFromQuery,
 } from '../../shared/utils/create-from-query.util';
 import {
@@ -134,6 +133,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private readonly listPersistence =
     injectMobileListPersistence<ProductsMobileListState>(
       MOBILE_LIST_KEYS.products,
+      // También en escritorio: al volver de editar no se pierden los filtros.
+      { desktop: true },
     );
   private readonly layoutUi = inject(LayoutUiService);
   /** Solo admin borra productos (§22). */
@@ -257,8 +258,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
     );
 
     if (shouldOpenCreateFromQuery(this.route)) {
-      this.openCreateProduct();
-      clearCreateQuery(this.router);
+      // Reemplaza la entrada: «atrás» no vuelve a abrir el alta.
+      void this.router.navigate(['/productos/nuevo'], { replaceUrl: true });
     }
   }
 
@@ -706,42 +707,11 @@ export class ProductsComponent implements OnInit, OnDestroy {
   }
 
   openCreateProduct(): void {
-    this.formDialogs.openProduct().subscribe((saved) => {
-      if (saved) {
-        // La respuesta trae processCost/nonProcessPrice: la tarjeta muestra el
-        // margen del proceso enseguida, sin esperar la recarga.
-        this.catalog.upsertProduct(saved);
-        this.reloadProducts();
-        this.reloadMarginAlerts();
-      }
-    });
+    void this.router.navigate(['/productos/nuevo']);
   }
 
-  private editOpening = false;
-
   openEditProduct(product: Product): void {
-    if (this.editOpening) return;
-    this.editOpening = true;
-    this.productsService.getProduct(product.id).subscribe({
-      next: (fresh) => {
-        this.formDialogs
-          .openProduct(fresh)
-          .pipe(finalize(() => (this.editOpening = false)))
-          .subscribe((saved) => {
-            if (saved) {
-              this.catalog.upsertProduct(saved);
-              this.reloadProducts();
-              this.reloadMarginAlerts();
-            }
-          });
-      },
-      error: (err) => {
-        this.editOpening = false;
-        this.showNotice(
-          extractApiErrorMessage(err, 'No se pudo cargar el producto'),
-        );
-      },
-    });
+    void this.router.navigate(['/productos', product.id, 'editar']);
   }
 
   /** Id del producto que se está duplicando (guard contra clics repetidos). */

@@ -312,6 +312,11 @@
 
 /* Variante `form`: una columna, «Lo que se aplicó» debajo y acciones al pie. */
 .ed--form {
+  .ed-meta > .ed-grp,
+  .ed-actions > .ed-grp {
+    margin-left: auto;
+  }
+
   .ed-work {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -329,6 +334,33 @@
     > .ed-note {
       grid-column: 1 / -1;
     }
+  }
+}
+
+/* Los cinco ajustes en una fila en la pantalla de producto a 1440 px. */
+.ed--form > .ed-grp[role='group'] {
+  gap: 6px;
+
+  .ed-b {
+    padding: 0 8px;
+  }
+}
+
+.ed--form .ed-actions {
+  > div:first-child {
+    flex: 1 1 110px;
+  }
+
+  > .ed-grp {
+    justify-content: flex-end;
+  }
+}
+
+/* «Tamaño de la foto» en la misma línea que el control y «Centrar». */
+@container (min-width: 521px) {
+  .ed--form .ed-range {
+    flex-flow: row nowrap;
+    white-space: nowrap;
   }
 }
 

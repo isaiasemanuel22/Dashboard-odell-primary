@@ -1,0 +1,33 @@
+<header class="page-header product-page__header desktop-only">
+  <div>
+    <a routerLink="/productos" class="product-page__back">← Productos</a>
+    <h2>{{ title }}</h2>
+    <p>El precio se calcula solo a medida que cargás material y tiempos</p>
+  </div>
+</header>
+
+@if (loading) {
+  <p class="product-page__state" role="status">Cargando producto…</p>
+} @else if (loadError) {
+  <div class="product-page__state">
+    <p role="alert">{{ loadError }}</p>
+    @if (!notFound) {
+      <button type="button" (click)="load()">Reintentar</button>
+    }
+    <a routerLink="/productos">Volver a Productos</a>
+  </div>
+} @else {
+  <div class="product-page__card">
+    @for (current of [version]; track current) {
+      <app-product-editor
+        layout="page"
+        [product]="product"
+        [preset]="preset"
+        [confirmOnClose]="false"
+        (saved)="onSaved($event)"
+        (closed)="leave()"
+        (comboRequested)="openCombo($event)"
+      />
+    }
+  </div>
+}
