@@ -30,6 +30,9 @@ import {
   backgroundThumb,
 } from './photo-backgrounds';
 import { PhotoCorrectorComponent } from './photo-corrector.component';
+import { PhotoEraserComponent } from './photo-eraser.component';
+import { UpscaleMenuComponent } from './upscale-menu.component';
+import { UPSCALE_NOTE, UpscaleChoices, upscaleChoices, upscaledSize } from './photo-upscale.util';
 import { EnhanceChange, EnhanceMenuComponent } from './enhance-menu.component';
 import { TemplatesMenuComponent } from './templates-menu.component';
 import { TextEdit, TextRowComponent } from './text-row.component';
@@ -37,13 +40,10 @@ import { PhotoTemplate, templatePatch } from './photo-templates';
 import { PartChoice, PartsMenuComponent } from './parts-menu.component';
 import { PartRowComponent, PartView } from './part-row.component';
 import {
-  WHOLE,
   imageRect,
-  placeBeside,
   productRect,
   restack,
   stackOf,
-  visibleBounds,
 } from './photo-products.util';
 import { loadTextFonts, textBox } from './photo-text.util';
 import { WorkerTapSelector } from './tap-select/worker-tap-selector';
@@ -112,6 +112,8 @@ export const DELETE_BACKGROUND_MESSAGE =
 
 let localBackground = 0;
 
+const withoutExtension = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, '');
+
 /** Editor de una foto. El estado vive en la sesión, que la arma cada pantalla. */
 @Component({
   selector: 'db-photo-editor',
@@ -119,6 +121,8 @@ let localBackground = 0;
   imports: [
     NgTemplateOutlet,
     PhotoCorrectorComponent,
+    PhotoEraserComponent,
+    UpscaleMenuComponent,
     BackgroundMenuComponent,
     EnhanceMenuComponent,
     TemplatesMenuComponent,
@@ -172,6 +176,11 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.place(menu);
   }
 
+  @ViewChild(UpscaleMenuComponent, { read: ElementRef })
+  set upscaleMenu(menu: ElementRef<HTMLElement> | undefined) {
+    this.place(menu);
+  }
+
   private place(menu: ElementRef<HTMLElement> | undefined): void {
     if (!menu) return;
     // Si no entra hacia la derecha del botón, se abre hacia la izquierda.
@@ -215,7 +224,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   /** Desplegable abierto: nunca hay dos a la vez. */
-  menu: 'crop' | 'background' | 'enhance' | 'more' | 'templates' | 'parts' | null = null;
+  menu: 'crop' | 'background' | 'enhance' | 'more' | 'templates' | 'parts' | 'upscale' | null = null;
+  readonly upscaleNote = UPSCALE_NOTE;
+  /** «Borrar un detalle» abierto. */
+  private erasingId: string | null = null;
   readonly maxExtras = MAX_EXTRAS;
   choices: readonly PartChoice[] = [];
   openingPart = false;
@@ -312,6 +324,47 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.settings.removeBg && this.photo?.bgStatus === 'done';
   }
 
+  get erasing(): boolean {
+    return !!this.erasingId && this.photo?.id === this.erasingId;
+  }
+
+  startErasing(): void {
+    if (!this.photo) return;
+    this.stopFixing();
+    this.session.showOriginal = false;
+    this.menu = null;
+    this.selectedId = null;
+    this.erasingId = this.photo.id;
+    this.refresh();
+  }
+
+  stopErasing(): void {
+    this.erasingId = null;
+    this.refresh();
+  }
+
+  removeDetails(): void {
+    this.session.resetDetails();
+  }
+
+  get upscaleOptions(): UpscaleChoices {
+    const photo = this.photo!;
+    const settings = this.settings;
+    const cut = settings.removeBg && !!this.session.cutoutResult(photo);
+    return upscaleChoices(photo.source, settings, cut);
+  }
+
+  setUpscale(upscale: PhotoSettings['upscale']): void {
+    this.menu = null;
+    this.session.update({ upscale });
+  }
+
+  openUpscale(event: Event): void {
+    event.stopPropagation();
+    this.menu = 'upscale';
+    this.cdr.markForCheck();
+  }
+
   get fixing(): boolean {
     if (!this.fixingId || !this.photo) return false;
     if (this.fixingId === this.photo.id) return this.canFix;
@@ -322,6 +375,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Sin `part` se corrige la foto; con él, ese producto sumado. */
   startFixing(part: string | null = null): void {
     if (!part && !this.canFix) return;
+    this.erasingId = null;
     this.session.showOriginal = false;
     this.menu = null;
     this.fixingId = part ?? this.photo!.id;
@@ -353,6 +407,8 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       !s.enhance &&
       !s.texts.length &&
       !s.extras.length &&
+      s.upscale === 1 &&
+      !this.photo?.details.length &&
       s.crop === 'none'
     );
   }
@@ -374,8 +430,9 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   get sizeText(): string {
     const photo = this.photo;
     if (!photo) return '';
-    const { width, height } = outputSize(photo.source, this.view.crop);
-    const original = this.view.crop === 'none' ? ', medida original' : '';
+    const { width, height } = upscaledSize(photo.source, this.view);
+    const grown = width > outputSize(photo.source, this.view.crop).width;
+    const original = this.view.crop === 'none' ? (grown ? ', agrandada' : ', medida original') : '';
     return `${width} × ${height} px${original}`;
   }
 
@@ -385,6 +442,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   toggleOriginal(): void {
+    this.erasingId = null;
     this.session.showOriginal = !this.session.showOriginal;
     this.menu = null;
     this.refresh();
@@ -395,7 +453,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   toggleMenu(menu: 'crop' | 'background' | 'enhance' | 'more'): void {
-    const inside = this.menu === 'templates' || this.menu === 'parts';
+    const inside = ['templates', 'parts', 'upscale'].includes(this.menu ?? '');
     const open = this.menu === menu || (menu === 'more' && inside);
     this.menu = open ? null : menu;
   }
@@ -441,7 +499,11 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
         cutout.height = done.height;
         cutout.getContext('2d')!.drawImage(done, 0, 0);
       }
-      return { name: other.name, bitmap: await createImageBitmap(other.source), cutout };
+      return {
+        name: withoutExtension(other.name),
+        bitmap: await createImageBitmap(other.source),
+        cutout,
+      };
     });
   }
 
@@ -477,6 +539,10 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   resizePart(id: string, size: number): void {
     this.changePart(id, { size }, `part-size-${id}-${this.typing}`);
+  }
+
+  arrange(): void {
+    this.session.arrange();
   }
 
   movePart(id: string, step: 1 | -1): void {
@@ -522,36 +588,13 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private addPart(name: string, bitmap: ImageBitmap, cutout: HTMLCanvasElement | null): void {
-    const settings = this.settings;
-    if (settings.extras.length >= MAX_EXTRAS) {
+    if (this.settings.extras.length >= MAX_EXTRAS) {
       bitmap.close();
       return;
     }
-    const part = this.session.addPart(name.replace(/\.[a-z0-9]{2,5}$/i, ''), bitmap, cutout);
-    const box = outputSize(this.photo!.source, settings.crop);
-    const done = this.session.cutoutResult(part);
-    const place = placeBeside(
-      box,
-      this.mainRect(box),
-      done ? visibleBounds(done) : WHOLE,
-      bitmap,
-      settings.extras.length,
-    );
-    this.session.update({ extras: [...settings.extras, { id: part.id, keepBg: false, ...place }] });
+    const part = this.session.addPart(name, bitmap, cutout);
+    this.session.addProduct(part);
     this.selectedId = part.id;
-  }
-
-  /** Lo que se ve del producto principal, en píxeles de la caja. */
-  private mainRect(box: { width: number; height: number }): Rect {
-    const layers = this.session.layers(this.photo!, null, true);
-    const rect = photoRect(box, layers.photo, layers.settings, layers.cutout);
-    const bounds = layers.cutout ? visibleBounds(layers.photo) : WHOLE;
-    return {
-      x: rect.x + bounds.x * rect.width,
-      y: rect.y + bounds.y * rect.height,
-      width: bounds.width * rect.width,
-      height: bounds.height * rect.height,
-    };
   }
 
   private thumbOf(id: string, image: ImageBitmap | HTMLCanvasElement, revision: number): string {
@@ -572,7 +615,8 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const extras = this.settings.extras.map((item) =>
       item.id === id ? { ...item, ...patch } : item,
     );
-    this.session.update({ extras }, tag);
+    const moved = patch.x !== undefined || patch.size !== undefined;
+    this.session.update({ extras, ...(moved ? { manual: true } : {}) }, tag);
   }
 
   private movePartTo(id: string, x: number, y: number, tag: string): void {
@@ -597,6 +641,24 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     return photo ? this.session.cutoutResult(photo) : null;
   }
 
+  /** Con productos sumados, la miniatura los muestra ya acomodados. */
+  get templateRender(): ((template: PhotoTemplate) => string) | null {
+    if (!this.settings.extras.length || this.photo?.bgStatus !== 'done') return null;
+    return (template) => {
+      const layers = this.session.previewLayers(
+        templatePatch(template, this.settings),
+        this.logo,
+      );
+      const full = outputSize(this.photo!.source, layers.settings.crop);
+      const factor = 240 / Math.max(full.width, full.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(full.width * factor);
+      canvas.height = Math.round(full.height * factor);
+      composePhoto(canvas.getContext('2d')!, canvas, layers);
+      return canvas.toDataURL('image/png');
+    };
+  }
+
   /** Un solo paso de deshacer; lo escrito se confirma antes de reemplazarlo. */
   async applyTemplate(template: PhotoTemplate): Promise<void> {
     this.menu = null;
@@ -617,7 +679,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       if (!confirmed || this.destroyed) return;
     }
     this.selectedId = null;
-    this.session.update(templatePatch(template, this.settings));
+    this.session.applyTemplate(templatePatch(template, this.settings));
     this.refresh();
   }
 
@@ -660,7 +722,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get rowEditing(): boolean {
-    return this.pinned && !this.fixing && !!(this.selectedText || this.selectedPart);
+    return this.pinned && !this.fixing && !this.erasing && !!(this.selectedText || this.selectedPart);
   }
 
   /** Se entró a una fila de texto o de producto. */
@@ -995,16 +1057,16 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   pickCrop(crop: CropId): void {
     this.menu = null;
-    this.session.update({ crop, offsetX: 0, offsetY: 0 });
+    this.session.setCrop(crop);
     this.refresh();
   }
 
   setScale(value: string): void {
-    this.session.update({ scale: Number(value) }, 'scale');
+    this.session.update({ scale: Number(value), manual: true }, 'scale');
   }
 
   center(): void {
-    this.session.update({ scale: 100, offsetX: 0, offsetY: 0 });
+    this.session.update({ scale: 100, offsetX: 0, offsetY: 0, manual: true });
   }
 
   openPicker(kind: UploadKind): void {
@@ -1032,7 +1094,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       if (kind === 'part') {
-        const name = file.name;
+        const name = withoutExtension(file.name);
         await this.openPart(async () => ({ name, bitmap, cutout: null }));
         return;
       }
@@ -1143,6 +1205,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       more: this.moreWrap,
       templates: this.moreWrap,
       parts: this.moreWrap,
+      upscale: this.moreWrap,
     }[this.menu];
     if (wrap?.nativeElement.contains(event.target as Node)) return;
     this.menu = null;
@@ -1207,7 +1270,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     const area = this.area?.nativeElement;
     const canvas = this.canvas?.nativeElement;
     const photo = this.photo;
-    if (!area || !canvas || !photo || this.fixing) return;
+    if (!area || !canvas || !photo || this.fixing || this.erasing) return;
     const view = this.view;
     const layers = this.session.showOriginal
       ? { photo: photo.source, cutout: false, settings: view, logo: null }
@@ -1237,7 +1300,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private move(offsetX: number, offsetY: number, tag: string): void {
     const next = this.clamped({ ...this.settings, offsetX, offsetY });
-    this.session.update(next, tag);
+    this.session.update({ ...next, manual: true }, tag);
   }
 
   /** Recién abierto y ya dibujado: que se vea entero sobre el pie fijo. */

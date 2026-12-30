@@ -151,7 +151,7 @@ export class ToolsComponent implements SettingsUnsavedChanges {
 
   private async render(photo: EditorPhoto, maxBytes?: number): Promise<File> {
     await this.session.ensureReady(photo);
-    const layers = this.session.layers(photo, await loadBrandLogo());
+    const layers = await this.session.exportLayers(photo, await loadBrandLogo());
     const result = await exportPhoto(layers, this.session.format, maxBytes);
     return exportFile(photo.name, result);
   }

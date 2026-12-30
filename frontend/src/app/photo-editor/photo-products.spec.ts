@@ -230,6 +230,7 @@ describe('productos sumados en la sesión y el editor', () => {
           bubbles: true,
         }),
       );
+    const { offsetX } = photo.settings;
     // Fuera de lo visible del sumado manda el principal.
     pointer('pointerdown', 0.02, 0.02);
     pointer('pointerup', 0.02, 0.02);
@@ -241,7 +242,7 @@ describe('productos sumados en la sesión y el editor', () => {
     pointer('pointermove', part.x - 0.2, part.y - 0.1);
     pointer('pointerup', part.x - 0.2, part.y - 0.1);
     expect(photo.settings.extras[0].x).toBeCloseTo(part.x - 0.2, 2);
-    expect(photo.settings.offsetX).toBe(0);
+    expect(photo.settings.offsetX).toBe(offsetX);
 
     host.querySelector<HTMLInputElement>('db-part-row input')!.focus();
     expect(fixture.componentInstance.rowEditing).toBeTrue();

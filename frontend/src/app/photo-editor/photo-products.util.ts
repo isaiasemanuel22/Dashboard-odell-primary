@@ -4,6 +4,7 @@
  */
 import type { Drawable, Rect, Size } from './photo-composition.util';
 import { createCanvas } from './photo-files.util';
+import { findParts } from './photo-shadow.util';
 import type { ExtraItem, PhotoSettings } from './photo-settings';
 
 /** Dónde está lo visible dentro de una imagen, en fracciones. */
@@ -23,20 +24,13 @@ export function visibleBounds(image: Drawable): Bounds {
   const ctx = sample.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(image, 0, 0, width, height);
   const { data } = ctx.getImageData(0, 0, width, height);
-  let left = width;
-  let right = -1;
-  let top = height;
-  let bottom = -1;
-  for (let i = 3; i < data.length; i += 4) {
-    if (data[i] < 128) continue;
-    const x = ((i - 3) / 4) % width;
-    const y = Math.floor((i - 3) / 4 / width);
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
-  }
-  if (right < 0) return WHOLE;
+  // Sin las motas que deja el recorte: agrandarían el recuadro.
+  const { parts } = findParts(data, width, height);
+  if (!parts.length) return WHOLE;
+  const left = Math.min(...parts.map((part) => part.left));
+  const right = Math.max(...parts.map((part) => part.right));
+  const top = Math.min(...parts.map((part) => part.top));
+  const bottom = Math.max(...parts.map((part) => part.bottom));
   return {
     x: left / width,
     y: top / height,
@@ -70,6 +64,124 @@ export function imageRect(visible: Rect, bounds: Bounds): Rect {
   const width = visible.width / bounds.width;
   const height = visible.height / bounds.height;
   return { x: visible.x - bounds.x * width, y: visible.y - bounds.y * height, width, height };
+}
+
+/** Aire a los costados, piso de apoyo y alto máximo al acomodar. */
+const SIDE_MARGIN = 0.05;
+const BASELINE = 0.9;
+const MAX_HEIGHT = 0.72;
+const GAP = 0.025;
+const OVERLAP = 0.06;
+
+/** Franja libre de la caja, en fracciones del alto (entre los textos). */
+export interface FreeBand {
+  top: number;
+  bottom: number;
+}
+
+export function freeBand(texts: readonly Rect[]): FreeBand {
+  let top = 1 - BASELINE;
+  let bottom = BASELINE;
+  for (const text of texts) {
+    if (text.y + text.height / 2 < 0.5) top = Math.max(top, text.y + text.height + 0.02);
+    else bottom = Math.min(bottom, text.y - 0.02);
+  }
+  return { top, bottom: Math.max(top + 0.2, bottom) };
+}
+
+/** Tamaño parejo: la misma superficie para todos (los muy finos, con tope). */
+function unit(aspect: number): { width: number; height: number } {
+  const height = 1 / Math.sqrt(Math.max(0.45, aspect));
+  return { width: height * aspect, height };
+}
+
+/**
+ * Todos en fila, apoyados en la misma línea y centrados. `aspects` (ancho/alto de
+ * lo visible) va de izquierda a derecha.
+ */
+export function arrangeRow(box: Size, aspects: readonly number[], band: FreeBand): Rect[] {
+  const units = aspects.map(unit);
+  const available = box.width * (1 - SIDE_MARGIN * 2);
+  const total = units.reduce((sum, item) => sum + item.width, 0);
+  const narrow = Math.min(...units.map((item) => item.width));
+  const joints = units.length - 1;
+  const tallest =
+    Math.min(box.height * MAX_HEIGHT, (band.bottom - band.top) * box.height) /
+    Math.max(...units.map((item) => item.height));
+  let height = Math.min(tallest, (available - box.width * GAP * joints) / total);
+  let gap = box.width * GAP;
+  if (height < tallest) {
+    // No entran sueltos: se permite una superposición leve.
+    height = Math.min(tallest, available / (total - OVERLAP * narrow * joints));
+    gap = -OVERLAP * narrow * height;
+  }
+  let x = (box.width - (total * height + gap * joints)) / 2;
+  // Con productos chicos la línea de apoyo sube: no quedan pegados al piso.
+  const floor = Math.min(
+    band.bottom * box.height,
+    ((band.top + band.bottom) / 2) * box.height +
+      0.65 * height * Math.max(...units.map((item) => item.height)),
+  );
+  return units.map((item) => {
+    const rect = {
+      x,
+      y: floor - item.height * height,
+      width: item.width * height,
+      height: item.height * height,
+    };
+    x += rect.width + gap;
+    return rect;
+  });
+}
+
+/** Donde menos tape a los demás, apoyado en la línea y de tamaño parecido. */
+export function freeSpot(
+  box: Size,
+  aspect: number,
+  others: readonly Rect[],
+  band: FreeBand,
+): Rect {
+  const item = unit(aspect);
+  const usual =
+    others.reduce((sum, other) => sum + Math.max(other.width, other.height), 0) /
+      Math.max(1, others.length) || box.height * 0.4;
+  const covered = (a: Rect) =>
+    others.reduce(
+      (sum, b) =>
+        sum +
+        Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+          Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)),
+      0,
+    ) /
+    (a.width * a.height);
+  let best: { rect: Rect; cost: number } | null = null;
+  for (const shrink of [1, 0.8, 0.62, 0.48]) {
+    const longest = Math.min(usual * shrink, box.width * 0.6, (band.bottom - band.top) * box.height);
+    const factor = longest / Math.max(item.width, item.height);
+    const width = item.width * factor;
+    const height = item.height * factor;
+    const left = box.width * SIDE_MARGIN;
+    const room = box.width - left * 2 - width;
+    const floor = band.bottom * box.height - height;
+    const ceiling = band.top * box.height;
+    for (let i = 0; i <= 20; i++) {
+      for (const [row, y] of [floor, (floor + ceiling) / 2, ceiling].entries()) {
+        const rect = { x: left + (room * i) / 20, y, width, height };
+        const cost = covered(rect) + (1 - shrink) * 0.3 + row * 0.08;
+        if (!best || cost < best.cost) best = { rect, cost };
+      }
+    }
+  }
+  return best!.rect;
+}
+
+/** De un rectángulo visible a la posición de un producto sumado. */
+export function itemAt(box: Size, rect: Rect): Pick<ExtraItem, 'x' | 'y' | 'size'> {
+  return {
+    x: (rect.x + rect.width / 2) / box.width,
+    y: (rect.y + rect.height / 2) / box.height,
+    size: Math.max(rect.width, rect.height) / Math.min(box.width, box.height),
+  };
 }
 
 /**

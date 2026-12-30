@@ -8,7 +8,7 @@
       <button
         type="button"
         class="ed-b"
-        [hidden]="fixing"
+        [hidden]="fixing || erasing"
         [class.on]="session.showOriginal"
         [attr.aria-pressed]="session.showOriginal"
         (click)="toggleOriginal()"
@@ -32,7 +32,7 @@
     <p class="ed-note ed-note--end">Sin fondo se descarga en PNG</p>
   }
 
-  <div class="ed-grp" role="group" aria-label="Ajustes de la foto" [hidden]="fixing">
+  <div class="ed-grp" role="group" aria-label="Ajustes de la foto" [hidden]="fixing || erasing">
     <button
       type="button"
       class="ed-b"
@@ -117,8 +117,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6" /></svg>
       Texto
     </button>
-    <div class="ed-drop" #moreWrap [class.ed-drop--open]="menu === 'templates' || menu === 'parts'">
-      <button type="button" class="ed-b" data-action="more" aria-haspopup="true" [attr.aria-expanded]="menu === 'more' || menu === 'templates' || menu === 'parts'" (click)="toggleMenu('more')">
+    <div class="ed-drop" #moreWrap [class.ed-drop--open]="menu === 'templates' || menu === 'parts' || menu === 'upscale'">
+      <button type="button" class="ed-b" data-action="more" aria-haspopup="true" [attr.aria-expanded]="menu === 'more' || menu === 'templates' || menu === 'parts' || menu === 'upscale'" (click)="toggleMenu('more')">
         Más ▾
       </button>
       @if (menu === 'more') {
@@ -131,10 +131,21 @@
             Sumar otro producto
             <span>{{ settings.extras.length >= maxExtras ? 'Ya sumaste ' + maxExtras : 'Varios productos en la misma foto' }}</span>
           </button>
+          <button type="button" class="ed-mi" data-action="erase" (click)="startErasing()">
+            Borrar un detalle
+            <span>Manchas, motas, cables o rayones</span>
+          </button>
+          <button type="button" class="ed-mi" data-action="upscale" (click)="openUpscale($event)">
+            Agrandar
+            <span>Más grande y un poco más nítida</span>
+          </button>
         </div>
       }
+      @if (menu === 'upscale') {
+        <db-upscale-menu [choices]="upscaleOptions" [current]="settings.upscale" (pick)="setUpscale($event)" />
+      }
       @if (menu === 'templates') {
-        <db-templates-menu [cutout]="cutoutNow" [settings]="settings" [logo]="logo" (pick)="applyTemplate($event)" />
+        <db-templates-menu [cutout]="cutoutNow" [settings]="settings" [logo]="logo" [render]="templateRender" (pick)="applyTemplate($event)" />
       }
       @if (menu === 'parts') {
         <db-parts-menu
@@ -176,7 +187,11 @@
     <db-photo-corrector [session]="session" (done)="stopFixing()" />
   }
 
-  <div class="ed-work" [hidden]="fixing">
+  @if (erasing) {
+    <db-photo-eraser [session]="session" (done)="stopErasing()" />
+  }
+
+  <div class="ed-work" [hidden]="fixing || erasing">
     <div class="ed-main">
       <div class="ed-area" #area>
         <div
@@ -246,8 +261,33 @@
           (remove)="removePart(part.id)"
         />
       }
+      @if (settings.extras.length) {
+        <button type="button" class="ed-b" data-action="arrange" (click)="arrange()">Acomodar</button>
+      }
       @if (session.applyAll && settings.extras.length) {
         <p class="ed-note">Los productos sumados quedan solo en esta foto.</p>
+      }
+      @if (photo?.details?.length) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Detalles borrados</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar los detalles borrados" (click)="removeDetails()">✕</button>
+          </div>
+          <div class="ed-crop">{{ photo!.details.length }}</div>
+          <button type="button" class="ed-b" (click)="startErasing()">Seguir borrando</button>
+        </div>
+      }
+      @if (settings.upscale > 1) {
+        <div class="ed-row">
+          <div class="ed-rh">
+            <span>Agrandar</span>
+            <button type="button" class="ed-b ed-ib" aria-label="Quitar Agrandar" (click)="setUpscale(1)">✕</button>
+          </div>
+          <div>
+            <div class="ed-crop">{{ sizeText }}</div>
+            <div class="ed-note">{{ upscaleNote }}</div>
+          </div>
+        </div>
       }
       @if (settings.removeBg) {
         <div class="ed-row">

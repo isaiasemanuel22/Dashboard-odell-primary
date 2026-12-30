@@ -32,6 +32,8 @@ export class TemplatesMenuComponent implements OnInit {
   @Input() cutout: Drawable | null = null;
   @Input({ required: true }) settings!: PhotoSettings;
   @Input() logo: Drawable | null = null;
+  /** Con varios productos la miniatura la arma el editor. */
+  @Input() render: ((template: PhotoTemplate) => string) | null = null;
   @Output() pick = new EventEmitter<PhotoTemplate>();
 
   readonly templates = PHOTO_TEMPLATES;
@@ -43,7 +45,7 @@ export class TemplatesMenuComponent implements OnInit {
     this.thumbs = Object.fromEntries(
       this.templates.map((item) => [
         item.id,
-        templateThumb(item, photo, this.settings, this.logo),
+        this.render?.(item) ?? templateThumb(item, photo, this.settings, this.logo),
       ]),
     );
     this.cdr.markForCheck();

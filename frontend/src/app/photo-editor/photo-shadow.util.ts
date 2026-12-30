@@ -81,7 +81,7 @@ interface Plane {
 }
 
 /** Partes de la silueta, sin las motas. */
-function findParts(data: Uint8ClampedArray, width: number, height: number) {
+export function findParts(data: Uint8ClampedArray, width: number, height: number) {
   const labels = new Int32Array(width * height);
   const found: Part[] = [];
   const stack: number[] = [];

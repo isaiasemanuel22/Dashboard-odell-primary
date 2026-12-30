@@ -1,0 +1,43 @@
+@if (status === 'loading') {
+  <p role="status">Cargando productos…</p>
+} @else if (status === 'error') {
+  <p role="alert">No se pudieron cargar los productos.</p>
+  <button type="button" class="ed-b" (click)="load()">Reintentar</button>
+} @else if (chosen) {
+  <button type="button" class="ed-b" (click)="chosen = null">← Volver a la lista</button>
+  <h5>{{ chosen.name }}</h5>
+  <ul class="cp-photos">
+    @for (image of chosen.images; track image; let i = $index) {
+      <li>
+        <button type="button" class="cp-photo" [attr.aria-label]="'Sumar la foto ' + (i + 1) + ' de ' + chosen.name" (click)="send(chosen, image)">
+          <img [src]="url(image)" alt="" loading="lazy" />
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <input
+    #search
+    type="search"
+    class="cp-search"
+    placeholder="Buscar por nombre"
+    aria-label="Buscar producto por nombre"
+    [value]="query"
+    (input)="query = $any($event.target).value"
+  />
+  <ul class="cp-list">
+    @for (product of shown; track product.id) {
+      <li>
+        <button type="button" class="cp-item" (click)="choose(product)">
+          <img [src]="url(product.images[0])" alt="" loading="lazy" width="40" height="40" />
+          <span>{{ product.name }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (!matches.length) {
+    <p role="status">{{ query ? 'Ningún producto con ese nombre.' : 'Todavía no hay productos con fotos.' }}</p>
+  } @else if (matches.length > shown.length) {
+    <p>Se muestran {{ shown.length }} de {{ matches.length }}. Escribí para afinar.</p>
+  }
+}

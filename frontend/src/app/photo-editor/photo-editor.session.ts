@@ -5,7 +5,16 @@ import {
   BackgroundRemovalProgress,
   BackgroundRemover,
 } from './background-remover';
-import { CompositionLayers, Drawable, ProductLayer, outputSize } from './photo-composition.util';
+import {
+  CompositionLayers,
+  Drawable,
+  logoRect,
+  ProductLayer,
+  Rect,
+  Size,
+  outputSize,
+  photoRect,
+} from './photo-composition.util';
 import {
   PieceMask,
   Point,
@@ -14,19 +23,34 @@ import {
   applyStrokes,
   paintStroke,
 } from './photo-corrections.util';
+import { Detail, buildDetail, withDetails } from './photo-details';
 import { enhanceImage } from './photo-enhance.util';
 import { createCanvas } from './photo-files.util';
 import { PhotoLooks } from './photo-looks';
-import { WHOLE, productRect } from './photo-products.util';
+import {
+  WHOLE,
+  arrangeRow,
+  freeBand,
+  freeSpot,
+  itemAt,
+  placeBeside,
+  productRect,
+} from './photo-products.util';
+import { textBox } from './photo-text.util';
+import { PhotoPixels } from './pixels/photo-pixels';
 import {
   DEFAULT_SETTINGS,
+  CropId,
   ExtraItem,
+  MAX_SIDE,
+  MIN_SCALE,
   PhotoSettings,
   sameSettings,
 } from './photo-settings';
 
 const MAX_HISTORY = 30;
 const NO_STROKES: readonly Stroke[] = [];
+const NO_DETAILS: readonly Detail[] = [];
 
 export interface EditorPhoto {
   readonly id: string;
@@ -40,7 +64,13 @@ export interface EditorPhoto {
   strokes: readonly Stroke[];
   /** `cutout` con las correcciones; `null` si no hay ninguna. */
   corrected: HTMLCanvasElement | null;
-  /** Sube cada vez que se repinta `corrected`. */
+  /** Detalles borrados, en orden. */
+  details: readonly Detail[];
+  deliveredDetails: readonly Detail[];
+  /** La original y el recorte con los detalles borrados, ya armados. */
+  healed: { details: readonly Detail[]; canvas: HTMLCanvasElement } | null;
+  healedCut: { key: string; canvas: HTMLCanvasElement } | null;
+  /** Sube cada vez que se repinta `corrected` o cambian los detalles. */
   revision: number;
   cutout: HTMLCanvasElement | null;
   bgStatus: 'idle' | 'working' | 'done' | 'error';
@@ -53,6 +83,7 @@ export interface EditorPhoto {
 interface Snapshot {
   settings: Map<string, PhotoSettings>;
   strokes: Map<string, readonly Stroke[]>;
+  details: Map<string, readonly Detail[]>;
   activeId: string | null;
   applyAll: boolean;
 }
@@ -74,6 +105,10 @@ function newPhoto(
     delivered: null,
     deliveredStrokes: NO_STROKES,
     strokes: NO_STROKES,
+    details: NO_DETAILS,
+    deliveredDetails: NO_DETAILS,
+    healed: null,
+    healedCut: null,
     corrected: null,
     revision: 0,
     cutout: null,
@@ -84,15 +119,29 @@ function newPhoto(
   };
 }
 
-/** Los productos sumados son de cada foto: al copiar ajustes no viajan. */
+/**
+ * Los productos sumados son de cada foto: al copiar ajustes no viajan, ni la
+ * posición del principal en una foto armada con varios.
+ */
 function keepExtras(next: PhotoSettings, own: PhotoSettings): PhotoSettings {
-  return next.extras === own.extras && next.mainAt === own.mainAt
-    ? next
-    : { ...next, extras: own.extras, mainAt: own.mainAt };
+  if (next.extras === own.extras && next.mainAt === own.mainAt) return next;
+  const copy = { ...next, extras: own.extras, mainAt: own.mainAt };
+  if (!next.extras.length && !own.extras.length) return copy;
+  const { scale, offsetX, offsetY, manual } = own;
+  return { ...copy, scale, offsetX, offsetY, manual };
 }
 
-function sameStrokes(a: readonly Stroke[], b: readonly Stroke[]): boolean {
+/** Mismos trazos o parches, en el mismo orden. */
+function sameStrokes(a: readonly unknown[], b: readonly unknown[]): boolean {
   return a.length === b.length && a.every((stroke, i) => stroke === b[i]);
+}
+
+/** Libera lo armado para mostrar los detalles borrados. */
+function releaseHealed(photo: EditorPhoto): void {
+  for (const made of [photo.healed, photo.healedCut]) {
+    if (made) made.canvas.width = made.canvas.height = 0;
+  }
+  photo.healed = photo.healedCut = null;
 }
 
 /** Libera la versión corregida. */
@@ -102,6 +151,29 @@ function release(photo: EditorPhoto): void {
   photo.corrected.height = 0;
   photo.corrected = null;
   photo.revision++;
+}
+
+/** Escala y desplazamiento para que lo visible del principal caiga en `target`. */
+function mainPlacement(
+  box: Size,
+  source: Size,
+  bounds: Rect,
+  target: Rect,
+): Pick<PhotoSettings, 'scale' | 'offsetX' | 'offsetY'> {
+  const contain = Math.min(box.width / source.width, box.height / source.height);
+  const width = target.width / bounds.width;
+  const scale = Math.max(MIN_SCALE, (width / (source.width * contain)) * 100);
+  const drawn = {
+    width: (source.width * contain * scale) / 100,
+    height: (source.height * contain * scale) / 100,
+  };
+  const x = target.x + target.width / 2 - (bounds.x + bounds.width / 2) * drawn.width;
+  const y = target.y + target.height - (bounds.y + bounds.height) * drawn.height;
+  return {
+    scale,
+    offsetX: (x + drawn.width / 2 - box.width / 2) / box.width,
+    offsetY: (y + drawn.height / 2 - box.height / 2) / box.height,
+  };
 }
 
 export class PhotoEditorSession {
@@ -119,6 +191,11 @@ export class PhotoEditorSession {
   /** Producto sumado que se está corrigiendo; sin él se corrige la foto. */
   fixId: string | null = null;
   private history: Snapshot[] = [];
+  /**
+   * Fotos que esperan los recortes para acomodar. Con `only` se ubica solo ese
+   * producto, si nadie lo movió; sin él, todos.
+   */
+  private readonly arranging = new Map<string, ExtraItem | null>();
   private lastTag: string | null = null;
   /** Foto del trazo que se está pintando. */
   private stroking: EditorPhoto | null = null;
@@ -127,7 +204,10 @@ export class PhotoEditorSession {
   private readonly assets = new Set<ImageBitmap>();
   private disposed = false;
 
-  constructor(private readonly remover: BackgroundRemover) {
+  constructor(
+    private readonly remover: BackgroundRemover,
+    private readonly pixels = new PhotoPixels(),
+  ) {
     remover.retain();
   }
 
@@ -153,7 +233,7 @@ export class PhotoEditorSession {
   }
 
   isEdited(photo: EditorPhoto): boolean {
-    return !sameSettings(this.effective(photo), DEFAULT_SETTINGS);
+    return photo.details.length > 0 || !sameSettings(this.effective(photo), DEFAULT_SETTINGS);
   }
 
   isDirty(photo: EditorPhoto): boolean {
@@ -162,14 +242,122 @@ export class PhotoEditorSession {
       !(
         photo.delivered &&
         sameSettings(this.effective(photo), photo.delivered) &&
-        sameStrokes(this.visibleStrokes(photo), photo.deliveredStrokes)
+        sameStrokes(this.visibleStrokes(photo), photo.deliveredStrokes) &&
+        sameStrokes(photo.details, photo.deliveredDetails)
       )
     );
   }
 
-  /** El recorte automático, con las correcciones si las hay. */
+  /** La foto original, con los detalles borrados. */
+  sourceOf(photo: EditorPhoto): ImageBitmap | HTMLCanvasElement {
+    const { details, source } = photo;
+    if (!details.length) return source;
+    if (photo.healed?.details !== details) {
+      photo.healed = {
+        details,
+        canvas: withDetails(source, details, false, photo.healed?.canvas),
+      };
+    }
+    return photo.healed.canvas;
+  }
+
+  /** El recorte automático, con las correcciones y los detalles borrados. */
   cutoutResult(photo: EditorPhoto): HTMLCanvasElement | null {
-    return photo.corrected ?? photo.cutout;
+    const base = photo.corrected ?? photo.cutout;
+    if (!base || !photo.details.length) return base;
+    const key = `${photo.revision}:${!!photo.corrected}`;
+    if (photo.healedCut?.key !== key) {
+      photo.healedCut = {
+        key,
+        canvas: withDetails(base, photo.details, true, photo.healedCut?.canvas),
+      };
+    }
+    return photo.healedCut.canvas;
+  }
+
+  /**
+   * Rellena lo pintado sobre la foto activa; cada trazo es un paso. `'stale'` si
+   * mientras tanto cambió lo que había.
+   */
+  async eraseDetail(
+    points: readonly Point[],
+    radius: number,
+  ): Promise<'done' | 'too-big' | 'empty' | 'stale'> {
+    const photo = this.active;
+    if (!photo) return 'empty';
+    const before = photo.details;
+    const cut = this.effective(photo).removeBg ? this.cutoutResult(photo) : null;
+    const made = await buildDetail(this.pixels, this.sourceOf(photo), cut, points, radius);
+    if (this.disposed || !this.photos.includes(photo) || photo.details !== before) return 'stale';
+    if (made === 'too-big') return 'too-big';
+    if (!made) return 'empty';
+    this.remember();
+    this.lastTag = null;
+    this.showOriginal = false;
+    this.setDetails(photo, [...before, made]);
+    this.emit();
+    return 'done';
+  }
+
+  /** Vuelve a la foto original: saca todos los detalles borrados; es un paso. */
+  resetDetails(): void {
+    const photo = this.active;
+    if (!photo?.details.length) return;
+    this.remember();
+    this.lastTag = null;
+    this.setDetails(photo, NO_DETAILS);
+    this.emit();
+  }
+
+  private setDetails(photo: EditorPhoto, details: readonly Detail[]): void {
+    if (sameStrokes(photo.details, details)) return;
+    photo.details = details;
+    photo.revision++;
+    if (!details.length) releaseHealed(photo);
+  }
+
+  /** Las capas para exportar: con «Agrandar», el producto ya ampliado. */
+  async exportLayers(photo: EditorPhoto, logo: Drawable | null): Promise<CompositionLayers> {
+    const { upscale, crop } = this.effective(photo);
+    if (upscale === 1) return this.layers(photo, logo);
+    const base = outputSize(photo.source, crop);
+    // Sin recorte crece toda la foto, sin pasar el tope.
+    const grow =
+      crop === 'none'
+        ? Math.max(1, Math.min(upscale, MAX_SIDE / Math.max(base.width, base.height)))
+        : 1;
+    const layers = this.layers(photo, logo, false, grow);
+    const image = layers.photo;
+    const factor = Math.min(
+      crop === 'none'
+        ? grow
+        : photoRect(base, image, layers.settings, layers.cutout).width / image.width,
+      MAX_SIDE / Math.max(image.width, image.height),
+    );
+    if (factor <= 1.01) return layers;
+    const big = await this.enlarge(image, factor);
+    return {
+      ...layers,
+      photo: big,
+      release: () => {
+        layers.release?.();
+        big.width = big.height = 0;
+      },
+    };
+  }
+
+  private async enlarge(image: Drawable, factor: number): Promise<HTMLCanvasElement> {
+    const { width, height } = image;
+    const copy = createCanvas(image);
+    const ctx = copy.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, width, height).data;
+    copy.width = copy.height = 0;
+    const out = createCanvas({ width: width * factor, height: height * factor });
+    const size = { outWidth: out.width, outHeight: out.height };
+    const big = await this.pixels.resample({ width, height, data, ...size });
+    out.getContext('2d')!.putImageData(new ImageData(big, out.width, out.height), 0, 0);
+    return out;
   }
 
   /** Ajustes que realmente se ven: si no se pudo borrar el fondo, queda apagado. */
@@ -179,11 +367,19 @@ export class PhotoEditorSession {
       : photo.settings;
   }
 
-  /** Con `preview`, la mejora se calcula en chico y se guarda para el próximo dibujo. */
-  layers(photo: EditorPhoto, logo: Drawable | null, preview = false): CompositionLayers {
+  /**
+   * Con `preview`, la mejora se calcula en chico y se guarda para el próximo
+   * dibujo. `grow` es cuánto se va a agrandar la foto.
+   */
+  layers(
+    photo: EditorPhoto,
+    logo: Drawable | null,
+    preview = false,
+    grow = 1,
+  ): CompositionLayers {
     const settings = this.effective(photo);
     const result = settings.removeBg ? this.cutoutResult(photo) : null;
-    let image: Drawable = result ?? photo.source;
+    let image: Drawable = result ?? this.sourceOf(photo);
     const shadow =
       result && settings.shadow
         ? this.looks.shadow(result, photo.revision, settings.shadow)
@@ -194,7 +390,8 @@ export class PhotoEditorSession {
       if (preview) image = this.looks.preview(image, photo.revision, settings.enhance);
       else temporary.push((image = enhanceImage(image, settings.enhance)));
     }
-    const box = outputSize(photo.source, settings.crop);
+    const size = outputSize(photo.source, settings.crop);
+    const box = { width: size.width * grow, height: size.height * grow };
     const extras: ProductLayer[] = [];
     let mainAt = 0;
     for (const [index, item] of settings.extras.entries()) {
@@ -269,6 +466,254 @@ export class PhotoEditorSession {
     return part;
   }
 
+  /**
+   * Suma a la foto activa un producto ya preparado con `addPart` y lo acomoda.
+   * Sumar y acomodar son un solo paso de deshacer.
+   */
+  addProduct(part: EditorPhoto): void {
+    const photo = this.active;
+    if (!photo) return;
+    const settings = this.effective(photo);
+    const box = outputSize(photo.source, settings.crop);
+    const done = this.cutoutResult(part);
+    const item: ExtraItem = {
+      id: part.id,
+      keepBg: false,
+      ...placeBeside(
+        box,
+        this.mainRect(photo, box),
+        done ? this.looks.bounds(done, part.revision) : WHOLE,
+        part.source,
+        settings.extras.length,
+      ),
+    };
+    this.remember();
+    this.lastTag = null;
+    this.showOriginal = false;
+    // Una foto conjunta necesita el principal recortado.
+    this.amend(photo, { extras: [...photo.settings.extras, item], removeBg: true });
+    this.arranging.set(photo.id, photo.settings.manual ? item : null);
+    this.resetFailed([photo]);
+    void this.ensureCutout(photo);
+    this.settleArrange();
+    this.emit();
+  }
+
+  /** «Acomodar»: deja todos en fila aunque se hayan movido. */
+  arrange(): void {
+    const photo = this.active;
+    if (!photo?.settings.extras.length) return;
+    const before = photo.settings;
+    this.remember();
+    this.lastTag = null;
+    this.showOriginal = false;
+    this.amend(photo, { removeBg: true, manual: false });
+    this.arranging.set(photo.id, null);
+    this.resetFailed([photo]);
+    void this.ensureCutout(photo);
+    this.settleArrange();
+    // Si ya estaba así, no queda un paso de deshacer que no haga nada.
+    if (!this.arranging.has(photo.id) && sameSettings(before, photo.settings)) {
+      this.history.pop();
+    }
+    this.emit();
+  }
+
+  /**
+   * Una plantilla rearma la composición: con productos sumados se acomodan todos,
+   * aunque se hayan movido. Plantilla y acomodar son un solo paso.
+   */
+  applyTemplate(patch: Partial<PhotoSettings>): void {
+    this.recompose(() => patch, true);
+  }
+
+  /**
+   * «Recortar para». Con productos sumados se reacomodan; si se movieron a mano
+   * quedan donde están, sin salirse de la medida nueva.
+   */
+  setCrop(crop: CropId): void {
+    this.recompose(
+      ({ extras, manual }) =>
+        extras.length && manual ? { crop } : { crop, offsetX: 0, offsetY: 0 },
+      false,
+    );
+  }
+
+  private recompose(
+    change: (own: PhotoSettings) => Partial<PhotoSettings>,
+    always: boolean,
+  ): void {
+    const active = this.active;
+    if (!active) return;
+    const source = active.settings;
+    const targets = this.targets();
+    const before = targets.map((photo) => photo.settings);
+    this.remember();
+    this.lastTag = null;
+    this.showOriginal = false;
+    if (change(source).removeBg) this.resetFailed();
+    for (const photo of targets) {
+      const own = photo.settings;
+      const patch = change(own);
+      const base = photo === active ? own : keepExtras({ ...source, ...patch }, own);
+      photo.settings = { ...base, ...patch };
+      this.arranging.delete(photo.id);
+      if (photo.settings.extras.length && (always || !photo.settings.manual)) {
+        this.arranging.set(photo.id, null);
+      }
+    }
+    if (targets.every((photo, i) => sameSettings(before[i], photo.settings))) {
+      this.history.pop();
+      this.arranging.clear();
+    } else {
+      this.startRemovals();
+      this.settleArrange();
+      for (const photo of targets) {
+        if (!this.arranging.has(photo.id)) this.keepInside(photo);
+      }
+      this.collectParts();
+    }
+    this.emit();
+  }
+
+  /** La foto activa como quedaría con esos cambios, sin tocarla (miniaturas). */
+  previewLayers(patch: Partial<PhotoSettings>, logo: Drawable | null): CompositionLayers {
+    const active = this.active!;
+    const copy: EditorPhoto = { ...active, settings: { ...active.settings, ...patch } };
+    if (copy.settings.extras.length && copy.bgStatus === 'done') this.place(copy, null);
+    return this.layers(copy, logo, true);
+  }
+
+  /** Achica o corre lo que haya quedado fuera de la imagen. */
+  private keepInside(photo: EditorPhoto): void {
+    const settings = photo.settings;
+    if (!settings.extras.length) return;
+    const box = outputSize(photo.source, settings.crop);
+    const inside = (rect: Rect): Rect | null => {
+      const fit = Math.min(1, box.width / rect.width, box.height / rect.height);
+      const width = rect.width * fit;
+      const height = rect.height * fit;
+      const clamp = (value: number, limit: number) => Math.max(0, Math.min(limit, value));
+      const x = clamp(rect.x + (rect.width - width) / 2, box.width - width);
+      const y = clamp(rect.y + (rect.height - height) / 2, box.height - height);
+      const same = fit === 1 && Math.abs(x - rect.x) < 0.5 && Math.abs(y - rect.y) < 0.5;
+      return same ? null : { x, y, width, height };
+    };
+    const extras = settings.extras.map((item) => {
+      const part = this.parts.get(item.id);
+      if (!part) return item;
+      const cut = item.keepBg ? null : this.cutoutResult(part);
+      const bounds = cut ? this.looks.bounds(cut, part.revision) : WHOLE;
+      const moved = inside(productRect(box, cut ?? part.source, bounds, item));
+      return moved ? { ...item, ...itemAt(box, moved) } : item;
+    });
+    if (extras.some((item, i) => item !== settings.extras[i])) this.amend(photo, { extras });
+    const cut = this.effective(photo).removeBg ? this.cutoutResult(photo) : null;
+    const moved = cut && inside(this.mainRect(photo, box));
+    if (cut && moved) {
+      const bounds = this.looks.bounds(cut, photo.revision);
+      this.amend(photo, mainPlacement(box, photo.source, bounds, moved));
+    }
+  }
+
+  /** Cambia una foto sin sumar un paso de deshacer. */
+  private amend(photo: EditorPhoto, patch: Partial<PhotoSettings>): void {
+    photo.settings = { ...photo.settings, ...patch };
+  }
+
+  /** Acomoda las fotos que ya tienen todos sus recortes. */
+  private settleArrange(): void {
+    for (const [id, only] of this.arranging) {
+      const photo = this.photos.find((item) => item.id === id);
+      const settings = photo?.settings;
+      const moved = only ? !settings?.extras.includes(only) : settings?.manual;
+      if (!photo || !settings?.removeBg || !settings.extras.length || moved) {
+        this.arranging.delete(id);
+        continue;
+      }
+      const parts = settings.extras.map((item) => ({ item, part: this.parts.get(item.id) }));
+      const pending = (part: EditorPhoto) =>
+        part.bgStatus === 'idle' || part.bgStatus === 'working';
+      if (pending(photo) || parts.some(({ item, part }) => part && !item.keepBg && pending(part))) {
+        continue;
+      }
+      this.arranging.delete(id);
+      if (photo.bgStatus === 'done') this.place(photo, only);
+    }
+  }
+
+  private place(photo: EditorPhoto, only: ExtraItem | null): void {
+    const settings = photo.settings;
+    const box = outputSize(photo.source, settings.crop);
+    const taken = settings.texts.map((text) => textBox(box, text, settings.crop));
+    // El logo arriba o abajo también ocupa lugar (el de la marca es casi cuadrado).
+    if (settings.logo && (settings.logo.position < 3 || settings.logo.position > 5)) {
+      const mark = settings.logo.image ?? { width: 1, height: 1 };
+      const at = logoRect(box, mark, settings.logo, !!settings.frame, settings.crop);
+      taken.push({ x: 0, y: at.y / box.height, width: 0, height: at.height / box.height });
+    }
+    const band = freeBand(taken);
+    const shown = settings.extras.flatMap((item) => {
+      const part = this.parts.get(item.id);
+      const image = part && (item.keepBg ? part.source : this.cutoutResult(part));
+      if (!part || !image) return [];
+      const bounds = item.keepBg ? WHOLE : this.looks.bounds(image, part.revision);
+      return [{ item, image, bounds }];
+    });
+    const cut = this.cutoutResult(photo)!;
+    const main = this.looks.bounds(cut, photo.revision);
+    const next = new Map<string, ExtraItem>();
+
+    if (only) {
+      const target = shown.find(({ item }) => item === only);
+      if (!target) return;
+      const others = [
+        this.mainRect(photo, box),
+        ...shown
+          .filter((other) => other !== target)
+          .map(({ item, image, bounds }) => productRect(box, image, bounds, item)),
+      ];
+      const { image, bounds } = target;
+      const aspect = (bounds.width * image.width) / (bounds.height * image.height);
+      next.set(only.id, { ...only, ...itemAt(box, freeSpot(box, aspect, others, band)) });
+    } else {
+      // El principal queda al medio: los sumados se alternan derecha e izquierda.
+      const order: (number | null)[] = [null];
+      shown.forEach((_, i) => (i % 2 ? order.unshift(i) : order.push(i)));
+      const rects = arrangeRow(
+        box,
+        order.map((index) => {
+          const { image, bounds } = index === null ? { image: cut, bounds: main } : shown[index];
+          return (bounds.width * image.width) / (bounds.height * image.height);
+        }),
+        band,
+      );
+      for (const [at, index] of order.entries()) {
+        if (index === null) continue;
+        const { item } = shown[index];
+        next.set(item.id, { ...item, ...itemAt(box, rects[at]) });
+      }
+      this.amend(photo, mainPlacement(box, photo.source, main, rects[order.indexOf(null)]));
+    }
+    this.amend(photo, {
+      extras: photo.settings.extras.map((item) => next.get(item.id) ?? item),
+    });
+  }
+
+  /** Lo que se ve del producto principal, en píxeles de la caja. */
+  private mainRect(photo: EditorPhoto, box: Size): Rect {
+    const settings = this.effective(photo);
+    const cut = settings.removeBg ? this.cutoutResult(photo) : null;
+    const rect = photoRect(box, photo.source, settings, !!cut);
+    const bounds = cut ? this.looks.bounds(cut, photo.revision) : WHOLE;
+    return {
+      x: rect.x + bounds.x * rect.width,
+      y: rect.y + bounds.y * rect.height,
+      width: bounds.width * rect.width,
+      height: bounds.height * rect.height,
+    };
+  }
+
   retryPart(id: string): void {
     const part = this.parts.get(id);
     if (part?.bgStatus !== 'error') return;
@@ -317,6 +762,7 @@ export class PhotoEditorSession {
     this.photos = [...this.photos];
     photo.source.close();
     release(photo);
+    releaseHealed(photo);
     this.looks.release();
     if (this.stroking === photo) this.stroking = null;
     if (this.activeId === id) {
@@ -380,6 +826,7 @@ export class PhotoEditorSession {
     for (const photo of this.photos) {
       photo.settings = snapshot.settings.get(photo.id) ?? photo.settings;
       this.restoreStrokes(photo, snapshot.strokes.get(photo.id) ?? photo.strokes);
+      this.setDetails(photo, snapshot.details.get(photo.id) ?? photo.details);
     }
     for (const part of this.parts.values()) {
       this.restoreStrokes(part, snapshot.strokes.get(part.id) ?? part.strokes);
@@ -398,6 +845,7 @@ export class PhotoEditorSession {
   markDelivered(photo: EditorPhoto): void {
     photo.delivered = this.effective(photo);
     photo.deliveredStrokes = this.visibleStrokes(photo);
+    photo.deliveredDetails = photo.details;
   }
 
   /** Empieza un trazo sobre la foto que se corrige; todo el trazo es un paso. */
@@ -508,7 +956,9 @@ export class PhotoEditorSession {
     for (const photo of [...this.photos, ...this.parts.values()]) {
       photo.source.close();
       release(photo);
+      releaseHealed(photo);
     }
+    this.pixels.release();
     this.parts.clear();
     for (const asset of this.assets) asset.close();
     this.looks.release();
@@ -537,12 +987,13 @@ export class PhotoEditorSession {
           : 'No se pudo borrar el fondo de esta foto.';
     }
     photo.bgProgress = null;
+    this.settleArrange();
     this.emit();
   }
 
   /** Volver a pedir el borrado reintenta las fotos que fallaron sin red. */
-  private resetFailed(): void {
-    for (const photo of this.targets()) {
+  private resetFailed(photos = this.targets()): void {
+    for (const photo of photos) {
       if (photo.bgStatus !== 'error' || !photo.bgRetry) continue;
       photo.bgStatus = 'idle';
       photo.bgError = '';
@@ -609,6 +1060,7 @@ export class PhotoEditorSession {
       strokes: new Map(
         [...this.photos, ...this.parts.values()].map((photo) => [photo.id, photo.strokes]),
       ),
+      details: new Map(this.photos.map((photo) => [photo.id, photo.details])),
       activeId: this.activeId,
       applyAll: this.applyAll,
     });

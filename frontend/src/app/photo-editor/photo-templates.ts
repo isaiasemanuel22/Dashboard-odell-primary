@@ -165,6 +165,7 @@ export function templatePatch(
     scale: recipe.scale,
     offsetX: 0,
     offsetY: recipe.offsetY,
+    manual: false,
   };
 }
 

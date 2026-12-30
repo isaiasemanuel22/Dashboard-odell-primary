@@ -206,7 +206,7 @@ export class InlinePhotoEditorComponent implements OnInit, AfterViewInit {
   private async render(maxBytes?: number): Promise<File> {
     const photo = this.session.active!;
     await this.session.ensureReady(photo);
-    const layers = this.session.layers(photo, await loadBrandLogo());
+    const layers = await this.session.exportLayers(photo, await loadBrandLogo());
     const result = await exportPhoto(layers, this.session.format, maxBytes);
     return exportFile(photo.name, result);
   }

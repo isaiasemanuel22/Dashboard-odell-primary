@@ -28,7 +28,7 @@ export const PHOTO_SIZES: readonly PhotoSize[] = [
 
 /** Tope del lado mayor al exportar sin recorte. */
 export const MAX_SIDE = 4096;
-export const MIN_SCALE = 50;
+export const MIN_SCALE = 10;
 export const MAX_SCALE = 300;
 
 export const BACKGROUND_COLORS = {
@@ -169,6 +169,10 @@ export interface PhotoSettings {
   mainAt: number;
   crop: CropId;
   scale: number;
+  /** El usuario movió o cambió de tamaño algún producto: no se reacomodan solos. */
+  manual: boolean;
+  /** «Agrandar»: cuántas veces, al exportar. */
+  upscale: 1 | 2 | 4;
   /** Desplazamiento desde el centro, como fracción de la caja. */
   offsetX: number;
   offsetY: number;
@@ -188,6 +192,8 @@ export const DEFAULT_SETTINGS: Readonly<PhotoSettings> = Object.freeze({
   scale: 100,
   offsetX: 0,
   offsetY: 0,
+  manual: false,
+  upscale: 1,
 });
 
 export const DEFAULT_LOGO = { position: 8, size: 'm' } as const;
@@ -209,6 +215,7 @@ export function sameSettings(a: PhotoSettings, b: PhotoSettings): boolean {
     JSON.stringify(a.texts) === JSON.stringify(b.texts) &&
     JSON.stringify(a.extras) === JSON.stringify(b.extras) &&
     a.mainAt === b.mainAt &&
+    a.upscale === b.upscale &&
     !a.logo === !b.logo &&
     a.frame?.kind === b.frame?.kind &&
     a.frame?.image === b.frame?.image &&
