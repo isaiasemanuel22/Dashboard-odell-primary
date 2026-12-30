@@ -91,7 +91,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 ## Pendientes
 - 2026-12-29: menú de categorías publicado en la v85 (`feat/menu-categorias`, solo frontend). Falta mirarlo en producción con sesión y en un celular real. «Actualizar precios» y los filtros siguen con el desplegable viejo.
 - 2026-12-29: Características publicado completo (v81 Ajustes e Insumos, v82 producto, pedido, presupuesto, mostrador y ferias, §31), con el arreglo del doble conteo de insumos y de stock entre líneas del mismo pedido. Falta: mirarlo en producción con sesión, el documento del presupuesto con talle y color, contar las remeras lisas y pasar las 16 a talle y tela (lo hace Isaías a mano).
-- 2026-12-29: al eliminar un producto se borran sus fotos y archivos si nada más los usa (§2.4), publicado en la v86 el 2026-12-30, solo backend. Falta probar el borrado real en producción con un producto de prueba.
+- 2026-12-29: al eliminar un producto se borran sus fotos y archivos si nada más los usa (§2.4), publicado en la v86 el 2026-12-30, solo backend. Borrado real probado en producción el 2026-12-30 con un producto de prueba.
 - 2026-12-29: editor de fotos (§32) publicado en la v84. «Borrar fondo» probado en producción. Falta «Guardar en un producto» con Firebase y el pincel en un celular real.
 - 2026-12-29: características heredadas del insumo y stock «Terminadas» / «Para hacer» (§31) publicadas en la v84, sin cambio de esquema. Falta mirarlas en producción con sesión.
 - Meta (2026-12-03): app «Odell» creada en ISA 3D; falta webhook, registrar el número, token

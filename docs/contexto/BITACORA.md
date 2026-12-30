@@ -14,6 +14,10 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-30 · Borrado real de fotos probado en producción
+Rama: `feat/borrar-fotos-producto` · Sin cambio de código
+Hecho: con OK de Isaías se creó `prod-133` «PRUEBA borrar fotos (Claude)», sin publicar en el catálogo, con una foto, y se eliminó desde la app. La foto respondía 200 antes y 403 después, con el mismo enlace; las 72 fotos de la pantalla Productos siguen cargando. No se probaron en producción un .3mf ni una foto compartida (sí en local).
+
 ## 2026-12-30 · Publicado el borrado de fotos al eliminar un producto (v86)
 Rama: `feat/borrar-fotos-producto` → `main` en `1139b5e` · Heroku v86, solo backend, sin cambio de esquema
 Hecho: OK de Isaías. 909 tests de backend y build OK. En producción: `/api/health` ok, portada 200 y `/api/products` sin sesión 401.
