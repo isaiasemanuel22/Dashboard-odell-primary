@@ -14,6 +14,11 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-30 · Publicado el borrado de fotos al eliminar un producto (v86)
+Rama: `feat/borrar-fotos-producto` → `main` en `1139b5e` · Heroku v86, solo backend, sin cambio de esquema
+Hecho: OK de Isaías. 909 tests de backend y build OK. En producción: `/api/health` ok, portada 200 y `/api/products` sin sesión 401.
+Pendiente: probar el borrado real en Firebase con un producto de prueba.
+
 ## 2026-12-29 · Al eliminar un producto se borran sus fotos y archivos (sin publicar)
 Rama: `feat/borrar-fotos-producto` (sale de `main` en la v85) · Solo backend, sin cambio de esquema
 Hecho: `ProductFilesCleanupService` borra de Firebase las fotos y adjuntos del producto eliminado si nada más los usa (§2.4), después de confirmar el guardado. Solo con `NODE_ENV=production`: la base local y la de producción comparten el bucket; en local queda un log «se habría borrado».
