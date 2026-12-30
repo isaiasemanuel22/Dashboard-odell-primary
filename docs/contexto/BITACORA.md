@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-29 · Al eliminar un producto se borran sus fotos y archivos (sin publicar)
+Rama: `feat/borrar-fotos-producto` (sale de `main` en la v85) · Solo backend, sin cambio de esquema
+Hecho: `ProductFilesCleanupService` borra de Firebase las fotos y adjuntos del producto eliminado si nada más los usa (§2.4), después de confirmar el guardado. Solo con `NODE_ENV=production`: la base local y la de producción comparten el bucket; en local queda un log «se habría borrado».
+Probado: 909 tests de backend; en local, dos productos con una foto en común: se conserva hasta eliminar el segundo.
+Pendiente: OK de Isaías para publicar y probar el borrado real. No limpia fotos de productos ya eliminados ni las reemplazadas o quitadas al editar.
+
 ## 2026-12-29 · Publicadas la v84 y la v85
 Rama: `feat/menu-categorias` · Commits: `adf20ea` (v84), `080f5da` (v85) · Sin cambio de esquema
 Hecho: v84, editor de fotos y características heredadas; v85, menú de categorías con subcategorías al costado. OK de Isaías para cada una. La app responde y el menú está en los archivos publicados.

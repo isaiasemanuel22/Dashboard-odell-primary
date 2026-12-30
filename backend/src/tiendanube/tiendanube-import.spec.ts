@@ -91,6 +91,7 @@ function setup(products: Product[] = [], ready = true) {
     pricingSync,
     storeChange as never,
     calculator,
+    { schedule: jest.fn() } as never,
   );
   const persistence = {
     isCollectionAvailable: jest.fn(() => ready),

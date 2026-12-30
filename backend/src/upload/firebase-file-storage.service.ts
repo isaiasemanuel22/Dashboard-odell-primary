@@ -21,6 +21,10 @@ export class FirebaseFileStorageService implements FileStorage {
     ensureUploadsDir();
   }
 
+  getBucketName(): string | null {
+    return this.firebaseAdmin.getStorageBucket();
+  }
+
   async saveUploadedFile(file: Express.Multer.File, folder = 'products') {
     try {
       const bucketName = this.firebaseAdmin.getStorageBucket();
@@ -69,6 +73,17 @@ export class FirebaseFileStorageService implements FileStorage {
     } catch {
       // Ignorar error al borrar archivo temporal.
     }
+  }
+
+  async deleteStoredObject(objectPath: string): Promise<void> {
+    const bucketName = this.firebaseAdmin.getStorageBucket();
+    if (!this.firebaseAdmin.isEnabled() || !bucketName) {
+      throw new Error('Firebase Storage no está configurado');
+    }
+    await getStorage()
+      .bucket(bucketName)
+      .file(objectPath)
+      .delete({ ignoreNotFound: true });
   }
 
   private toUploadException(error: unknown, bucketName: string): Error {

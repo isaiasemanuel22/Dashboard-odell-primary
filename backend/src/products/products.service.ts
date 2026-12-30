@@ -28,6 +28,7 @@ import {
 } from '../common/interfaces';
 import { withCostPending } from './cost-pending.util';
 import { ProductPricingService } from './product-pricing.service';
+import { ProductFilesCleanupService } from './product-files-cleanup.service';
 import {
   normalizeProductDiscount,
   productSalePrice,
@@ -140,6 +141,7 @@ export class ProductsService {
     private readonly pricingSync: PricingSyncService,
     private readonly storeChange: StoreChangeService,
     private readonly costCalculator: CostCalculatorService,
+    private readonly filesCleanup: ProductFilesCleanupService,
   ) {}
 
   findAll(type?: ProductType, includeUnpublished = false): Product[] {
@@ -872,8 +874,10 @@ export class ProductsService {
     }
 
     this.assertNotInOpenDocuments(id);
+    const removed = this.products.findById(id);
     this.products.remove(id);
     this.unlinkFromStore(id);
+    if (removed) this.filesCleanup.schedule(removed);
   }
 
   /**

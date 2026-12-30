@@ -86,6 +86,7 @@ describe('ProductsService', () => {
       } as never,
       { recordChange: jest.fn() } as never,
       costCalculator as never,
+      { schedule: jest.fn() } as never,
     );
   }
 
@@ -316,6 +317,7 @@ describe('ProductsService', () => {
       {
         getMarginForProductType: () => 40,
       } as never,
+      { schedule: jest.fn() } as never,
     );
 
     const alerts = service.getMarginAlerts();
@@ -399,6 +401,7 @@ describe('ProductsService', () => {
       { syncAfterProductSave: jest.fn() } as never,
       { recordChange: jest.fn() } as never,
       { getMarginForProductType: () => 40 } as never,
+      { schedule: jest.fn() } as never,
     );
 
     const alerts = service.getMarginAlerts();

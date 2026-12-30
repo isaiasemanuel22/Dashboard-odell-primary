@@ -86,6 +86,18 @@ No debe asumirse que:
 publicado = disponible
 ```
 
+### 2.4 Eliminar un producto
+
+Confirmado por Isaías el 2026-12-29:
+
+- Al eliminar un producto se borran también sus fotos y archivos adjuntos (.3mf
+  y demás), solo si nada más los usa: otro producto, un pedido, un presupuesto o
+  un chat.
+- Pedidos, presupuestos, ventas e insumos no se tocan.
+- Primero se confirma que el producto quedó eliminado. Ante cualquier duda, el
+  archivo se conserva.
+
+
 ---
 
 ## 3. Producto

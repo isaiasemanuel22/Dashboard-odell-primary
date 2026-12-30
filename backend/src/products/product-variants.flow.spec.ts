@@ -242,6 +242,7 @@ describe('Producto con características: pedido, venta e insumos', () => {
       ),
       change,
       calculator,
+      { schedule: jest.fn() } as never,
     );
   });
 
