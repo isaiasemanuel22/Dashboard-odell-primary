@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-30 · Crear y editar producto en pantalla propia, y el .gcode no se guarda (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `896f72b`, `81198a6`, `ed9a671` · Sin cambio de esquema
+Hecho: `productos/nuevo` y `productos/:id/editar` como el dibujo aprobado, con el editor de fotos debajo de las fotos (§32). La ventana queda solo para crear una pieza en medio de otro formulario. El `.gcode.3mf` se lee y no se guarda en productos, pedidos ni presupuestos; se aceptan Corel, diseño y archivos de resina (§30.2).
+Decisiones: de Isaías, pantalla nueva y qué archivos se guardan. Supuestas: columna de precio de 360 px (con 320 se cortaba el total); quedan los campos que el dibujo no tenía (impresora, descripción, características).
+Probado: 581 tests de frontend, build, 14 tests de subida del backend; en local, escritorio y 375 px, sin subir ni guardar nada (comparte el bucket con producción).
+Pendiente: OK para publicar; «Guardar en el producto» con una foto real, subir un .cdr y uno de resina, correr los e2e, pincel en celular real. Confirmar la extensión que usa para resina. «Volver a leer» un .3mf común guardado podría adjuntarlo dos veces (visto en código, anterior, sin probar). `tsc` del backend marca `sales.service.spec.ts:365`, archivo que esta rama no toca.
+
 ## 2026-12-30 · Borrado real de fotos probado en producción
 Rama: `feat/borrar-fotos-producto` · Sin cambio de código
 Hecho: con OK de Isaías se creó `prod-133` «PRUEBA borrar fotos (Claude)», sin publicar en el catálogo, con una foto, y se eliminó desde la app. La foto respondía 200 antes y 403 después, con el mismo enlace; las 72 fotos de la pantalla Productos siguen cargando. No se probaron en producción un .3mf ni una foto compartida (sí en local).

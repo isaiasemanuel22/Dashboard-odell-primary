@@ -2761,4 +2761,6 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
   original y «Borrar» quita. «Seguir el borde» viene prendido: toma solo lo que
   tiene el color del producto; apagado es un pincel común para retoques. Las correcciones son de cada foto: no se copian con
   «Aplicar lo mismo».
+- Crear y editar un producto es una pantalla propia, no una ventana (pedido de
+  Isaías el 2026-12-30); el editor se abre ahí mismo, debajo de las fotos.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.
