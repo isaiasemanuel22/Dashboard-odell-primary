@@ -2757,10 +2757,14 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
 - «Recortar para» ofrece las medidas de cada uso y deja acomodar la foto adentro.
 - «Borrar fondo» se hace gratis en el mismo dispositivo: la foto no sale a otro
   servicio.
-- Lo borrado se corrige a mano con un pincel: «Conservar» recupera la foto
-  original y «Borrar» quita. «Seguir el borde» viene prendido: toma solo lo que
-  tiene el color del producto; apagado es un pincel común para retoques. Las correcciones son de cada foto: no se copian con
-  «Aplicar lo mismo».
+- Lo borrado se corrige **tocando la pieza** (pedido de Isaías el 2026-12-30): un
+  toque recupera entera la que falta o quita la que sobra; tocarla de nuevo
+  vuelve atrás. Tocar el fondo borrado no lo trae. Con el mouse se marca antes
+  qué se va a tocar. También corre en el dispositivo: la foto no sale.
+- El pincel queda en «Retocar con pincel», para detalles: «Recuperar» repone la
+  foto original y «Borrar» quita. «Seguir el borde» viene prendido y al recuperar
+  no trae el fondo; apagado es un pincel común. Las correcciones son de cada
+  foto: no se copian con «Aplicar lo mismo».
 - Crear y editar un producto es una pantalla propia, no una ventana (pedido de
   Isaías el 2026-12-30); el editor se abre ahí mismo, debajo de las fotos.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.

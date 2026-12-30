@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-30 · Corregir el borrado tocando la pieza (sin publicar)
+Rama: `feat/editor-en-producto` · Commit: `1699f25` · Solo frontend, sin cambio de esquema
+Hecho: a partir de una grabación de Isaías. Un toque recupera o quita la pieza entera (SlimSAM-77 q8, Apache-2.0, en el navegador; 13,8 MB que se bajan una vez por dispositivo). El borde se empareja con la foto original. El pincel queda plegado y ya no trae el fondo.
+Decisiones: de Isaías, tocar la pieza y afinar el borde. Supuesta: tocar el fondo borrado no lo trae de vuelta.
+Probado: 604 tests de frontend y build; en local, con la foto de la grabación y con Deadpool, en escritorio y a 375 px. Prepara cada foto en ~3,5 s en la PC.
+Pendiente: celular real (tiempo y dos dedos). En productos con muchas partes (Dummy, dragón) un toque puede tomar solo una parte. En sombras, el pincel deja un reborde finito.
+
 ## 2026-12-30 · Crear y editar producto en pantalla propia, y el .gcode no se guarda (sin publicar)
 Rama: `feat/editor-en-producto` · Commits: `896f72b`, `81198a6`, `ed9a671` · Sin cambio de esquema
 Hecho: `productos/nuevo` y `productos/:id/editar` como el dibujo aprobado, con el editor de fotos debajo de las fotos (§32). La ventana queda solo para crear una pieza en medio de otro formulario. El `.gcode.3mf` se lee y no se guarda en productos, pedidos ni presupuestos; se aceptan Corel, diseño y archivos de resina (§30.2).

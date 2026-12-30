@@ -21,7 +21,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-30: `feat/editor-en-producto` terminada y **sin publicar** (sin cambio de esquema): crear/editar producto en pantalla propia con el editor de fotos adentro (§32); el `.gcode` se lee y no se guarda, y se aceptan Corel y resina (§30.2). Espera el OK de Isaías.
+- 2026-12-30: `feat/editor-en-producto` terminada y **sin publicar** (sin cambio de esquema): crear/editar producto en pantalla propia con el editor de fotos adentro (§32); el `.gcode` se lee y no se guarda, y se aceptan Corel y resina (§30.2); el borrado de fondo se corrige tocando la pieza (§32). Espera el OK de Isaías.
 - 2026-12-29: publicado en la v83 `feat/margen-en-desglose` (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
