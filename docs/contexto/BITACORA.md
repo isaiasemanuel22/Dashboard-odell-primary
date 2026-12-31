@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Publicación del editor en el producto (v87) y arreglo de fotos guardadas
+Rama: `feat/editor-en-producto` · Publicado hasta `c6b7f69` (Heroku v87) · Sin publicar: `367022b`, `50ead2c`
+Hecho: publicada toda la rama y creada la tabla `photo_backgrounds`. La prueba en producción mostró que el editor no abre fotos ya guardadas: Firebase Storage no responde con CORS. Ahora las lee el backend (`GET /api/upload/image`, con sesión, solo imágenes del depósito propio). También se actualiza la lista de adjuntos al terminar de subir (el archivo se guardaba, pero no aparecía).
+Decisiones: de Isaías, publicar la rama. Supuesto: leer por el backend en vez de cambiar la configuración del depósito.
+Probado: en producción, foto nueva con fondo borrado, piezas recuperadas tocando, sombra y guardado; fondo propio cargado y quitado; .cdr y .ctb de prueba guardados; al borrar producto y fondo se borraron sus archivos. Del arreglo: 933 tests de backend, 684 de frontend, builds, y lectura de dos fotos reales del depósito (solo lectura).
+Pendiente: publicar el arreglo y abrir en producción una foto guardada y un fondo propio. «Volver a leer» un .3mf guardado también lee directo del depósito (sin comprobar). Celular real y Safari.
+
 ## 2026-12-30 · Editor de fotos: lo gratis de Photoroom (sin publicar)
 Rama: `feat/editor-en-producto` · Commits: `65ffd6d`, `508c7b6`, `54e8772`, `dc7270b` · Solo frontend, sin cambio de esquema propio
 Hecho: Sombra, Mejorar, Texto, Plantillas, Sumar otro producto (con buscador del catálogo y acomodo automático), Borrar un detalle y Agrandar (§32). Todo corre en el dispositivo, sin servicios ni modelos nuevos.
