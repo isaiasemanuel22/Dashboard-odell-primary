@@ -125,6 +125,8 @@ export class ProductCostCalculationService {
       },
       dto.preferredPrinterId,
     );
+    // Mano de obra: se cobra en el precio sin margen, pero no es costo; queda
+    // entera en la ganancia (§16.1.1, 2026-12-13). Se informa en `laborCost`.
     const laborCost = workTimeHours * settings.laborCostPerHour;
     // El alcohol de lavado es un insumo: queda fuera del margen de error.
     const washSupplyCost =
@@ -144,8 +146,7 @@ export class ProductCostCalculationService {
         purgeCost +
         overhead.energyCost +
         overhead.machineCost +
-        errorMarginCost +
-        laborCost,
+        errorMarginCost,
     );
 
     return {

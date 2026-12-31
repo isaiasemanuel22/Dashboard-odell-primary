@@ -162,6 +162,7 @@ import {
   orderLine3dBreakdown,
   orderLine3dSpecs,
   orderLineEstampadoCosts,
+  orderLineLaborCost,
   orderLineProductUnitCost,
   orderLineUnitCost,
   resolveLineResinType,
@@ -1551,18 +1552,17 @@ export class OrderFormLineComponent implements OnInit {
   private calculatedUnitPrice(): number {
     if (!this.profitMargins) return 0;
     const cost = this.unitCost;
-    if (!(cost > 0)) return 0;
     if (isDesignService(this.line.serviceType)) {
+      if (!(cost > 0)) return 0;
       return priceFromCostAndMargin(cost, this.designMarginFor());
     }
     const margin = isEstampadoLine(this.line.serviceType)
       ? estampadoMargin(this.profitMargins)
       : impresion3DMargin(this.profitMargins);
-    // La mano de obra no lleva margen.
-    const labor = Math.round(
-      (Number(this.line.workTimeHours) || 0) *
-        (Number(this.generalSettings?.laborCostPerHour) || 0),
-    );
+    // La mano de obra no lleva margen ni está en el costo: se suma al precio
+    // y queda en la ganancia (§16.1.1, 2026-12-13).
+    const labor = orderLineLaborCost(this.line, this.generalSettings);
+    if (!(cost > 0) && !(labor > 0)) return 0;
     const percent = this.errorMarginPercent;
     // El margen de error del proceso tampoco lleva margen (§16.1.1, 2026-12-11).
     const processError = this.quoteProcessErrorCost();

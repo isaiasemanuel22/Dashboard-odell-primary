@@ -12,7 +12,7 @@ describe('product-price-rows.util (§16.6)', () => {
     errorMarginPercent: 10,
   };
 
-  it('suma costos y totales de todas las filas, con la mano de obra al 0 %', () => {
+  it('suma costos y totales; la mano de obra va al total y a la ganancia, no al costo', () => {
     const result = buildPriceRows({
       ...base,
       supplyLines: [{ id: 'a', supplyId: 'tinta', quantity: 10 }],
@@ -26,9 +26,12 @@ describe('product-price-rows.util (§16.6)', () => {
       'packaging',
       'labor',
     ]);
-    expect(result.cost).toBe(1000 + 1100 + 400 + 300);
+    // §16.1.1 (2026-12-13): la mano de obra no es costo.
+    expect(result.cost).toBe(1000 + 1100 + 400);
     expect(result.total).toBe(1500 + 2100 + 500 + 300);
-    expect(result.rows.at(-1)!.percent).toBe(0);
+    expect(result.rows.at(-1)!.cost).toBe(0);
+    expect(result.rows.at(-1)!.total).toBe(300);
+    expect(result.rows.at(-1)!.percent).toBeNull();
     expect(result.rows.at(-1)!.editable).toBeFalse();
     expect(result.profit).toBe(result.total - result.cost);
   });

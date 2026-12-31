@@ -141,14 +141,15 @@ producto se trata como sin preferencia (no rompe). Con preferida válida, el
 costo de impresión (luz + máquina) usa el perfil de esa impresora; con
 «Cualquiera», el perfil `costBase` (o el primero) del tipo.
 
-A ese material se suman energía, máquina, mano de obra y el margen de error
-de Ajustes. Ese conjunto es el costo del proceso. Si con esos datos el costo
-queda en 0, el guardado se rechaza.
+A ese material se suman energía, máquina y el margen de error de Ajustes.
+Ese conjunto es el costo del proceso. La mano de obra **no es costo**
+(2026-12-13, implementado el 2026-12-31, §16.1.1): se cobra en el precio y
+queda entera en la ganancia. Si con esos datos el costo queda en 0 (y no hay
+mano de obra), el guardado se rechaza.
 
 La mano de obra **no es obligatoria** (Isaías, 2026-11-18): un producto se
 puede guardar sin horas de mano de obra. Vacía cuenta como $0: no suma al
-costo ni al precio, y el margen se mide sobre el costo completo. Vale para
-FDM, resina y estampado.
+precio (al costo no suma nunca, §16.1.1). Vale para FDM, resina y estampado.
 
 El margen de error del proceso se aplica a material, purga, luz y máquina.
 Los insumos del producto llevan su propio margen de error (§16.3,
@@ -158,10 +159,12 @@ El precio del proceso es material, purga, luz y máquina con el margen del
 área (Impresión 3D o Estampado), más el margen de error y la mano de obra tal
 cual (desde el 2026-12-11, §16.1.1):
 `precio = (material + purga + luz + máquina) × (1 + margen) + error + mano de obra`.
-El margen que se muestra se mide sobre el costo sin mano de obra (que sí
-incluye el error), así que un producto calculado muestra un margen menor que
-el objetivo (ver §16.1.1). La mano de obra se muestra como
-componente aparte. Si se carga un precio sugerido, ese valor reemplaza al
+El costo es `material + purga + luz + máquina + error`, sin mano de obra
+(2026-12-13, implementado el 2026-12-31, §16.1.1): la mano de obra se cobra y
+queda entera en la ganancia. El margen que se muestra se mide sobre ese costo
+(que incluye el error), así que un producto calculado muestra un margen menor
+que el objetivo (ver §16.1.1). La mano de obra se muestra como
+componente aparte, del lado del precio y la ganancia. Si se carga un precio sugerido, ese valor reemplaza al
 precio del proceso. Los insumos del producto no entran en ese margen (§9.1).
 El detalle avisa cuando el precio de lista o el mayorista quedan por debajo
 del costo; «Vender» sigue habilitado.
@@ -1106,7 +1109,8 @@ máquina, y el error y la mano de obra se suman tal cual:
 error del proceso = (material + purga + luz + máquina) × margen de error de Ajustes
 precio del proceso = (material + purga + luz + máquina) × (1 + margen del área)
                      + error del proceso + mano de obra
-costo del proceso  = material + purga + luz + máquina + error del proceso + mano de obra
+costo del proceso  = material + purga + luz + máquina + error del proceso
+ganancia           = precio − costo   (incluye la mano de obra entera)
 ```
 
 Todo el gasto de filamento, incluida la purga, entra a la base del margen de
@@ -1114,15 +1118,32 @@ error (confirmado por Isaías el 2026-12-27). Vale también en la línea de
 pedido o presupuesto de un producto del catálogo, que toma la purga y la
 impresora preferida del producto.
 
-El **costo no cambia**: sigue incluyendo el margen de error y la mano de obra
-(para costo, ganancia y margen real). Al cerrar un pedido, el margen de error
-queda como costo (como hasta ahora): no se devuelve como ganancia aunque no
-haya habido fallas.
+**La mano de obra no es costo, se toma como ganancia** (decisión de Isaías del 2026-12-13, implementado el 2026-12-31):
+se sigue cobrando en el precio (sin margen ni error), pero no entra al costo
+del producto, de la línea ni del proceso, así que queda entera dentro de la
+ganancia. El precio no cambia con esta regla; baja el costo y sube la
+ganancia en el valor de la mano de obra. Vale para la mano de obra de FDM,
+resina y estampado, el armado de combos y las líneas a medida de pedidos y
+presupuestos (la barra «Mano de obra» del desglose no suma al costo). El
+margen de error sigue siendo costo: al cerrar un pedido queda como costo
+(como hasta ahora) y no se devuelve como ganancia aunque no haya habido
+fallas. (Antes, desde el 2026-12-11: el costo incluía la mano de obra.)
 
 Ejemplo (2026-12-11): material + luz + máquina $33.338, margen de error 30 %
 = $10.001, margen de Impresión 3D 200 %, sin mano de obra, insumos ni
 packaging. Costo $43.339; precio $33.338 × 3 + $10.001 = $110.015 (con la
 regla anterior, $43.339 × 3 = $130.017).
+
+Ejemplo (2026-12-13, implementado el 2026-12-31): lo mismo con mano de obra
+$3.000. Costo $43.339 (antes de esta regla, $46.339); precio $33.338 × 3 +
+$10.001 + $3.000 = $113.015 (igual que antes); ganancia $69.676 (antes
+$66.676).
+
+Lo ya guardado no se migra: las líneas de pedidos, presupuestos y ventas
+guardadas antes del 2026-12-31 conservan su costo unitario con la mano de
+obra adentro (Ventas, Dashboard y balance por área las siguen mostrando así,
+mezcladas con las nuevas). El costo de los productos del catálogo se
+recalcula al leerlos.
 
 Lo que no cambia el 2026-12-11: los insumos siguen a valor × 2 + su propio
 margen de error (§16.3; con % guardado por línea, §16.6); el packaging sigue
@@ -1141,8 +1162,9 @@ usar «Actualizar precios».
 **Precio fijo** (confirmado por Isaías el 2026-11-19): en todos los productos
 (FDM, resina, estampado y combos), si el producto tiene precio fijo, **el fijo
 es el precio de lista final**. No se le suma nada encima: ni insumos, ni
-packaging (§27), ni mano de obra o armado. El costo sigue incluyendo todo,
-así que la ganancia y el margen real lo reflejan.
+packaging (§27), ni mano de obra o armado. El costo sigue incluyendo todo
+menos la mano de obra (que no es costo desde el 2026-12-13, §16.1.1), así que
+la ganancia y el margen real lo reflejan.
 
 Qué es precio fijo (confirmado por Isaías el 2026-12-07; reemplaza la regla
 general de E134): un producto tiene precio fijo **solo si se guardó marcado
@@ -1174,7 +1196,8 @@ DEFINIR**; mientras tanto el % editable del ítem «Impresión / proceso»
   productos **debajo del calculado**: precio de venta menor que su precio
   calculado, aunque tengan ganancia (Isaías, 2026-11-19).
 - El **margen total** es otra cifra: lo que se gana sobre todo lo que se gasta
-  (incluye insumos, packaging y mano de obra).
+  (el costo incluye insumos y packaging; la mano de obra no es costo y queda
+  en la ganancia, 2026-12-13, implementado el 2026-12-31).
 - El margen total se muestra en las tarjetas del listado de productos y se
   destaca en verde si hay ganancia y en rojo si es negativo (Isaías, 2026-11-19).
 - En combos, el proceso son las piezas: costo del proceso = costo de las
@@ -1203,8 +1226,9 @@ Confirmado el 2026-11-15. El precio de lista calculado de un combo es la suma
 de los precios de lista de sus piezas por su cantidad, más el armado (sin
 margen) y los insumos propios del combo (§16.3). Su descuento (§16.1.2) se
 resta de esa lista. Si el combo tiene precio fijo, el fijo es la lista. El
-costo del combo es la suma de los costos de sus piezas más el armado y el
-valor de sus insumos propios.
+costo del combo es la suma de los costos de sus piezas más el valor de sus
+insumos propios. El armado no es costo desde el 2026-12-13 (implementado el
+2026-12-31): se cobra y queda en la ganancia (§16.1.1).
 
 Insumos propios del combo (confirmado el 2026-11-15): el formulario del combo
 permite cargar insumos (cajas, bolsas, moños, decoración, etc.) además de las
@@ -1261,8 +1285,10 @@ taza de $3.500, margen de error 30 % y margen de Estampado 200 %. Proceso sin
 mano de obra $124 (papel $85, prensa $11, error $29); precio del proceso
 ($124 − $29) × 3 + $29 + $500 = $814 (desde el 2026-12-11 el error no lleva
 margen, §16.1.1; antes era $124 × 3 + $500 = $873); taza: costo $4.550,
-precio $7.000 + $1.050 = $8.050. Total: costo $5.174, precio $8.864 (antes
-$8.923). La mano de obra no lleva margen de error. Vale para Estampado, Impresión 3D, los insumos
+precio $7.000 + $1.050 = $8.050. Total: costo $4.674 (desde el 2026-12-13,
+implementado el 2026-12-31, la mano de obra no es costo; antes $5.174),
+precio $8.864 (antes $8.923), ganancia $4.190 (con los $500 de mano de obra
+adentro). La mano de obra no lleva margen de error. Vale para Estampado, Impresión 3D, los insumos
 propios del combo y las líneas a medida de pedidos y presupuestos. El
 alcohol de lavado de la resina no lo lleva (sigue en el proceso).
 
@@ -1329,8 +1355,10 @@ error) y la mano de obra. El precio de venta es la suma de los totales. Por
 defecto cada ítem sigue su regla: insumo §16.3 (costo = valor + error, total
 = valor × 2 + error), packaging §27.2 (25 %), proceso el margen del área en
 Ajustes (desde el 2026-12-11 el % se aplica sin el margen de error, que se
-suma tal cual: total = (costo − error) × (1 + % ÷ 100) + error, §16.1.1), pieza su precio de lista sin packaging (§16.1.3). La mano de obra va
-siempre al 0 % y no se edita (§16.1.1).
+suma tal cual: total = (costo − error) × (1 + % ÷ 100) + error, §16.1.1), pieza su precio de lista sin packaging (§16.1.3). La mano de obra no se
+edita: desde el 2026-12-13 (implementado el 2026-12-31) su fila va sin costo
+(«—», «va a la ganancia») y su total es la mano de obra; suma al precio y a la
+ganancia, no al costo total (§16.1.1).
 
 Si se cambia el % o el total de un ítem, el producto **sigue en precio
 Calculado**: se guarda el % de ese ítem y su total se recalcula con ese %
@@ -2089,7 +2117,8 @@ fdm | resina | estampado | combo
 ```
 
 - **FDM / Resina:** impresión 3D. El costo sale de la cantidad y del tipo de
-  material, más máquina, mano de obra y margen de error (§3). FDM usa
+  material, más máquina y margen de error (§3; la mano de obra no es costo,
+  §16.1.1, 2026-12-13). FDM usa
   gramos; la resina usa mililitros y convierte a litros (ml ÷ 1000). El
   precio de venta es ese costo con el margen de Impresión 3D, salvo un
   precio sugerido; ni la mano de obra ni el margen de error llevan margen

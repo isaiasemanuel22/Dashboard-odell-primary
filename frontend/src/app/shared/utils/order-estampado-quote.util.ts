@@ -117,7 +117,10 @@ export function hydrateEstampadoQuoteSpecs(
   }
 }
 
-/** Costo del proceso de estampado (impresos, plancha y mano de obra), sin insumos. */
+/**
+ * Costo del proceso de estampado (impresos y plancha), sin insumos. La mano
+ * de obra va aparte en `laborCost`: no es costo (§16.1.1, 2026-12-13).
+ */
 export function estampadoProcessBreakdown(
   line: OrderLineDraft,
   costCalculator: ProductCostCalculationService,

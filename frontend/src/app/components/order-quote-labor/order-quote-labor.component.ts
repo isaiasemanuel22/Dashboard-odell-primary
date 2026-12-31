@@ -72,12 +72,16 @@ export class OrderQuoteLaborComponent implements OnInit, AfterViewInit {
   get laborSummary(): string {
     const hours = Number(this.line.workTimeHours) || 0;
     const rate = Number(this.generalSettings?.laborCostPerHour) || 0;
-    const base = `${formatDuration(hours)} × ${formatOrderQuoteMoney(rate)}/h`;
+    // No es costo: se cobra sin margen y va a la ganancia (§16.1.1, 2026-12-13).
+    const base = `${formatDuration(hours)} × ${formatOrderQuoteMoney(rate)}/h · va a la ganancia`;
     const note = this.line.laborNote?.trim();
     return note ? `${base} · ${note}` : base;
   }
 
-  /** Misma fórmula en FDM, resina y estampado: horas × tarifa de Ajustes. */
+  /**
+   * Misma fórmula en FDM, resina y estampado: horas × tarifa de Ajustes.
+   * Se suma al precio, no al costo (§16.1.1, 2026-12-13).
+   */
   get laborCost(): number {
     return orderLineLaborCost(this.line, this.generalSettings);
   }

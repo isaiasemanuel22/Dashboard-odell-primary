@@ -171,16 +171,17 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
   const conCajas = { packagingSupplies: [{ id: 'k', supplyId: 'caja', quantity: 2 }] };
 
   it('filamento: el desglose suma el costo y el calculado coincide con el precio', () => {
-    // 2.400 de material + 600 de luz y máquina + 10 % de error (300) + 1.000 de mano de obra.
+    // 2.400 de material + 600 de luz y máquina + 10 % de error (300) = 3.300 de costo;
+    // la mano de obra (1.000) va al precio y a la ganancia, no al costo (§16.1.1, 2026-12-13).
     const line = { ...fdm };
     syncFdmQuotePricing(line, settings, calculator, 100, { supplies });
     const costs = quoteCosts(line, null, calculator);
 
     expect([costs.material, costs.print, costs.error]).toEqual([2400, 600, 300]);
-    expect(line.unitCost).toBe(4300);
+    expect(line.unitCost).toBe(3300);
     expect(line.unitPrice).toBe(7300);
     expect(costs.calculated).toBe(7300);
-    expect([costs.unitCost, costs.formUnitCost]).toEqual([4300, 4300]);
+    expect([costs.unitCost, costs.formUnitCost]).toEqual([3300, 3300]);
   });
 
   it('resina: material, alcohol, impresión, lavado y curado suman el costo', () => {
@@ -195,7 +196,8 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
     expect(costs.resin).toEqual([2000, 100, 12, 11]);
     expect(costs.print).toBe(1050);
     expect(costs.error).toBe(307);
-    expect(line.unitCost).toBe(2000 + 100 + 1050 + 12 + 11 + 307 + 2000);
+    // Sin la mano de obra (2.000): no es costo (§16.1.1, 2026-12-13).
+    expect(line.unitCost).toBe(2000 + 100 + 1050 + 12 + 11 + 307);
     expect(costs.calculated).toBe(line.unitPrice as number);
   });
 
@@ -204,12 +206,13 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
 
     // impresos, insumos, plancha, mano de obra, error, minutos, luz, máquina.
     expect(costs.estampado).toEqual([800, 3000, 75, 500, 388, 6, 15, 60]);
-    expect([costs.unitCost, costs.formUnitCost]).toEqual([4763, 4763]);
+    // El costo no lleva la mano de obra (500); el precio no cambia (§16.1.1, 2026-12-13).
+    expect([costs.unitCost, costs.formUnitCost]).toEqual([4263, 4263]);
     expect(costs.calculated).toBe(8288);
 
     const line = { ...estampado };
     syncEstampadoQuotePricing(line, settings, calculator, 60, { supplies, impresos });
-    expect([line.unitCost, line.unitPrice]).toEqual([4763, 8288]);
+    expect([line.unitCost, line.unitPrice]).toEqual([4263, 8288]);
   });
 
   it('insumos y packaging: el calculado sigue al precio en filamento y estampado', () => {
@@ -287,12 +290,13 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
         id: 'prod-1',
         type: ProductType.FDM,
         name: 'Soporte',
-        cost: 4850,
+        cost: 3850,
         price: 8350,
         purgeGrams: 20,
         ...data,
       }) as unknown as Product;
-    const line = { ...fdm, productId: 'prod-1', unitCost: 4850 };
+    // Costo sin la mano de obra (1.000), que no es costo (§16.1.1, 2026-12-13).
+    const line = { ...fdm, productId: 'prod-1', unitCost: 3850 };
 
     it('entra al margen de error y al calculado', () => {
       const costs = quoteCosts({ ...line }, product(), calculator);
@@ -313,8 +317,7 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
       expect(composition.purgeCost).toBe(500);
       expect(composition.purgeMeta).toBe('20 g · se descartan al cambiar de color');
       const costs = quoteCosts({ ...line }, product(), calculator);
-      const labor = 1000;
-      expect(costs.material + composition.purgeCost + costs.print + costs.error + labor).toBe(4850);
+      expect(costs.material + composition.purgeCost + costs.print + costs.error).toBe(3850);
     });
 
     it('no repite la fila en el formulario de producto, que ya tiene la suya', () => {
@@ -348,20 +351,20 @@ describe('costo de la línea de pedido o presupuesto (§16.1.1)', () => {
         id: 'prod-1',
         type: ProductType.FDM,
         name: 'Soporte',
-        cost: 5180,
+        cost: 4180,
         price: 8980,
         preferredPrinterId,
       }) as unknown as Product;
     const costsWith = (preferredPrinterId: string | null) =>
       quoteCosts(
-        { ...fdm, productId: 'prod-1', unitCost: 5180 },
+        { ...fdm, productId: 'prod-1', unitCost: 4180 },
         productWith(preferredPrinterId),
         calculator,
       );
 
     it('usa su luz y máquina en la impresión, el error y el calculado', () => {
       const costs = costsWith('fdm-2');
-      // 2.400 de material + 1.400 de la X1 + 380 de error + 1.000 de mano de obra = 5.180.
+      // 2.400 de material + 1.400 de la X1 + 380 de error = 4.180 (la mano de obra no es costo).
       expect([costs.material, costs.print, costs.error]).toEqual([2400, 1400, 380]);
       expect(costs.calculated).toBe(8980);
     });

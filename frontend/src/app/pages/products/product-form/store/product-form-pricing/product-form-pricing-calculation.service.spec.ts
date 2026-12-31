@@ -82,13 +82,19 @@ describe('ProductFormPricingCalculationService', () => {
   });
 
   it('la mano de obra no lleva margen: con margen 100 % suma $1.000, no $2.000', () => {
+    // La mano de obra no es costo (§16.1.1, 2026-12-13): queda en la ganancia.
+    const con = service.calculate({
+      totalCost: 2000,
+      profitMarginPercent: 100,
+      laborCost: 1000,
+    });
+    expect(con.price).toBe(5000);
+    expect(con.profit).toBe(3000);
+    // Solo mano de obra: costo 0, precio = mano de obra.
     expect(
-      service.calculate({
-        totalCost: 3000,
-        profitMarginPercent: 100,
-        laborCost: 1000,
-      }).price,
-    ).toBe(5000);
+      service.calculate({ totalCost: 0, profitMarginPercent: 100, laborCost: 1000 })
+        .price,
+    ).toBe(1000);
     expect(
       service.calculate({ totalCost: 2000, profitMarginPercent: 100 }).price,
     ).toBe(4000);

@@ -334,10 +334,7 @@ export function resolveProductUnitCost(
   visiting.delete(product.id);
 
   if (!options) return partsCost;
-  const assemblyHours = Number((product as Product).assemblyTimeHours) || 0;
-  const assembly = Math.round(
-    Math.max(0, assemblyHours) * (Number(options.laborCostPerHour) || 0),
-  );
+  // El armado no es costo: va al precio y a la ganancia (§16.1.1, 2026-12-13).
   const supplies = options.supplyUnitPrice
     ? supplyLinesCost(
         // Insumos propios del combo: `supplies` (fallback legado `estampadoSupplies`).
@@ -355,7 +352,7 @@ export function resolveProductUnitCost(
         options.supplyUnitPrice,
       )
     : 0;
-  return partsCost + assembly + supplies + packaging;
+  return partsCost + supplies + packaging;
 }
 
 export function resolveProductUnitPrice(

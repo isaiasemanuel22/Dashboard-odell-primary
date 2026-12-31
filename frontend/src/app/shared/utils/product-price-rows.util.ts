@@ -78,6 +78,7 @@ export interface PriceRowsInput {
     children?: PriceRowChild[];
     name?: string;
   } | null;
+  /** Mano de obra: suma al total (precio) y a la ganancia, no al costo. */
   laborCost?: number;
   laborName?: string;
 }
@@ -244,6 +245,8 @@ export function buildPriceRows(input: PriceRowsInput): PriceRowsResult {
     });
   }
 
+  // Mano de obra: se cobra sin margen pero no es costo; entera a la ganancia
+  // (§16.1.1, 2026-12-13). Costo 0, total = mano de obra.
   const labor = Math.max(0, Math.round(Number(input.laborCost) || 0));
   if (labor > 0) {
     rows.push({
@@ -251,9 +254,9 @@ export function buildPriceRows(input: PriceRowsInput): PriceRowsResult {
       kind: 'labor',
       refId: 'labor',
       name: input.laborName ?? 'Mano de obra',
-      detail: 'sin ganancia',
-      cost: labor,
-      percent: 0,
+      detail: 'va a la ganancia',
+      cost: 0,
+      percent: null,
       total: labor,
       adjusted: false,
       editable: false,

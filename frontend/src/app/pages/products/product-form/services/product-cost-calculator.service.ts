@@ -34,9 +34,10 @@ export class ProductCostCalculatorService {
           ? input.componentsCostTotal
           : 0;
       if (input.costBreakdown) {
+        // El armado no es costo (§16.1.1, 2026-12-13): queda en la ganancia.
         const laborCost = Math.max(0, Number(input.costBreakdown.laborCost) || 0);
         if (partsCost > 0 || laborCost > 0) {
-          return partsCost + laborCost;
+          return partsCost;
         }
       }
       if (Number(input.cost) > 0) {
