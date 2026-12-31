@@ -64,9 +64,9 @@ import {
   loadBrandLogo,
   needsPng,
   openPhotoFile,
-  openPhotoUrl,
   trimTransparent,
 } from './photo-files.util';
+import { PhotoUrlService } from './photo-url.service';
 import {
   CropId,
   DEFAULT_LOGO,
@@ -141,6 +141,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly gallery = inject(PhotoBackgroundsService);
   private readonly uploads = inject(MediaUploadService);
   private readonly dialogs = inject(FormDialogService);
+  private readonly photoUrls = inject(PhotoUrlService);
 
   @Input({ required: true }) session!: PhotoEditorSession;
   /** `form`: metido en un formulario, en una columna y con las acciones al pie. */
@@ -485,7 +486,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       if (choice.source !== undefined) {
         const bitmap =
           typeof choice.source === 'string'
-            ? await openPhotoUrl(choice.source)
+            ? await this.photoUrls.open(choice.source)
             : await openPhotoFile(choice.source);
         return { name: choice.name, bitmap, cutout: null };
       }
@@ -944,7 +945,7 @@ export class PhotoEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       this.openingBackground = true;
       this.refresh();
       try {
-        image = await openPhotoUrl(item.url);
+        image = await this.photoUrls.open(item.url);
       } catch {
         if (turn !== this.picking) return;
         this.openingBackground = false;

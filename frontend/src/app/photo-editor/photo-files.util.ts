@@ -27,12 +27,14 @@ export async function openPhotoUrl(url: string): Promise<ImageBitmap> {
     // `no-store`: una copia en caché pedida sin CORS no sirve para el canvas.
     const response = await fetch(url, { mode: 'cors', cache: 'no-store' });
     if (!response.ok) throw new Error();
-    return await createImageBitmap(await response.blob(), {
-      imageOrientation: 'from-image',
-    });
+    return await photoFromBlob(await response.blob());
   } catch {
     throw new Error(URL_ERROR);
   }
+}
+
+export function photoFromBlob(blob: Blob): Promise<ImageBitmap> {
+  return createImageBitmap(blob, { imageOrientation: 'from-image' });
 }
 
 export function createCanvas({ width, height }: Size): HTMLCanvasElement {

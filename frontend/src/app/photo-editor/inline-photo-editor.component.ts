@@ -28,8 +28,8 @@ import {
   loadBrandLogo,
   nameFromUrl,
   openPhotoFile,
-  openPhotoUrl,
 } from './photo-files.util';
+import { PhotoUrlService } from './photo-url.service';
 import type { PartChoice } from './parts-menu.component';
 
 /** Editor de una foto metido dentro de un formulario (§32). */
@@ -96,6 +96,7 @@ export class InlinePhotoEditorComponent implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly formDialogs = inject(FormDialogService);
+  private readonly photoUrls = inject(PhotoUrlService);
 
   readonly session = new PhotoEditorSession(inject(WorkerBackgroundRemover));
   error = '';
@@ -127,7 +128,7 @@ export class InlinePhotoEditorComponent implements OnInit, AfterViewInit {
     try {
       const bitmap =
         typeof source === 'string'
-          ? await openPhotoUrl(source)
+          ? await this.photoUrls.open(source)
           : await openPhotoFile(source);
       if (this.destroyed) {
         bitmap.close();
