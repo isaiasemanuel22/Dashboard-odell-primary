@@ -189,6 +189,17 @@ describe('Cargar un .3mf en la línea del pedido (§30.1)', () => {
     expect(attach).not.toHaveBeenCalled();
   });
 
+  it('lee un .gcode de otra marca y muestra lo que falta revisar (§30.3)', async () => {
+    create();
+    const gcode = '; filament used [g] = 10, 5\n; filament_type = PLA;PLA\n; nozzle_diameter = 0.4\n';
+    await load(new File([gcode], 'pieza.gcode'));
+
+    expect(line.grams).toBe(15);
+    expect(host().querySelector('.mf3-error')).toBeNull();
+    expect(host().querySelector('.mf3-note--warn')!.textContent).toContain('tiempo de impresión');
+    expect(host().textContent).toContain('no se guarda');
+  });
+
   it('un archivo que no es .3mf avisa y no cambia la línea', async () => {
     create();
     await load(new File(['x'], 'pieza.stl'));

@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Leer el .gcode de Snapmaker, Creality y otras
+Rama: `feat/gcode-otras-marcas` (carpeta `.claude/worktrees/gcode`). Sin publicar. Solo frontend, sin cambio de esquema.
+Hecho: productos, pedidos y presupuestos leen el `.gcode` suelto (§30.3), antes solo `.3mf`. Probado con un archivo real de la Snapmaker U1 de 4 colores: 63,1 g y 4 h 37 min 45 s, igual que Snapmaker Orca; sumando los movimientos se comprobó que esos gramos ya incluyen la torre de purga. Tests de frontend y build OK.
+Decisiones: de Isaías, leer los `.gcode` de sus otras máquinas. Supuestas: con un solo pico y varios colores se avisa que se revise la purga.
+Pendiente: probar con un `.gcode` real de Creality; mirarlo en la app con sesión. Hallazgo sin corregir: en un `.gcode.3mf` real de Bambu (A1, 3 colores, 470,2 g) los gramos ya incluyen la purga y Odell estima y suma otros 1.000,2 g; además cuenta 2.824 cambios de color y son 1.052. Falta el OK de Isaías para corregirlo y revisar productos ya cargados.
+
 ## 2026-12-31 · Publicados los botones de Tiendanube (v89)
 Rama: `feat/tiendanube-publicar` → main · Commit publicado: `5b83e04` · Heroku v89, con cambio de esquema (columna `images` en `tiendanube_product_links`)
 Hecho: OK de Isaías. Antes se unió la v88 (editor de fotos), publicada por otra sesión; sin conflictos de código. 972 tests de backend, 704 de frontend y builds OK. `db push` sin pérdida de datos. En producción: rutas nuevas sin sesión 401; con sesión, 104 productos, 33 con etiqueta «Tiendanube» y la vista previa de «Actualizar» en Bottle Pairing, cancelada.

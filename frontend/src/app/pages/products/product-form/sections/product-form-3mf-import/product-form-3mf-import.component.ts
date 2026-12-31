@@ -30,9 +30,9 @@ import {
   Bambu3mfParseResult,
   Bambu3mfPlate,
   Bambu3mfPlatesResult,
-  parseBambu3mfPlatesFile,
   plateToParseResult,
 } from '../../../../../shared/utils/bambu-3mf.parser';
+import { parsePrintFile } from '../../../../../shared/utils/print-file.parser';
 import { extractApiErrorMessage } from '../../../../../shared/utils/api-error';
 import { bambuFilamentsToFdmLines } from '../../product-form-3mf-apply';
 import {
@@ -228,7 +228,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
   }
 
   private async handleFile(file: File): Promise<void> {
-    if (!/\.3mf$/i.test(file.name)) {
+    if (!/\.(3mf|gcode)$/i.test(file.name)) {
       this.error = BAMBU_3MF_READ_ERROR;
       this.cdr.markForCheck();
       return;
@@ -256,7 +256,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
     this.cdr.markForCheck();
 
     try {
-      const plates = await parseBambu3mfPlatesFile(file);
+      const plates = await parsePrintFile(file);
       this.sessionRead = true;
       this.currentFile = file;
       this.fileName = file.name;
@@ -452,7 +452,9 @@ export class ProductForm3mfImportComponent implements OnChanges {
     } else if (result.sliced) {
       this.noteKind = 'ok';
       this.noteText =
-        'Completamos gramos, tiempo, colores y purga desde el archivo. Podés corregir cualquier valor.';
+        result.slicer === 'otro' && result.filaments.length > 1
+          ? 'Completamos gramos, tiempo y colores desde el archivo. Los gramos ya incluyen la purga. Podés corregir cualquier valor.'
+          : 'Completamos gramos, tiempo, colores y purga desde el archivo. Podés corregir cualquier valor.';
     } else {
       this.noteKind = 'warn';
       this.noteText = '';

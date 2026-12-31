@@ -21,6 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-31: `feat/gcode-otras-marcas` terminada, sin publicar (solo frontend): lee el `.gcode` suelto de Snapmaker, Creality y otras (§30.3). Probada con un archivo real de la Snapmaker U1; falta uno de Creality.
+- 2026-12-31: **purga de Bambu contada de más** (sin corregir, espera OK de Isaías): los gramos del `.gcode.3mf` multicolor ya incluyen la purga y `bambu-3mf.parser.ts` la suma otra vez; también cuenta cambios de color de más. Afecta el costo de productos, pedidos y presupuestos multicolor.
 - 2026-12-31: publicado en la v89 `feat/tiendanube-publicar` (con cambio de esquema, ya aplicado: columna `images` en `tiendanube_product_links`): etiqueta y botones
   Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada en la tienda real el 2026-12-31 con un producto de prueba (391336417, oculto): falta que Isaías lo borre en Tiendanube.
   En producción se miró con sesión la etiqueta (33 productos) y la vista previa, sin escribir. A la base local de la PC Windows le falta la tabla `photo_backgrounds` (`npm run db:push`).

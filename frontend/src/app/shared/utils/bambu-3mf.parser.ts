@@ -1,10 +1,10 @@
 import { strFromU8, unzipSync } from 'fflate';
 
 export const BAMBU_3MF_READ_ERROR =
-  'No pudimos leer el archivo. Subí el .gcode.3mf exportado desde Bambu Studio';
+  'No pudimos leer el archivo. Subí el .gcode o .gcode.3mf que exporta tu laminador';
 
 export const BAMBU_3MF_NOT_SLICED_WARNING =
-  'El archivo no está sliceado: completá gramos y horas a mano o subí el que guardás después de slicear en Bambu Studio';
+  'El archivo no está sliceado: completá gramos y horas a mano o subí el que guardás después de slicear';
 
 export interface Bambu3mfFilament {
   index: number;
@@ -128,7 +128,9 @@ export function plateToParseResult(
     filaments: plate.filaments,
     colorChanges: plate.colorChanges,
     purgeGrams: plate.purgeGrams,
-    warnings: plate.sliced ? [] : [BAMBU_3MF_NOT_SLICED_WARNING],
+    warnings: plate.sliced
+      ? [...plates.warnings]
+      : [...plates.warnings, BAMBU_3MF_NOT_SLICED_WARNING],
   };
 }
 

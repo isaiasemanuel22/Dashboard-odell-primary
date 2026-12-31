@@ -17,12 +17,12 @@
         <span class="mf3-card__summary">{{ summary }}</span>
       } @else {
         <p class="mf3-empty__title">
-          Cargá el .gcode.3mf de Bambu Studio para completar filamentos, colores, gramos y horas
+          Cargá el .gcode o .gcode.3mf de tu laminador para completar filamentos, colores, gramos y horas
         </p>
       }
     </div>
     <db-button
-      [label]="reading ? 'Leyendo…' : fileName ? 'Cambiar archivo' : 'Elegir archivo .gcode.3mf'"
+      [label]="reading ? 'Leyendo…' : fileName ? 'Cambiar archivo' : 'Elegir archivo laminado'"
       variant="secondary"
       format="solid"
       [disabled]="reading"
@@ -71,6 +71,9 @@
   @if (note) {
     <div class="mf3-note mf3-note--ok" role="status"><span>{{ note }}</span></div>
   }
+  @if (readWarning) {
+    <div class="mf3-note mf3-note--warn" role="status"><span>{{ readWarning }}</span></div>
+  }
   @if (readOnlyHint) {
     <div class="mf3-note" role="status"><span>{{ readOnlyHint }}</span></div>
   }
@@ -84,7 +87,7 @@
   <input
     #fileInput
     type="file"
-    accept=".3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
+    accept=".gcode,.3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
     hidden
     (change)="onFileInput($event)"
     (cancel)="$event.stopPropagation()"

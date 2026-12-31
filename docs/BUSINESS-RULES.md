@@ -2718,6 +2718,19 @@ el archivo laminado.
   no se limita a esos tipos.
 - Los `.gcode.3mf` guardados antes de esta regla no se borran.
 
+### 30.3. El .gcode de otras marcas
+
+Pedido por Isaías el 2026-12-31.
+
+- Productos, pedidos y presupuestos leen también el `.gcode` suelto (Snapmaker,
+  Creality y otras): gramos por filamento, horas, material y color. Se descarta
+  después de leerlo (§30.2).
+- Los gramos son los que informa el laminador. En la Snapmaker U1 ya incluyen la
+  torre de purga: no se suma otra vez.
+- Si el archivo trae metros en vez de gramos, se calculan con la densidad del
+  material y se avisa. Si falta el tiempo o la purga es dudosa, también se avisa.
+- Sin datos de filamento no se cambia nada: se completa a mano.
+
 ---
 
 ## 31. Características de productos e insumos
