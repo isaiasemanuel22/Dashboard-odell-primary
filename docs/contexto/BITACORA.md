@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Borrar lo quitado al guardar, y .3mf sin laminar (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `04399b1`, `351c3e3` · Sin cambio de esquema
+Hecho: al guardar un producto se borran del depósito las fotos y archivos que se quitaron o reemplazaron, con el mismo control que al eliminarlo. Un .3mf sin gramos ya no pisa filamentos, purga ni cambios de color cargados; avisa y no pregunta si no hay nada para reemplazar.
+Decisiones: confirmado por Isaías (§2.4 ampliada). Corrección a la entrada de la v91: se perdían los gramos, no las horas.
+Probado: 988 tests de backend, 740 de frontend y builds. Sin mirar en pantalla; el borrado real solo corre en producción.
+Pendiente: publicar y probar con un producto de prueba. Lo ya quitado antes de este cambio, y lo que se sube y se descarta sin guardar, sigue en el depósito. Si alguien guarda un formulario viejo, abierto antes de que otro quitara un archivo, ese enlace queda roto.
+
 ## 2026-12-31 · Publicada la v91: reemplazar, quitar y «Volver a leer» el .3mf
 Rama: `feat/editor-en-producto` · Commit: `e95467e` · Sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku. Antes: 734 tests de frontend, 980 de backend y builds.

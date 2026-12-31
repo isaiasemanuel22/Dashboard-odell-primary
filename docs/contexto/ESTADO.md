@@ -28,7 +28,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-31: publicado en la v87 `feat/editor-en-producto` (con cambio de esquema, ya aplicado): crear/editar producto en pantalla propia con el editor de fotos adentro, galería compartida de fondos y herramientas nuevas (§32); el `.gcode` se lee y no se guarda, se aceptan Corel y resina (§30.2). Probado en producción con un producto de prueba, ya borrado.
 - 2026-12-31: publicado en la v88 (misma rama, sin cambio de esquema): el editor abre fotos ya guardadas y fondos propios, leídos por el backend. Probado en producción con sesión. Falta el celular real.
 - 2026-12-31: publicado en la v91 (misma rama, sin cambio de esquema): «Volver a leer» un .3mf guardado, «Cambiar archivo» lo reemplaza, «Quitar» en la tarjeta, papelera durante una subida y errores de subida visibles. «Volver a leer», «Quitar» y el aviso al salir, probados en producción sin guardar; falta reemplazar con una subida real.
-- Visto en la v91, sin corregir: «Volver a leer» o cargar un .3mf sin laminar borra del formulario los gramos y horas cargados (precio en $0 y no deja guardar hasta completarlos).
+- 2026-12-31: **sin publicar** en la misma rama (`04399b1`, `351c3e3`, sin cambio de esquema): al guardar un producto se borran del depósito las fotos y archivos quitados o reemplazados, si nada más los usa (§2.4); un .3mf sin laminar ya no borra los gramos cargados. Espera el OK de Isaías; después, probar el borrado real con un producto de prueba.
 - 2026-12-29: publicado en la v83 `feat/margen-en-desglose` (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
@@ -120,7 +120,6 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `GEMINI_API_KEY`): la carga Isaías; sin eso no se generan imágenes.
 
 ## Por definir (preguntar a Isaías antes de tocar)
-- Al quitar o reemplazar un archivo o foto y guardar el producto, ¿se borra también del depósito si nada más lo usa? Hoy queda guardado; solo se borra al eliminar el producto (§2.4).
 - Si cambia el talle de una línea con unidades ya hechas, ¿pasan a stock terminado y se produce el nuevo? Hoy las hechas cuentan para el talle nuevo (§31).
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.
