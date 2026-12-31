@@ -1142,7 +1142,8 @@ $66.676).
 Lo ya guardado no se migra: las líneas de pedidos, presupuestos y ventas
 guardadas antes del 2026-12-31 conservan su costo unitario con la mano de
 obra adentro (Ventas, Dashboard y balance por área las siguen mostrando así,
-mezcladas con las nuevas). El costo de los productos del catálogo se
+mezcladas con las nuevas). Decisión de Isaías del 2026-12-31: los datos viejos
+quedan así, sin migrar. El costo de los productos del catálogo se
 recalcula al leerlos.
 
 Lo que no cambia el 2026-12-11: los insumos siguen a valor × 2 + su propio

@@ -21,7 +21,7 @@ precio $113.015, ganancia $69.676). La fila y la barra «Mano de obra» dicen «
 porque el intento del 2026-12-13 (`6f11f73`) quedó 66 commits atrás. BUSINESS-RULES y PRECIOS-Y-COSTOS al día.
 Tests backend 936/936; frontend 682 OK y 4 fallas previas de main (`DbCascadeSelectComponent`); builds OK.
 Decisiones: Isaías, 2026-12-13: la mano de obra no es un costo, se toma como ganancia (supuesto: el precio no cambia).
-Pendiente: datos viejos sin migrar (Ventas, Dashboard y balance por área quedan mezclados); el «Calculado» de una línea vieja
+Pendiente: datos viejos sin migrar por decisión de Isaías (2026-12-31); Ventas, Dashboard y balance por área quedan mezclados. El «Calculado» de una línea vieja
 de catálogo con costo guardado suma la MO dos veces hasta actualizar su costo; el mínimo mayorista (costo + 10 %) baja en
 productos con MO; sin probar en pantalla.
 

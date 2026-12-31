@@ -55,7 +55,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
   (color primario y estados) sigue para Isaías.
 - 2026-12-31: `fix/mano-de-obra-ganancia-v2` (`f5ed4e7`, sin publicar, sin cambio de esquema): la mano de obra sale del
-  costo y queda entera en la ganancia; el precio no cambia. Tests backend 936/936; frontend 682 OK y 4 fallas que ya están en main
+  costo y queda entera en la ganancia; el precio no cambia. Datos viejos sin migrar (decisión 2026-12-31). Tests backend 936/936; frontend 682 OK y 4 fallas que ya están en main
   (`DbCascadeSelectComponent`). Sin migrar: pedidos, presupuestos y ventas viejos siguen con la MO en el costo (Ventas, Dashboard
   y balance por área quedan mezclados). La rama vieja `fix/mano-de-obra-ganancia` (`6f11f73`) quedó obsoleta.
 - 2026-12-11: auditoría completa, 114 hallazgos (3 críticos): https://claude.ai/artifact/1NmCYkMJWoL3g1brtCWBC6.
