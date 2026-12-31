@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Productos con purga de más, corregidos en producción
+Rama: `feat/gcode-otras-marcas` · Solo datos, sin código
+Hecho: desde el formulario, purga en 0 y precio calculado en 4 productos (precio anterior → nuevo): prod-89 Pesebre multicolor $ 126.717 → $ 54.005; prod-63 Pino caramelera $ 21.309 (era precio fijo) → $ 11.398; prod-91 Lavero Panderia Avalos $ 1.224 → $ 891; prod-87 Llavero patita $ 1.126 → $ 1.011. Releídos en el listado.
+Decisiones: de Isaías, corregir costo y precio de los 4. Sin tocar: prod-19 (1,5 g) y prod-21 (0,7 g), que pueden tener la purga cargada a mano.
+Pendiente: las líneas a medida cargadas con un .3mf multicolor de Bambu entre el 2026-12-27 y el 2026-12-31 tienen la purga mezclada en los gramos y no se pueden detectar.
+
 ## 2026-12-31 · Purga de Bambu corregida y lector .gcode publicado (v90)
 Rama: `feat/gcode-otras-marcas` → main · Commits: `7e4f0bf`, `7b0f720` · Heroku v90, solo frontend, sin cambio de esquema
 Hecho: los gramos del `.gcode.3mf` de Bambu ya incluyen la purga; Odell deja de sumar su estimación y no cuenta más los comandos M620.x como cambios de color. Con el archivo real de la A1: 470,2 g (antes 1.470 g con purga) y 1.053 cambios (antes 2.824). 713 tests de frontend y build OK. En producción se comprobó que se sirve el código nuevo.
