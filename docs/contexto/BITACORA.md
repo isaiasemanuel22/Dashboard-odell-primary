@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Publicados los botones de Tiendanube (v89)
+Rama: `feat/tiendanube-publicar` → main · Commit publicado: `5b83e04` · Heroku v89, con cambio de esquema (columna `images` en `tiendanube_product_links`)
+Hecho: OK de Isaías. Antes se unió la v88 (editor de fotos), publicada por otra sesión; sin conflictos de código. 972 tests de backend, 704 de frontend y builds OK. `db push` sin pérdida de datos. En producción: rutas nuevas sin sesión 401; con sesión, 104 productos, 33 con etiqueta «Tiendanube» y la vista previa de «Actualizar» en Bottle Pairing, cancelada.
+Decisiones: de Isaías, publicar.
+Pendiente: borrar en Tiendanube el producto de prueba 391336417. Falta el primer uso real de los botones en producción y mirarlo en un celular real.
+
 ## 2026-12-31 · Publicar en Tiendanube probado en la tienda real
 Rama: `feat/tiendanube-publicar` · Commits: `aecb85e`. Sin publicar.
 Hecho: con OK de Isaías se creó en la tienda, desde la PC, un producto de prueba (391336417, «PRUEBA Odell - actualizado»; en la base local, prod-67), se actualizó y quedó oculto. El token puede escribir. Salieron y se corrigieron dos diferencias: la promoción se quita con texto vacío (null no hace nada) y «sin límite» va por `inventory_levels` (un `stock` vacío queda en 0). Nombre, descripción, fotos, precio, promoción y stock quedaron bien, y no se vuelven a subir las fotos. Los otros 54 productos de la tienda, idénticos antes y después. 948 tests de backend OK.
