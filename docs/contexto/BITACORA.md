@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Publicada la v91: reemplazar, quitar y «Volver a leer» el .3mf
+Rama: `feat/editor-en-producto` · Commit: `e95467e` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku. Antes: 734 tests de frontend, 980 de backend y builds.
+Probado en producción con sesión, en «Dragon sin alas» (prod-135) y sin guardar: «Volver a leer» trae el archivo y no lo duplica; «Quitar» lo saca de la tarjeta y de la lista; al salir avisa. Recargado, el producto sigue igual.
+Encontrado: ese .3mf no está laminado, y al releerlo se vacían los gramos y horas cargados. Sin corregir.
+Pendiente: reemplazar con una subida real (el permiso para cargar un archivo en el navegador quedó sin responder) y decidir si se borran del depósito los archivos quitados.
+
 ## 2026-12-31 · Reemplazar y quitar el .3mf de un producto (sin publicar)
 Rama: `feat/editor-en-producto` · Commits: `0017025`, `f721c1f` · Sin cambio de esquema
 Hecho: «Cambiar archivo» reemplaza el .3mf de la tarjeta (antes lo sumaba y quedaban los dos); si la subida falla queda el viejo. La tarjeta tiene «Quitar» y muestra lo que de verdad está adjunto. La papelera anda durante una subida, y quitar un archivo cuenta como cambio sin guardar (antes se perdía al salir y el viejo «volvía»). «Guardar cambios» espera la subida en curso. Los errores del servidor al subir fotos o archivos ahora se ven: llegaban en una lista y la app fallaba callada.
