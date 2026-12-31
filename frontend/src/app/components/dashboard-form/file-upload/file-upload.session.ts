@@ -77,11 +77,13 @@ export class FileUploadSession {
 
   static uploadError(err: unknown): string {
     if (err && typeof err === 'object' && 'error' in err) {
-      const body = (err as { error?: { message?: string } | string }).error;
+      const body = (err as { error?: { message?: string | string[] } | string }).error;
       if (typeof body === 'string' && body.trim()) return body;
       if (body && typeof body === 'object' && 'message' in body) {
-        const message = (body as { message?: string }).message;
-        if (message?.trim()) return message;
+        const { message } = body as { message?: string | string[] };
+        // El servidor manda los mensajes en una lista.
+        const text = Array.isArray(message) ? message.join(' ') : message;
+        if (text?.trim()) return text;
       }
     }
     return 'Error al subir el archivo';
