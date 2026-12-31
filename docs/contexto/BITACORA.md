@@ -14,6 +14,18 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Tabla de costos cortada en «Precio» (sin publicar)
+Rama: `feat/editor-en-producto` · Commit: `789b61b` · Solo estilos
+Hecho: reportado por Isaías con captura. La tabla se acomodaba según el ancho de la ventana y no el de su columna; ahora mira su propio ancho y, si no entra, apila cada ítem como en el celular. También se encimaban «$/kg» y «Con margen» en «Purga del AMS».
+Probado: app local en 1366, 1100 y 375 px (editar producto con descuento, y ficha): sin barra. 740 tests de frontend y build.
+Pendiente: publicar. Visto, sin tocar: en la tabla de filamentos la flecha del desplegable pisa el texto cuando la columna es angosta.
+
+## 2026-12-31 · Publicada la v92: borrar lo quitado al guardar y .3mf sin laminar
+Rama: `feat/editor-en-producto` · Commit: `cb57ae7` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku.
+Probado en producción con sesión: en «Dragon sin alas» (prod-135), sin guardar, releer el .3mf conserva 96,1 g, 7 h 53 min y el precio, y avisa. Con un producto de prueba (prod-136, no publicado) y dos fotos: quitar una sin guardar no borra nada; al guardar desaparece del depósito solo esa; al eliminar el producto desaparece la otra.
+Pendiente: reemplazar un .3mf con una subida real.
+
 ## 2026-12-31 · Borrar lo quitado al guardar, y .3mf sin laminar (sin publicar)
 Rama: `feat/editor-en-producto` · Commits: `04399b1`, `351c3e3` · Sin cambio de esquema
 Hecho: al guardar un producto se borran del depósito las fotos y archivos que se quitaron o reemplazaron, con el mismo control que al eliminarlo. Un .3mf sin gramos ya no pisa filamentos, purga ni cambios de color cargados; avisa y no pregunta si no hay nada para reemplazar.
