@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Publicar, despublicar y actualizar productos en Tiendanube
+Rama: `feat/tiendanube-publicar` · Commits: `e97fefb` (servidor), `64e5707` (pantalla). Sin publicar. Cambia el esquema: columna `images` en `tiendanube_product_links`.
+Hecho: etiqueta «Tiendanube» / «Tiendanube · oculto» en tarjeta y detalle, y las tres acciones, solo admin, con confirmación y vista previa de lo que cambia (§29.6). La columna nueva recuerda qué fotos ya subió Odell, porque la tienda les cambia la URL. 945 tests de backend, 569 de frontend y builds OK; recorrido en escritorio y celular contra una tienda simulada, con la base en memoria.
+Decisiones: de Isaías: «Actualizar» manda todo el producto (nombre, descripción, fotos, precio y stock). Supuestas: descripción o fotos vacías en Odell no borran las de la tienda; «Actualizar» no toca categorías; una categoría sin vínculo no se crea.
+Pendiente: probar con un producto real (permiso de escritura del token, quitar la promoción, fotos). Sin confirmar: stock 0 en Odell deja sin venta un producto que en la tienda no tiene límite.
+
 ## 2026-12-30 · Borrado real de fotos probado en producción
 Rama: `feat/borrar-fotos-producto` · Sin cambio de código
 Hecho: con OK de Isaías se creó `prod-133` «PRUEBA borrar fotos (Claude)», sin publicar en el catálogo, con una foto, y se eliminó desde la app. La foto respondía 200 antes y 403 después, con el mismo enlace; las 72 fotos de la pantalla Productos siguen cargando. No se probaron en producción un .3mf ni una foto compartida (sí en local).

@@ -1,4 +1,4 @@
-# Estado de Odell — al 2026-12-30
+# Estado de Odell — al 2026-12-31
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
@@ -21,6 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-31: `feat/tiendanube-publicar` terminada, sin publicar (con cambio de esquema: columna `images` en `tiendanube_product_links`): etiqueta y botones
+  Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada solo contra una tienda simulada; falta probar con un producto real y ver si el token puede escribir.
 - 2026-12-29: publicado en la v83 `feat/margen-en-desglose` (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
@@ -114,6 +116,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `GEMINI_API_KEY`): la carga Isaías; sin eso no se generan imágenes.
 
 ## Por definir (preguntar a Isaías antes de tocar)
+- Productos a pedido con stock 0 en Odell: ¿«Actualizar» y «Publicar» los dejan con stock 0 en Tiendanube (no se pueden comprar) o sin límite? Hoy, 0 con aviso.
 - Si cambia el talle de una línea con unidades ya hechas, ¿pasan a stock terminado y se produce el nuevo? Hoy las hechas cuentan para el talle nuevo (§31).
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.
