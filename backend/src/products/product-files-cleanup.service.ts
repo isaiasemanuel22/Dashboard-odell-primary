@@ -2,14 +2,17 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Product } from '../common/interfaces';
 import { AppConfigService } from '../config/app-config.service';
 import { StorePersistenceService } from '../store/store-persistence.service';
-import { ALL_STORE_COLLECTIONS } from '../store/store.collections';
+import {
+  ALL_STORE_COLLECTIONS,
+  StoreCollection,
+} from '../store/store.collections';
 import { StoreService } from '../store/store.service';
 import { FILE_STORAGE } from '../upload/file-storage.interface';
 import type { FileStorage } from '../upload/file-storage.interface';
 import { storedObjectPath } from '../upload/stored-object-path.util';
 
 /**
- * Borra de Storage las fotos y adjuntos de un producto eliminado que nada más
+ * Borra de Storage los archivos de un producto o un fondo eliminado que nada más
  * use. Ante cualquier duda no borra: un archivo huérfano no rompe nada.
  */
 @Injectable()
@@ -25,24 +28,41 @@ export class ProductFilesCleanupService {
 
   /** Corre en segundo plano y nunca lanza. */
   schedule(removed: Product): void {
-    void this.cleanUp(removed).catch((error) =>
+    const urls = [
+      ...(removed.images ?? []),
+      ...(removed.attachments ?? []).map((attachment) => attachment.url),
+    ];
+    this.scheduleUrls(removed.id, urls, ['products', 'tiendanubeLinks']);
+  }
+
+  /**
+   * Borra los archivos de algo ya quitado de `collections`, si nada más los usa.
+   * Corre en segundo plano y nunca lanza.
+   */
+  scheduleUrls(
+    id: string,
+    urls: string[],
+    collections: StoreCollection[],
+  ): void {
+    void this.cleanUp(id, urls, collections).catch((error) =>
       this.logger.error(
-        `No se pudieron borrar los archivos de ${removed.id}: ${this.errorMessage(error)}`,
+        `No se pudieron borrar los archivos de ${id}: ${this.errorMessage(error)}`,
       ),
     );
   }
 
-  private async cleanUp(removed: Product): Promise<void> {
-    const paths = this.ownObjectPaths(removed);
+  private async cleanUp(
+    id: string,
+    urls: string[],
+    collections: StoreCollection[],
+  ): Promise<void> {
+    const paths = this.ownObjectPaths(urls);
     if (!paths.length) return;
 
-    const saved = await this.persistence.persistAndConfirm([
-      'products',
-      'tiendanubeLinks',
-    ]);
+    const saved = await this.persistence.persistAndConfirm(collections);
     if (!saved) {
       this.logger.warn(
-        `No se borran los archivos de ${removed.id}: la eliminación no quedó guardada`,
+        `No se borran los archivos de ${id}: la eliminación no quedó guardada`,
       );
       return;
     }
@@ -65,13 +85,9 @@ export class ProductFilesCleanupService {
     }
   }
 
-  private ownObjectPaths(product: Product): string[] {
+  private ownObjectPaths(urls: string[]): string[] {
     const bucket = this.storage.getBucketName();
     if (!bucket) return [];
-    const urls = [
-      ...(product.images ?? []),
-      ...(product.attachments ?? []).map((attachment) => attachment.url),
-    ];
     const paths = urls
       .map((url) => storedObjectPath(url, bucket))
       .filter((path): path is string => path !== null);

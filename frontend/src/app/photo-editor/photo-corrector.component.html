@@ -1,34 +1,55 @@
+<div class="fix-head">
+  <h3 class="fix-title">{{ brushOpen ? 'Pintá lo que falta o lo que sobra' : 'Tocá lo que falta o lo que sobra' }}</h3>
+  <p class="fix-status" role="status" aria-live="polite">{{ status }}</p>
+</div>
+
+@if (failed) {
+  <div class="fix-error" role="alert">
+    <p>No se pudo preparar el toque. Podés corregir con el pincel.</p>
+    <button type="button" class="ed-b" (click)="retry()">Reintentar</button>
+  </div>
+}
+
 <div class="fix-bar" role="group" aria-label="Corregir el borrado">
-  <div class="fix-grp">
-    <button type="button" class="ed-b" [class.on]="!moving && mode === 'keep'" [attr.aria-pressed]="!moving && mode === 'keep'" (click)="pick('keep')">Conservar</button>
-    <button type="button" class="ed-b" [class.on]="!moving && mode === 'erase'" [attr.aria-pressed]="!moving && mode === 'erase'" (click)="pick('erase')">Borrar</button>
-    <button type="button" class="ed-b" [class.on]="moving" [attr.aria-pressed]="moving" (click)="moving = !moving">Mover</button>
-  </div>
-  <div class="fix-grp">
-    <button type="button" class="ed-b" [class.on]="smart" [attr.aria-pressed]="smart" (click)="smart = !smart">Seguir el borde</button>
-  </div>
   <div class="fix-grp">
     <button type="button" class="ed-b fix-ib" aria-label="Alejar" [disabled]="zoom <= 1" (click)="zoomOut()">−</button>
     <button type="button" class="ed-b fix-ib" aria-label="Acercar" [disabled]="zoom >= maxZoom" (click)="zoomIn()">+</button>
     <button type="button" class="ed-b" (click)="seeWhole()">Ver entera</button>
   </div>
-  <label class="fix-range">
-    Tamaño del pincel
-    <input type="range" min="8" max="120" step="2" [value]="brush" (input)="setBrush($any($event.target).value)" />
-  </label>
   <div class="fix-grp">
-    <button type="button" class="ed-b" [disabled]="!hasStrokes" (click)="session.resetCorrections()">Volver al automático</button>
+    <button type="button" class="ed-b" [class.on]="brushOpen" [attr.aria-expanded]="brushOpen" (click)="toggleBrush()">Retocar con pincel</button>
+  </div>
+  <div class="fix-grp">
+    <button type="button" class="ed-b" [disabled]="!hasStrokes" (click)="reset()">Volver al automático</button>
     <button type="button" class="ed-b pri" (click)="done.emit()">Listo</button>
   </div>
 </div>
 
+@if (brushOpen) {
+  <div class="fix-bar fix-brush" role="group" aria-label="Pincel">
+    <div class="fix-grp">
+      <button type="button" class="ed-b" [class.on]="!moving && mode === 'keep'" [attr.aria-pressed]="!moving && mode === 'keep'" (click)="pick('keep')">Recuperar</button>
+      <button type="button" class="ed-b" [class.on]="!moving && mode === 'erase'" [attr.aria-pressed]="!moving && mode === 'erase'" (click)="pick('erase')">Borrar</button>
+      <button type="button" class="ed-b" [class.on]="moving" [attr.aria-pressed]="moving" (click)="moving = !moving">Mover</button>
+      <button type="button" class="ed-b" [class.on]="smart" [attr.aria-pressed]="smart" (click)="smart = !smart">Seguir el borde</button>
+    </div>
+    <label class="fix-range">
+      Tamaño
+      <input type="range" min="8" max="120" step="2" aria-label="Tamaño del pincel" [value]="brush" (input)="setBrush($any($event.target).value)" />
+    </label>
+  </div>
+}
+
 <div
   #stage
   class="fix-stage"
+  [class.fix-stage--tap]="!brushOpen"
   [class.fix-stage--move]="moving"
   tabindex="0"
   role="group"
-  aria-label="Foto entera para corregir. Pintá con el pincel; con las flechas la movés y con más y menos hacés zoom"
+  [attr.aria-label]="brushOpen
+    ? 'Foto entera. Pintá con el pincel; con las flechas la movés y con más y menos hacés zoom'
+    : 'Foto entera. Tocá una pieza, o mové la cruz con las flechas y apretá Enter. Más y menos hacen zoom'"
   (pointerdown)="onPointerDown($event)"
   (pointermove)="onPointerMove($event)"
   (pointerup)="onPointerUp($event)"
@@ -39,6 +60,15 @@
 >
   <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
   <span #cursor class="fix-cursor" aria-hidden="true" [style.width.px]="brush" [style.height.px]="brush"></span>
+  @if (cross && !brushOpen) {
+    <span class="fix-cross" aria-hidden="true" [style.left.px]="cross.x" [style.top.px]="cross.y"></span>
+  }
 </div>
-<p class="fix-note">Pasá el pincel por encima: agarra solo lo que tiene el mismo color. Para retoques finos, apagá Seguir el borde.</p>
-<p class="fix-note">Lo borrado se ve clarito. Con dos dedos hacés zoom y movés la foto.</p>
+<p class="fix-note">
+  @if (brushOpen) {
+    Para retoques finos, apagá Seguir el borde. Volvé a tocar «Retocar con pincel» para elegir piezas.
+  } @else {
+    Lo borrado se ve clarito: tocalo para recuperarlo. Tocá lo que sobra para quitarlo.
+  }
+</p>
+<p class="fix-note">Arrastrá para mover la foto. Con dos dedos o la rueda hacés zoom.</p>

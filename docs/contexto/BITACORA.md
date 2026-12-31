@@ -32,6 +32,48 @@ Hecho: etiqueta «Tiendanube» / «Tiendanube · oculto» en tarjeta y detalle, 
 Decisiones: de Isaías: «Actualizar» manda todo el producto (nombre, descripción, fotos, precio y stock). Supuestas: descripción o fotos vacías en Odell no borran las de la tienda; «Actualizar» no toca categorías; una categoría sin vínculo no se crea.
 Pendiente: probar con un producto real (permiso de escritura del token, quitar la promoción, fotos). Sin confirmar: stock 0 en Odell deja sin venta un producto que en la tienda no tiene límite.
 
+## 2026-12-31 · Fotos guardadas en el editor, publicado (v88)
+Rama: `feat/editor-en-producto` · Commits: `367022b`, `50ead2c`, `62e645d` · Sin cambio de esquema
+Hecho: publicado el arreglo que lee las fotos guardadas por el backend y el de la lista de adjuntos.
+Decisiones: de Isaías, publicarlo.
+Probado: en producción, abrir la foto guardada de un producto real y aplicarle un fondo propio después de recargar, sin guardar el producto; el fondo de prueba se quitó. La lectura sin sesión responde 401.
+Pendiente: «Volver a leer» un .3mf guardado; la lista de adjuntos no se volvió a mirar en producción (sí con test); celular real y Safari.
+
+## 2026-12-31 · Publicación del editor en el producto (v87) y arreglo de fotos guardadas
+Rama: `feat/editor-en-producto` · Publicado hasta `c6b7f69` (Heroku v87) · Sin publicar: `367022b`, `50ead2c`
+Hecho: publicada toda la rama y creada la tabla `photo_backgrounds`. La prueba en producción mostró que el editor no abre fotos ya guardadas: Firebase Storage no responde con CORS. Ahora las lee el backend (`GET /api/upload/image`, con sesión, solo imágenes del depósito propio). También se actualiza la lista de adjuntos al terminar de subir (el archivo se guardaba, pero no aparecía).
+Decisiones: de Isaías, publicar la rama. Supuesto: leer por el backend en vez de cambiar la configuración del depósito.
+Probado: en producción, foto nueva con fondo borrado, piezas recuperadas tocando, sombra y guardado; fondo propio cargado y quitado; .cdr y .ctb de prueba guardados; al borrar producto y fondo se borraron sus archivos. Del arreglo: 933 tests de backend, 684 de frontend, builds, y lectura de dos fotos reales del depósito (solo lectura).
+Pendiente: publicar el arreglo y abrir en producción una foto guardada y un fondo propio. «Volver a leer» un .3mf guardado también lee directo del depósito (sin comprobar). Celular real y Safari.
+
+## 2026-12-30 · Editor de fotos: lo gratis de Photoroom (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `65ffd6d`, `508c7b6`, `54e8772`, `dc7270b` · Solo frontend, sin cambio de esquema propio
+Hecho: Sombra, Mejorar, Texto, Plantillas, Sumar otro producto (con buscador del catálogo y acomodo automático), Borrar un detalle y Agrandar (§32). Todo corre en el dispositivo, sin servicios ni modelos nuevos.
+Decisiones: de Isaías, sumar todo lo que sea gratis. Supuesto: plantillas fijas; guardar plantillas propias queda para después. Lo que pide IA paga (escenas, luz realista, remera en modelo, borrar objetos grandes) no se hizo.
+Probado: 680 tests y build; en local, en el producto: combo con otro producto y plantilla, borrar el logo de un fondo liso, agrandar con recorte; plantillas también a 375 px. No se guardó ni subió ninguna foto.
+Pendiente: celular real, Safari, memoria con varias fotos grandes y guardado real. Borrar texto sobre un estampado queda mal. Combo pasado a Historia: «$ precio» parece tapar «Qué incluye». Posible mejora: completar «$ precio» con el del producto.
+
+## 2026-12-30 · «Agregar fondo» con desplegable y galería (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `a2b0b6e` (backend), `26adcb8` (frontend) · **Con cambio de esquema** (tabla nueva `photo_backgrounds`)
+Hecho: desplegable con «Cargar una imagen» y galería: 11 fondos listos dibujados por código y los que carga el equipo, compartidos. Si no se puede guardar en la galería, el fondo queda aplicado y ofrece «Reintentar».
+Decisiones: de Isaías, fondos listos + los del equipo. Supuesto: cualquier usuario activo puede cargar y quitar fondos, como hoy con productos.
+Probado: 612 tests de frontend y build; en local, en el producto, con respuestas simuladas del servidor (cargar, falla y reintento, quitar, elegir), en escritorio; a 375 px, el desplegable. Backend: 920 tests, corridos por el agente.
+Pendiente: `db push` local (con reinicio del backend y `prisma generate`) y `db:push:heroku` enseguida del push a Heroku; hasta entonces la galería no guarda y al eliminar un producto no se borran sus archivos. Falta la carga real contra Firebase y la base.
+
+## 2026-12-30 · Corregir el borrado tocando la pieza (sin publicar)
+Rama: `feat/editor-en-producto` · Commit: `1699f25` · Solo frontend, sin cambio de esquema
+Hecho: a partir de una grabación de Isaías. Un toque recupera o quita la pieza entera (SlimSAM-77 q8, Apache-2.0, en el navegador; 13,8 MB que se bajan una vez por dispositivo). El borde se empareja con la foto original. El pincel queda plegado y ya no trae el fondo.
+Decisiones: de Isaías, tocar la pieza y afinar el borde. Supuesta: tocar el fondo borrado no lo trae de vuelta.
+Probado: 604 tests de frontend y build; en local, con la foto de la grabación y con Deadpool, en escritorio y a 375 px. Prepara cada foto en ~3,5 s en la PC.
+Pendiente: celular real (tiempo y dos dedos). En productos con muchas partes (Dummy, dragón) un toque puede tomar solo una parte. En sombras, el pincel deja un reborde finito.
+
+## 2026-12-30 · Crear y editar producto en pantalla propia, y el .gcode no se guarda (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `896f72b`, `81198a6`, `ed9a671` · Sin cambio de esquema
+Hecho: `productos/nuevo` y `productos/:id/editar` como el dibujo aprobado, con el editor de fotos debajo de las fotos (§32). La ventana queda solo para crear una pieza en medio de otro formulario. El `.gcode.3mf` se lee y no se guarda en productos, pedidos ni presupuestos; se aceptan Corel, diseño y archivos de resina (§30.2).
+Decisiones: de Isaías, pantalla nueva y qué archivos se guardan. Supuestas: columna de precio de 360 px (con 320 se cortaba el total); quedan los campos que el dibujo no tenía (impresora, descripción, características).
+Probado: 581 tests de frontend, build, 14 tests de subida del backend; en local, escritorio y 375 px, sin subir ni guardar nada (comparte el bucket con producción).
+Pendiente: OK para publicar; «Guardar en el producto» con una foto real, subir un .cdr y uno de resina, correr los e2e, pincel en celular real. Confirmar la extensión que usa para resina. «Volver a leer» un .3mf común guardado podría adjuntarlo dos veces (visto en código, anterior, sin probar). `tsc` del backend marca `sales.service.spec.ts:365`, archivo que esta rama no toca.
+
 ## 2026-12-30 · Borrado real de fotos probado en producción
 Rama: `feat/borrar-fotos-producto` · Sin cambio de código
 Hecho: con OK de Isaías se creó `prod-133` «PRUEBA borrar fotos (Claude)», sin publicar en el catálogo, con una foto, y se eliminó desde la app. La foto respondía 200 antes y 403 después, con el mismo enlace; las 72 fotos de la pantalla Productos siguen cargando. No se probaron en producción un .3mf ni una foto compartida (sí en local).

@@ -1,6 +1,6 @@
 /**
  * Correcciones a mano sobre el recorte automático: trazos en coordenadas de la
- * foto original. «Conservar» repone la original; «Borrar» quita.
+ * foto original. «Recuperar» (`keep`) repone la original; «Borrar» quita.
  */
 import { Drawable } from './photo-composition.util';
 import { smartMask } from './smart-brush.util';
@@ -12,12 +12,28 @@ export interface Point {
   readonly y: number;
 }
 
+/** Una pieza tocada: su forma, en un rectángulo de la foto. */
+export interface PieceMask {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** Tamaño en el que se calculó `alpha`. */
+  readonly columns: number;
+  readonly rows: number;
+  readonly alpha: Uint8ClampedArray;
+  /** Fondo que quedó pegado alrededor y se limpia al recuperar. */
+  readonly clear: Uint8ClampedArray | null;
+}
+
 export interface Stroke {
   readonly mode: StrokeMode;
   readonly radius: number;
   readonly points: readonly Point[];
   /** «Seguir el borde»: se aplica entero, al terminar el trazo. */
   readonly smart?: boolean;
+  /** Pieza tocada: reemplaza al recorrido (`points` guarda el toque). */
+  readonly piece?: PieceMask;
 }
 
 /** Ancho del borde suave, como fracción del radio. */
@@ -36,6 +52,10 @@ export function paintStroke(
   stroke: Stroke,
   from = 0,
 ): void {
+  if (stroke.piece) {
+    paintPiece(target, source, stroke.mode, stroke.piece);
+    return;
+  }
   if (stroke.smart) {
     paintSmart(target, source, stroke);
     return;
@@ -44,6 +64,14 @@ export function paintStroke(
     const end = stroke.points[i];
     paintSegment(target, source, stroke, stroke.points[i - 1] ?? end, end);
   }
+}
+
+/** Cuánto marca la pieza ese punto de la foto (0–255). */
+export function pieceAlphaAt(piece: PieceMask, { x, y }: Point): number {
+  const column = Math.floor(((x - piece.x) * piece.columns) / piece.width);
+  const row = Math.floor(((y - piece.y) * piece.rows) / piece.height);
+  if (column < 0 || row < 0 || column >= piece.columns || row >= piece.rows) return 0;
+  return piece.alpha[row * piece.columns + column];
 }
 
 /** Rehace la foto corregida a partir del recorte automático. */
@@ -123,13 +151,30 @@ function paintSmart(
 ): void {
   const found = smartMask(source, stroke);
   if (!found) return;
-  const { columns, rows, alpha } = found;
+  loadMask(found.alpha, found.columns, found.rows);
+  composite(target, source, stroke.mode, found.x, found.y, found.width, found.height);
+}
+
+function paintPiece(
+  target: CanvasRenderingContext2D,
+  source: Drawable,
+  mode: StrokeMode,
+  { x, y, width, height, columns, rows, alpha, clear }: PieceMask,
+): void {
+  if (clear) {
+    loadMask(clear, columns, rows);
+    composite(target, source, 'erase', x, y, width, height);
+  }
+  loadMask(alpha, columns, rows);
+  composite(target, source, mode, x, y, width, height);
+}
+
+function loadMask(alpha: Uint8ClampedArray, columns: number, rows: number): void {
   mask.width = columns;
   mask.height = rows;
   const image = new ImageData(columns, rows);
   for (let i = 0; i < alpha.length; i++) image.data[i * 4 + 3] = alpha[i];
   mask.getContext('2d')!.putImageData(image, 0, 0);
-  composite(target, source, stroke.mode, found.x, found.y, found.width, found.height);
 }
 
 /** Aplica `mask`, estirada al rectángulo, sobre la foto corregida. */

@@ -60,9 +60,10 @@ async function openNewProduct(page: Page) {
     .getByRole("button", { name: /Nuevo producto/ })
     .first()
     .click();
-  const dialog = page.getByRole("dialog").filter({ hasText: "Nuevo producto" });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  const screen = page.locator("app-product-edit-page");
+  await expect(page).toHaveURL(/\/productos\/nuevo$/);
+  await expect(screen.getByRole("heading", { name: "Nuevo producto" })).toBeVisible();
+  return screen;
 }
 
 async function search(page: Page, text: string) {
@@ -74,7 +75,7 @@ async function openEdit(page: Page, name: string) {
   await search(page, name);
   const card = page.locator(".product-card", { hasText: name });
   await expect(card).toHaveCount(1);
-  const dialog = page.getByRole("dialog");
+  const screen = page.locator("app-product-edit-page");
   // El menu se puede cerrar si la lista se recarga: reintenta abrir y elegir Editar.
   await expect(async () => {
     if (!(await card.getByRole("button", { name: "Editar" }).isVisible())) {
@@ -84,10 +85,10 @@ async function openEdit(page: Page, name: string) {
       .getByRole("button", { name: "Editar" })
       .click({ timeout: 2_000 });
     await expect(
-      dialog.getByRole("button", { name: "Guardar cambios" }),
+      screen.getByRole("button", { name: "Guardar cambios" }),
     ).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 20_000 });
-  return dialog;
+  return screen;
 }
 
 test.beforeAll(async () => {
@@ -139,9 +140,9 @@ test.describe("Productos - regresion de reglas corregidas", () => {
     const antes = await apiGet<ProductDto>(`products/${p.id}`);
     expect(antes.suggestedPrice ?? null).toBeNull();
 
-    const dialog = await openEdit(page, p.name);
-    await dialog.getByLabel("Descripción").fill("Descripcion editada por E2E");
-    await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+    const form = await openEdit(page, p.name);
+    await form.getByLabel("Descripción").fill("Descripcion editada por E2E");
+    await form.getByRole("button", { name: "Guardar cambios" }).click();
     // Si la app pidiera confirmar un cambio de precio, lo rechazamos: la regla es que no cambia solo.
     const confirmDialog = page
       .getByRole("dialog")
@@ -263,8 +264,8 @@ test.describe("Productos - regresion de reglas corregidas", () => {
   test('E40: el material PLA del producto 3D dice "promedio de Insumos"', async ({
     page,
   }) => {
-    const dialog = await openNewProduct(page);
-    const pla = dialog
+    const form = await openNewProduct(page);
+    const pla = form
       .locator("select option")
       .filter({ hasText: /^\s*PLA\b/ });
     await expect(pla).toHaveCount(1);
@@ -274,12 +275,12 @@ test.describe("Productos - regresion de reglas corregidas", () => {
   test("Mano de obra sin margen: va al 0 % y el precio es la suma de los totales (§16.6)", async ({
     page,
   }) => {
-    const dialog = await openNewProduct(page);
-    await dialog.getByLabel("Gramos").first().fill("100");
-    await dialog.locator('input[name="print-hours-0"]').fill("3");
-    await dialog.locator('input[name="labor-hours-0"]').fill("2");
+    const form = await openNewProduct(page);
+    await form.getByLabel("Gramos").first().fill("100");
+    await form.locator('input[name="print-hours-0"]').fill("3");
+    await form.locator('input[name="labor-hours-0"]').fill("2");
 
-    const table = dialog.locator(".price-card table.pit");
+    const table = form.locator(".price-card table.pit");
     const laborRow = table
       .locator("tbody > tr:not(.pit__child)")
       .filter({ hasText: /Mano de obra/ })
@@ -327,8 +328,8 @@ test.describe("Productos - regresion de reglas corregidas", () => {
     page,
   }) => {
     const p = await createProduct(fdmBody({ name: e2eName("E90 pie") }));
-    const dialog = await openEdit(page, p.name);
-    const guardar = dialog.getByRole("button", { name: "Guardar cambios" });
+    const form = await openEdit(page, p.name);
+    const guardar = form.getByRole("button", { name: "Guardar cambios" });
     await expect(guardar).toBeInViewport({ ratio: 1 });
   });
 });

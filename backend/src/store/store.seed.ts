@@ -122,6 +122,7 @@ export function createEmptyState(): StoreState {
     tiendanubeLinks: [],
     tiendanubeCategoryLinks: [],
     characteristics: [],
+    photoBackgrounds: [],
   };
 }
 
@@ -1150,6 +1151,7 @@ export function createSeedState(): StoreState {
     tiendanubeLinks: [],
     tiendanubeCategoryLinks: [],
     characteristics: [],
+    photoBackgrounds: [],
   };
   adoptLegacyBrandNames(state);
   adoptLegacySuppliers(state);

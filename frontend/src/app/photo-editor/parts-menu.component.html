@@ -1,0 +1,21 @@
+<h4>Sumar otro producto</h4>
+@if (searching) {
+  <button type="button" class="ed-b" (click)="searching = false">← Volver</button>
+  <db-catalog-picker (pick)="pick.emit($event)" />
+} @else {
+  <button type="button" class="ed-b" (click)="upload.emit()">Elegir una foto</button>
+  <button type="button" class="ed-b" data-action="from-product" (click)="searching = true">De otro producto</button>
+  @if (choices.length) {
+    <h5>{{ listTitle }}</h5>
+    <ul>
+      @for (choice of choices; track choice.key) {
+        <li>
+          <button type="button" class="prt-thumb" [attr.aria-label]="'Sumar ' + choice.name" [title]="choice.name" (click)="pick.emit(choice)">
+            <img [src]="choice.thumb" alt="" loading="lazy" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+}
+<p>Se le borra el fondo solo.</p>

@@ -27,6 +27,8 @@ import {
   mapCategoryToDb,
   mapCharacteristicFromDb,
   mapCharacteristicToDb,
+  mapPhotoBackgroundFromDb,
+  mapPhotoBackgroundToDb,
   mapChatConversationFromDb,
   mapChatConversationToDb,
   mapChatMessageFromDb,
@@ -155,6 +157,7 @@ export class StorePersistenceService
         await this.loadTiendanubeLinks();
         await this.loadTiendanubeCategoryLinks();
         await this.loadCharacteristics();
+        await this.loadPhotoBackgrounds();
         await this.loadSupplies();
         await this.loadProducts();
         await this.loadOrders();
@@ -489,6 +492,17 @@ export class StorePersistenceService
     }
   }
 
+  private async loadPhotoBackgrounds() {
+    try {
+      return await this.db.photoBackground.findMany({
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+    } catch (error) {
+      this.noteLoadFailure('photoBackgrounds', 'los fondos de fotos', error);
+      return [];
+    }
+  }
+
   /**
    * Sin la columna `characteristics` (falta el db push) se leen las columnas
    * viejas para que la app funcione, pero los insumos no se guardan.
@@ -635,6 +649,7 @@ export class StorePersistenceService
       tiendanubeLinks,
       tiendanubeCategoryLinks,
       characteristics,
+      photoBackgrounds,
     ] = await Promise.all([
       this.db.appSettings.findUnique({ where: { id: 1 } }),
       this.db.brand.findMany(),
@@ -658,6 +673,7 @@ export class StorePersistenceService
       this.loadTiendanubeLinks(),
       this.loadTiendanubeCategoryLinks(),
       this.loadCharacteristics(),
+      this.loadPhotoBackgrounds(),
     ]);
 
     if (!settingsRow) {
@@ -670,6 +686,9 @@ export class StorePersistenceService
       categories: categories.map((row) => mapCategoryFromDb(row)),
       characteristics: characteristics.map((row) =>
         mapCharacteristicFromDb(row),
+      ),
+      photoBackgrounds: photoBackgrounds.map((row) =>
+        mapPhotoBackgroundFromDb(row),
       ),
       customers: customers.map((row) => mapCustomerFromDb(row)),
       products: resolveAllProductComponents(
@@ -763,6 +782,20 @@ export class StorePersistenceService
                 where: { id: row.id },
                 create: mapCharacteristicToDb(row),
                 update: mapCharacteristicToDb(row),
+              }),
+          );
+        }
+        if (dirty.has('photoBackgrounds')) {
+          await this.syncCollection(
+            tx,
+            state.photoBackgrounds ?? [],
+            (ids) =>
+              tx.photoBackground.deleteMany({ where: { id: { notIn: ids } } }),
+            (row) =>
+              tx.photoBackground.upsert({
+                where: { id: row.id },
+                create: mapPhotoBackgroundToDb(row),
+                update: mapPhotoBackgroundToDb(row),
               }),
           );
         }

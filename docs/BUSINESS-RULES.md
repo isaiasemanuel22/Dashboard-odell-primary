@@ -2698,12 +2698,25 @@ Pedido por Isaías el 2026-12-27.
 - Si el archivo trae varias placas, se elige **una** o **todas sumadas** en la
   misma línea.
 - Si la línea ya tenía gramos u horas, pide confirmación antes de reemplazarlos.
-- El archivo queda en «Adjuntos» del pedido o presupuesto (dentro del máximo
-  de 10).
+- Si es un `.3mf` común, queda en «Adjuntos» del pedido o presupuesto (dentro
+  del máximo de 10). El `.gcode.3mf` no se guarda (§30.2).
 - La línea no guarda la purga aparte (como sí hace el producto): se suma a los
   gramos de cada filamento en proporción a sus gramos, y la pantalla avisa
   cuántos gramos son de purga. Así entra al costo y al descuento de stock.
 - Un `.3mf` sin laminar no trae gramos ni horas: avisa y no cambia la línea.
+
+### 30.2. Qué archivos se guardan
+
+Decidido por Isaías el 2026-12-30. Reemplaza lo que decía §30.1 sobre guardar
+el archivo laminado.
+
+- El `.gcode` (Bambu Studio lo exporta como `.gcode.3mf`) **solo se lee** para
+  completar los datos y se descarta: no se guarda en productos, pedidos ni
+  presupuestos.
+- En impresión 3D se guardan los `.3mf`, los `.stl` y los archivos de resina.
+- En estampado se guarda el PNG o el archivo de Corel. Por ahora queda general:
+  no se limita a esos tipos.
+- Los `.gcode.3mf` guardados antes de esta regla no se borran.
 
 ---
 
@@ -2761,11 +2774,33 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
 - Está en los dos lados: en Herramientas y al cargar las fotos de un producto.
   Los botones se combinan entre sí: Borrar fondo, Agregar fondo, Agregar logo
   (de entrada, abajo a la derecha), Agregar marco y Recortar para.
+- «Agregar fondo» abre un desplegable y no pone ninguno solo (pedido de Isaías el
+  2026-12-30): se carga una imagen o se elige de la galería, que tiene fondos
+  listos y los que cargó el equipo. La imagen cargada se aplica y queda guardada
+  para todos. Quitarla de la galería pide confirmación y no cambia las fotos ya
+  guardadas. Elegir un fondo prende «Borrar fondo».
 - «Recortar para» ofrece las medidas de cada uso y deja acomodar la foto adentro.
 - «Borrar fondo» se hace gratis en el mismo dispositivo: la foto no sale a otro
   servicio.
-- Lo borrado se corrige a mano con un pincel: «Conservar» recupera la foto
-  original y «Borrar» quita. «Seguir el borde» viene prendido: toma solo lo que
-  tiene el color del producto; apagado es un pincel común para retoques. Las correcciones son de cada foto: no se copian con
-  «Aplicar lo mismo».
+- Lo borrado se corrige **tocando la pieza** (pedido de Isaías el 2026-12-30): un
+  toque recupera entera la que falta o quita la que sobra; tocarla de nuevo
+  vuelve atrás. Tocar el fondo borrado no lo trae. Con el mouse se marca antes
+  qué se va a tocar. También corre en el dispositivo: la foto no sale.
+- El pincel queda en «Retocar con pincel», para detalles: «Recuperar» repone la
+  foto original y «Borrar» quita. «Seguir el borde» viene prendido y al recuperar
+  no trae el fondo; apagado es un pincel común. Las correcciones son de cada
+  foto: no se copian con «Aplicar lo mismo».
+- Herramientas gratis sumadas a pedido de Isaías el 2026-12-30, todas en el mismo
+  dispositivo:
+  - «Sombra»: producto apoyado o flotando, en tres intensidades.
+  - «Mejorar»: automático y suave, o brillo, contraste y color a mano. Vale para
+    los productos, no para el fondo, el logo ni el marco.
+  - «Texto»: hasta 6 por foto. «Plantillas»: seis fijas; nunca inventan precios ni
+    datos, dejan un marcador y avisan si quedó sin cambiar, sin bloquear.
+  - «Sumar otro producto»: hasta 4 más, del dispositivo, del mismo producto o del
+    catálogo. Se acomodan solos. «Aplicar lo mismo» no los copia.
+  - «Borrar un detalle»: manchas o cosas chicas; no sirve para texto sobre un
+    estampado. «Agrandar»: más grande y apenas más nítida; no recupera detalle.
+- Crear y editar un producto es una pantalla propia, no una ventana (pedido de
+  Isaías el 2026-12-30); el editor se abre ahí mismo, debajo de las fotos.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.

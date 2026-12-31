@@ -7,7 +7,7 @@ import { randomUUID } from 'crypto';
 import { readFileSync, unlinkSync } from 'fs';
 import { getStorage } from 'firebase-admin/storage';
 import { FirebaseAdminService } from '../auth/firebase-admin.service';
-import { FileStorage } from './file-storage.interface';
+import { FileStorage, StoredObjectInfo } from './file-storage.interface';
 import { UPLOADS_DIR, ensureUploadsDir } from './upload.paths';
 
 @Injectable()
@@ -84,6 +84,36 @@ export class FirebaseFileStorageService implements FileStorage {
       .bucket(bucketName)
       .file(objectPath)
       .delete({ ignoreNotFound: true });
+  }
+
+  async getStoredObjectInfo(
+    objectPath: string,
+  ): Promise<StoredObjectInfo | null> {
+    try {
+      const [metadata] = await this.storedFile(objectPath).getMetadata();
+      return {
+        contentType: metadata.contentType ?? '',
+        size: Number(metadata.size),
+      };
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 404) return null;
+      throw error;
+    }
+  }
+
+  async readStoredObject(objectPath: string): Promise<Buffer> {
+    const [data] = await this.storedFile(objectPath).download();
+    return data;
+  }
+
+  private storedFile(objectPath: string) {
+    const bucketName = this.firebaseAdmin.getStorageBucket();
+    if (!this.firebaseAdmin.isEnabled() || !bucketName) {
+      throw new ServiceUnavailableException(
+        'Firebase Storage no está configurado',
+      );
+    }
+    return getStorage().bucket(bucketName).file(objectPath);
   }
 
   private toUploadException(error: unknown, bucketName: string): Error {

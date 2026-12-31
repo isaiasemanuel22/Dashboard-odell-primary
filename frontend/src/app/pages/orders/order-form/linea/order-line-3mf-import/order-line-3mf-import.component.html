@@ -17,12 +17,12 @@
         <span class="mf3-card__summary">{{ summary }}</span>
       } @else {
         <p class="mf3-empty__title">
-          Cargá el .3mf de Bambu Studio para completar filamentos, colores, gramos y horas
+          Cargá el .gcode.3mf de Bambu Studio para completar filamentos, colores, gramos y horas
         </p>
       }
     </div>
     <db-button
-      [label]="reading ? 'Leyendo…' : fileName ? 'Cambiar archivo' : 'Elegir archivo .3mf'"
+      [label]="reading ? 'Leyendo…' : fileName ? 'Cambiar archivo' : 'Elegir archivo .gcode.3mf'"
       variant="secondary"
       format="solid"
       [disabled]="reading"
@@ -70,6 +70,9 @@
 
   @if (note) {
     <div class="mf3-note mf3-note--ok" role="status"><span>{{ note }}</span></div>
+  }
+  @if (readOnlyHint) {
+    <div class="mf3-note" role="status"><span>{{ readOnlyHint }}</span></div>
   }
   @if (attachWarning) {
     <div class="mf3-note mf3-note--warn" role="status"><span>{{ attachWarning }}</span></div>

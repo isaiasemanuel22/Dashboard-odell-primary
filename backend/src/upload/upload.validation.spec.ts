@@ -1,4 +1,5 @@
 import {
+  GCODE_NOT_STORED_MESSAGE,
   detectImageMime,
   isAllowedAttachmentExtension,
   isAllowedImageExtension,
@@ -96,5 +97,46 @@ describe('upload.validation', () => {
     expect(detectImageMime(riff)).toBeNull();
     const webp = Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8 ', 'binary');
     expect(detectImageMime(webp)).toBe('image/webp');
+  });
+});
+
+describe('G-code y tipos de diseño o resina', () => {
+  const file = (originalname: string, mimetype = 'application/octet-stream') =>
+    ({ originalname, mimetype }) as Express.Multer.File;
+
+  it('no guarda .gcode ni .gcode.3mf en productos, pedidos y presupuestos', () => {
+    for (const folder of ['products', 'orders', 'quotes']) {
+      for (const name of ['a.gcode', 'A.GCODE.3MF']) {
+        expect(
+          validateUploadedAttachment(
+            file(name),
+            resolveAttachmentFolder(folder),
+          ),
+        ).toEqual({ ok: false, reason: GCODE_NOT_STORED_MESSAGE });
+      }
+    }
+  });
+
+  it('en chats queda como estaba', () => {
+    const chats = resolveAttachmentFolder('chats');
+    expect(validateUploadedAttachment(file('a.gcode.3mf'), chats).ok).toBe(
+      true,
+    );
+    expect(validateUploadedAttachment(file('a.gcode'), chats).ok).toBe(false);
+  });
+
+  it('acepta Corel, diseño y resina, siempre como descarga', () => {
+    const extensions =
+      'cdr ai eps psd ctb cbddlp lys lyt chitubox photon pwmx pwmo goo';
+    for (const extension of extensions.split(' ')) {
+      expect(
+        validateUploadedAttachment(file(`a.${extension}`, 'text/html')),
+      ).toEqual({ ok: true, mime: 'application/octet-stream' });
+    }
+  });
+
+  it('el .3mf y el .stl siguen entrando', () => {
+    expect(validateUploadedAttachment(file('a.3mf')).ok).toBe(true);
+    expect(validateUploadedAttachment(file('a.stl')).ok).toBe(true);
   });
 });

@@ -1,7 +1,10 @@
 import {
+  ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   forwardRef,
+  inject,
   Input,
   OnDestroy,
   Output,
@@ -18,6 +21,7 @@ import { DbButtonComponent } from '../../db-button/db-button.component';
 import { MediaUrlPipe } from '../../../shared/pipes/labels.pipe';
 import { FileUploadSession } from '../file-upload/file-upload.session';
 import {
+  DbFileUploadCard,
   DbFileUploadEditTarget,
   DbFileUploadFn,
   DbFileUploadStagedItem,
@@ -58,6 +62,17 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
   /** Muestra «Editar» en cada foto y «Portada» en la primera. */
   @Input() editable = false;
 
+  /** `cards`: tarjetas grandes con «Editar» debajo (formulario de producto). */
+  @Input() variant: 'thumbs' | 'cards' = 'thumbs';
+  /** Texto chico de la tarjeta para agregar (solo `cards`). */
+  @Input() addHint = '';
+  /** URL o id pendiente de la foto que se está editando. */
+  @Input() editingKey: string | null = null;
+  /** Permite frenar la baja de fotos (p. ej. si se están editando). */
+  @Input() beforeRemove?: (keys: string[]) => boolean | Promise<boolean>;
+
+  /** Fotos pendientes que se acaban de subir, con la URL que les quedó. */
+  @Output() stagedUploaded = new EventEmitter<{ id: string; url: string }[]>();
   @Output() filesSelected = new EventEmitter<File[]>();
   @Output() editRequested = new EventEmitter<DbFileUploadEditTarget>();
 
@@ -69,6 +84,9 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
   staged: DbFileUploadStagedItem[] = [];
   uploading = false;
   uploadError = '';
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private onChange: (value: string[]) => void = () => {};
   private onTouched: () => void = () => {};
@@ -95,6 +113,35 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
     return this.hasStaged;
   }
 
+  /** Subidas y pendientes, en el orden en que se ven. */
+  get cards(): DbFileUploadCard[] {
+    return [
+      ...this.files.map((url) => ({ kind: 'saved' as const, key: url, source: url, preview: url })),
+      ...this.staged.map((item) => ({
+        kind: 'pending' as const,
+        key: item.id,
+        source: item.file,
+        preview: item.previewUrl,
+      })),
+    ];
+  }
+
+  indexOfKey(key: string): number {
+    return this.cards.findIndex((card) => card.key === key);
+  }
+
+  edit(card: DbFileUploadCard): void {
+    if (!this.editable || this.disabled || this.uploading) return;
+    this.editRequested.emit({ kind: card.kind, key: card.key, source: card.source });
+  }
+
+  focusEdit(index: number): void {
+    const buttons = this.host.nativeElement.querySelectorAll<HTMLButtonElement>(
+      '.db-file-upload__card-edit',
+    );
+    buttons[Math.min(index, buttons.length - 1)]?.focus();
+  }
+
   writeValue(value: string[] | null): void {
     this.files = value ? [...value] : [];
   }
@@ -113,17 +160,30 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
 
   removeFile(index: number): void {
     if (this.disabled || this.uploading) return;
-    this.files = this.files.filter((_, i) => i !== index);
-    this.emitChange();
+    const key = this.files[index];
+    this.guardRemove([key], () => {
+      const at = this.files[index] === key ? index : this.files.indexOf(key);
+      this.files = this.files.filter((_, i) => i !== at);
+      this.emitChange();
+    });
   }
 
   removeStaged(id: string): void {
     if (this.disabled || this.uploading) return;
-    const item = this.staged.find((entry) => entry.id === id);
-    if (item) {
-      URL.revokeObjectURL(item.previewUrl);
-    }
-    this.staged = this.staged.filter((entry) => entry.id !== id);
+    this.guardRemove([id], () => {
+      const item = this.staged.find((entry) => entry.id === id);
+      if (item) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+      this.staged = this.staged.filter((entry) => entry.id !== id);
+    });
+  }
+
+  discardStaged(): void {
+    this.guardRemove(
+      this.staged.map((item) => item.id),
+      () => this.clearStaged(),
+    );
   }
 
   clearStaged(emitTouch = true): void {
@@ -133,6 +193,19 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
     this.staged = [];
     if (emitTouch) {
       this.onTouched();
+    }
+  }
+
+  private guardRemove(keys: string[], remove: () => void): void {
+    const allowed = this.beforeRemove?.(keys) ?? true;
+    if (allowed === true) {
+      remove();
+    } else if (allowed !== false) {
+      void allowed.then((ok) => {
+        if (!ok) return;
+        remove();
+        this.cdr.markForCheck();
+      });
     }
   }
 
@@ -221,10 +294,12 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
       this.staged = this.staged.filter((item) => !batch.includes(item));
       this.files = [...this.files, ...urls];
       this.emitChange();
+      this.stagedUploaded.emit(batch.map((item, i) => ({ id: item.id, url: urls[i] })));
     } catch (err: unknown) {
       this.uploadError = FileUploadSession.uploadError(err);
     } finally {
       this.uploading = false;
+      this.cdr.markForCheck();
     }
   }
 

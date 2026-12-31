@@ -1,6 +1,6 @@
 <db-form>
   <form [formGroup]="facade.form" (ngSubmit)="onSubmit()" autocomplete="off">
-    <div class="product-create">
+    <div class="product-create" [class.product-create--page]="layout === 'page'">
       @if (isMobile()) {
         <div class="pf-m-type">
           <span class="pf-m-type__label">Tipo</span>
@@ -53,21 +53,10 @@
               [stockLocked]="facade.stockFromVariants"
               (valueChange)="onBasicFieldsChange($event)"
             >
-              @if (showFdm3mfImport) {
-                <app-product-form-3mf-import
-                  productForm3mf
-                  [existingFilaments]="facade.form.controls.filamentLines.value"
-                  [existingPrintHours]="facade.form.controls.printTimeHours.value"
-                  [existingAttachment]="existing3mfAttachment"
-                  [savedPrintHours]="facade.form.controls.printTimeHours.value"
-                  [savedGrams]="facade.form.controls.grams.value"
-                  [savedColorCount]="saved3mfColorCount"
-                  [productName]="currentProductName"
-                  [categoryIds]="currentProductCategoryIds"
-                  [allowGenerateAll]="!product"
-                  (applied)="on3mfApplied($event)"
-                  (piecesGenerated)="onPiecesGenerated($event)"
-                />
+              @if (isMobile() && showFdm3mfImport) {
+                <div productForm3mf>
+                  <ng-container *ngTemplateOutlet="threeMf" />
+                </div>
               }
               <app-product-form-categories-section
                 [productType]="productType"
@@ -76,16 +65,57 @@
                 (valueChange)="onCategoriesChange($event)"
               />
             </app-product-form-basic-fields>
-            @if (showCharacteristics) {
-              <app-product-form-characteristics
-                [form]="facade.form"
-                [product]="product"
-                [catalog]="facade.characteristicCatalog"
-                (stockChanged)="onVariantStockChange()"
-              />
+            @if (isMobile() && showCharacteristics) {
+              <ng-container *ngTemplateOutlet="characteristics" />
             }
           </div>
         </div>
+
+        <div class="pf-m-acc" [class.pf-m-acc--open]="accMedia">
+          <button
+            type="button"
+            class="pf-m-acc__h"
+            [attr.aria-expanded]="accMedia"
+            (click)="toggleAcc('media')"
+          >
+            Fotos y archivos
+            <span class="pf-m-acc__summary">{{ mediaSummary }}</span>
+            <svg
+              class="pf-m-acc__chev"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <div class="pf-m-acc__b">
+            <app-product-form-media-section
+              #mediaSection
+              [facade]="facade"
+              [uploadProductImage]="facade.uploadProductImage"
+              [uploadProductAttachment]="facade.uploadProductAttachment"
+              [productType]="productType"
+            />
+          </div>
+        </div>
+
+        @if (!isMobile() && (showFdm3mfImport || showCharacteristics)) {
+          <div class="pf-m-acc">
+            <div class="pf-m-acc__b">
+              @if (showFdm3mfImport) {
+                <ng-container *ngTemplateOutlet="threeMf" />
+              }
+              @if (showCharacteristics) {
+                <ng-container *ngTemplateOutlet="characteristics" />
+              }
+            </div>
+          </div>
+        }
 
         @if (facade.showComponentsSection) {
           <div class="pf-m-acc" [class.pf-m-acc--open]="accPiezas">
@@ -155,38 +185,6 @@
             />
           </div>
         </div>
-
-        <div class="pf-m-acc" [class.pf-m-acc--open]="accMedia">
-          <button
-            type="button"
-            class="pf-m-acc__h"
-            [attr.aria-expanded]="accMedia"
-            (click)="toggleAcc('media')"
-          >
-            Fotos y archivos
-            <span class="pf-m-acc__summary">{{ mediaSummary }}</span>
-            <svg
-              class="pf-m-acc__chev"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
-          <div class="pf-m-acc__b">
-            <app-product-form-media-section
-              #mediaSection
-              [facade]="facade"
-              [uploadProductImage]="facade.uploadProductImage"
-              [uploadProductAttachment]="facade.uploadProductAttachment"
-            />
-          </div>
-        </div>
       </div>
 
       <div class="pf-m-acc" [class.pf-m-acc--open]="accPrecio">
@@ -219,6 +217,31 @@
       </div>
     </div>
 
+    <ng-template #threeMf>
+      <app-product-form-3mf-import
+        [existingFilaments]="facade.form.controls.filamentLines.value"
+        [existingPrintHours]="facade.form.controls.printTimeHours.value"
+        [existingAttachment]="existing3mfAttachment"
+        [savedPrintHours]="facade.form.controls.printTimeHours.value"
+        [savedGrams]="facade.form.controls.grams.value"
+        [savedColorCount]="saved3mfColorCount"
+        [productName]="currentProductName"
+        [categoryIds]="currentProductCategoryIds"
+        [allowGenerateAll]="!product"
+        (applied)="on3mfApplied($event)"
+        (piecesGenerated)="onPiecesGenerated($event)"
+      />
+    </ng-template>
+
+    <ng-template #characteristics>
+      <app-product-form-characteristics
+        [form]="facade.form"
+        [product]="product"
+        [catalog]="facade.characteristicCatalog"
+        (stockChanged)="onVariantStockChange()"
+      />
+    </ng-template>
+
     @if (error || clientError || facade.imageUploadError) {
       <db-form-error>{{ error || clientError || facade.imageUploadError }}</db-form-error>
     }
@@ -229,8 +252,8 @@
           Stock terminado sugerido: {{ suggestedFinishedStock }} (lo que alcanzan las piezas)
         </p>
       }
-      @if (show3mfFooterHint) {
-        <p class="footer-3mf-hint">El .3mf queda adjunto al producto para reimprimir</p>
+      @if (footer3mfHint) {
+        <p class="footer-3mf-hint">{{ footer3mfHint }}</p>
       }
       <footer class="product-create__footer">
         @if (missingFields.length) {

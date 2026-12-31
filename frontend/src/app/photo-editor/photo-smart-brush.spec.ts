@@ -146,3 +146,68 @@ describe('pincel «Seguir el borde»', () => {
     expect(alphas(photo, 70)[0]).toBeLessThanOrEqual(129);
   });
 });
+
+describe('pincel «Seguir el borde» y el fondo de la foto', () => {
+  let session: PhotoEditorSession;
+  let remover: FixedRemover;
+
+  /** Fondo verde y una barra roja en el medio (x 50–150). */
+  async function add(): Promise<EditorPhoto> {
+    const canvas = createCanvas({ width: 200, height: 200 });
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#00ff00';
+    ctx.fillRect(0, 0, 200, 200);
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(50, 20, 100, 160);
+    const photo = session.add('a', await createImageBitmap(canvas));
+    session.update({ removeBg: true });
+    await session.ensureCutout(photo);
+    return photo;
+  }
+  const alpha = (photo: EditorPhoto, x: number) =>
+    photo.corrected!.getContext('2d')!.getImageData(x, 100, 1, 1).data[3];
+  const paint = (mode: 'keep' | 'erase', x: number, radius: number) => {
+    session.beginStroke(mode, radius, { x, y: 60 }, true);
+    session.extendStroke([{ x, y: 140 }]);
+    session.endStroke();
+  };
+
+  beforeEach(() => {
+    remover = new FixedRemover();
+    session = new PhotoEditorSession(remover);
+  });
+  afterEach(() => session.dispose());
+
+  it('recuperar rozando el fondo no lo trae', async () => {
+    const photo = await add();
+    // El centro del pincel pisa apenas el fondo (x 49).
+    paint('keep', 52, 30);
+    expect(alpha(photo, 70)).toBe(255);
+    expect(alpha(photo, 35)).toBe(0);
+    expect(alpha(photo, 46)).toBe(0);
+  });
+
+  it('empezar sobre el fondo y seguir por la pieza tampoco lo trae', async () => {
+    const photo = await add();
+    session.beginStroke('keep', 30, { x: 30, y: 100 }, true);
+    session.extendStroke([{ x: 90, y: 100 }]);
+    session.endStroke();
+    expect(alpha(photo, 80)).toBe(255);
+    expect(alpha(photo, 35)).toBe(0);
+  });
+
+  it('si todo el trazo es del color del fondo, lo recupera', async () => {
+    const photo = await add();
+    paint('keep', 25, 20);
+    expect(alpha(photo, 25)).toBe(255);
+  });
+
+  it('borrar desde el fondo se lleva el reborde', async () => {
+    remover.keepAll = true;
+    const photo = await add();
+    paint('erase', 40, 20);
+    expect(alpha(photo, 40)).toBe(0);
+    expect(alpha(photo, 50)).toBe(0);
+    expect(alpha(photo, 56)).toBe(255);
+  });
+});

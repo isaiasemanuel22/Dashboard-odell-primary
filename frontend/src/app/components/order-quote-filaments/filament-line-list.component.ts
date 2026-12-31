@@ -100,7 +100,7 @@ export class FilamentLineListComponent
       return `Total ${gramsLabel} g · Material ${this.money(material)}`;
     },
     rowCost: (item) => this.lineCost(item),
-    rowBadge: (item) => (item.source === '3mf' ? '.3mf' : null),
+    rowBadge: (item) => (item.source === '3mf' ? '.gcode' : null),
     minItems: 1,
     createItem: () =>
       createEmptyFdmFilamentLine(this.primaryFilamentType),

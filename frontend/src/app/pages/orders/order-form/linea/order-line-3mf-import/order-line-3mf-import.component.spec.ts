@@ -155,6 +155,16 @@ describe('Cargar un .3mf en la línea del pedido (§30.1)', () => {
     expect(host().querySelector('app-order-quote-filaments')!.textContent).toContain('40 g');
   });
 
+  it('avisa que el .gcode.3mf no se guarda, y con un .3mf común no', async () => {
+    create();
+    await load(file(plateXml(1, 3600, 10)));
+    expect(host().textContent).toContain('no se guarda');
+
+    dialogs.openConfirm.and.returnValue(of(true));
+    await load(file(plateXml(1, 3600, 10), 'pieza.3mf'));
+    expect(host().textContent).not.toContain('no se guarda');
+  });
+
   it('varias placas: espera la elección y permite una o todas sumadas', async () => {
     create();
     await load(file(plateXml(1, 3600, 10) + plateXml(2, 7200, 20)));

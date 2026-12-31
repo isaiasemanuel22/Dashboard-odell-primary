@@ -4,6 +4,7 @@ import { HealthModule } from './health/health.module';
 import { BrandsModule } from './brands/brands.module';
 import { CategoriesModule } from './categories/categories.module';
 import { CharacteristicsModule } from './characteristics/characteristics.module';
+import { PhotoBackgroundsModule } from './photo-backgrounds/photo-backgrounds.module';
 import { CustomersModule } from './customers/customers.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ImpresosModule } from './impresos/impresos.module';
@@ -51,6 +52,7 @@ import { TiendanubeModule } from './tiendanube/tiendanube.module';
     BrandsModule,
     CategoriesModule,
     CharacteristicsModule,
+    PhotoBackgroundsModule,
     SettingsModule,
     SuppliesModule,
     SuppliersModule,

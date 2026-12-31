@@ -305,6 +305,14 @@ export interface Characteristic {
   createdAt: string;
 }
 
+/** Fondo cargado por el equipo para el editor de fotos (§32). */
+export interface PhotoBackground {
+  id: string;
+  name: string;
+  url: string;
+  createdAt: string;
+}
+
 export interface SupplyCharacteristic {
   characteristicId: string;
   optionId: string;

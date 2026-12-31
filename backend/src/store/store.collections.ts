@@ -3,6 +3,7 @@ export type StoreCollection =
   | 'brands'
   | 'categories'
   | 'characteristics'
+  | 'photoBackgrounds'
   | 'customers'
   | 'products'
   | 'supplies'
@@ -27,6 +28,7 @@ export const ALL_STORE_COLLECTIONS: StoreCollection[] = [
   'brands',
   'categories',
   'characteristics',
+  'photoBackgrounds',
   'customers',
   'products',
   'supplies',

@@ -1,0 +1,67 @@
+@use '../../../shared/styles/variables' as *;
+@use '../../../shared/styles/mobile' as mobile;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.product-page__back {
+  color: $color-primary-dark;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.product-page__header h2 {
+  margin: 0;
+}
+
+.product-page__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: $color-text-muted;
+
+  p {
+    margin: 0;
+  }
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  @include mobile.mobile-only {
+    padding: 16px;
+  }
+}
+
+@include mobile.desktop-only {
+  .product-page__card {
+    background: $color-surface;
+    border: 1px solid $color-border;
+    border-radius: 16px;
+    /* `clip` y no `hidden`: el pie y el precio siguen pegados al scrollear. */
+    overflow: clip;
+    container-type: inline-size;
+  }
+}
+
+/*
+ * Celular: con un texto elegido sobre la foto, la vista queda fija arriba. En
+ * la pantalla scrolea la ventana y no el cuerpo del formulario.
+ */
+@media (max-width: 768px) {
+  :host ::ng-deep .m-form-shell__body:has(.ed--writing) {
+    overflow: visible;
+    /* Debajo del encabezado fijo del formulario. */
+    --ed-sticky-top: 56px;
+  }
+}

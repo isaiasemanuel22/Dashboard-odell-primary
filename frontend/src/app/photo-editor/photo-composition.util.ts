@@ -3,13 +3,16 @@
  * mismas funciones: solo cambia el tamaño.
  */
 import {
-  BACKGROUND_COLORS,
   LOGO_SCALE,
   MAX_SIDE,
   PhotoSettings,
   photoSize,
   CropId,
 } from './photo-settings';
+import { paintBackground } from './photo-backgrounds';
+import type { ShadowLayer } from './photo-shadow.util';
+import { Bounds, imageRect, productRect } from './photo-products.util';
+import { STORY_MARGIN, drawTexts } from './photo-text.util';
 
 export interface Size {
   width: number;
@@ -91,6 +94,7 @@ export function logoRect(
   logo: Size,
   settings: NonNullable<PhotoSettings['logo']>,
   framed: boolean,
+  crop: CropId = 'none',
 ): Rect {
   const min = Math.min(box.width, box.height);
   const factor = (min * LOGO_SCALE[settings.size]) / Math.max(logo.width, logo.height);
@@ -98,14 +102,27 @@ export function logoRect(
   const height = logo.height * factor;
   // Con marco, el logo se corre hacia adentro para no pisarlo.
   const margin = min * (framed ? 0.09 : 0.04);
-  const along = (step: number, outer: number, inner: number) =>
-    [margin, (outer - inner) / 2, outer - inner - margin][step];
+  const top =
+    settings.safe && crop === 'historia' ? Math.max(margin, box.height * STORY_MARGIN) : margin;
+  const along = (step: number, outer: number, inner: number, edge: number) =>
+    [edge, (outer - inner) / 2, outer - inner - edge][step];
   return {
-    x: along(settings.position % 3, box.width, width),
-    y: along(Math.floor(settings.position / 3), box.height, height),
+    x: along(settings.position % 3, box.width, width, margin),
+    y: along(Math.floor(settings.position / 3), box.height, height, top),
     width,
     height,
   };
+}
+
+/** Un producto sumado, listo para dibujar. */
+export interface ProductLayer {
+  id: string;
+  image: Drawable;
+  bounds: Bounds;
+  x: number;
+  y: number;
+  size: number;
+  shadow: ShadowLayer | null;
 }
 
 export interface CompositionLayers {
@@ -115,13 +132,20 @@ export interface CompositionLayers {
   settings: PhotoSettings;
   /** Logo de la marca; lo reemplaza el que suba el usuario. */
   logo: Drawable | null;
+  /** Sombra de la silueta, entre el fondo y la foto. */
+  shadow?: ShadowLayer | null;
+  /** Productos sumados, de atrás hacia adelante; `mainAt` van detrás del principal. */
+  extras?: readonly ProductLayer[];
+  mainAt?: number;
+  /** Libera lo armado solo para exportar. */
+  release?: () => void;
 }
 
-/** Orden fijo: fondo, foto, marco, logo. `base` rellena lo que quede vacío (JPG). */
+/** Orden fijo: fondo, productos (cada uno sobre su sombra), marco, logo, textos. `base` rellena lo que quede vacío (JPG). */
 export function composePhoto(
   ctx: CanvasRenderingContext2D,
   box: Size,
-  { photo, cutout, settings, logo }: CompositionLayers,
+  { photo, cutout, settings, logo, shadow, extras = [], mainAt = 0 }: CompositionLayers,
   base?: string,
 ): void {
   const { width, height } = box;
@@ -132,34 +156,39 @@ export function composePhoto(
     ctx.fillRect(0, 0, width, height);
   }
 
-  const background = settings.background;
-  if (background) {
-    if (background.kind === 'image') {
-      if (background.image) {
-        const cover = photoRect(
-          box,
-          background.image,
-          { scale: 100, offsetX: 0, offsetY: 0 },
-          false,
-        );
-        ctx.drawImage(background.image, cover.x, cover.y, cover.width, cover.height);
-      }
-    } else {
-      ctx.fillStyle = BACKGROUND_COLORS[background.kind];
-      ctx.fillRect(0, 0, width, height);
-    }
-  }
+  if (settings.background) paintBackground(ctx, settings.background, width, height);
 
-  const rect = photoRect(box, photo, settings, cutout);
-  ctx.drawImage(photo, rect.x, rect.y, rect.width, rect.height);
+  const paint = (image: Drawable, rect: Rect, cast?: ShadowLayer | null) => {
+    if (cast) {
+      ctx.drawImage(
+        cast.image,
+        rect.x + cast.x * rect.width,
+        rect.y + cast.y * rect.height,
+        cast.width * rect.width,
+        cast.height * rect.height,
+      );
+    }
+    ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+  };
+  const product = (item: ProductLayer) =>
+    paint(
+      item.image,
+      imageRect(productRect(box, item.image, item.bounds, item), item.bounds),
+      item.shadow,
+    );
+  extras.slice(0, mainAt).forEach(product);
+  paint(photo, photoRect(box, photo, settings, cutout), shadow);
+  extras.slice(mainAt).forEach(product);
 
   if (settings.frame) drawFrame(ctx, box, settings.frame);
 
   const mark = settings.logo?.image ?? logo;
   if (settings.logo && mark) {
-    const at = logoRect(box, mark, settings.logo, !!settings.frame);
+    const at = logoRect(box, mark, settings.logo, !!settings.frame, settings.crop);
     ctx.drawImage(mark, at.x, at.y, at.width, at.height);
   }
+
+  drawTexts(ctx, box, settings.texts, settings.crop);
 }
 
 function drawFrame(

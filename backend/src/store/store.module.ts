@@ -5,6 +5,7 @@ import { RealtimeModule } from '../realtime/realtime.module';
 import {
   CategoryRepository,
   CharacteristicRepository,
+  PhotoBackgroundRepository,
   ChatRepository,
   CustomerRepository,
   FairRepository,
@@ -37,6 +38,7 @@ import { StoreService } from './store.service';
     RetailSaleRepository,
     CategoryRepository,
     CharacteristicRepository,
+    PhotoBackgroundRepository,
     SupplyRepository,
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,
@@ -56,6 +58,7 @@ import { StoreService } from './store.service';
     RetailSaleRepository,
     CategoryRepository,
     CharacteristicRepository,
+    PhotoBackgroundRepository,
     SupplyRepository,
     TreasuryExpenseRepository,
     TiendanubeLinkRepository,

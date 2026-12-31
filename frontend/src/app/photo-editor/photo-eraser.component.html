@@ -1,0 +1,46 @@
+<div class="fix-head">
+  <h3 class="fix-title">Pintá encima de lo que querés borrar</h3>
+  <p class="fix-status" role="status" aria-live="polite">{{ status }}</p>
+</div>
+
+<div class="fix-bar" role="group" aria-label="Borrar un detalle">
+  <div class="fix-grp">
+    <button type="button" class="ed-b fix-ib" aria-label="Alejar" [disabled]="zoom <= 1" (click)="zoomOut()">−</button>
+    <button type="button" class="ed-b fix-ib" aria-label="Acercar" [disabled]="zoom >= maxZoom" (click)="zoomIn()">+</button>
+    <button type="button" class="ed-b" (click)="seeWhole()">Ver entera</button>
+    <button type="button" class="ed-b" [class.on]="moving" [attr.aria-pressed]="moving" (click)="moving = !moving">Mover</button>
+  </div>
+  <label class="fix-range">
+    Tamaño
+    <input type="range" min="8" max="80" step="2" aria-label="Tamaño del pincel" [value]="brush" (input)="setBrush($any($event.target).value)" />
+  </label>
+  <div class="fix-grp">
+    <button type="button" class="ed-b" [disabled]="!hasDetails || filling" (click)="reset()">Volver al original</button>
+    <button type="button" class="ed-b pri" (click)="done.emit()">Listo</button>
+  </div>
+</div>
+
+<div
+  #stage
+  class="fix-stage"
+  [class.fix-stage--move]="moving"
+  tabindex="0"
+  role="group"
+  aria-label="Foto entera. Pintá con el pincel, o mové la cruz con las flechas y apretá Enter. Más y menos hacen zoom"
+  [attr.aria-busy]="filling"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+  (pointerleave)="onPointerLeave()"
+  (wheel)="onWheel($event)"
+  (keydown)="onKey($event)"
+>
+  <canvas #canvas role="img" [attr.aria-label]="photo?.name"></canvas>
+  <span #cursor class="fix-cursor" aria-hidden="true" [style.width.px]="brush" [style.height.px]="brush"></span>
+  @if (cross) {
+    <span class="fix-cross" aria-hidden="true" [style.left.px]="cross.x" [style.top.px]="cross.y"></span>
+  }
+</div>
+<p class="fix-note">Para manchas, motas, cables finos o rayones. En zonas con mucho dibujo puede no quedar bien: si no te gusta, tocá «Deshacer». Los restos que deja «Borrar fondo» se sacan con «Corregir el borrado».</p>
+<p class="fix-note">Con «Mover» arrastrás la foto. Con dos dedos o la rueda hacés zoom.</p>

@@ -3,6 +3,7 @@ import {
   CalendarEntry,
   Category,
   Characteristic,
+  PhotoBackground,
   ChatConversation,
   ChatMessage,
   Customer,
@@ -30,6 +31,7 @@ export interface StoreState {
   impresos: Impreso[];
   categories: Category[];
   characteristics?: Characteristic[];
+  photoBackgrounds?: PhotoBackground[];
   products: Product[];
   customers: Customer[];
   orders: Order[];

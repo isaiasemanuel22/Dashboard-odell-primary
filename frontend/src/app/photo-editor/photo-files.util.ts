@@ -1,6 +1,7 @@
 /** Abrir fotos, exportarlas y descargarlas. */
 import { CompositionLayers, composePhoto, outputSize, Size } from './photo-composition.util';
 import { PhotoSettings } from './photo-settings';
+import { loadTextFonts } from './photo-text.util';
 
 /** Los formatos de imagen que acepta el backend (`upload.validation.ts`). */
 export const ACCEPTED_IMAGES = '.jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp';
@@ -26,12 +27,14 @@ export async function openPhotoUrl(url: string): Promise<ImageBitmap> {
     // `no-store`: una copia en caché pedida sin CORS no sirve para el canvas.
     const response = await fetch(url, { mode: 'cors', cache: 'no-store' });
     if (!response.ok) throw new Error();
-    return await createImageBitmap(await response.blob(), {
-      imageOrientation: 'from-image',
-    });
+    return await photoFromBlob(await response.blob());
   } catch {
     throw new Error(URL_ERROR);
   }
+}
+
+export function photoFromBlob(blob: Blob): Promise<ImageBitmap> {
+  return createImageBitmap(blob, { imageOrientation: 'from-image' });
 }
 
 export function createCanvas({ width, height }: Size): HTMLCanvasElement {
@@ -39,6 +42,34 @@ export function createCanvas({ width, height }: Size): HTMLCanvasElement {
   canvas.width = Math.max(1, Math.round(width));
   canvas.height = Math.max(1, Math.round(height));
   return canvas;
+}
+
+/** Lado mayor de un fondo guardado en la galería. */
+export const BACKGROUND_MAX_SIDE = 2560;
+
+/** La imagen lista para subir a la galería: achicada y dentro del límite. */
+export async function backgroundFile(
+  name: string,
+  image: ImageBitmap,
+  maxBytes = MAX_UPLOAD_BYTES,
+): Promise<File> {
+  const png = hasTransparency(image);
+  const type = png ? 'image/png' : 'image/jpeg';
+  let factor = Math.min(1, BACKGROUND_MAX_SIDE / Math.max(image.width, image.height));
+  for (;;) {
+    const canvas = createCanvas({ width: image.width * factor, height: image.height * factor });
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of png ? [undefined] : [0.92, 0.85, 0.75]) {
+      const blob = await toBlob(canvas, type, quality);
+      if (blob.size <= maxBytes) {
+        return new File([blob], `${name}.${png ? 'png' : 'jpg'}`, { type });
+      }
+    }
+    if (Math.max(canvas.width, canvas.height) <= 64) {
+      throw new Error('No se pudo achicar la imagen lo suficiente.');
+    }
+    factor *= 0.85;
+  }
 }
 
 /** Recorta el borde transparente (para el logo). */
@@ -127,28 +158,33 @@ export async function exportPhoto(
   const type = finalFormat === 'png' ? 'image/png' : 'image/jpeg';
   const qualities = finalFormat === 'png' ? [undefined] : [0.92, 0.85, 0.75, 0.65];
   let factor = 1;
-  for (;;) {
-    const canvas = createCanvas({
-      width: size.width * factor,
-      height: size.height * factor,
-    });
-    composePhoto(
-      canvas.getContext('2d')!,
-      canvas,
-      layers,
-      finalFormat === 'jpg' ? '#ffffff' : undefined,
-    );
-    for (const quality of qualities) {
-      const blob = await toBlob(canvas, type, quality);
-      if (blob.size <= maxBytes) {
-        const { width, height } = canvas;
-        return { blob, width, height, format: finalFormat };
+  try {
+    if (layers.settings.texts.length) await loadTextFonts(layers.settings.texts);
+    for (;;) {
+      const canvas = createCanvas({
+        width: size.width * factor,
+        height: size.height * factor,
+      });
+      composePhoto(
+        canvas.getContext('2d')!,
+        canvas,
+        layers,
+        finalFormat === 'jpg' ? '#ffffff' : undefined,
+      );
+      for (const quality of qualities) {
+        const blob = await toBlob(canvas, type, quality);
+        if (blob.size <= maxBytes) {
+          const { width, height } = canvas;
+          return { blob, width, height, format: finalFormat };
+        }
       }
+      if (Math.max(canvas.width, canvas.height) <= 64) {
+        throw new Error('No se pudo achicar la foto lo suficiente.');
+      }
+      factor *= 0.85;
     }
-    if (Math.max(canvas.width, canvas.height) <= 64) {
-      throw new Error('No se pudo achicar la foto lo suficiente.');
-    }
-    factor *= 0.85;
+  } finally {
+    layers.release?.();
   }
 }
 

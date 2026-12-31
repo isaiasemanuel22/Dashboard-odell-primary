@@ -1,0 +1,43 @@
+<div class="ed-rh">
+  <button type="button" class="prt-name" [attr.aria-label]="'Elegir ' + part.name" (click)="choose.emit()">
+    @if (part.thumb) {
+      <img [src]="part.thumb" alt="" width="40" height="40" />
+    }
+    <span>{{ part.name }}</span>
+  </button>
+  <button type="button" class="ed-b ed-ib" [attr.aria-label]="'Quitar ' + part.name" (click)="remove.emit()">✕</button>
+</div>
+
+@if (!part.keepBg && part.status === 'working') {
+  <p class="prt-status" role="status">{{ part.progress }}</p>
+}
+@if (!part.keepBg && part.status === 'error') {
+  <p class="prt-error" role="alert">{{ part.error }}</p>
+  <div class="prt-group">
+    @if (part.retry) {
+      <button type="button" class="ed-b" (click)="retry.emit()">Reintentar</button>
+    }
+    <button type="button" class="ed-b" (click)="keepBackground.emit()">Usar con fondo</button>
+  </div>
+}
+
+<label class="prt-size">
+  Tamaño
+  <input
+    type="range"
+    [min]="minSize"
+    [max]="maxSize"
+    step="2"
+    [value]="part.size * 100"
+    (input)="resize.emit(+$any($event.target).value / 100)"
+    (change)="released.emit()"
+  />
+</label>
+
+<div class="prt-group">
+  <button type="button" class="ed-b" [disabled]="!part.canForward" (click)="move.emit(1)">Traer adelante</button>
+  <button type="button" class="ed-b" [disabled]="!part.canBack" (click)="move.emit(-1)">Mandar atrás</button>
+  @if (!part.keepBg && part.status === 'done') {
+    <button type="button" class="ed-b" (click)="fix.emit()">Corregir el borrado</button>
+  }
+</div>

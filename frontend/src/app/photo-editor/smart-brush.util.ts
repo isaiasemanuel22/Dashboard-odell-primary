@@ -5,6 +5,7 @@
 import { Drawable } from './photo-composition.util';
 import type { Point, Stroke } from './photo-corrections.util';
 import { createCanvas } from './photo-files.util';
+import { blur } from './tap-select/tap-mask.util';
 
 /** Distancia de color (Lab) que todavía es «el mismo color». Más alto agarra más. */
 const TOLERANCE = 14;
@@ -15,6 +16,10 @@ const CORE = 0.12;
 /** Un color del centro cuenta si ocupa al menos esto (un roce al fondo no). */
 const MIN_SHARE = 0.02;
 const MAX_COLORS = 48;
+/** El fondo se estima con el marco de la foto: esta fracción del lado menor. */
+const FRAME = 0.04;
+/** Un color es del fondo si ocupa al menos esto del marco. */
+const FRAME_SHARE = 0.08;
 /** Un hueco encerrado de hasta este lado (fracción del radio) se rellena. */
 const HOLE = 0.3;
 /** Las áreas más grandes se calculan achicadas. */
@@ -33,6 +38,7 @@ export interface SmartMask {
 }
 
 const cache = new WeakMap<Stroke, SmartMask | null>();
+const backgrounds = new WeakMap<object, Lab[]>();
 let scratch: HTMLCanvasElement | null = null;
 
 /** La máscara del trazo terminado; `null` si cae fuera de la foto. */
@@ -104,7 +110,28 @@ function computeMask(
     if (core[i * 4 + 3] >= 128 && pixels[i * 4 + 3] >= 8) seeds.push(i);
   }
 
-  const selected = select(pixels, inside, seeds, columns, rows);
+  // Al recuperar, el fondo nunca entra: ni al rozarlo ni al empezar en una sombra.
+  const background = backgroundColors(source);
+  const startsOnBackground = isOneOf(colorAt(source, points[0]), background);
+  let avoid: readonly Lab[] = mode === 'keep' ? background : [];
+  let wanted = seeds.filter(
+    (i) =>
+      !isOneOf(toLab(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]), avoid),
+  );
+  if (!wanted.length) {
+    // Todo el trazo es del color del fondo (una taza blanca sobre blanco).
+    avoid = [];
+    wanted = seeds;
+  }
+
+  let selected = select(pixels, inside, wanted, avoid, columns, rows);
+  if (mode === 'erase' && startsOnBackground) {
+    // Se lleva también el reborde que separa el fondo de la pieza.
+    for (let step = 0; step < 2; step++) {
+      selected = spread(selected, columns, rows, true);
+    }
+    for (let i = 0; i < total; i++) selected[i] &= inside[i];
+  }
   const closed = close(selected, inside, columns, rows);
   fillHoles(
     closed,
@@ -115,10 +142,10 @@ function computeMask(
   );
   scratch.width = 0;
   scratch.height = 0;
-  // Al conservar el borde entra apenas (sin fondo pegado); al borrar, sale apenas.
+  // Al recuperar el borde se empareja (sin puntitas de fondo); al borrar, sale apenas.
   const alpha =
     mode === 'keep'
-      ? soften(closed, columns, rows, 0.3)
+      ? even(closed, columns, rows, radius * shrink)
       : soften(closed, columns, rows, 0);
   return { x, y, width, height, columns, rows, alpha };
 }
@@ -149,6 +176,7 @@ function select(
   pixels: Uint8ClampedArray,
   inside: Uint8Array,
   seeds: readonly number[],
+  avoid: readonly Lab[],
   columns: number,
   rows: number,
 ): Uint8Array {
@@ -164,7 +192,7 @@ function select(
       (pixels[o + 2] >> 2);
     if (!known[key]) {
       const color = toLab(pixels[o], pixels[o + 1], pixels[o + 2]);
-      known[key] = palette.some((p) => distance(p, color) <= TOLERANCE) ? 1 : 2;
+      known[key] = isOneOf(color, palette) && !isOneOf(color, avoid) ? 1 : 2;
     }
     return known[key] === 1;
   };
@@ -182,6 +210,56 @@ function select(
 }
 
 type Lab = readonly [number, number, number];
+
+function isOneOf(color: Lab | null, palette: readonly Lab[]): boolean {
+  return !!color && palette.some((p) => distance(p, color) <= TOLERANCE);
+}
+
+function colorAt(source: Drawable, { x, y }: Point): Lab | null {
+  const size = source as { width: number; height: number };
+  const canvas = createCanvas({ width: 1, height: 1 });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const px = Math.max(0, Math.min(size.width - 1, Math.floor(x)));
+  const py = Math.max(0, Math.min(size.height - 1, Math.floor(y)));
+  ctx.drawImage(source, px, py, 1, 1, 0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return a >= 8 ? toLab(r, g, b) : null;
+}
+
+/** Los colores que dominan el marco exterior de la foto original. */
+function backgroundColors(source: Drawable): Lab[] {
+  const known = backgrounds.get(source);
+  if (known) return known;
+  const size = source as { width: number; height: number };
+  const k = Math.min(1, 200 / Math.max(size.width, size.height));
+  const width = Math.max(1, Math.round(size.width * k));
+  const height = Math.max(1, Math.round(size.height * k));
+  const canvas = createCanvas({ width, height });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(source, 0, 0, width, height);
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  const frame = Math.max(1, Math.round(Math.min(width, height) * FRAME));
+  const groups: { color: Lab; count: number }[] = [];
+  let seen = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const inner =
+        x >= frame && x < width - frame && y >= frame && y < height - frame;
+      const o = (y * width + x) * 4;
+      if (inner || pixels[o + 3] < 8) continue;
+      seen++;
+      const color = toLab(pixels[o], pixels[o + 1], pixels[o + 2]);
+      const group = groups.find((g) => distance(g.color, color) < TOLERANCE / 2);
+      if (group) group.count++;
+      else if (groups.length < MAX_COLORS * 4) groups.push({ color, count: 1 });
+    }
+  }
+  const colors = groups
+    .filter((g) => g.count >= seen * FRAME_SHARE)
+    .map((g) => g.color);
+  backgrounds.set(source, colors);
+  return colors;
+}
 
 /** Los colores del centro del trazo, de más a menos presentes. */
 function paletteOf(pixels: Uint8ClampedArray, seeds: readonly number[]): Lab[] {
@@ -298,6 +376,19 @@ function fillHoles(
     }
     if (!open && hole.length <= maxArea) for (const i of hole) mask[i] = 1;
   }
+}
+
+/** Borde parejo, sin mordiscos ni puntitas sueltas. */
+function even(
+  mask: Uint8Array,
+  columns: number,
+  rows: number,
+  radius: number,
+): Uint8ClampedArray {
+  // Con un pincel chico se empareja menos: son retoques finos.
+  const r = Math.max(1, Math.min(2, Math.round(radius * 0.06)));
+  const smooth = blur(blur(Float32Array.from(mask), columns, rows, r), columns, rows, r);
+  return Uint8ClampedArray.from(smooth, (v) => ((v - 0.42) / 0.26) * 255);
 }
 
 /** Borde suave de 1 píxel; `inset` lo corre hacia adentro. */

@@ -226,8 +226,11 @@ export class FormDialogService {
     );
   }
 
+  /**
+   * Alta de producto en ventana, solo para quien necesita recibirlo sin salir de
+   * su formulario. El resto navega a `productos/nuevo`.
+   */
   openProduct(
-    product: Product | null = null,
     preset: ProductFormPreset | null = null,
   ): Observable<Product | undefined> {
     return from(
@@ -235,8 +238,8 @@ export class FormDialogService {
     ).pipe(
       switchMap(
         ({ ProductFormDialogComponent }): Observable<Product | undefined> =>
-          this.open(ProductFormDialogComponent, { product, preset }, 'xl', {
-            ariaLabel: product ? 'Editar producto' : 'Nuevo producto',
+          this.open(ProductFormDialogComponent, { preset }, 'xl', {
+            ariaLabel: 'Nuevo producto',
             // Mobile: pantalla completa como pedido.
             panelClass: [
               'form-dialog-panel--order-fullscreen',

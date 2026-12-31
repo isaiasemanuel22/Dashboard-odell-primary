@@ -229,8 +229,8 @@ export class DashboardComponent implements OnInit {
         });
         break;
       case 'product':
-        this.formDialogs.openProduct().subscribe((saved) => {
-          if (saved) this.refresh$.next();
+        void this.router.navigate(['/productos/nuevo'], {
+          state: { returnTo: '/dashboard' },
         });
         break;
       case 'customer':
@@ -560,15 +560,8 @@ export class DashboardComponent implements OnInit {
   }
 
   raiseProductPrice(alert: DashboardMarginAlert): void {
-    this.productsService.getProduct(alert.productId).subscribe({
-      next: (product) => {
-        this.formDialogs.openProduct(product).subscribe((saved) => {
-          if (saved) this.refresh$.next();
-        });
-      },
-      error: () => {
-        void this.router.navigate(['/productos']);
-      },
+    void this.router.navigate(['/productos', alert.productId, 'editar'], {
+      state: { returnTo: '/dashboard' },
     });
   }
 

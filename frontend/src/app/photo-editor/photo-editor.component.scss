@@ -158,6 +158,21 @@
   }
 }
 
+.ed-thumb {
+  border: 1px solid $color-border-input;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.ed-thumb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: $font-control;
+}
+
 .ed-status,
 .ed-error,
 .ed-note {
@@ -208,6 +223,7 @@
 }
 
 .ed-stage {
+  position: relative;
   flex: none;
   line-height: 0;
   cursor: grab;
@@ -220,6 +236,24 @@
     outline: 2px solid $color-primary-dark;
     outline-offset: 2px;
   }
+}
+
+.ed-selection {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed $color-primary-dark;
+  outline: 2px solid #fff;
+  pointer-events: none;
+}
+
+/* Ocupa su línea, encima de los botones de descargar y guardar. */
+.ed-missing {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: $font-control;
+  font-weight: 500;
+  color: $color-error;
+  text-align: right;
 }
 
 .ed-meta {
@@ -310,6 +344,111 @@
   }
 }
 
+/* Variante `form`: una columna, «Lo que se aplicó» debajo y acciones al pie. */
+.ed--form {
+  .ed-meta > .ed-grp,
+  .ed-actions > .ed-grp {
+    margin-left: auto;
+  }
+
+  .ed-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ed-fix-near {
+    display: inline-flex;
+  }
+
+  .ed-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+
+    > h3,
+    > .ed-note {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* Los cinco ajustes en una fila en la pantalla de producto a 1440 px. */
+.ed--form > .ed-grp[role='group'] {
+  gap: 6px;
+
+  .ed-b {
+    padding: 0 8px;
+  }
+}
+
+.ed--form .ed-actions {
+  > div:first-child {
+    flex: 1 1 110px;
+  }
+
+  > .ed-grp {
+    justify-content: flex-end;
+  }
+}
+
+/*
+ * Editando un texto o un producto desde su fila, con los controles debajo (celular, o dentro de un
+ * formulario), la foto queda fija arriba mientras se edita.
+ */
+@mixin writing {
+  .ed-work {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ed-main {
+    display: contents;
+  }
+
+  .ed-area {
+    position: sticky;
+    /* La pantalla que tenga un encabezado fijo lo corre hacia abajo. */
+    top: var(--ed-sticky-top, 0);
+    z-index: 5;
+    flex: none;
+    height: 220px;
+  }
+}
+
+.ed--form.ed--writing {
+  @include writing;
+}
+
+@media (max-width: 768px) {
+  .ed--writing {
+    @include writing;
+  }
+}
+
+/* «Tamaño de la foto» en la misma línea que el control y «Centrar». */
+@container (min-width: 521px) {
+  .ed--form .ed-range {
+    flex-flow: row nowrap;
+    white-space: nowrap;
+  }
+}
+
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 12px;
+  border-top: 1px solid $color-divider;
+}
+
+@container (max-width: 520px) {
+  .ed--form .ed-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @container (max-width: 720px) {
   .ed-work {
     grid-template-columns: minmax(0, 1fr);
@@ -333,6 +472,12 @@
   /* El menú ocupa el ancho del editor para no salirse de la pantalla. */
   .ed-drop {
     position: static;
+  }
+
+  /* Al final de la fila: el menú queda pegado a la foto. */
+  .ed-drop--open {
+    order: 1;
+    flex-basis: 100%;
   }
 
   .ed-menu {

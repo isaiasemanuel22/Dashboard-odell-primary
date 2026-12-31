@@ -180,6 +180,7 @@ export class LayoutComponent implements OnInit {
   private shouldHideBottomNav(path: string): boolean {
     return (
       path.includes('/ventas/nueva') ||
+      /^\/productos\/(nuevo|[^/]+\/editar)$/.test(path) ||
       /\/ventas\/[^/]+\/editar/.test(path) ||
       /^\/pedidos\/[^/]+$/.test(path) ||
       /^\/presupuestos\/[^/]+$/.test(path) ||

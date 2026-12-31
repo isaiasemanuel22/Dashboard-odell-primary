@@ -46,10 +46,9 @@
       <button
         type="button"
         class="m-ib txt"
-        [disabled]="editOpening"
         (click)="openEdit()"
       >
-        {{ editOpening ? "Abriendo…" : "Editar" }}
+        Editar
       </button>
       <button
         type="button"
@@ -283,7 +282,7 @@
       <button
         type="button"
         class="m-sheet-action"
-        [disabled]="editOpening || duplicating"
+        [disabled]="duplicating"
         (click)="closeMobileActions(); openDuplicate()"
       >
         {{ duplicating ? "Duplicando…" : "Duplicar" }}
@@ -573,17 +572,16 @@
           (clicked)="togglePublished()"
         />
         <db-button
-          [label]="editOpening ? 'Abriendo…' : 'Editar producto'"
+          label="Editar producto"
           variant="primary"
           format="solid"
-          [disabled]="editOpening"
           (clicked)="openEdit()"
         />
         <db-button
           [label]="duplicating ? 'Duplicando…' : 'Duplicar'"
           variant="secondary"
           format="solid"
-          [disabled]="editOpening || duplicating"
+          [disabled]="duplicating"
           (clicked)="openDuplicate()"
         />
         @for (

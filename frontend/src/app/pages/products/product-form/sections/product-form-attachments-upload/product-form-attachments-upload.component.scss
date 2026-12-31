@@ -1,1 +1,84 @@
-@use '../product-form-file-card';
+@use '../../../../../shared/styles/variables' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 20px;
+  border: 1.5px dashed $color-border-input;
+  border-radius: 12px;
+  background: $color-surface-inset;
+  color: $color-text-muted;
+  font-size: $font-control;
+  text-align: center;
+
+  &.is-drag {
+    border-color: $color-primary-dark;
+    background: $color-primary-bg;
+  }
+}
+
+.drop__icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.drop__title,
+.drop__hint {
+  margin: 0;
+}
+
+.drop__title {
+  color: $color-text;
+  font-weight: 700;
+}
+
+.drop__upload {
+  width: 100%;
+  min-width: 0;
+}
+
+:host ::ng-deep {
+  .db-attachment-upload {
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .db-attachment-upload__list {
+    width: 100%;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* El botón arriba y la lista debajo. */
+  .db-attachment-upload .db-attachment-upload__add {
+    order: -1;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid $color-border-input;
+    border-radius: 10px;
+    background: $color-surface;
+    color: $color-text-label;
+    font-weight: 500;
+  }
+
+  .db-attachment-upload__item {
+    text-align: left;
+  }
+
+  .db-attachment-upload__remove {
+    width: 40px;
+    height: 40px;
+  }
+}

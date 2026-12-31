@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 
 export const BAMBU_3MF_READ_ERROR =
-  'No pudimos leer el archivo. Subí un .3mf guardado desde Bambu Studio';
+  'No pudimos leer el archivo. Subí el .gcode.3mf exportado desde Bambu Studio';
 
 export const BAMBU_3MF_NOT_SLICED_WARNING =
   'El archivo no está sliceado: completá gramos y horas a mano o subí el que guardás después de slicear en Bambu Studio';

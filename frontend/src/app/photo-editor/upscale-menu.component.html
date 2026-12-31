@@ -1,0 +1,10 @@
+<h4>Agrandar</h4>
+@for (option of choices.options; track option.factor) {
+  <button type="button" class="ed-b" [class.on]="current === option.factor" [attr.aria-pressed]="current === option.factor" (click)="pick.emit(current === option.factor ? 1 : option.factor)">
+    {{ option.label }}
+  </button>
+}
+@if (choices.reason) {
+  <p role="status">{{ choices.reason }}</p>
+}
+<p>{{ note }}</p>

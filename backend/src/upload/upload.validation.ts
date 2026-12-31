@@ -102,6 +102,33 @@ const ALLOWED_ATTACHMENT_EXTENSIONS = new Set([
   '.xlsx',
 ]);
 
+/** Diseño y laminado de resina: siempre se guardan para descargar. */
+const DOWNLOAD_ONLY_EXTENSIONS = new Set([
+  // Corel y diseño (estampado)
+  '.cdr',
+  '.ai',
+  '.eps',
+  '.psd',
+  // Resina
+  '.ctb',
+  '.cbddlp',
+  '.lys',
+  '.lyt',
+  '.chitubox',
+  '.photon',
+  '.pwmx',
+  '.pwmo',
+  '.goo',
+]);
+
+/** El G-code solo se lee para completar datos; fuera de Chats no se guarda. */
+export const GCODE_NOT_STORED_MESSAGE =
+  'El .gcode no se guarda: solo se lee para completar los datos. Guardá el .3mf o el .stl.';
+
+export function isGcodeFileName(filename: string): boolean {
+  return /\.gcode(\.3mf)?$/i.test(filename.trim());
+}
+
 /** Nunca se aceptan, aunque alguien los agregue a la lista blanca por error. */
 const SCRIPTABLE_EXTENSIONS = new Set(['.html', '.htm', '.svg', '.xml', '.js']);
 
@@ -109,7 +136,8 @@ export function isAllowedAttachmentExtension(filename: string): boolean {
   const extension = extname(filename).toLowerCase();
   return (
     !SCRIPTABLE_EXTENSIONS.has(extension) &&
-    ALLOWED_ATTACHMENT_EXTENSIONS.has(extension)
+    (ALLOWED_ATTACHMENT_EXTENSIONS.has(extension) ||
+      DOWNLOAD_ONLY_EXTENSIONS.has(extension))
   );
 }
 
@@ -122,16 +150,25 @@ export function normalizeAttachmentMime(
   if (extension === '.3mf') {
     return 'model/3mf';
   }
+  // El MIME que manda el navegador no decide: así nunca se abre en la pestaña.
+  if (DOWNLOAD_ONLY_EXTENSIONS.has(extension)) {
+    return 'application/octet-stream';
+  }
   const mime = mimeType?.trim();
   return mime || 'application/octet-stream';
 }
 
 export function validateUploadedAttachment(
   file: Express.Multer.File,
+  folder = 'products/attachments',
 ): { ok: true; mime: string } | { ok: false; reason: string } {
   const name = file.originalname?.trim() ?? '';
   if (!name) {
     return { ok: false, reason: 'El archivo debe tener un nombre' };
+  }
+
+  if (!folder.startsWith('chats') && isGcodeFileName(name)) {
+    return { ok: false, reason: GCODE_NOT_STORED_MESSAGE };
   }
 
   if (isBlockedAttachmentExtension(name)) {

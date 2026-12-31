@@ -1,0 +1,23 @@
+<button type="button" class="ed-b" [class.on]="current.auto" [attr.aria-pressed]="current.auto" (click)="toggleAuto.emit()">
+  Mejorar solo
+</button>
+
+@for (item of controls; track item.control) {
+  <label class="enh-control">
+    <span>{{ item.label }}</span>
+    <output>{{ current[item.control] > 0 ? '+' : '' }}{{ current[item.control] }}</output>
+    <input
+      type="range"
+      min="-100"
+      max="100"
+      step="5"
+      [attr.aria-label]="item.label"
+      [value]="current[item.control]"
+      (input)="set(item.control, $any($event.target).value)"
+      (change)="released.emit()"
+      (dblclick)="set(item.control, 0); released.emit()"
+    />
+  </label>
+}
+
+<button type="button" class="ed-b" [disabled]="untouched" (click)="reset.emit()">Restablecer</button>

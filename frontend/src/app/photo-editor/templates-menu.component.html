@@ -1,0 +1,15 @@
+<h4>Plantillas</h4>
+<ul>
+  @for (item of templates; track item.id) {
+    <li>
+      <button type="button" [attr.data-template]="item.id" (click)="pick.emit(item)">
+        <span class="tpl-thumb">
+          @if (thumbs[item.id]) {
+            <img [src]="thumbs[item.id]" alt="" />
+          }
+        </span>
+        <span>{{ item.name }}</span>
+      </button>
+    </li>
+  }
+</ul>

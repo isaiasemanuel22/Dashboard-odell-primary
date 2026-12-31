@@ -1,0 +1,65 @@
+<div class="ed-rh">
+  <span>Texto {{ index + 1 }}</span>
+  <button type="button" class="ed-b ed-ib" [attr.aria-label]="'Quitar el texto ' + (index + 1)" (click)="remove.emit()">✕</button>
+</div>
+
+<textarea
+  rows="2"
+  maxlength="200"
+  [attr.aria-label]="'Contenido del texto ' + (index + 1)"
+  [value]="item.text"
+  (focus)="choose.emit()"
+  (input)="edit.emit({ patch: { text: $any($event.target).value }, group: 'text' })"
+  (blur)="released.emit()"
+></textarea>
+
+@if (selected) {
+  <label class="txt-size">
+    Tamaño
+    <input
+      type="range"
+      [min]="minSize"
+      [max]="maxSize"
+      step="5"
+      [value]="item.size * 1000"
+      (input)="edit.emit({ patch: { size: +$any($event.target).value / 1000 }, group: 'size' })"
+      (change)="released.emit()"
+    />
+  </label>
+
+  <div class="txt-group" role="group" aria-label="Color del texto">
+    @for (color of colors; track color.value) {
+      <button type="button" class="txt-swatch" [style.background]="color.value" [class.on]="item.color === color.value" [attr.aria-label]="color.name" [attr.aria-pressed]="item.color === color.value" (click)="edit.emit({ patch: { color: color.value } })"></button>
+    }
+    <input type="color" class="txt-swatch" aria-label="Otro color para el texto" [value]="item.color" (input)="edit.emit({ patch: { color: $any($event.target).value }, group: 'color' })" (change)="released.emit()" />
+  </div>
+
+  <div class="txt-group" role="group" aria-label="Estilo del texto">
+    @for (option of styles; track option.value) {
+      <button type="button" class="ed-b" [class.on]="item.style === option.value" [attr.aria-pressed]="item.style === option.value" (click)="edit.emit({ patch: { style: option.value } })">
+        {{ option.label }}
+      </button>
+    }
+  </div>
+
+  @if (item.style === 'card') {
+    <span class="txt-label">Color del cartel</span>
+    <div class="txt-group" role="group" aria-label="Color del cartel">
+      @for (color of colors; track color.value) {
+        <button type="button" class="txt-swatch" [style.background]="color.value" [class.on]="item.cardColor === color.value" [attr.aria-label]="'Cartel ' + color.name" [attr.aria-pressed]="item.cardColor === color.value" (click)="edit.emit({ patch: { cardColor: color.value } })"></button>
+      }
+      <input type="color" class="txt-swatch" aria-label="Otro color para el cartel" [value]="item.cardColor" (input)="edit.emit({ patch: { cardColor: $any($event.target).value }, group: 'card' })" (change)="released.emit()" />
+    </div>
+  }
+
+  <div class="txt-group" role="group" aria-label="Alineación y negrita">
+    @for (option of aligns; track option.value) {
+      <button type="button" class="ed-b txt-icon" [class.on]="item.align === option.value" [attr.aria-label]="option.label" [attr.aria-pressed]="item.align === option.value" (click)="edit.emit({ patch: { align: option.value } })">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="option.path" /></svg>
+      </button>
+    }
+    <button type="button" class="ed-b" [class.on]="item.bold" [attr.aria-pressed]="item.bold" (click)="edit.emit({ patch: { bold: !item.bold } })">
+      Negrita
+    </button>
+  </div>
+}

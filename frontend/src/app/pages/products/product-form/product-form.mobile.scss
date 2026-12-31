@@ -58,7 +58,9 @@
     background: #fff;
     border: 1px solid mobile.$m-border;
     border-radius: 14px;
+    /* `clip` y no `hidden`: la foto del editor tiene que poder quedar fija. */
     overflow: hidden;
+    overflow: clip;
   }
 
   .pf-m-acc__h {
