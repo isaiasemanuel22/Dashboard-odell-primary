@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Fotos guardadas en el editor, publicado (v88)
+Rama: `feat/editor-en-producto` · Commits: `367022b`, `50ead2c`, `62e645d` · Sin cambio de esquema
+Hecho: publicado el arreglo que lee las fotos guardadas por el backend y el de la lista de adjuntos.
+Decisiones: de Isaías, publicarlo.
+Probado: en producción, abrir la foto guardada de un producto real y aplicarle un fondo propio después de recargar, sin guardar el producto; el fondo de prueba se quitó. La lectura sin sesión responde 401.
+Pendiente: «Volver a leer» un .3mf guardado; la lista de adjuntos no se volvió a mirar en producción (sí con test); celular real y Safari.
+
 ## 2026-12-31 · Publicación del editor en el producto (v87) y arreglo de fotos guardadas
 Rama: `feat/editor-en-producto` · Publicado hasta `c6b7f69` (Heroku v87) · Sin publicar: `367022b`, `50ead2c`
 Hecho: publicada toda la rama y creada la tabla `photo_backgrounds`. La prueba en producción mostró que el editor no abre fotos ya guardadas: Firebase Storage no responde con CORS. Ahora las lee el backend (`GET /api/upload/image`, con sesión, solo imágenes del depósito propio). También se actualiza la lista de adjuntos al terminar de subir (el archivo se guardaba, pero no aparecía).
