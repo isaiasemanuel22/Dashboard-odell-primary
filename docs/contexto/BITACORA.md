@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Publicar en Tiendanube probado en la tienda real
+Rama: `feat/tiendanube-publicar` · Commits: `aecb85e`. Sin publicar.
+Hecho: con OK de Isaías se creó en la tienda, desde la PC, un producto de prueba (391336417, «PRUEBA Odell - actualizado»; en la base local, prod-67), se actualizó y quedó oculto. El token puede escribir. Salieron y se corrigieron dos diferencias: la promoción se quita con texto vacío (null no hace nada) y «sin límite» va por `inventory_levels` (un `stock` vacío queda en 0). Nombre, descripción, fotos, precio, promoción y stock quedaron bien, y no se vuelven a subir las fotos. Los otros 54 productos de la tienda, idénticos antes y después. 948 tests de backend OK.
+Decisiones: ninguna nueva.
+Pendiente: que Isaías borre el producto de prueba en Tiendanube antes de usar «Actualizar» en Integraciones (si no, lo trae a Odell). No se probó en la tienda real: un alta con «sin límite», más de 9 fotos ni categorías.
+
 ## 2026-12-31 · Tiendanube: con stock 0 se elige 0 o sin límite
 Rama: `feat/tiendanube-publicar` · Commits: `66589a8`. Sin publicar.
 Hecho: al crear o actualizar en Tiendanube un producto con stock 0 en Odell, la confirmación pide elegir «Stock 0» o «Sin límite»; arranca en lo que ya tiene la tienda y el servidor no escribe sin elección. 948 tests de backend, 572 de frontend y builds OK; mirado en escritorio y celular con la tienda simulada.

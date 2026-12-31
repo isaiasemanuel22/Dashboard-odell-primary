@@ -22,7 +22,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2026-12-31: `feat/tiendanube-publicar` terminada, sin publicar (con cambio de esquema: columna `images` en `tiendanube_product_links`): etiqueta y botones
-  Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada solo contra una tienda simulada; falta probar con un producto real y ver si el token puede escribir.
+  Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada en la tienda real el 2026-12-31 con un producto de prueba (391336417, oculto): falta que Isaías lo borre en Tiendanube.
+  Al publicar, aplicar la columna con `npm run db:push:heroku`; la base local ya la tiene.
 - 2026-12-29: publicado en la v83 `feat/margen-en-desglose` (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
