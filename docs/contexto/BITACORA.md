@@ -21,6 +21,24 @@ Decisiones: de Isaías, corregirlo.
 Probado: 940 tests de backend, 688 de frontend y builds, corridos por el agente; lectura de dos .3mf reales del depósito (1 KB y 23 MB), solo lectura. El botón no se probó en la app.
 Pendiente: publicar y probar el botón en producción.
 
+## 2026-12-31 · Purga de Bambu corregida y lector .gcode publicado (v90)
+Rama: `feat/gcode-otras-marcas` → main · Commits: `7e4f0bf`, `7b0f720` · Heroku v90, solo frontend, sin cambio de esquema
+Hecho: los gramos del `.gcode.3mf` de Bambu ya incluyen la purga; Odell deja de sumar su estimación y no cuenta más los comandos M620.x como cambios de color. Con el archivo real de la A1: 470,2 g (antes 1.470 g con purga) y 1.053 cambios (antes 2.824). 713 tests de frontend y build OK. En producción se comprobó que se sirve el código nuevo.
+Decisiones: de Isaías, corregir la purga y publicar todo junto. No se tocaron productos, pedidos ni presupuestos guardados.
+Pendiente: revisar los productos multicolor ya cargados (tienen la purga estimada guardada); probar en producción con sesión; un `.gcode` real de Creality.
+
+## 2026-12-31 · Leer el .gcode de Snapmaker, Creality y otras
+Rama: `feat/gcode-otras-marcas` (carpeta `.claude/worktrees/gcode`). Sin publicar. Solo frontend, sin cambio de esquema.
+Hecho: productos, pedidos y presupuestos leen el `.gcode` suelto (§30.3), antes solo `.3mf`. Probado con un archivo real de la Snapmaker U1 de 4 colores: 63,1 g y 4 h 37 min 45 s, igual que Snapmaker Orca; sumando los movimientos se comprobó que esos gramos ya incluyen la torre de purga. Tests de frontend y build OK.
+Decisiones: de Isaías, leer los `.gcode` de sus otras máquinas. Supuestas: con un solo pico y varios colores se avisa que se revise la purga.
+Pendiente: probar con un `.gcode` real de Creality; mirarlo en la app con sesión. Hallazgo sin corregir: en un `.gcode.3mf` real de Bambu (A1, 3 colores, 470,2 g) los gramos ya incluyen la purga y Odell estima y suma otros 1.000,2 g; además cuenta 2.824 cambios de color y son 1.052. Falta el OK de Isaías para corregirlo y revisar productos ya cargados.
+
+## 2026-12-31 · Publicados los botones de Tiendanube (v89)
+Rama: `feat/tiendanube-publicar` → main · Commit publicado: `5b83e04` · Heroku v89, con cambio de esquema (columna `images` en `tiendanube_product_links`)
+Hecho: OK de Isaías. Antes se unió la v88 (editor de fotos), publicada por otra sesión; sin conflictos de código. 972 tests de backend, 704 de frontend y builds OK. `db push` sin pérdida de datos. En producción: rutas nuevas sin sesión 401; con sesión, 104 productos, 33 con etiqueta «Tiendanube» y la vista previa de «Actualizar» en Bottle Pairing, cancelada.
+Decisiones: de Isaías, publicar.
+Pendiente: borrar en Tiendanube el producto de prueba 391336417. Falta el primer uso real de los botones en producción y mirarlo en un celular real.
+
 ## 2026-12-31 · Publicar en Tiendanube probado en la tienda real
 Rama: `feat/tiendanube-publicar` · Commits: `aecb85e`. Sin publicar.
 Hecho: con OK de Isaías se creó en la tienda, desde la PC, un producto de prueba (391336417, «PRUEBA Odell - actualizado»; en la base local, prod-67), se actualizó y quedó oculto. El token puede escribir. Salieron y se corrigieron dos diferencias: la promoción se quita con texto vacío (null no hace nada) y «sin límite» va por `inventory_levels` (un `stock` vacío queda en 0). Nombre, descripción, fotos, precio, promoción y stock quedaron bien, y no se vuelven a subir las fotos. Los otros 54 productos de la tienda, idénticos antes y después. 948 tests de backend OK.

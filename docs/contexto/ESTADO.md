@@ -3,9 +3,9 @@
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
 ## Producción
-- GitHub `main` en `62e645d` (2026-12-31: el editor abre fotos ya guardadas, Heroku v88; editor de fotos dentro del producto, galería de fondos y archivos §32 y §30.2, Heroku v87; 2026-12-30: al eliminar un producto se borran sus fotos y archivos §2.4, Heroku v86; 2026-12-29: menú de categorías con subcategorías al costado, Heroku v85; editor de fotos §32 y características heredadas §31, Heroku v84; 2026-12-29: costo con margen en cada barra del desglose, Heroku v83; Características en Producto y al vender §31, Heroku v82; Características en Ajustes e Insumos §31, Heroku v81; 2026-12-28: categorías unificadas con Tiendanube §29.6, Heroku v80; botón «Actualizar» de Tiendanube §29.6, Heroku v79; conexión con Tiendanube en solo lectura §29.6, Heroku v76; horas exactas y tiempo en h : min : s, v75; 2026-12-27: estado de pedidos y presupuestos desde la etiqueta o el panel, total del desglose, reapertura de pedidos, Heroku v74; un solo cálculo de costo por línea, con impresora preferida y purga del producto en el margen de error, Heroku v73; limpieza de código sin uso, Heroku v72; E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
-  logo en el login mobile; regla de Meta §28.1). Heroku v88 (dyno Basic, cuenta odellprint3d@gmail.com); último
-  cambio de esquema en v87 (tabla `photo_backgrounds`; antes, v82: `characteristics` en productos y en líneas de pedido, presupuesto y venta). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
+- GitHub `main` en `7b0f720` (2026-12-31: lector de `.gcode` y purga de Bambu §30.3, Heroku v90; 2026-12-31: publicar, despublicar y actualizar productos en Tiendanube §29.6, Heroku v89; el editor abre fotos ya guardadas, Heroku v88; editor de fotos dentro del producto, galería de fondos y archivos §32 y §30.2, Heroku v87; 2026-12-30: al eliminar un producto se borran sus fotos y archivos §2.4, Heroku v86; 2026-12-29: menú de categorías con subcategorías al costado, Heroku v85; editor de fotos §32 y características heredadas §31, Heroku v84; 2026-12-29: costo con margen en cada barra del desglose, Heroku v83; Características en Producto y al vender §31, Heroku v82; Características en Ajustes e Insumos §31, Heroku v81; 2026-12-28: categorías unificadas con Tiendanube §29.6, Heroku v80; botón «Actualizar» de Tiendanube §29.6, Heroku v79; conexión con Tiendanube en solo lectura §29.6, Heroku v76; horas exactas y tiempo en h : min : s, v75; 2026-12-27: estado de pedidos y presupuestos desde la etiqueta o el panel, total del desglose, reapertura de pedidos, Heroku v74; un solo cálculo de costo por línea, con impresora preferida y purga del producto en el margen de error, Heroku v73; limpieza de código sin uso, Heroku v72; E147–E149 y .3mf en pedidos y presupuestos §30.1, Heroku v71; 2026-12-13: arreglos de la auditoría y decisiones del área ejecutiva, Heroku v70; error del proceso fuera del margen §16.1.1, Heroku v69; 2026-12-07: baja de Netlify publicada, Heroku v67; «Precio fijo» solo si se marcó, v66; ajustes de costo/% por ítem, v65; 2026-12-06: costo, % y total por ítem §16.6, Heroku v64, con cambio de esquema; 2026-12-04: login con Google por el dominio de Heroku, probado con sesión el 2026-12-06; 2026-12-03: Insumos sin recarga en bucle; recarga si falta un chunk; arreglo del lector .3mf; placas del .3mf §30; Heroku sirve también el frontend;
+  logo en el login mobile; regla de Meta §28.1). Heroku v90 (dyno Basic, cuenta odellprint3d@gmail.com); último
+  cambio de esquema en v89 (columna `images` en `tiendanube_product_links`; antes, v87: tabla `photo_backgrounds`; v82: `characteristics` en productos y en líneas de pedido, presupuesto y venta). App completa en https://odell-dashboard-api-bf200c02a0c9.herokuapp.com/
   (sin el cartel «Powered by Netlify»). **Se usa solo Heroku**: Netlify (`odell-dashboard-v2`) dado
   de baja el 2026-12-06; la APK 1.0.0 deja de abrir, usar la 1.0.1 (`~/Escritorio/Odell.apk`).
   Login con Google probado con sesión en Heroku el 2026-12-06 (14 pantallas OK). El cliente OAuth web
@@ -21,9 +21,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-31: `feat/tiendanube-publicar` terminada, sin publicar (con cambio de esquema: columna `images` en `tiendanube_product_links`): etiqueta y botones
+- 2026-12-31: publicado en la v90 `feat/gcode-otras-marcas` (solo frontend): lee el `.gcode` suelto de Snapmaker, Creality y otras, y la purga de Bambu ya no se suma dos veces (§30.3). Falta: un `.gcode` real de Creality, mirarlo en producción con sesión y revisar los productos multicolor ya cargados, que tienen la purga estimada guardada.
+- 2026-12-31: publicado en la v89 `feat/tiendanube-publicar` (con cambio de esquema, ya aplicado: columna `images` en `tiendanube_product_links`): etiqueta y botones
   Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada en la tienda real el 2026-12-31 con un producto de prueba (391336417, oculto): falta que Isaías lo borre en Tiendanube.
-  Al publicar, aplicar la columna con `npm run db:push:heroku`; la base local ya la tiene.
+  En producción se miró con sesión la etiqueta (33 productos) y la vista previa, sin escribir. A la base local de la PC Windows le falta la tabla `photo_backgrounds` (`npm run db:push`).
 - 2026-12-31: publicado en la v87 `feat/editor-en-producto` (con cambio de esquema, ya aplicado): crear/editar producto en pantalla propia con el editor de fotos adentro, galería compartida de fondos y herramientas nuevas (§32); el `.gcode` se lee y no se guarda, se aceptan Corel y resina (§30.2). Probado en producción con un producto de prueba, ya borrado.
 - 2026-12-31: publicado en la v88 (misma rama, sin cambio de esquema): el editor abre fotos ya guardadas y fondos propios, leídos por el backend. Probado en producción con sesión. Falta el celular real.
 - 2026-12-31: corregido y **sin publicar** en la misma rama (`39da927`, sin cambio de esquema): «Volver a leer» un .3mf guardado en un producto (misma falla de CORS) y ya no lo adjunta dos veces. Espera el OK de Isaías; después, probar el botón en producción.
@@ -77,8 +78,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   fase 4 ARCA. Falta: avisar por Meta a un cliente sin chat, botón wa.me viejo en presupuesto,
   paridad mobile (Productos sin Carrito/Actualizar precios/+Categoría; escritorio sin «Con saldo»).
 - Placas del .3mf publicadas (v57) y lector corregido (v58, `fix/3mf-lector`): probado con
-  SantaSplit4.gcode.3mf (5 placas de un color), gramos y horas iguales a Bambu Studio. Falta probar
-  un .3mf multicolor real (purga estimada) y la pantalla de productos con el archivo cargado.
+  SantaSplit4.gcode.3mf (5 placas de un color), gramos y horas iguales a Bambu Studio. Multicolor
+  real validado el 2026-12-31 (§30.3). Falta la pantalla de productos con el archivo cargado.
 - Sync instantánea publicada; falta: token vencido con stream abierto sigue hasta cortarse;
   con más de un dyno haría falta Redis.
 - Pendiente de `feat/margen-total-listado`: «productos afectados» de un insumo sin packaging;
@@ -105,8 +106,6 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - Reglas de Claude en `.claude/rules/` y skills `interrogar-plan` y `revisar-ui`
   en `.claude/skills/` (2026-11-17): probar en una sesión nueva (`/memory`, y
   que las skills aparezcan).
-- Validar el lector .3mf con un archivo multicolor real (si `used_g` ya incluye la purga,
-  función `mapUsedGrams`); el de un color por placa ya se validó (2026-12-03).
 - Hallazgos de severidad baja del reporte de verificación y dependencias con
   vulnerabilidades: https://claude.ai/artifact/QfUJqDSWi6QttTkSU4512S
 - Después: quitar enums `FilamentType`, `ResinType`, `PaperType` y

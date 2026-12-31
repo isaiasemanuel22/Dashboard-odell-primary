@@ -78,7 +78,7 @@ export class ProductFormAmsPurgeRowComponent implements OnChanges {
     if (this.colorChanges != null && this.colorChanges >= 0) {
       const n = this.colorChanges;
       const noun = n === 1 ? 'cambio' : 'cambios';
-      return `${n} ${noun} de color · lo descarta la A1 al cambiar`;
+      return `${n} ${noun} de color · lo descarta la impresora al cambiar`;
     }
     return 'Gramos que se descartan al cambiar de color';
   }

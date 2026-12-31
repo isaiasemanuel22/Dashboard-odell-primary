@@ -2700,9 +2700,8 @@ Pedido por Isaías el 2026-12-27.
 - Si la línea ya tenía gramos u horas, pide confirmación antes de reemplazarlos.
 - Si es un `.3mf` común, queda en «Adjuntos» del pedido o presupuesto (dentro
   del máximo de 10). El `.gcode.3mf` no se guarda (§30.2).
-- La línea no guarda la purga aparte (como sí hace el producto): se suma a los
-  gramos de cada filamento en proporción a sus gramos, y la pantalla avisa
-  cuántos gramos son de purga. Así entra al costo y al descuento de stock.
+- La línea no guarda la purga aparte: los gramos del archivo ya la incluyen
+  (§30.3), así entra al costo y al descuento de stock.
 - Un `.3mf` sin laminar no trae gramos ni horas: avisa y no cambia la línea.
 
 ### 30.2. Qué archivos se guardan
@@ -2717,6 +2716,20 @@ el archivo laminado.
 - En estampado se guarda el PNG o el archivo de Corel. Por ahora queda general:
   no se limita a esos tipos.
 - Los `.gcode.3mf` guardados antes de esta regla no se borran.
+
+### 30.3. El .gcode de otras marcas
+
+Pedido por Isaías el 2026-12-31.
+
+- Productos, pedidos y presupuestos leen también el `.gcode` suelto (Snapmaker,
+  Creality y otras): gramos por filamento, horas, material y color. Se descarta
+  después de leerlo (§30.2).
+- Los gramos son los que informa el laminador y ya incluyen la purga, tanto en la
+  Snapmaker U1 como en Bambu (corregido el 2026-12-31: antes se sumaba otra
+  estimación). La purga cargada a mano en un producto se sigue sumando.
+- Si el archivo trae metros en vez de gramos, se calculan con la densidad del
+  material y se avisa. Si falta el tiempo o la purga es dudosa, también se avisa.
+- Sin datos de filamento no se cambia nada: se completa a mano.
 
 ---
 

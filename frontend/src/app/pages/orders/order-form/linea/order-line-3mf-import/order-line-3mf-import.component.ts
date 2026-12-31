@@ -15,8 +15,8 @@ import {
   BAMBU_3MF_NOT_SLICED_WARNING,
   BAMBU_3MF_READ_ERROR,
   Bambu3mfPlate,
-  parseBambu3mfPlatesFile,
 } from '../../../../../shared/utils/bambu-3mf.parser';
+import { parsePrintFile } from '../../../../../shared/utils/print-file.parser';
 import {
   GCODE_READ_ONLY_HINT,
   isGcodeFileName,
@@ -56,6 +56,8 @@ export class OrderLine3mfImportComponent {
   dragOver = false;
   /** Placas laminadas del archivo. */
   plates: Bambu3mfPlate[] = [];
+  /** Lo que el archivo no trae o hay que revisar. */
+  readWarning = '';
   /** Número de placa, 'all' = todas sumadas, null = falta elegir. */
   selected: number | 'all' | null = null;
 
@@ -95,14 +97,14 @@ export class OrderLine3mfImportComponent {
     this.attachWarning = '';
     this.cdr.markForCheck();
     try {
-      if (!/\.3mf$/i.test(file.name)) throw new Error(BAMBU_3MF_READ_ERROR);
-      const result = await parseBambu3mfPlatesFile(file);
+      const result = await parsePrintFile(file);
       const sliced = result.plates.filter((plate) => plate.sliced);
       if (!sliced.length) throw new Error(BAMBU_3MF_NOT_SLICED_WARNING);
       if (this.hasData && !(await this.confirmReplace())) return;
 
       this.fileName = file.name;
       this.plates = sliced;
+      this.readWarning = result.warnings.join(' ');
       this.selected = null;
       this.note = '';
       this.summary = `${sliced.length} placas · elegí cuál usar`;

@@ -14,11 +14,11 @@
       </span>
       <div class="mf3-empty__copy">
         <p class="mf3-empty__title">
-          Cargá el .gcode.3mf de Bambu Studio para completar gramos, tiempo, colores y purga
+          Cargá el .gcode o .gcode.3mf de tu laminador para completar gramos, tiempo y colores
         </p>
       </div>
       <db-button
-        label="Elegir archivo .gcode.3mf"
+        label="Elegir archivo laminado"
         variant="secondary"
         format="solid"
         [disabled]="reading"
@@ -124,7 +124,7 @@
   <input
     #fileInput
     type="file"
-    accept=".3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
+    accept=".gcode,.3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
     hidden
     (change)="onFileInput($event)"
     (cancel)="$event.stopPropagation()"
