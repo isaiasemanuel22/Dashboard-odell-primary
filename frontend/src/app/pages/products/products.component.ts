@@ -81,6 +81,11 @@ import { normalizeSearchText } from '../../shared/utils/search-text.util';
 import { hasVariants } from '../../shared/utils/product-variants.util';
 import type { LineCharacteristic } from '../../core/models';
 import { UserAccessService } from '../../core/services/user-access.service';
+import {
+  TiendanubeAction,
+  TiendanubePublicationService,
+} from '../../core/services/tiendanube-publication.service';
+import { TiendanubeErrorNoticeComponent } from '../../components/tiendanube-tag/tiendanube-tag.component';
 type TypeFilter = ProductType | 'all';
 type ListFilter =
   'all' | 'below_margin' | 'fixed_price' | 'in_stock' | 'internal';
@@ -112,6 +117,7 @@ interface ProductsMobileListState {
     MobileListToolbarComponent,
     MobileSheetComponent,
     PanelDialogDirective,
+    TiendanubeErrorNoticeComponent,
   ],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss',
@@ -141,6 +147,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
     initialValue: false,
   });
   private readonly currency = new CurrencyArsPipe();
+  readonly tiendanube = inject(TiendanubePublicationService);
 
   readonly isMobile = this.breakpoint.isMobile;
 
@@ -241,6 +248,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
     this.reloadProducts();
     this.reloadMarginAlerts();
     this.reloadSupplyPriceChanges();
+    // En paralelo: el listado no espera a Tiendanube.
+    this.tiendanube.load(true);
 
     this.saleCart.lines$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -804,6 +813,13 @@ export class ProductsComponent implements OnInit, OnDestroy {
           },
         });
       });
+  }
+
+  runTiendanube(product: Product, action: TiendanubeAction): void {
+    this.cartNotice = '';
+    void this.tiendanube.run(product, action).then((message) => {
+      if (message) this.showNotice(message);
+    });
   }
 
   openCart(): void {

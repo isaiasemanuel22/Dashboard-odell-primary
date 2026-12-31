@@ -133,6 +133,15 @@ import {
   productSalePrice,
 } from '../../../shared/utils/product-discount.util';
 import { UserAccessService } from '../../../core/services/user-access.service';
+import {
+  TiendanubeAction,
+  TiendanubeActionItem,
+  TiendanubePublicationService,
+} from '../../../core/services/tiendanube-publication.service';
+import {
+  TiendanubeErrorNoticeComponent,
+  TiendanubeTagComponent,
+} from '../../../components/tiendanube-tag/tiendanube-tag.component';
 import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
 import {
   hasPriceRange,
@@ -167,6 +176,8 @@ import { ProductDetailVariantsComponent } from './product-detail-variants/produc
     ProductDetailProductionComponent,
     ProductDetailEstampadoComponent,
     ProductDetailVariantsComponent,
+    TiendanubeTagComponent,
+    TiendanubeErrorNoticeComponent,
   ],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
@@ -191,6 +202,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly impresosService = inject(ImpresosService);
   private readonly saleCart = inject(SaleCartService);
+  readonly tiendanube = inject(TiendanubePublicationService);
   /** Solo admin borra productos (§22). */
   readonly adminAccess = toSignal(inject(UserAccessService).adminAccess$, {
     initialValue: false,
@@ -234,6 +246,7 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.suppliesFacade.load(false);
+    this.tiendanube.load();
     this.impresosService
       .getImpresos()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -819,6 +832,24 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
           },
         });
       });
+  }
+
+  tiendanubeLabel(item: TiendanubeActionItem): string {
+    const busy = this.tiendanube.busy();
+    return busy?.productId === this.product?.id && busy?.action === item.action
+      ? busy.label || item.label
+      : item.label;
+  }
+
+  runTiendanube(action: TiendanubeAction): void {
+    const product = this.product;
+    if (!product) return;
+    this.cartNotice = '';
+    void this.tiendanube.run(product, action).then((message) => {
+      if (!message) return;
+      this.cartNotice = message;
+      this.cdr.markForCheck();
+    });
   }
 
   togglePublished(): void {

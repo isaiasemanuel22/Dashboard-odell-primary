@@ -75,7 +75,31 @@ export interface TiendanubeImportResult {
   categorized?: { productId: string; name: string }[];
 }
 
-/** La tienda no se modifica (§29.6); la importación crea productos y categorías en Odell. */
+export interface TiendanubePublication {
+  productId: string;
+  storeProductId: number;
+  /** Visible en la tienda (no es el «Publicado» de Odell). */
+  published: boolean;
+}
+
+export interface TiendanubeProductsState {
+  configured: boolean;
+  products: TiendanubePublication[];
+}
+
+/** Lo que cambiaría «Actualizar» en la tienda. */
+export interface TiendanubeProductPreview {
+  inStore: boolean;
+  published: boolean | null;
+  blockedReason: string | null;
+  warnings: string[];
+  changes: { field: string; label: string; from: string; to: string }[];
+}
+
+/**
+ * Importar crea productos y categorías en Odell; publicar, despublicar y
+ * actualizar modifican la tienda (§29.6).
+ */
 @Injectable({ providedIn: 'root' })
 export class TiendanubeService {
   private readonly http = inject(HttpClient);
@@ -103,5 +127,43 @@ export class TiendanubeService {
       `${this.baseUrl}/products/import`,
       null,
     );
+  }
+
+  productsState(): Observable<TiendanubeProductsState> {
+    return this.http.get<TiendanubeProductsState>(
+      `${this.baseUrl}/products/state`,
+    );
+  }
+
+  productPreview(productId: string): Observable<TiendanubeProductPreview> {
+    return this.http.get<TiendanubeProductPreview>(
+      `${this.productUrl(productId)}/preview`,
+    );
+  }
+
+  publishProduct(productId: string): Observable<TiendanubePublication> {
+    return this.productAction(productId, 'publish');
+  }
+
+  unpublishProduct(productId: string): Observable<TiendanubePublication> {
+    return this.productAction(productId, 'unpublish');
+  }
+
+  updateStoreProduct(productId: string): Observable<TiendanubePublication> {
+    return this.productAction(productId, 'update');
+  }
+
+  private productAction(
+    productId: string,
+    action: 'publish' | 'unpublish' | 'update',
+  ): Observable<TiendanubePublication> {
+    return this.http.post<TiendanubePublication>(
+      `${this.productUrl(productId)}/${action}`,
+      null,
+    );
+  }
+
+  private productUrl(productId: string): string {
+    return `${this.baseUrl}/products/${encodeURIComponent(productId)}`;
   }
 }

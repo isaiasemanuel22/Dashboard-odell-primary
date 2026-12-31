@@ -17,6 +17,10 @@ export interface ConfirmDialogData {
   tone?: ConfirmTone;
   /** Detalle opcional bajo el mensaje: una fila por ítem (nombre y valor). */
   lines?: { label: string; value: string }[];
+  /** Valores largos: cada fila pone el valor debajo del nombre. */
+  stackedLines?: boolean;
+  /** Avisos sueltos debajo del detalle. */
+  notes?: string[];
   /** Un solo botón, para avisos que antes salían por alert(). */
   alertOnly?: boolean;
 }
@@ -34,7 +38,10 @@ export interface ConfirmDialogData {
       <app-confirm-lead [tone]="tone" [title]="data.title">
         <p>{{ data.message }}</p>
         @if (data.lines?.length) {
-          <ul class="confirm-lines">
+          <ul
+            class="confirm-lines"
+            [class.confirm-lines--stacked]="data.stackedLines"
+          >
             @for (line of data.lines; track $index) {
               <li>
                 <span class="confirm-lines__label">{{ line.label }}</span>
@@ -42,6 +49,9 @@ export interface ConfirmDialogData {
               </li>
             }
           </ul>
+        }
+        @for (note of data.notes; track $index) {
+          <p class="confirm-note">{{ note }}</p>
         }
       </app-confirm-lead>
       @if (!data.alertOnly) {
@@ -90,6 +100,18 @@ export interface ConfirmDialogData {
         font-variant-numeric: tabular-nums;
         font-weight: 600;
         text-align: right;
+      }
+      .confirm-lines--stacked li {
+        flex-direction: column;
+        gap: 2px;
+      }
+      .confirm-lines--stacked .confirm-lines__value {
+        overflow-wrap: anywhere;
+        text-align: left;
+      }
+      .confirm-note {
+        margin: 10px 0 0;
+        font-size: 13px;
       }
     `,
   ],
