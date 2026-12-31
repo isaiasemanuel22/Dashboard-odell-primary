@@ -52,10 +52,11 @@ export interface TiendanubeCategory {
 
 export interface TiendanubeVariantInput {
   price?: string;
-  /** null quita la promoción. */
-  promotional_price?: string | null;
-  /** Vacío = sin límite. */
-  stock?: number | '';
+  /** Vacío quita la promoción; con null la tienda la deja como estaba. */
+  promotional_price?: string;
+  stock?: number;
+  /** Solo para «sin límite»: un `stock` vacío la tienda lo toma como 0. */
+  inventory_levels?: { stock: '' }[];
 }
 
 export interface TiendanubeProductInput {

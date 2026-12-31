@@ -124,7 +124,16 @@ function fakeStore(initial: TiendanubeProduct[]) {
     }
     if (!product) return reply({}, 404);
     if (child === 'variants') {
-      Object.assign(product.variants![0], body);
+      // Como la tienda real: null no cambia nada y un stock vacío es 0.
+      const variant = product.variants![0];
+      const { inventory_levels: levels, ...fields } = body;
+      for (const [key, value] of Object.entries(fields)) {
+        if (value === null) continue;
+        Object.assign(variant, {
+          [key]: value !== '' ? value : key === 'stock' ? 0 : null,
+        });
+      }
+      if (levels) variant.stock = null;
     } else if (child === 'images') {
       const images = [...product.images!].sort(
         (a, b) => a.position! - b.position!,
@@ -655,7 +664,9 @@ describe('Publicar en Tiendanube (§29.6)', () => {
       expect(writes()).toEqual([]);
 
       await service.update('prod-1', true);
-      expect(writes().map((c) => c.body)).toEqual([{ stock: '' }]);
+      expect(writes().map((c) => c.body)).toEqual([
+        { inventory_levels: [{ stock: '' }] },
+      ]);
       expect((await service.preview('prod-1')).stockChoice).toEqual({
         current: 'Sin límite',
       });
@@ -674,7 +685,10 @@ describe('Publicar en Tiendanube (§29.6)', () => {
       expect(await message(service.publish('prod-1'))).toMatch(/Elegí si/);
       expect(writes()).toEqual([]);
       await service.publish('prod-1', true);
-      expect(writes()[0].body).toMatchObject({ variants: [{ stock: '' }] });
+      expect(writes()[1].body).toEqual({ inventory_levels: [{ stock: '' }] });
+      expect((await service.preview('prod-1')).stockChoice).toEqual({
+        current: 'Sin límite',
+      });
     });
 
     it('con stock en Odell no pregunta ni usa la elección', async () => {
@@ -712,7 +726,7 @@ describe('Publicar en Tiendanube (§29.6)', () => {
         }),
       ]);
       await service.update('prod-1', false);
-      expect(writes()[0].body).toEqual({ promotional_price: null, stock: 0 });
+      expect(writes()[0].body).toEqual({ promotional_price: '', stock: 0 });
     });
 
     it('sube, borra y ordena las fotos en ese orden', async () => {

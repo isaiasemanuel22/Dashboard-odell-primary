@@ -32,6 +32,7 @@ import {
   sameAmount,
   sortedImages,
   STOCK_CHOICE_MESSAGE,
+  stockInput,
   stockText,
   storePromotion,
   storeStock,
@@ -245,10 +246,10 @@ export class TiendanubePublicationService {
     if (changed.has('promotionalPrice')) {
       variant.promotional_price =
         listing.promotionalPrice === null
-          ? null
+          ? ''
           : priceText(listing.promotionalPrice);
     }
-    if (changed.has('stock')) variant.stock = listing.stock ?? '';
+    if (changed.has('stock')) Object.assign(variant, stockInput(listing.stock));
     if (Object.keys(variant).length) {
       await write(() =>
         this.client.updateVariant(store.id, store.variants![0].id, variant),
@@ -369,7 +370,7 @@ export class TiendanubePublicationService {
             ...(listing.promotionalPrice === null
               ? {}
               : { promotional_price: priceText(listing.promotionalPrice) }),
-            stock: listing.stock ?? '',
+            stock: listing.stock ?? 0,
           },
         ],
       }),
@@ -383,6 +384,13 @@ export class TiendanubePublicationService {
       }
     }
     try {
+      const variant = created.variants?.[0];
+      if (listing.stock === null && variant) {
+        // «Sin límite» no se puede mandar en el alta.
+        await write(() =>
+          this.client.updateVariant(created.id, variant.id, stockInput(null)),
+        );
+      }
       for (const src of listing.images.slice(IMAGES_ON_CREATE)) {
         const image = await write(() => this.client.addImage(created.id, src));
         this.rememberImage(created.id, image.id, src);

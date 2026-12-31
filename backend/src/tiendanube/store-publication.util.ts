@@ -18,6 +18,7 @@ import type {
   TiendanubeImage,
   TiendanubeProduct,
   TiendanubeVariant,
+  TiendanubeVariantInput,
 } from './tiendanube.client';
 
 const LANGUAGE = 'es';
@@ -189,6 +190,11 @@ export function storeStock(variant: TiendanubeVariant): number | null {
 
 export function stockText(stock: number | null): string {
   return stock === null ? 'Sin límite' : String(stock);
+}
+
+/** El stock como lo entiende la tienda (probado con la real). */
+export function stockInput(stock: number | null): TiendanubeVariantInput {
+  return stock === null ? { inventory_levels: [{ stock: '' }] } : { stock };
 }
 
 function money(amount: number | null, empty: string): string {
