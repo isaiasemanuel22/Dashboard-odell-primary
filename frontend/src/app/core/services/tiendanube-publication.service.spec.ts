@@ -29,6 +29,7 @@ describe('TiendanubePublicationService', () => {
     blockedReason: null,
     warnings: [],
     changes: [],
+    stockChoice: null,
     ...partial,
   });
 
@@ -192,6 +193,58 @@ describe('TiendanubePublicationService', () => {
     ]);
     expect(lastDialog().confirmLabel).toBe('Actualizar');
     expect(message).toBe('“Taza” se actualizó en Tiendanube.');
+  });
+
+  it('con stock 0 pregunta y manda lo elegido', async () => {
+    setup([row(true)]);
+    api.updateStoreProduct.and.returnValue(of(row(true)));
+    api.productPreview.and.returnValue(
+      of(
+        preview({
+          inStore: true,
+          published: true,
+          stockChoice: { current: '4' },
+        }),
+      ),
+    );
+    dialogs.openConfirm.and.callFake((data) => {
+      expect(data.choice?.selected).toBeNull();
+      data.choice?.onSelect('unlimited');
+      return of(true);
+    });
+    await service.run(product, 'update');
+    expect(api.updateStoreProduct).toHaveBeenCalledOnceWith('p1', true);
+  });
+
+  it('con stock 0 arranca en lo que ya tiene la tienda', async () => {
+    setup([row(true)]);
+    api.updateStoreProduct.and.returnValue(of(row(true)));
+    api.productPreview.and.returnValue(
+      of(
+        preview({
+          inStore: true,
+          published: true,
+          stockChoice: { current: '0' },
+        }),
+      ),
+    );
+    await service.run(product, 'update');
+    expect(lastDialog().choice?.selected).toBe('zero');
+    expect(api.updateStoreProduct).toHaveBeenCalledOnceWith('p1', false);
+  });
+
+  it('al crear con stock 0 también pregunta', async () => {
+    setup();
+    api.publishProduct.and.returnValue(of(row(true)));
+    api.productPreview.and.returnValue(
+      of(preview({ stockChoice: { current: null } })),
+    );
+    dialogs.openConfirm.and.callFake((data) => {
+      data.choice?.onSelect('zero');
+      return of(true);
+    });
+    await service.run(product, 'publish');
+    expect(api.publishProduct).toHaveBeenCalledOnceWith('p1', false);
   });
 
   it('ante un error muestra el mensaje y vuelve a consultar el estado', async () => {

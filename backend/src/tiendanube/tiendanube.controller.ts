@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   BadRequestException,
+  Body,
   Controller,
   Get,
   Logger,
@@ -13,6 +14,7 @@ import {
   ProductRepository,
   TiendanubeLinkRepository,
 } from '../store/repositories';
+import { StockChoiceDto } from './dto/stock-choice.dto';
 import { comparePrices, localizedText } from './price-comparison.util';
 import type { PriceComparison } from './price-comparison.util';
 import { TiendanubeImportService } from './tiendanube-import.service';
@@ -134,8 +136,11 @@ export class TiendanubeController {
 
   @AdminOnly()
   @Post('products/:id/publish')
-  publishProduct(@Param('id') id: string): Promise<PublicationResult> {
-    return this.publication.publish(id);
+  publishProduct(
+    @Param('id') id: string,
+    @Body() choice: StockChoiceDto,
+  ): Promise<PublicationResult> {
+    return this.publication.publish(id, choice?.unlimitedStock);
   }
 
   @AdminOnly()
@@ -146,8 +151,11 @@ export class TiendanubeController {
 
   @AdminOnly()
   @Post('products/:id/update')
-  updateProduct(@Param('id') id: string): Promise<PublicationResult> {
-    return this.publication.update(id);
+  updateProduct(
+    @Param('id') id: string,
+    @Body() choice: StockChoiceDto,
+  ): Promise<PublicationResult> {
+    return this.publication.update(id, choice?.unlimitedStock);
   }
 
   private assertConfigured(): void {

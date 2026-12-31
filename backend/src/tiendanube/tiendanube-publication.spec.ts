@@ -370,6 +370,7 @@ describe('Publicar en Tiendanube (§29.6)', () => {
           'La categoría «Nueva» no está en la tienda: el producto se crea sin ella.',
         ],
         changes: [],
+        stockChoice: null,
       });
       const result = await service.publish('prod-1');
       const [create, ...rest] = writes();
@@ -641,7 +642,52 @@ describe('Publicar en Tiendanube (§29.6)', () => {
       });
     });
 
-    it('quita la promoción y pone límite al stock, en 0 con aviso', async () => {
+    it('con stock 0 pide elegir, y sin elección no escribe', async () => {
+      const { service, state, writes } = setup({
+        products: [own({ stock: 0 })],
+        remote: [remote()],
+      });
+      expect(await service.preview('prod-1')).toMatchObject({
+        changes: [],
+        stockChoice: { current: '3' },
+      });
+      expect(await message(service.update('prod-1'))).toMatch(/Elegí si/);
+      expect(writes()).toEqual([]);
+
+      await service.update('prod-1', true);
+      expect(writes().map((c) => c.body)).toEqual([{ stock: '' }]);
+      expect((await service.preview('prod-1')).stockChoice).toEqual({
+        current: 'Sin límite',
+      });
+      state.calls.length = 0;
+      await service.update('prod-1', true);
+      expect(writes()).toEqual([]);
+      await service.update('prod-1', false);
+      expect(writes().map((c) => c.body)).toEqual([{ stock: 0 }]);
+    });
+
+    it('al crear con stock 0 respeta la elección', async () => {
+      const { service, writes } = setup({ products: [own({ stock: 0 })] });
+      expect((await service.preview('prod-1')).stockChoice).toEqual({
+        current: null,
+      });
+      expect(await message(service.publish('prod-1'))).toMatch(/Elegí si/);
+      expect(writes()).toEqual([]);
+      await service.publish('prod-1', true);
+      expect(writes()[0].body).toMatchObject({ variants: [{ stock: '' }] });
+    });
+
+    it('con stock en Odell no pregunta ni usa la elección', async () => {
+      const { service, writes } = setup({
+        products: [own({ stock: 5 })],
+        remote: [remote()],
+      });
+      expect((await service.preview('prod-1')).stockChoice).toBeNull();
+      await service.update('prod-1', true);
+      expect(writes().map((c) => c.body)).toEqual([{ stock: 5 }]);
+    });
+
+    it('quita la promoción y pone el stock en 0', async () => {
       const { service, writes } = setup({
         products: [own({ stock: 0 })],
         remote: [
@@ -658,17 +704,14 @@ describe('Publicar en Tiendanube (§29.6)', () => {
         ],
       });
       const preview = await service.preview('prod-1');
-      expect(preview.warnings).toEqual([
-        'Queda con stock 0: en la tienda no se va a poder comprar.',
-      ]);
+      expect(preview.stockChoice).toEqual({ current: 'Sin límite' });
       expect(preview.changes).toEqual([
         expect.objectContaining({
           field: 'promotionalPrice',
           to: 'Sin promoción',
         }),
-        { field: 'stock', label: 'Stock', from: 'Sin límite', to: '0' },
       ]);
-      await service.update('prod-1');
+      await service.update('prod-1', false);
       expect(writes()[0].body).toEqual({ promotional_price: null, stock: 0 });
     });
 

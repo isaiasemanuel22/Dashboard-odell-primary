@@ -2661,6 +2661,8 @@ Decidido por Isaías el 2026-12-28.
     stock pisan los de la tienda. Antes muestra qué cambia.
   - El descuento del producto (§16.1.2) va como precio promocional; sin descuento
     se quita la promoción de la tienda.
+  - Si en Odell tiene stock 0, al crearlo o actualizarlo se pregunta cada vez si
+    en la tienda queda en 0 (no se puede comprar) o sin límite (venta a pedido).
   - No se publica ni se actualiza un producto con precio $0. Los que tienen talles
     o variantes solo se pueden mostrar u ocultar, hasta la etapa de talles.
   - **Supuestos de implementación, a confirmar por Isaías:** si en Odell faltan

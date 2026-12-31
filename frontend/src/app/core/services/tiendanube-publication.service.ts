@@ -170,13 +170,15 @@ export class TiendanubePublicationService {
       await this.alert('No se puede publicar', preview.blockedReason);
       return null;
     }
+    const stock = this.stockChoice(preview);
     const confirmed = await this.confirm({
       title: 'Publicar en Tiendanube',
       message: `Se va a crear “${product.name}” en Tiendanube y va a quedar visible.`,
       notes: preview.warnings,
+      choice: stock.choice,
       confirmLabel: 'Publicar',
     });
-    return confirmed ? this.sendPublish(product) : null;
+    return confirmed ? this.sendPublish(product, stock.unlimited()) : null;
   }
 
   private async showHidden(product: StoreProductRef): Promise<string | null> {
@@ -188,12 +190,15 @@ export class TiendanubePublicationService {
     return confirmed ? this.sendPublish(product) : null;
   }
 
-  private async sendPublish(product: StoreProductRef): Promise<string> {
+  private async sendPublish(
+    product: StoreProductRef,
+    unlimitedStock?: boolean,
+  ): Promise<string> {
     await this.send(
       product.id,
       'publish',
       'Publicando…',
-      this.api.publishProduct(product.id),
+      this.api.publishProduct(product.id, unlimitedStock),
     );
     return `“${product.name}” se publicó en Tiendanube.`;
   }
@@ -229,7 +234,8 @@ export class TiendanubePublicationService {
       return null;
     }
     if (preview.published !== this.publishedOf(product.id)) this.load(true);
-    if (preview.changes.length === 0) {
+    const stock = this.stockChoice(preview);
+    if (preview.changes.length === 0 && !stock.choice) {
       await this.alert(
         'Actualizar en Tiendanube',
         'Ya está al día en Tiendanube.',
@@ -243,10 +249,13 @@ export class TiendanubePublicationService {
     }));
     const confirmed = await this.confirm({
       title: 'Actualizar en Tiendanube',
-      message: `Esto va a cambiar en “${product.name}” en Tiendanube:`,
+      message: lines.length
+        ? `Esto va a cambiar en “${product.name}” en Tiendanube:`
+        : `Lo demás de “${product.name}” ya está al día en Tiendanube.`,
       lines,
       stackedLines: lines.some((line) => line.value.length > 32),
       notes: preview.warnings,
+      choice: stock.choice,
       confirmLabel: 'Actualizar',
     });
     if (!confirmed) return null;
@@ -254,9 +263,43 @@ export class TiendanubePublicationService {
       product.id,
       'update',
       'Actualizando…',
-      this.api.updateStoreProduct(product.id),
+      this.api.updateStoreProduct(product.id, stock.unlimited()),
     );
     return `“${product.name}” se actualizó en Tiendanube.`;
+  }
+
+  /** Con stock 0 en Odell se pregunta cada vez qué va a la tienda (§29.6). */
+  private stockChoice(preview: TiendanubeProductPreview): {
+    choice?: ConfirmDialogData['choice'];
+    unlimited: () => boolean | undefined;
+  } {
+    if (!preview.stockChoice) return { unlimited: () => undefined };
+    const { current } = preview.stockChoice;
+    // Arranca en lo que ya tiene la tienda; si no coincide, hay que elegir.
+    let selected =
+      current === '0' ? 'zero' : current === 'Sin límite' ? 'unlimited' : null;
+    return {
+      choice: {
+        label:
+          'En Odell tiene stock 0. ¿Qué stock va a Tiendanube?' +
+          (current === null ? '' : ` Hoy tiene: ${current.toLowerCase()}.`),
+        options: [
+          {
+            value: 'zero',
+            label: 'Stock 0',
+            hint: 'No se va a poder comprar en la tienda.',
+          },
+          {
+            value: 'unlimited',
+            label: 'Sin límite',
+            hint: 'Se puede comprar siempre, para vender a pedido.',
+          },
+        ],
+        selected,
+        onSelect: (value) => (selected = value),
+      },
+      unlimited: () => selected === 'unlimited',
+    };
   }
 
   private async preview(

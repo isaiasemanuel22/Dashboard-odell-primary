@@ -25,14 +25,16 @@ import {
   matchedProducts,
   missingCategoryWarning,
   NO_PRICE_MESSAGE,
-  NO_STOCK_WARNING,
   NO_VARIANT_MESSAGE,
   parseAmount,
   placeProduct,
   priceText,
   sameAmount,
   sortedImages,
+  STOCK_CHOICE_MESSAGE,
+  stockText,
   storePromotion,
+  storeStock,
   toListing,
   VARIANTS_MESSAGE,
   withOdellImages,
@@ -61,6 +63,11 @@ export interface PublicationPreview {
   blockedReason: string | null;
   warnings: string[];
   changes: PublicationChange[];
+  /**
+   * En Odell el stock es 0: hay que elegir entre 0 y sin límite. `current` es
+   * lo que tiene hoy la tienda; null si todavía no está.
+   */
+  stockChoice: { current: string | null } | null;
 }
 
 export interface PublicationResult {
@@ -136,16 +143,14 @@ export class TiendanubePublicationService {
     const warnings: string[] = [];
     let changes: PublicationChange[] = [];
     const listing = this.listing(product);
+    const asksStock = !blockedReason && listing.stock === 0;
     if (!store) {
       warnings.push(...this.categoriesFor(product).warnings);
-      if (!blockedReason && listing.stock === 0) {
-        warnings.push(NO_STOCK_WARNING);
-      }
     } else if (!blockedReason) {
-      changes = listingChanges(listing, store);
-      if (listing.stock === 0 && changes.some((c) => c.field === 'stock')) {
-        warnings.push(NO_STOCK_WARNING);
-      }
+      // El stock que hay que elegir no se cuenta como cambio.
+      changes = listingChanges(listing, store).filter(
+        ({ field }) => !(asksStock && field === 'stock'),
+      );
     }
     return {
       inStore: !!store,
@@ -153,15 +158,21 @@ export class TiendanubePublicationService {
       blockedReason,
       warnings,
       changes,
+      stockChoice: asksStock
+        ? { current: store ? stockText(storeStock(store.variants![0])) : null }
+        : null,
     };
   }
 
-  publish(productId: string): Promise<PublicationResult> {
+  publish(
+    productId: string,
+    unlimitedStock?: boolean,
+  ): Promise<PublicationResult> {
     return this.act(productId, (product, write) =>
       // De a una: dos altas a la vez no ven la una a la otra.
       this.inTurn(async () => {
         const found = await this.locate(product);
-        if (!found) return this.create(product, write);
+        if (!found) return this.create(product, write, unlimitedStock);
         const { store } = found;
         if (store.published === false && !(Math.round(product.price) > 0)) {
           throw new BadRequestException(NO_PRICE_MESSAGE);
@@ -189,15 +200,19 @@ export class TiendanubePublicationService {
     });
   }
 
-  update(productId: string): Promise<PublicationResult> {
+  update(
+    productId: string,
+    unlimitedStock?: boolean,
+  ): Promise<PublicationResult> {
     return this.act(productId, async (product, write) => {
       const found = await this.locate(product);
       if (!found) throw new BadRequestException(NOT_IN_STORE_MESSAGE);
       const { store } = found;
       const blocked = this.blockedReason(product, store);
       if (blocked) throw new BadRequestException(blocked);
+      const listing = this.chosenListing(product, unlimitedStock);
       return this.onExisting(product, found, () =>
-        this.apply(this.listing(product), store, write),
+        this.apply(listing, store, write),
       );
     });
   }
@@ -233,7 +248,7 @@ export class TiendanubePublicationService {
           ? null
           : priceText(listing.promotionalPrice);
     }
-    if (changed.has('stock')) variant.stock = listing.stock;
+    if (changed.has('stock')) variant.stock = listing.stock ?? '';
     if (Object.keys(variant).length) {
       await write(() =>
         this.client.updateVariant(store.id, store.variants![0].id, variant),
@@ -264,7 +279,9 @@ export class TiendanubePublicationService {
           listing.promotionalPrice,
         ) &&
         'precio promocional',
-      changed.has('stock') && now?.stock !== listing.stock && 'stock',
+      changed.has('stock') &&
+        (!now || storeStock(now) !== listing.stock) &&
+        'stock',
     ].filter(Boolean);
     if (failed.length) {
       throw new BadGatewayException(
@@ -326,13 +343,14 @@ export class TiendanubePublicationService {
   private async create(
     product: Product,
     write: Write,
+    unlimitedStock?: boolean,
   ): Promise<PublicationResult> {
     const blocked = this.blockedReason(product);
     if (blocked) throw new BadRequestException(blocked);
     if (!this.linksAvailable()) {
       throw new BadRequestException(NOT_READY_MESSAGE);
     }
-    const listing = this.listing(product);
+    const listing = this.chosenListing(product, unlimitedStock);
     const { ids } = this.categoriesFor(product);
     const created = await write(() =>
       this.client.createProduct({
@@ -351,7 +369,7 @@ export class TiendanubePublicationService {
             ...(listing.promotionalPrice === null
               ? {}
               : { promotional_price: priceText(listing.promotionalPrice) }),
-            stock: listing.stock,
+            stock: listing.stock ?? '',
           },
         ],
       }),
@@ -484,6 +502,16 @@ export class TiendanubePublicationService {
       product,
       buildProductStockOverview(this.store, product.id).available,
     );
+  }
+
+  /** Con stock 0 en Odell manda lo elegido; sin elección no se sigue. */
+  private chosenListing(product: Product, unlimitedStock?: boolean): Listing {
+    const listing = this.listing(product);
+    if (listing.stock !== 0) return listing;
+    if (unlimitedStock === undefined) {
+      throw new BadRequestException(STOCK_CHOICE_MESSAGE);
+    }
+    return unlimitedStock ? { ...listing, stock: null } : listing;
   }
 
   /** Ids de la tienda de las categorías del producto y las que faltan. */

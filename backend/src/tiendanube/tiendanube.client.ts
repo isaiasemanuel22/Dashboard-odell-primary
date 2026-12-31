@@ -54,7 +54,8 @@ export interface TiendanubeVariantInput {
   price?: string;
   /** null quita la promoción. */
   promotional_price?: string | null;
-  stock?: number;
+  /** Vacío = sin límite. */
+  stock?: number | '';
 }
 
 export interface TiendanubeProductInput {

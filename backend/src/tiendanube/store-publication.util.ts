@@ -33,8 +33,8 @@ export const NO_VARIANT_MESSAGE =
   'En Tiendanube este producto no tiene dónde cargar precio ni stock. Revisalo en la tienda.';
 export const AMBIGUOUS_MESSAGE =
   'Hay más de un producto con ese nombre en Odell o en la tienda. Cambiá el nombre para que no se repita.';
-export const NO_STOCK_WARNING =
-  'Queda con stock 0: en la tienda no se va a poder comprar.';
+export const STOCK_CHOICE_MESSAGE =
+  'En Odell tiene stock 0. Elegí si en Tiendanube queda en 0 o sin límite y probá de nuevo.';
 
 export function missingCategoryWarning(name: string): string {
   return `La categoría «${name}» no está en la tienda: el producto se crea sin ella.`;
@@ -46,7 +46,8 @@ export interface Listing {
   description: string;
   price: number;
   promotionalPrice: number | null;
-  stock: number;
+  /** null = sin límite. */
+  stock: number | null;
   images: string[];
 }
 
@@ -178,6 +179,18 @@ export function withOdellImages(
   };
 }
 
+/** Stock de la tienda; null = sin límite, que puede venir vacío. */
+export function storeStock(variant: TiendanubeVariant): number | null {
+  const stock: unknown = variant.stock;
+  return stock === null || stock === undefined || stock === ''
+    ? null
+    : Number(stock);
+}
+
+export function stockText(stock: number | null): string {
+  return stock === null ? 'Sin límite' : String(stock);
+}
+
 function money(amount: number | null, empty: string): string {
   return amount === null ? empty : `$${amount.toLocaleString('es-AR')}`;
 }
@@ -229,13 +242,9 @@ export function listingChanges(
         money(listing.promotionalPrice, 'Sin promoción'),
       );
     }
-    const stock = variant.stock ?? null;
+    const stock = storeStock(variant);
     if (stock !== listing.stock) {
-      add(
-        'stock',
-        stock === null ? 'Sin límite' : String(stock),
-        String(listing.stock),
-      );
+      add('stock', stockText(stock), stockText(listing.stock));
     }
   }
 

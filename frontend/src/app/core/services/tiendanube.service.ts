@@ -94,6 +94,8 @@ export interface TiendanubeProductPreview {
   blockedReason: string | null;
   warnings: string[];
   changes: { field: string; label: string; from: string; to: string }[];
+  /** Stock 0 en Odell: hay que elegir. `current`: lo que tiene hoy la tienda. */
+  stockChoice: { current: string | null } | null;
 }
 
 /**
@@ -141,25 +143,33 @@ export class TiendanubeService {
     );
   }
 
-  publishProduct(productId: string): Observable<TiendanubePublication> {
-    return this.productAction(productId, 'publish');
+  /** `unlimitedStock`: lo elegido cuando en Odell el stock es 0. */
+  publishProduct(
+    productId: string,
+    unlimitedStock?: boolean,
+  ): Observable<TiendanubePublication> {
+    return this.productAction(productId, 'publish', { unlimitedStock });
   }
 
   unpublishProduct(productId: string): Observable<TiendanubePublication> {
     return this.productAction(productId, 'unpublish');
   }
 
-  updateStoreProduct(productId: string): Observable<TiendanubePublication> {
-    return this.productAction(productId, 'update');
+  updateStoreProduct(
+    productId: string,
+    unlimitedStock?: boolean,
+  ): Observable<TiendanubePublication> {
+    return this.productAction(productId, 'update', { unlimitedStock });
   }
 
   private productAction(
     productId: string,
     action: 'publish' | 'unpublish' | 'update',
+    body: { unlimitedStock?: boolean } = {},
   ): Observable<TiendanubePublication> {
     return this.http.post<TiendanubePublication>(
       `${this.productUrl(productId)}/${action}`,
-      null,
+      body,
     );
   }
 
