@@ -94,6 +94,13 @@ export class ProductForm3mfImportComponent implements OnChanges {
   @Input() categoryIds: string[] = [];
   /** Solo al crear un producto: editar uno existente no genera piezas. */
   @Input() allowGenerateAll = false;
+  /** El archivo leído en esta sesión ya está en los adjuntos. */
+  @Input() sessionAttached = false;
+  @Input() uploading = false;
+  @Input() uploadError = '';
+  /** Se leyó un archivo (todavía puede faltar elegir la placa). */
+  @Output() readonly fileRead = new EventEmitter<{ alreadyStored: boolean }>();
+  @Output() readonly removeRequested = new EventEmitter<void>();
   @Output() readonly applied = new EventEmitter<ProductForm3mfApplyPayload>();
   @Output() readonly piecesGenerated =
     new EventEmitter<ProductForm3mfPiecesPayload>();
@@ -138,6 +145,27 @@ export class ProductForm3mfImportComponent implements OnChanges {
   /** Solo con un adjunto ya guardado y antes de leer otro archivo. */
   get showRereadButton(): boolean {
     return !!this.existingAttachment?.url && !this.sessionRead;
+  }
+
+  /** «Quitar» solo si lo que muestra la tarjeta está adjunto. */
+  get showRemoveButton(): boolean {
+    return this.sessionRead ? this.sessionAttached : !!this.existingAttachment;
+  }
+
+  /** Se quitó el adjunto que mostraba: vuelve a lo que quede guardado. */
+  reset(): void {
+    this.sessionRead = false;
+    this.seededFromAttachment = false;
+    this.currentFile = null;
+    this.platesResult = null;
+    this.selectedPlate = null;
+    this.fileName = null;
+    this.cardSummary = null;
+    this.fromBambu = false;
+    this.noteKind = null;
+    this.noteText = '';
+    this.error = '';
+    this.cdr.markForCheck();
   }
 
   onBrowse(): void {
@@ -270,6 +298,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
       this.currentStored = alreadyStored;
       this.fileName = file.name;
       this.fromBambu = plates.slicer === 'bambu';
+      this.fileRead.emit({ alreadyStored });
 
       if (plates.plates.length > 1) {
         // Varias placas: se elige cuál usar; recién ahí se aplica al producto.

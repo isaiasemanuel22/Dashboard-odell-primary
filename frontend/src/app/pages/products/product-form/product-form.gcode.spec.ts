@@ -39,9 +39,14 @@ describe('Formulario de producto: el .gcode solo se lee (§30.1)', () => {
     fixture = TestBed.createComponent(ProductFormComponent);
     form = fixture.componentInstance;
     fixture.detectChanges();
-    const media = (form as unknown as { mediaSection: { addAttachmentFiles(f: File[]): void } })
-      .mediaSection;
-    attached = spyOn(media, 'addAttachmentFiles');
+    attached = spyOn(form.facade, 'uploadProductAttachment').and.callFake(
+      async (file: File) => ({
+        url: 'https://x/' + file.name,
+        name: file.name,
+        mimeType: 'model/3mf',
+        size: file.size,
+      }),
+    );
   });
 
   it('un .gcode.3mf completa datos, no se adjunta y lo dice', () => {

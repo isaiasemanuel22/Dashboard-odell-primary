@@ -16,7 +16,7 @@
         <button
           type="button"
           class="db-attachment-upload__remove"
-          [disabled]="disabled || uploading"
+          [disabled]="disabled"
           (click)="removeAttachment(i)"
           aria-label="Quitar adjunto"
         >
@@ -55,7 +55,7 @@
         [id]="inputId"
         type="file"
         [multiple]="multiple"
-        [disabled]="disabled || uploading"
+        [disabled]="disabled"
         (change)="onFileInputChange($event)"
         (cancel)="$event.stopPropagation()"
       />

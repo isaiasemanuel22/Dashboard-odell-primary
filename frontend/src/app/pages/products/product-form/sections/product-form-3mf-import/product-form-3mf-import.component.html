@@ -42,6 +42,9 @@
         @if (cardSummary) {
           <span class="mf3-card__summary">{{ cardSummary }}</span>
         }
+        @if (uploading) {
+          <span class="mf3-card__summary" role="status">Subiendo el archivo…</span>
+        }
       </div>
       <div class="mf3-card__actions">
         @if (showRereadButton) {
@@ -62,6 +65,16 @@
           [disabled]="reading"
           (clicked)="onChangeFile()"
         />
+        @if (showRemoveButton) {
+          <db-button
+            label="Quitar"
+            variant="secondary"
+            format="solid"
+            extraClass="mf3-card__btn"
+            [disabled]="reading"
+            (clicked)="removeRequested.emit()"
+          />
+        }
       </div>
     </div>
   }
@@ -119,6 +132,9 @@
 
   @if (error) {
     <p class="mf3-error" role="alert">{{ error }}</p>
+  }
+  @if (uploadError) {
+    <p class="mf3-error" role="alert">{{ uploadError }}</p>
   }
 
   <input

@@ -76,12 +76,14 @@ describe('Formulario de producto: «Volver a leer» un .3mf guardado', () => {
     importer = fixture.debugElement.query(
       By.directive(ProductForm3mfImportComponent),
     ).componentInstance as ProductForm3mfImportComponent;
-    const media = (
-      form as unknown as {
-        mediaSection: { addAttachmentFiles(f: File[]): void };
-      }
-    ).mediaSection;
-    attached = spyOn(media, 'addAttachmentFiles');
+    attached = spyOn(form.facade, 'uploadProductAttachment').and.callFake(
+      async (file: File) => ({
+        url: 'https://x/' + file.name,
+        name: file.name,
+        mimeType: 'model/3mf',
+        size: file.size,
+      }),
+    );
     applied = spyOn(importer.applied, 'emit').and.callThrough();
   });
 

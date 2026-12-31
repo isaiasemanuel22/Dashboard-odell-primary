@@ -29,9 +29,11 @@ import {
 import {
   DbFormComponent,
   DbFormErrorComponent,
+  FileUploadSession,
 } from '@dashboard-form';
 import type { DbSelectOption } from '@dashboard-form';
 import { DbButtonComponent } from '../../../components/db-button/db-button.component';
+import { createProductAttachmentId } from '../../../shared/utils/product-attachment.helpers';
 import { BreakpointService } from '../../../core/services/breakpoint.service';
 import { PRODUCT_TYPE_LABELS } from '../../../shared/constants/labels';
 import { computeAssemblableUnits } from '../../../shared/utils/stock.helpers';
@@ -129,9 +131,21 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   /** .3mf leído en esta sesión (aún no necesariamente persistido). */
   private session3mfFile: File | null = null;
   private session3mfStored = false;
-  /** Último .3mf ya agregado a adjuntos (elegir otra placa del mismo archivo no lo duplica). */
+  /** Último .3mf ya subido (elegir otra placa del mismo archivo no lo repite). */
   private attached3mfFile: File | null = null;
   private applying3mf = false;
+  /** Adjunto que corresponde al archivo leído en esta sesión, si está guardado. */
+  session3mfAttachmentId: string | null = null;
+  /** Adjunto que muestra la tarjeta cuando hay varios .3mf. */
+  private card3mfId: string | null = null;
+  /** Subida en curso del último .3mf elegido; las anteriores se descartan. */
+  upload3mfPending: Promise<boolean> | null = null;
+  upload3mfError = '';
+  private upload3mfTurn = 0;
+  private read3mfCount = 0;
+
+  @ViewChild(ProductForm3mfImportComponent)
+  private import3mf?: ProductForm3mfImportComponent;
 
   @Input() product: Product | null = null;
   /** `page`: la pantalla propia, con la columna de precio pegada al borde. */
@@ -494,6 +508,14 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         }
         this.cdr.markForCheck();
       });
+    // Los adjuntos solo cambian por el usuario. Va antes que el form entero:
+    // si no, quitar uno pasaría a ser el punto de comparación.
+    this.facade.form.controls.attachments.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((attachments) => {
+        this.userEdited = true;
+        this.forget3mfIfRemoved(attachments);
+      });
     this.facade.form.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -532,7 +554,9 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['product'] && !changes['product'].firstChange) {
+      const edited = this.userEdited;
       this.facade.setProduct(this.product);
+      this.userEdited = edited;
       this.baseline = this.snapshot();
       this.variantBaseline = this.variantSnapshot();
       this.syncBasicFields();
@@ -739,17 +763,82 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       !(this.session3mfStored && this.existing3mfAttachment);
     if (notStored) return GCODE_READ_ONLY_HINT;
     const attached =
-      !!read || attachments.some((item) => /\.3mf$/i.test(item.name || ''));
+      !!this.upload3mfPending ||
+      attachments.some((item) => /\.3mf$/i.test(item.name || ''));
     return attached
       ? 'El archivo queda adjunto al producto para reimprimir'
       : '';
   }
 
-  /** Primer adjunto .3mf del producto (edición). */
+  /** El .3mf de la tarjeta: el último subido desde ahí o el primero. */
   get existing3mfAttachment(): ProductAttachment | null {
-    const attachments = this.facade.form.controls.attachments.value ?? [];
+    const stored = (
+      this.facade.form.controls.attachments.value ?? []
+    ).filter((item) => /\.3mf$/i.test(item.name || ''));
     return (
-      attachments.find((item) => /\.3mf$/i.test(item.name || '')) ?? null
+      stored.find((item) => item.id === this.card3mfId) ?? stored[0] ?? null
+    );
+  }
+
+  on3mfFileRead({ alreadyStored }: { alreadyStored: boolean }): void {
+    this.read3mfCount++;
+    this.upload3mfError = '';
+    this.session3mfAttachmentId = alreadyStored
+      ? (this.existing3mfAttachment?.id ?? null)
+      : null;
+    this.cdr.markForCheck();
+  }
+
+  /** Quita del formulario; se guarda con «Guardar cambios». */
+  remove3mfAttachment(): void {
+    const id = this.session3mfAttachmentId ?? this.existing3mfAttachment?.id;
+    const control = this.facade.form.controls.attachments;
+    control.setValue((control.value ?? []).filter((item) => item.id !== id));
+    this.cdr.markForCheck();
+  }
+
+  private forget3mfIfRemoved(attachments: ProductAttachment[]): void {
+    const id = this.session3mfAttachmentId;
+    if (!id || attachments.some((item) => item.id === id)) return;
+    this.session3mfAttachmentId = null;
+    this.session3mfFile = null;
+    this.session3mfStored = false;
+    this.attached3mfFile = null;
+    this.import3mf?.reset();
+  }
+
+  /** Sube el .3mf y ocupa el lugar del que mostraba la tarjeta. */
+  private upload3mf(file: File): void {
+    const turn = ++this.upload3mfTurn;
+    const read = this.read3mfCount;
+    const replacedId = this.existing3mfAttachment?.id;
+    this.upload3mfError = '';
+    this.upload3mfPending = this.facade.uploadProductAttachment(file).then(
+      (meta) => {
+        if (turn !== this.upload3mfTurn) return true;
+        this.upload3mfPending = null;
+        const added = { id: createProductAttachmentId(), ...meta };
+        const control = this.facade.form.controls.attachments;
+        const list = control.value ?? [];
+        this.card3mfId = added.id;
+        if (read === this.read3mfCount) this.session3mfAttachmentId = added.id;
+        control.setValue(
+          list.some((item) => item.id === replacedId)
+            ? list.map((item) => (item.id === replacedId ? added : item))
+            : [...list, added],
+        );
+        this.cdr.markForCheck();
+        return true;
+      },
+      (err: unknown) => {
+        if (turn !== this.upload3mfTurn) return true;
+        this.upload3mfPending = null;
+        // Elegir una placa vuelve a intentar.
+        this.attached3mfFile = null;
+        this.upload3mfError = FileUploadSession.uploadError(err);
+        this.cdr.markForCheck();
+        return false;
+      },
     );
   }
 
@@ -783,7 +872,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       this.attached3mfFile !== payload.file
     ) {
       this.attached3mfFile = payload.file;
-      this.mediaSection?.addAttachmentFiles([payload.file]);
+      this.upload3mf(payload.file);
     }
     this.userEdited = true;
     this.cdr.markForCheck();
@@ -855,6 +944,17 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       this.cdr.markForCheck();
       this.mediaSection.warnUnsavedPhotoEdit();
       return;
+    }
+    // Guardar en medio de la subida dejaría el archivo viejo.
+    if (this.upload3mfPending) {
+      this.facade.savingAttachments = true;
+      this.cdr.markForCheck();
+      let uploaded = true;
+      while (this.upload3mfPending) uploaded = await this.upload3mfPending;
+      this.facade.savingAttachments = false;
+      this.cdr.markForCheck();
+      // Falló: se frena para que se vea el error; volver a guardar sigue igual.
+      if (!uploaded) return;
     }
     if (!(await this.mediaSection?.ensureUploads())) {
       return;

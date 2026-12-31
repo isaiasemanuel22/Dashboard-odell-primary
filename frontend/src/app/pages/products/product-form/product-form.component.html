@@ -228,6 +228,11 @@
         [productName]="currentProductName"
         [categoryIds]="currentProductCategoryIds"
         [allowGenerateAll]="!product"
+        [sessionAttached]="!!session3mfAttachmentId"
+        [uploading]="!!upload3mfPending"
+        [uploadError]="upload3mfError"
+        (fileRead)="on3mfFileRead($event)"
+        (removeRequested)="remove3mfAttachment()"
         (applied)="on3mfApplied($event)"
         (piecesGenerated)="onPiecesGenerated($event)"
       />

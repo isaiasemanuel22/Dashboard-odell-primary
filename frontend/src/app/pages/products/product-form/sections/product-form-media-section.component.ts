@@ -36,10 +36,6 @@ export class ProductFormMediaSectionComponent {
   @ViewChild(ProductFormAttachmentsUploadComponent)
   private attachments?: ProductFormAttachmentsUploadComponent;
 
-  addAttachmentFiles(files: File[]): void {
-    this.attachments?.addFiles(files);
-  }
-
   get hasEditedPhotos(): boolean {
     return !!this.photos?.hasEditedPhotos;
   }

@@ -70,12 +70,6 @@ export class ProductFormAttachmentsUploadComponent {
     this.cdr.markForCheck();
   }
 
-  addFiles(files: File[]): void {
-    if (!files.length) return;
-    this.upload?.addFiles(files);
-    this.cdr.markForCheck();
-  }
-
   /**
    * Intenta subir pendientes. Si falla, deja aviso y descarta el staged
    * para que el producto se pueda guardar igual sin el adjunto.

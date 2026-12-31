@@ -146,6 +146,29 @@ describe('ProductsService', () => {
     expect(service.findOne('prod-1').published).toBe(false);
   });
 
+  it('update con menos adjuntos, o ninguno, no conserva los viejos (§30.2)', () => {
+    const att = (name: string) => ({
+      id: name,
+      name,
+      url: `https://firebasestorage.googleapis.com/v0/b/x/o/${name}?alt=media`,
+      mimeType: 'model/3mf',
+      size: 1,
+    });
+    const store = new StoreService();
+    seedStore(store, [
+      baseProduct({ attachments: [att('a.3mf'), att('b.stl')] }),
+    ]);
+    const service = createService(store);
+    const names = (product: Product) =>
+      (product.attachments ?? []).map((item) => item.name);
+
+    expect(
+      names(service.update('prod-1', { attachments: [att('b.stl')] })),
+    ).toEqual(['b.stl']);
+    expect(names(service.update('prod-1', { attachments: [] }))).toEqual([]);
+    expect(names(store.products[0])).toEqual([]);
+  });
+
   it('rechaza guardar un FDM con precio y sin tipo de filamento', () => {
     const store = new StoreService();
     const product = baseProduct();

@@ -74,12 +74,14 @@ export class DbAttachmentUploadComponent
   readonly inputId = `db-attachment-upload-${++dbAttachmentUploadId}`;
   attachments: ProductAttachment[] = [];
   staged: DbAttachmentUploadStagedItem[] = [];
-  uploading = false;
   uploadError = '';
   /** Aparte de `uploadError`: subir el resto de la tanda no lo borra. */
   rejectedNotice = '';
 
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly running = new Set<Promise<void>>();
+  /** Archivos subiéndose sin pasar por «pendientes»: cuentan para el máximo. */
+  private sending = 0;
   private onChange: (value: ProductAttachment[]) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -88,11 +90,15 @@ export class DbAttachmentUploadComponent
   }
 
   get totalCount(): number {
-    return this.attachments.length + this.staged.length;
+    return this.attachments.length + this.staged.length + this.sending;
+  }
+
+  get uploading(): boolean {
+    return this.running.size > 0;
   }
 
   get canAddMore(): boolean {
-    if (this.disabled || this.uploading) return false;
+    if (this.disabled) return false;
     if (this.maxFiles === undefined) return true;
     return this.totalCount < this.maxFiles;
   }
@@ -102,11 +108,12 @@ export class DbAttachmentUploadComponent
   }
 
   get hasPendingUploads(): boolean {
-    return this.hasStaged;
+    return this.hasStaged || this.uploading;
   }
 
   writeValue(value: ProductAttachment[] | null): void {
     this.attachments = value ? [...value] : [];
+    this.cdr.markForCheck();
   }
 
   registerOnChange(fn: (value: ProductAttachment[]) => void): void {
@@ -121,8 +128,9 @@ export class DbAttachmentUploadComponent
     this.disabled = isDisabled;
   }
 
+  /** Se puede quitar con una subida en curso: al terminar solo agrega. */
   removeAttachment(index: number): void {
-    if (this.disabled || this.uploading) return;
+    if (this.disabled) return;
     this.attachments = this.attachments.filter((_, i) => i !== index);
     this.emitChange();
   }
@@ -140,7 +148,9 @@ export class DbAttachmentUploadComponent
   }
 
   async ensureUploaded(): Promise<boolean> {
-    if (!this.staged.length) return true;
+    const waited = this.uploading;
+    await Promise.all(this.running);
+    if (!this.staged.length) return !waited || !this.uploadError;
     if (!this.uploadFn) {
       this.uploadError = 'No hay servicio de subida configurado';
       return false;
@@ -152,30 +162,13 @@ export class DbAttachmentUploadComponent
   async uploadStaged(): Promise<void> {
     if (!this.uploadFn || !this.staged.length || this.uploading) return;
 
-    this.uploadError = '';
-    this.uploading = true;
     const batch = [...this.staged];
-
-    try {
-      const uploaded = await Promise.all(
-        batch.map((item) => this.uploadFn!(item.file)),
-      );
-      this.staged = this.staged.filter((item) => !batch.includes(item));
-      this.attachments = [
-        ...this.attachments,
-        ...uploaded.map((meta) => ({
-          id: createProductAttachmentId(),
-          ...meta,
-        })),
-      ];
-      this.emitChange();
-    } catch (err: unknown) {
-      this.uploadError = FileUploadSession.uploadError(err);
-    } finally {
-      this.uploading = false;
-      // Adentro de una pantalla OnPush, si no la lista queda vieja.
-      this.cdr.markForCheck();
-    }
+    await this.send(
+      batch.map((item) => item.file),
+      () => {
+        this.staged = this.staged.filter((item) => !batch.includes(item));
+      },
+    );
   }
 
   onFileInputChange(event: Event): void {
@@ -218,30 +211,38 @@ export class DbAttachmentUploadComponent
   }
 
   private async uploadFilesImmediately(selected: File[]): Promise<void> {
-    if (!this.uploadFn) return;
+    this.sending += selected.length;
+    await this.send(selected);
+    this.sending -= selected.length;
+    this.cdr.markForCheck();
+  }
 
+  /** Sube y agrega al final. Nunca rechaza: el error queda en `uploadError`. */
+  private send(files: File[], uploadedOk?: () => void): Promise<void> {
     this.uploadError = '';
-    this.uploading = true;
-
-    try {
-      const uploaded = await Promise.all(
-        selected.map((file) => this.uploadFn!(file)),
-      );
-      this.attachments = [
-        ...this.attachments,
-        ...uploaded.map((meta) => ({
-          id: createProductAttachmentId(),
-          ...meta,
-        })),
-      ];
-      this.emitChange();
-    } catch (err: unknown) {
-      this.uploadError = FileUploadSession.uploadError(err);
-    } finally {
-      this.uploading = false;
+    const task = Promise.all(files.map((file) => this.uploadFn!(file))).then(
+      (uploaded) => {
+        uploadedOk?.();
+        // La lista de ahora: mientras subía pudieron quitar o agregar.
+        this.attachments = [
+          ...this.attachments,
+          ...uploaded.map((meta) => ({
+            id: createProductAttachmentId(),
+            ...meta,
+          })),
+        ];
+        this.emitChange();
+      },
+      (err: unknown) => {
+        this.uploadError = FileUploadSession.uploadError(err);
+      },
+    );
+    this.running.add(task);
+    return task.then(() => {
+      this.running.delete(task);
       // Adentro de una pantalla OnPush, si no la lista queda vieja.
       this.cdr.markForCheck();
-    }
+    });
   }
 
   private emitChange(): void {

@@ -223,6 +223,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
 
   publishLoading = false;
   attachmentsSaving = false;
+  /** Cambio de adjuntos que llegó mientras se guardaba el anterior. */
+  private queuedAttachments: ProductAttachment[] | null = null;
   attachmentsError = '';
   mobileActionsOpen = false;
   cartNotice = '';
@@ -892,7 +894,12 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   }
 
   onAttachmentsChange(next: ProductAttachment[]): void {
-    if (!this.product || this.attachmentsSaving) return;
+    if (!this.product) return;
+    if (this.attachmentsSaving) {
+      this.queuedAttachments = next;
+      this.attachments = next;
+      return;
+    }
 
     const previous = this.product;
     const previousAttachments = this.attachments;
@@ -909,11 +916,15 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
           this.attachmentsSaving = false;
           this.product = updated;
           this.attachments = normalizeProductAttachments(updated.attachments);
+          const queued = this.queuedAttachments;
+          this.queuedAttachments = null;
+          if (queued) this.onAttachmentsChange(queued);
           this.catalogService.loadProducts({ all: true, refresh: true });
           this.cdr.markForCheck();
         },
         error: (err) => {
           this.attachmentsSaving = false;
+          this.queuedAttachments = null;
           this.product = previous;
           this.attachments = previousAttachments;
           this.attachmentsError = extractApiErrorMessage(

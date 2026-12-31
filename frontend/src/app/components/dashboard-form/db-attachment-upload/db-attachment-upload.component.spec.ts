@@ -68,3 +68,63 @@ describe('Adjuntos: el .gcode no se sube', () => {
     expect(fixture.nativeElement.textContent).toContain('viejo.gcode.3mf');
   });
 });
+
+describe('Adjuntos: con una subida en curso', () => {
+  function create() {
+    const fixture = TestBed.createComponent(DbAttachmentUploadComponent);
+    const pending: Array<() => void> = [];
+    fixture.componentRef.setInput(
+      'uploadFn',
+      (file: File) =>
+        new Promise((resolve) =>
+          pending.push(() =>
+            resolve({ url: 'u', name: file.name, mimeType: 'a/b', size: 1 }),
+          ),
+        ),
+    );
+    fixture.componentRef.setInput('previewBeforeUpload', false);
+    const component = fixture.componentInstance;
+    component.writeValue([
+      { id: '1', name: 'viejo.stl', url: 'u', mimeType: 'a/b', size: 1 },
+    ]);
+    return { fixture, component, pending };
+  }
+  const names = (component: DbAttachmentUploadComponent) =>
+    component.attachments.map((item) => item.name);
+
+  it('se puede quitar uno guardado y no vuelve al terminar', async () => {
+    const { fixture, component, pending } = create();
+    component.addFiles([new File(['a'], 'a.stl')]);
+    fixture.detectChanges();
+    const trash: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.db-attachment-upload__remove',
+    );
+    expect(trash.disabled).toBeFalse();
+    trash.click();
+    pending[0]();
+    await component.ensureUploaded();
+
+    expect(names(component)).toEqual(['a.stl']);
+  });
+
+  it('otro archivo elegido durante la subida también se sube', async () => {
+    const { component, pending } = create();
+    component.addFiles([new File(['a'], 'a.stl')]);
+    component.addFiles([new File(['b'], 'b.stl')]);
+    expect(component.hasPendingUploads).toBeTrue();
+    pending.forEach((done) => done());
+
+    expect(await component.ensureUploaded()).toBeTrue();
+    expect(names(component)).toEqual(['viejo.stl', 'a.stl', 'b.stl']);
+    expect(component.uploading).toBeFalse();
+  });
+
+  it('el máximo cuenta lo que se está subiendo', () => {
+    const { fixture, component, pending } = create();
+    fixture.componentRef.setInput('maxFiles', 2);
+    component.addFiles([new File(['a'], 'a.stl')]);
+    component.addFiles([new File(['b'], 'b.stl')]);
+
+    expect(pending.length).toBe(1);
+  });
+});
