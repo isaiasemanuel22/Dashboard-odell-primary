@@ -164,6 +164,10 @@ model TiendanubeProductLink {
    * true = lo creó la importación (puede faltarle el costo).
    */
   imported       Boolean  @default(false)
+  /**
+   * Fotos subidas desde Odell: [{ id, url }] (id en la tienda, URL en Odell).
+   */
+  images         Json?
   createdAt      DateTime @map("created_at")
 
   @@map("tiendanube_product_links")

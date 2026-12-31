@@ -36,6 +36,7 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     } as unknown as ProductRepository,
     { findAll: () => [] } as never,
     {} as never,
+    {} as never,
   );
   return { config, client, controller };
 }

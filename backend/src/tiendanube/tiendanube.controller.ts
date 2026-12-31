@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Logger,
+  Param,
   Post,
 } from '@nestjs/common';
 import { AdminOnly } from '../auth/admin-only.decorator';
@@ -15,6 +16,15 @@ import {
 import { comparePrices, localizedText } from './price-comparison.util';
 import type { PriceComparison } from './price-comparison.util';
 import { TiendanubeImportService } from './tiendanube-import.service';
+import {
+  NOT_CONFIGURED_MESSAGE,
+  TiendanubePublicationService,
+} from './tiendanube-publication.service';
+import type {
+  PublicationPreview,
+  PublicationResult,
+  PublicationState,
+} from './tiendanube-publication.service';
 import type {
   ImportResult,
   MissingProducts,
@@ -33,10 +43,10 @@ export interface TiendanubeStatus {
   error: string | null;
 }
 
-const NOT_CONFIGURED_MESSAGE =
-  'Tiendanube no está configurada: faltan el token de acceso o el número de tienda (solo dígitos).';
-
-/** Tiendanube (§29.6): a la tienda solo se la lee, nunca se la modifica. */
+/**
+ * Tiendanube (§29.6). La tienda solo se modifica al publicar, ocultar o
+ * actualizar un producto; el resto son lecturas.
+ */
 @Controller('tiendanube')
 export class TiendanubeController {
   private readonly logger = new Logger(TiendanubeController.name);
@@ -47,6 +57,7 @@ export class TiendanubeController {
     private readonly products: ProductRepository,
     private readonly links: TiendanubeLinkRepository,
     private readonly importer: TiendanubeImportService,
+    private readonly publication: TiendanubePublicationService,
   ) {}
 
   @Get('status')
@@ -109,6 +120,34 @@ export class TiendanubeController {
   async importProducts(): Promise<ImportResult> {
     this.assertConfigured();
     return this.importer.import(() => this.loadStoreCatalog());
+  }
+
+  @Get('products/state')
+  productsState(): Promise<PublicationState> {
+    return this.publication.state();
+  }
+
+  @Get('products/:id/preview')
+  previewProduct(@Param('id') id: string): Promise<PublicationPreview> {
+    return this.publication.preview(id);
+  }
+
+  @AdminOnly()
+  @Post('products/:id/publish')
+  publishProduct(@Param('id') id: string): Promise<PublicationResult> {
+    return this.publication.publish(id);
+  }
+
+  @AdminOnly()
+  @Post('products/:id/unpublish')
+  unpublishProduct(@Param('id') id: string): Promise<PublicationResult> {
+    return this.publication.unpublish(id);
+  }
+
+  @AdminOnly()
+  @Post('products/:id/update')
+  updateProduct(@Param('id') id: string): Promise<PublicationResult> {
+    return this.publication.update(id);
   }
 
   private assertConfigured(): void {
