@@ -58,17 +58,6 @@ export interface Bambu3mfPlatesResult {
   warnings: string[];
 }
 
-/**
- * used_g de cada filamento: por ahora asumimos que NO incluye la purga
- * (solo la pieza). Se valida con un .3mf real sliceado.
- */
-export function mapUsedGrams(
-  usedG: number | null,
-  _purgeGrams: number | null,
-): number | null {
-  return usedG;
-}
-
 export async function parseBambu3mfPlatesFile(
   source: File | ArrayBuffer | Uint8Array,
 ): Promise<Bambu3mfPlatesResult> {
@@ -193,17 +182,11 @@ function readPlates(
   const plates = slicePlates.map((plate): Bambu3mfPlate => {
     const gcode = readText(files, `Metadata/plate_${plate.index}.gcode`);
     const colorChanges = gcode ? countToolChanges(gcode) : null;
-    const purgeFromGcode = gcode ? parsePurgeGramsFromGcode(gcode) : null;
-    const purgeGrams =
-      purgeFromGcode != null
-        ? round1(purgeFromGcode)
-        : estimatePurgeGrams(settings, colorChanges, gcode);
-
     const filaments = plate.filaments.map((f) => ({
       index: f.index,
       type: f.type,
       color: normalizeHex(f.color),
-      grams: mapUsedGrams(f.usedG, purgeGrams),
+      grams: f.usedG,
     }));
 
     const totalFromFilaments = filaments.reduce(
@@ -228,7 +211,8 @@ function readPlates(
       totalGrams,
       filaments,
       colorChanges,
-      purgeGrams,
+      // `used_g` ya cuenta la purga (verificado con un .3mf real de la A1, §30.3).
+      purgeGrams: 0,
     };
   });
 
@@ -387,20 +371,12 @@ function attr(source: string, name: string): string | null {
 interface ProjectSettings {
   filamentTypes: string[];
   filamentColours: string[];
-  filamentDensities: number[];
-  flushMatrix: number[];
-  flushMultiplier: number;
-  matrixSize: number;
 }
 
 function parseProjectSettings(raw: string | null): ProjectSettings {
   const empty: ProjectSettings = {
     filamentTypes: [],
     filamentColours: [],
-    filamentDensities: [],
-    flushMatrix: [],
-    flushMultiplier: 1,
-    matrixSize: 0,
   };
   if (!raw) return empty;
   try {
@@ -409,25 +385,9 @@ function parseProjectSettings(raw: string | null): ProjectSettings {
     const filamentColours = asStringArray(json['filament_colour']).map(
       normalizeHex,
     );
-    const filamentDensities = asNumberArray(json['filament_density']).map(
-      (n) => (n > 0 ? n : 1.24),
-    );
-    const flushMatrix = asNumberArray(json['flush_volumes_matrix']);
-    const flushMultiplierRaw = json['flush_multiplier'];
-    let flushMultiplier = 1;
-    if (Array.isArray(flushMultiplierRaw)) {
-      flushMultiplier = Number(flushMultiplierRaw[0]) || 1;
-    } else if (flushMultiplierRaw != null) {
-      flushMultiplier = Number(flushMultiplierRaw) || 1;
-    }
-    const matrixSize = Math.floor(Math.sqrt(flushMatrix.length));
     return {
       filamentTypes,
       filamentColours,
-      filamentDensities,
-      flushMatrix,
-      flushMultiplier,
-      matrixSize,
     };
   } catch {
     return empty;
@@ -462,7 +422,10 @@ function countPlateJson(files: Record<string, Uint8Array>): number {
 /** T1000, S255, T255 y similares son comandos especiales de Bambu, no filamentos. */
 const SPECIAL_TOOL_MIN = 255;
 
-/** Cuenta cambios de herramienta: M620 S<n> o T<n>, sin la carga inicial. */
+/**
+ * Cuenta cambios de herramienta: M620 S<n> o T<n>, sin la carga inicial.
+ * M620.x son otros comandos: su S no es un filamento.
+ */
 export function countToolChanges(gcode: string): number {
   const lines = gcode.split(/\r?\n/);
   let previous: number | null = null;
@@ -470,7 +433,7 @@ export function countToolChanges(gcode: string): number {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith(';')) continue;
-    const m620 = trimmed.match(/^M620\b[^;]*\bS(\d+)/i);
+    const m620 = trimmed.match(/^M620\s+S(\d+)/i);
     const tMatch = !m620 ? trimmed.match(/^T(\d+)\b/i) : null;
     const tool = m620 ? Number(m620[1]) : tMatch ? Number(tMatch[1]) : null;
     if (tool == null || !Number.isFinite(tool) || tool >= SPECIAL_TOOL_MIN) {
@@ -488,128 +451,9 @@ export function countToolChanges(gcode: string): number {
   return changes;
 }
 
-/**
- * Busca un total de flush/purga en gramos en comentarios de cabecera.
- * Si no hay, null.
- */
-export function parsePurgeGramsFromGcode(gcode: string): number | null {
-  const header = gcode.slice(0, 200_000);
-  const patterns = [
-    /;\s*(?:total[_\s-]?)?(?:flush|purge)[_\s-]?(?:weight|grams?|g)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i,
-    /;\s*flush_volume_to_filament_weight\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i,
-    /;\s*total flush weight\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)\s*g/i,
-  ];
-  for (const re of patterns) {
-    const m = header.match(re);
-    if (m?.[1]) {
-      const n = Number(m[1]);
-      if (Number.isFinite(n) && n >= 0) return n;
-    }
-  }
-  return null;
-}
-
-function estimatePurgeGrams(
-  settings: ProjectSettings,
-  colorChanges: number | null,
-  gcode: string | null,
-): number | null {
-  if (!settings.flushMatrix.length || settings.matrixSize < 2) {
-    return null;
-  }
-
-  let volumeMm3 = 0;
-  if (gcode) {
-    const transitions = listToolTransitions(gcode);
-    if (!transitions.length) {
-      // Gcode sin cambios → purga 0 (no hay AMS flush).
-      return 0;
-    }
-    for (const { from, to } of transitions) {
-      volumeMm3 += flushVolume(settings, from, to);
-    }
-  } else if (colorChanges != null && colorChanges > 0) {
-    // Sin secuencia: promedio de la matriz (fuera de diagonal) × cambios.
-    const avg = averageOffDiagonal(settings);
-    if (avg == null) return null;
-    volumeMm3 = avg * colorChanges;
-  } else {
-    // Sin gcode ni cambios conocidos: no inventamos purga.
-    return null;
-  }
-
-  const density = averageDensity(settings);
-  // mm³ × g/cm³ / 1000 = g  (1 cm³ = 1000 mm³)
-  const grams = (volumeMm3 * settings.flushMultiplier * density) / 1000;
-  return round1(grams);
-}
-
-function listToolTransitions(
-  gcode: string,
-): Array<{ from: number; to: number }> {
-  const lines = gcode.split(/\r?\n/);
-  let previous: number | null = null;
-  const out: Array<{ from: number; to: number }> = [];
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith(';')) continue;
-    const m620 = trimmed.match(/^M620\b[^;]*\bS(\d+)/i);
-    const tMatch = !m620 ? trimmed.match(/^T(\d+)\b/i) : null;
-    const tool = m620 ? Number(m620[1]) : tMatch ? Number(tMatch[1]) : null;
-    if (tool == null || !Number.isFinite(tool) || tool >= SPECIAL_TOOL_MIN) {
-      continue;
-    }
-    if (previous == null) {
-      previous = tool;
-      continue;
-    }
-    if (tool !== previous) {
-      out.push({ from: previous, to: tool });
-      previous = tool;
-    }
-  }
-  return out;
-}
-
-function flushVolume(
-  settings: ProjectSettings,
-  fromTool: number,
-  toTool: number,
-): number {
-  const n = settings.matrixSize;
-  if (fromTool < 0 || toTool < 0 || fromTool >= n || toTool >= n) return 0;
-  return Math.max(0, Number(settings.flushMatrix[fromTool * n + toTool]) || 0);
-}
-
-function averageOffDiagonal(settings: ProjectSettings): number | null {
-  const n = settings.matrixSize;
-  if (n < 2) return null;
-  let sum = 0;
-  let count = 0;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      if (i === j) continue;
-      sum += Math.max(0, Number(settings.flushMatrix[i * n + j]) || 0);
-      count += 1;
-    }
-  }
-  return count ? sum / count : null;
-}
-
-function averageDensity(settings: ProjectSettings): number {
-  if (!settings.filamentDensities.length) return 1.24;
-  const sum = settings.filamentDensities.reduce((a, b) => a + b, 0);
-  return sum / settings.filamentDensities.length;
-}
-
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => String(item ?? ''));
-}
-
-function asNumberArray(value: unknown): number[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((item) => Number(item) || 0);
 }
 
 function normalizeHex(value: string): string {

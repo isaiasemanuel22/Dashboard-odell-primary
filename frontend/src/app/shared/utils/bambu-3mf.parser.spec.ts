@@ -3,11 +3,9 @@ import {
   BAMBU_3MF_NOT_SLICED_WARNING,
   BAMBU_3MF_READ_ERROR,
   countToolChanges,
-  mapUsedGrams,
   parseBambu3mfBytes,
   parseBambu3mfPlatesBytes,
   plateToParseResult,
-  parsePurgeGramsFromGcode,
 } from './bambu-3mf.parser';
 
 function zipFrom(files: Record<string, string>): Uint8Array {
@@ -73,33 +71,11 @@ describe('bambu-3mf.parser', () => {
     expect(result.filaments[0].grams).toBe(38);
     expect(result.filaments[1].grams).toBe(17);
     expect(result.colorChanges).toBe(2);
-    expect(result.purgeGrams).toBe(9);
-    expect(mapUsedGrams(38, 9)).toBe(38);
+    // Los gramos ya incluyen la purga: no se suma otra vez.
+    expect(result.purgeGrams).toBe(0);
   });
 
-  it('estima purga desde la matriz si no hay total en el gcode', () => {
-    const gcode = `
-G28
-M620 S0
-T0
-M620 S1
-T1
-M620 S0
-T0
-`;
-    const bytes = zipFrom({
-      'Metadata/slice_info.config': SLICE_INFO_2,
-      'Metadata/project_settings.config': PROJECT_SETTINGS_2,
-      'Metadata/plate_1.gcode': gcode,
-    });
-    const result = parseBambu3mfBytes(bytes);
-    // cambios 0→1 (800) + 1→0 (700) = 1500 mm³ × 1 × ~1.255 / 1000 ≈ 1.9
-    expect(result.colorChanges).toBe(2);
-    expect(result.purgeGrams).toBeGreaterThan(0);
-    expect(result.purgeGrams).toBeLessThan(5);
-  });
-
-  it('sliceado sin gcode: colorChanges null y purga estimada si hay matriz', () => {
+  it('sliceado sin gcode: colorChanges null y sin purga aparte', () => {
     const bytes = zipFrom({
       'Metadata/slice_info.config': SLICE_INFO_2,
       'Metadata/project_settings.config': PROJECT_SETTINGS_2,
@@ -107,8 +83,7 @@ T0
     const result = parseBambu3mfBytes(bytes);
     expect(result.sliced).toBe(true);
     expect(result.colorChanges).toBeNull();
-    // Sin cambios conocidos → null (no inventa cambios)
-    expect(result.purgeGrams).toBeNull();
+    expect(result.purgeGrams).toBe(0);
   });
 
   it('sin slicear: warning y colores desde project_settings', () => {
@@ -187,9 +162,8 @@ M620 S0
       expect(result.plates.map((p) => p.printHours)).toEqual([1, 2, 1810 / 3600]);
       const second = result.plates[1];
       expect(second.filaments.map((f) => f.grams)).toEqual([12, 8]);
-      expect(second.purgeGrams).toBe(4.2);
+      expect(second.purgeGrams).toBe(0);
       expect(second.colorChanges).toBe(2);
-      expect(result.plates[0].purgeGrams).not.toBe(4.2);
       expect(result.warnings).toEqual([]);
     });
 
@@ -211,7 +185,7 @@ M620 S0
       expect(result.plate).toBe(2);
       expect(result.totalGrams).toBe(20);
       expect(result.printHours).toBe(2);
-      expect(result.purgeGrams).toBe(4.2);
+      expect(result.purgeGrams).toBe(0);
       expect(result.colorChanges).toBe(2);
       expect(result.filaments.length).toBe(2);
     });
@@ -264,9 +238,9 @@ M620 S0
     );
   });
 
-  it('lee purga en gramos desde comentarios del gcode', () => {
+  it('no cuenta como cambio de color los comandos M620.x', () => {
     expect(
-      parsePurgeGramsFromGcode('; total flush weight = 12.5 g\nG28\n'),
-    ).toBe(12.5);
+      countToolChanges('M620 S0A\nM620.11 S1 I0 E-18\nT0\nM620 S1A\nM620.11 S0\nT1\n'),
+    ).toBe(1);
   });
 });

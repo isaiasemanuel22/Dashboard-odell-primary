@@ -452,9 +452,9 @@ export class ProductForm3mfImportComponent implements OnChanges {
     } else if (result.sliced) {
       this.noteKind = 'ok';
       this.noteText =
-        result.slicer === 'otro' && result.filaments.length > 1
+        result.filaments.length > 1
           ? 'Completamos gramos, tiempo y colores desde el archivo. Los gramos ya incluyen la purga. Podés corregir cualquier valor.'
-          : 'Completamos gramos, tiempo, colores y purga desde el archivo. Podés corregir cualquier valor.';
+          : 'Completamos gramos, tiempo y colores desde el archivo. Podés corregir cualquier valor.';
     } else {
       this.noteKind = 'warn';
       this.noteText = '';
