@@ -54,8 +54,10 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   presupuesto ya guardado; Filamento/Colores/Resina sin aviso de cambios; «Aplicar precio de catálogo» cambia el total de un
   ENTREGADO; combos en mostrador (hallazgo 8); id estable de línea; `/health` sin `lastError` (público). Decisión 2
   (color primario y estados) sigue para Isaías.
-- 2026-12-13: `fix/mano-de-obra-ganancia` en curso (nube, sin push): la mano de obra sale del costo y queda como ganancia;
-  el precio no cambia. Pedidos guardados sin migrar.
+- 2026-12-31: `fix/mano-de-obra-ganancia-v2` (`f5ed4e7`, sin publicar, sin cambio de esquema): la mano de obra sale del
+  costo y queda entera en la ganancia; el precio no cambia. Tests backend 936/936; frontend 682 OK y 4 fallas que ya están en main
+  (`DbCascadeSelectComponent`). Sin migrar: pedidos, presupuestos y ventas viejos siguen con la MO en el costo (Ventas, Dashboard
+  y balance por área quedan mezclados). La rama vieja `fix/mano-de-obra-ganancia` (`6f11f73`) quedó obsoleta.
 - 2026-12-11: auditoría completa, 114 hallazgos (3 críticos): https://claude.ai/artifact/1NmCYkMJWoL3g1brtCWBC6.
   S2 corregido en v70; igual conviene `db:push:heroku` antes de publicar cuando hay cambio de esquema.
 - 2026-12-06: publicado `5497bcc` (Heroku v64, `feat/costo-ganancia-por-item`): costo, % y total editables por ítem

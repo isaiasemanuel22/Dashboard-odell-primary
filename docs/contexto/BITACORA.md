@@ -14,6 +14,17 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · La mano de obra cuenta como ganancia, no como costo
+Rama: `fix/mano-de-obra-ganancia-v2` · Commits: `f5ed4e7` y este (sin publicar, sin cambio de esquema)
+Hecho: costo sin mano de obra en backend y frontend; el precio no cambia y la MO queda entera en la ganancia (ej.: costo $43.339,
+precio $113.015, ganancia $69.676). La fila y la barra «Mano de obra» dicen «va a la ganancia». Rehecho sobre main (`62e645d`)
+porque el intento del 2026-12-13 (`6f11f73`) quedó 66 commits atrás. BUSINESS-RULES y PRECIOS-Y-COSTOS al día.
+Tests backend 936/936; frontend 682 OK y 4 fallas previas de main (`DbCascadeSelectComponent`); builds OK.
+Decisiones: Isaías, 2026-12-13: la mano de obra no es un costo, se toma como ganancia (supuesto: el precio no cambia).
+Pendiente: datos viejos sin migrar (Ventas, Dashboard y balance por área quedan mezclados); el «Calculado» de una línea vieja
+de catálogo con costo guardado suma la MO dos veces hasta actualizar su costo; el mínimo mayorista (costo + 10 %) baja en
+productos con MO; sin probar en pantalla.
+
 ## 2026-12-31 · Publicación del editor en el producto (v87) y arreglo de fotos guardadas
 Rama: `feat/editor-en-producto` · Publicado hasta `c6b7f69` (Heroku v87) · Sin publicar: `367022b`, `50ead2c`
 Hecho: publicada toda la rama y creada la tabla `photo_backgrounds`. La prueba en producción mostró que el editor no abre fotos ya guardadas: Firebase Storage no responde con CORS. Ahora las lee el backend (`GET /api/upload/image`, con sesión, solo imágenes del depósito propio). También se actualiza la lista de adjuntos al terminar de subir (el archivo se guardaba, pero no aparecía).
