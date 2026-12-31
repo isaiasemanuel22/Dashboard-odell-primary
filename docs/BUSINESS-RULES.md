@@ -2649,6 +2649,24 @@ Decidido por Isaías el 2026-12-28.
   «Decoracion» quedan en «Decoración»; «Herramientas» y «Producto Prueba
   cybermonday» no se traen; los productos sin categoría en la tienda van a
   Juguetes, Juegos de mesa o Accesorios (lista en `category-cleanup.ts`).
+- **Publicar desde Odell** (decidido por Isaías el 2026-12-31; termina la etapa de
+  solo lectura para productos). Es producto por producto, lo hace un admin y
+  siempre pide confirmación:
+  - La tarjeta y el detalle muestran «Tiendanube» si el producto se ve en la
+    tienda y «Tiendanube · oculto» si está pero no se ve. Sin etiqueta: no está.
+  - «Publicar» muestra el que está oculto; si no está en la tienda, lo crea.
+    «Despublicar» lo oculta, nunca lo borra. Ninguno cambia el «Publicado» de
+    Odell (§2).
+  - «Actualizar» manda **todo el producto**: nombre, descripción, fotos, precio y
+    stock pisan los de la tienda. Antes muestra qué cambia.
+  - El descuento del producto (§16.1.2) va como precio promocional; sin descuento
+    se quita la promoción de la tienda.
+  - No se publica ni se actualiza un producto con precio $0. Los que tienen talles
+    o variantes solo se pueden mostrar u ocultar, hasta la etapa de talles.
+  - **Supuestos de implementación, a confirmar por Isaías:** si en Odell faltan
+    la descripción o las fotos, no se borran las de la tienda; «Actualizar» no
+    cambia las categorías; al crear, una categoría que no está en la tienda no se
+    crea.
 - **POR DEFINIR** (no confirmado): cómo se vinculan otros productos con nombre
   distinto, y el alcance de campañas, clientes y facturación.
 
