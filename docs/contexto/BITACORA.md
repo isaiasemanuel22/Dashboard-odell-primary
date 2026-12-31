@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · «Volver a leer» un .3mf guardado (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `39da927` · Sin cambio de esquema
+Hecho: el .3mf guardado se lee por el backend (`GET /api/upload/model`, con sesión, solo .3mf del depósito propio). Si falla, avisa y el botón sigue (antes desaparecía sin decir nada). Releer ya no vuelve a adjuntar el mismo archivo, tampoco al elegir placa.
+Decisiones: de Isaías, corregirlo.
+Probado: 940 tests de backend, 688 de frontend y builds, corridos por el agente; lectura de dos .3mf reales del depósito (1 KB y 23 MB), solo lectura. El botón no se probó en la app.
+Pendiente: publicar y probar el botón en producción.
+
 ## 2026-12-31 · Fotos guardadas en el editor, publicado (v88)
 Rama: `feat/editor-en-producto` · Commits: `367022b`, `50ead2c`, `62e645d` · Sin cambio de esquema
 Hecho: publicado el arreglo que lee las fotos guardadas por el backend y el de la lista de adjuntos.

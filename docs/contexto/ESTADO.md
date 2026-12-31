@@ -22,7 +22,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2026-12-31: publicado en la v87 `feat/editor-en-producto` (con cambio de esquema, ya aplicado): crear/editar producto en pantalla propia con el editor de fotos adentro, galería compartida de fondos y herramientas nuevas (§32); el `.gcode` se lee y no se guarda, se aceptan Corel y resina (§30.2). Probado en producción con un producto de prueba, ya borrado.
-- 2026-12-31: publicado en la v88 (misma rama, sin cambio de esquema): el editor abre fotos ya guardadas y fondos propios, leídos por el backend. Probado en producción con sesión. Queda «Volver a leer» de un .3mf guardado, que parece tener la misma falla de CORS (visto en código), y el celular real.
+- 2026-12-31: publicado en la v88 (misma rama, sin cambio de esquema): el editor abre fotos ya guardadas y fondos propios, leídos por el backend. Probado en producción con sesión. Falta el celular real.
+- 2026-12-31: corregido y **sin publicar** en la misma rama (`39da927`, sin cambio de esquema): «Volver a leer» un .3mf guardado en un producto (misma falla de CORS) y ya no lo adjunta dos veces. Espera el OK de Isaías; después, probar el botón en producción.
 - 2026-12-29: publicado en la v83 `feat/margen-en-desglose` (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
