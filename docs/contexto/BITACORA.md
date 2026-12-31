@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Purga de Bambu corregida y lector .gcode publicado (v90)
+Rama: `feat/gcode-otras-marcas` → main · Commits: `7e4f0bf`, `7b0f720` · Heroku v90, solo frontend, sin cambio de esquema
+Hecho: los gramos del `.gcode.3mf` de Bambu ya incluyen la purga; Odell deja de sumar su estimación y no cuenta más los comandos M620.x como cambios de color. Con el archivo real de la A1: 470,2 g (antes 1.470 g con purga) y 1.053 cambios (antes 2.824). 713 tests de frontend y build OK. En producción se comprobó que se sirve el código nuevo.
+Decisiones: de Isaías, corregir la purga y publicar todo junto. No se tocaron productos, pedidos ni presupuestos guardados.
+Pendiente: revisar los productos multicolor ya cargados (tienen la purga estimada guardada); probar en producción con sesión; un `.gcode` real de Creality.
+
 ## 2026-12-31 · Leer el .gcode de Snapmaker, Creality y otras
 Rama: `feat/gcode-otras-marcas` (carpeta `.claude/worktrees/gcode`). Sin publicar. Solo frontend, sin cambio de esquema.
 Hecho: productos, pedidos y presupuestos leen el `.gcode` suelto (§30.3), antes solo `.3mf`. Probado con un archivo real de la Snapmaker U1 de 4 colores: 63,1 g y 4 h 37 min 45 s, igual que Snapmaker Orca; sumando los movimientos se comprobó que esos gramos ya incluyen la torre de purga. Tests de frontend y build OK.
