@@ -1,7 +1,9 @@
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   forwardRef,
+  inject,
   Input,
   OnDestroy,
   Output,
@@ -77,6 +79,7 @@ export class DbAttachmentUploadComponent
   /** Aparte de `uploadError`: subir el resto de la tanda no lo borra. */
   rejectedNotice = '';
 
+  private readonly cdr = inject(ChangeDetectorRef);
   private onChange: (value: ProductAttachment[]) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -170,6 +173,8 @@ export class DbAttachmentUploadComponent
       this.uploadError = FileUploadSession.uploadError(err);
     } finally {
       this.uploading = false;
+      // Adentro de una pantalla OnPush, si no la lista queda vieja.
+      this.cdr.markForCheck();
     }
   }
 
@@ -234,6 +239,8 @@ export class DbAttachmentUploadComponent
       this.uploadError = FileUploadSession.uploadError(err);
     } finally {
       this.uploading = false;
+      // Adentro de una pantalla OnPush, si no la lista queda vieja.
+      this.cdr.markForCheck();
     }
   }
 
