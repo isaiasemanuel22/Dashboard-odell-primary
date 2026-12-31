@@ -116,7 +116,6 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `GEMINI_API_KEY`): la carga Isaías; sin eso no se generan imágenes.
 
 ## Por definir (preguntar a Isaías antes de tocar)
-- Productos a pedido con stock 0 en Odell: ¿«Actualizar» y «Publicar» los dejan con stock 0 en Tiendanube (no se pueden comprar) o sin límite? Hoy, 0 con aviso.
 - Si cambia el talle de una línea con unidades ya hechas, ¿pasan a stock terminado y se produce el nuevo? Hoy las hechas cuentan para el talle nuevo (§31).
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.

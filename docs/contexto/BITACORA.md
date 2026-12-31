@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Tiendanube: con stock 0 se elige 0 o sin límite
+Rama: `feat/tiendanube-publicar` · Commits: `66589a8`. Sin publicar.
+Hecho: al crear o actualizar en Tiendanube un producto con stock 0 en Odell, la confirmación pide elegir «Stock 0» o «Sin límite»; arranca en lo que ya tiene la tienda y el servidor no escribe sin elección. 948 tests de backend, 572 de frontend y builds OK; mirado en escritorio y celular con la tienda simulada.
+Decisiones: de Isaías: preguntar cada vez.
+Pendiente: probar con un producto real, también que la tienda acepte el stock vacío como «sin límite».
+
 ## 2026-12-31 · Publicar, despublicar y actualizar productos en Tiendanube
 Rama: `feat/tiendanube-publicar` · Commits: `e97fefb` (servidor), `64e5707` (pantalla). Sin publicar. Cambia el esquema: columna `images` en `tiendanube_product_links`.
 Hecho: etiqueta «Tiendanube» / «Tiendanube · oculto» en tarjeta y detalle, y las tres acciones, solo admin, con confirmación y vista previa de lo que cambia (§29.6). La columna nueva recuerda qué fotos ya subió Odell, porque la tienda les cambia la URL. 945 tests de backend, 569 de frontend y builds OK; recorrido en escritorio y celular contra una tienda simulada, con la base en memoria.
