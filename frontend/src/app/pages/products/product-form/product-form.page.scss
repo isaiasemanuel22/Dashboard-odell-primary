@@ -4,7 +4,6 @@
 /* Pantalla propia en escritorio: formulario a la izquierda, «Precio» pegado al borde. */
 @include mobile.desktop-only {
   .product-create--page {
-    /* 360 px: con menos, la columna «Total» del desglose queda cortada. */
     grid-template-columns: minmax(0, 1fr) 360px;
     gap: 0;
 
@@ -54,25 +53,6 @@
       .price-mode .m-seg__btn,
       .price-mode button {
         white-space: nowrap;
-      }
-
-      .price-card .pit th,
-      .price-card .pit td {
-        padding-left: 0.2rem;
-        padding-right: 0.2rem;
-      }
-
-      .price-card .pit th {
-        letter-spacing: 0;
-      }
-
-      .price-card .pit th:first-child,
-      .price-card .pit td:first-child {
-        padding-left: 0;
-      }
-
-      .price-card .pit__name {
-        min-width: 5.5rem;
       }
 
       .price-card {

@@ -7,7 +7,7 @@
 
 .purge-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(7rem, 0.9fr) minmax(5rem, 0.7fr) minmax(5rem, 0.7fr);
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem) auto auto;
   gap: 0.75rem;
   align-items: end;
   padding: 0.85rem 1rem;
@@ -60,6 +60,7 @@
   font-size: 0.8125rem;
   color: $color-text;
   text-align: right;
+  white-space: nowrap;
   padding-bottom: 0.55rem;
 }
 

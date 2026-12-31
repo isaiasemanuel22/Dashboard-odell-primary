@@ -2,6 +2,7 @@
 
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 .pit-scroll {
@@ -111,70 +112,124 @@ tfoot tr:first-child td {
   }
 }
 
-/* Celular: cada ítem en filas apiladas (nombre arriba; Costo, % y Total en
-   una grilla de 3) para que no haya scroll horizontal. */
-@media (max-width: 480px) {
-  .pit {
+/* Poco lugar (celular o columna angosta): cada ítem en filas apiladas (nombre
+   arriba; Costo, Margen y Total en tres columnas) y el pie con el importe a la
+   derecha, para que no haya scroll horizontal. Mira el ancho de la tabla, no el
+   de la ventana: en «Precio» del producto la columna mide 360 px. */
+@container (max-width: 400px) {
+  .pit,
+  .pit tbody,
+  .pit tfoot {
     display: block;
+  }
 
-    thead {
-      display: none;
+  .pit thead {
+    display: none;
+  }
+
+  .pit tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
+    column-gap: 0.25rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid $color-border-soft;
+  }
+
+  .pit tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .pit tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0.1rem 0;
+    border-top: 0;
+    text-align: right;
+  }
+
+  .pit tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $color-text-muted;
+  }
+
+  .pit tbody td[data-label='Costo'] {
+    text-align: left;
+
+    /* A la misma altura que los importes editables, que tienen borde y relleno. */
+    &::before {
+      margin-bottom: 4px;
     }
+  }
 
-    tbody {
-      display: block;
-    }
+  /* El importe llega al borde derecho, como los del desglose y el pie. */
+  .pit tbody ::ng-deep .inline {
+    max-width: 100%;
+    padding-right: 1px;
 
-    tbody tr {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: 0.25rem;
-      padding: 0.35rem 0;
-      border-top: 1px solid $color-border-soft;
-    }
-
-    tbody td {
-      display: block;
+    input {
       min-width: 0;
-      padding: 0.1rem 0.2rem;
-      border-top: 0;
-      text-align: left;
     }
+  }
 
-    tbody td[data-label]::before {
-      content: attr(data-label);
-      display: block;
-      font-size: 0.625rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: $color-text-muted;
-    }
+  .pit tbody .pit__name {
+    grid-column: 1 / -1;
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
 
-    .pit__name {
-      grid-column: 1 / -1;
-      min-width: 0;
-      padding-left: 0;
-      overflow-wrap: anywhere;
-    }
+  .pit tbody tr.pit__child {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0;
+    border-top: 0;
+  }
 
-    tbody tr.pit__child {
-      padding: 0;
-      border-top: 0;
-    }
+  .pit tbody .pit__child + tr:not(.pit__child) {
+    margin-top: 0.4rem;
+  }
 
-    .pit__child td:empty {
-      display: none;
-    }
+  .pit .pit__child td:empty {
+    display: none;
+  }
 
-    .pit__child .pit__name {
-      grid-column: 1 / 3;
-      padding-left: 0.9rem;
-    }
+  .pit .pit__child .pit__name {
+    padding-left: 0.9rem;
+  }
 
-    tfoot {
-      display: table;
-      width: 100%;
-    }
+  /* También las filas proyectadas («Precio de lista», «Descuento»). */
+  .pit tfoot ::ng-deep tr {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .pit tfoot ::ng-deep td {
+    padding-left: 0;
+    padding-right: 0;
+    white-space: nowrap;
+  }
+
+  .pit tfoot ::ng-deep td:first-child {
+    flex: 1;
+  }
+
+  .pit tfoot ::ng-deep td:empty {
+    display: none;
+  }
+
+  .pit tfoot tr:first-child {
+    margin-top: 0.35rem;
+    border-top: 1px solid $color-border-soft;
+  }
+
+  .pit tfoot tr:first-child td {
+    border-top: 0;
   }
 }
