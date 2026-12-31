@@ -53,6 +53,12 @@ import {
 import { ProductImageCarouselComponent } from '../product-image-carousel/product-image-carousel.component';
 import { DbRowMenuComponent } from '../db-row-menu/db-row-menu.component';
 import { CostPendingTagComponent } from '../cost-pending-tag/cost-pending-tag.component';
+import { TiendanubeTagComponent } from '../tiendanube-tag/tiendanube-tag.component';
+import type {
+  TiendanubeAction,
+  TiendanubeActionItem,
+  TiendanubeBusy,
+} from '../../core/services/tiendanube-publication.service';
 
 @Component({
   selector: 'app-product-card',
@@ -65,6 +71,7 @@ import { CostPendingTagComponent } from '../cost-pending-tag/cost-pending-tag.co
     ProductImageCarouselComponent,
     DbRowMenuComponent,
     CostPendingTagComponent,
+    TiendanubeTagComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-card.component.html',
@@ -85,6 +92,12 @@ export class ProductCardComponent {
   @Input() showDelete = true;
   @Output() delete = new EventEmitter<Product>();
   @Output() addToCart = new EventEmitter<Product>();
+  /** Visible u oculto en Tiendanube; null si no está en la tienda. */
+  @Input() tiendanubePublished: boolean | null = null;
+  @Input() tiendanubeActions: readonly TiendanubeActionItem[] = [];
+  /** Acción de Tiendanube en curso (de cualquier producto). */
+  @Input() tiendanubeBusy: TiendanubeBusy | null = null;
+  @Output() tiendanubeAction = new EventEmitter<TiendanubeAction>();
 
   menuOpen = false;
 
@@ -222,6 +235,13 @@ export class ProductCardComponent {
       return this.estampadoSpec(product);
     }
     return product.size?.trim() ?? '';
+  }
+
+  tiendanubeLabel(item: TiendanubeActionItem): string {
+    const busy = this.tiendanubeBusy;
+    return busy?.productId === this.product.id && busy.action === item.action
+      ? busy.label || item.label
+      : item.label;
   }
 
   toggleMenu(): void {

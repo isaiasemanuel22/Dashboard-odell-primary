@@ -1771,7 +1771,19 @@ export interface TiendanubeProductLink {
   /** null = el producto se borró en Odell. */
   productId: string | null;
   imported: boolean;
+  /**
+   * Fotos subidas desde Odell. La tienda les cambia la URL: sin esto, cada
+   * «Actualizar» las volvería a subir.
+   */
+  images?: TiendanubeUploadedImage[];
   createdAt: string;
+}
+
+export interface TiendanubeUploadedImage {
+  /** Id de la foto en la tienda. */
+  id: number;
+  /** URL de la foto en Odell. */
+  url: string;
 }
 
 /** Categoría de la tienda ya copiada. `id` es el id en la tienda (§29.6). */

@@ -3,6 +3,7 @@ import { AppConfigService } from '../config/app-config.service';
 
 const API_URL = 'https://api.tiendanube.com/2025-03';
 const TIMEOUT_MS = 10_000;
+const WRITE_TIMEOUT_MS = 30_000;
 const PER_PAGE = 200;
 const MAX_PAGES = 50;
 const RETRY_DEFAULT_MS = 1_000;
@@ -27,6 +28,7 @@ export interface TiendanubeVariant {
 }
 
 export interface TiendanubeImage {
+  id?: number;
   src?: string | null;
   position?: number;
 }
@@ -48,10 +50,36 @@ export interface TiendanubeCategory {
   parent?: number | null;
 }
 
+export interface TiendanubeVariantInput {
+  price?: string;
+  /** Vacío quita la promoción; con null la tienda la deja como estaba. */
+  promotional_price?: string;
+  stock?: number;
+  /** Solo para «sin límite»: un `stock` vacío la tienda lo toma como 0. */
+  inventory_levels?: { stock: '' }[];
+}
+
+export interface TiendanubeProductInput {
+  name?: TiendanubeText;
+  description?: TiendanubeText;
+  published?: boolean;
+}
+
+export interface TiendanubeNewProduct extends TiendanubeProductInput {
+  images?: { src: string }[];
+  categories?: number[];
+  variants: TiendanubeVariantInput[];
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
 /** Falla de la tienda. El mensaje es propio: nunca lleva el token ni el cuerpo. */
 export class TiendanubeError extends Error {
-  constructor(readonly status: number | null) {
-    super(errorMessage(status));
+  constructor(
+    readonly status: number | null,
+    message = errorMessage(status),
+  ) {
+    super(message);
     this.name = 'TiendanubeError';
   }
 }
@@ -73,7 +101,43 @@ function errorMessage(status: number | null): string {
   }
 }
 
-/** Cliente de SOLO LECTURA de la API de Tiendanube (§29.6): solo hace GET. */
+async function failure(
+  response: Response,
+  method: Method,
+  path: string,
+): Promise<TiendanubeError> {
+  const { status } = response;
+  if (status === 404 && /^\/products\/\d+/.test(path)) {
+    return new TiendanubeError(status, 'El producto ya no está en la tienda.');
+  }
+  if (status === 403 && method !== 'GET') {
+    return new TiendanubeError(
+      status,
+      'El token de Tiendanube no tiene permiso para modificar productos. Generá uno con permiso para editar productos y actualizá la configuración.',
+    );
+  }
+  if (status === 422) {
+    const body: unknown = await response.json().catch(() => null);
+    // Solo los nombres de los campos, nunca lo que dice el cuerpo.
+    const fields = Object.entries(isObject(body) ? body : {}).flatMap(
+      ([key, value]) =>
+        Array.isArray(value) && /^[a-z][a-z0-9_.]{0,39}$/i.test(key)
+          ? [key]
+          : [],
+    );
+    const detail = fields.length ? ` Revisá: ${fields.join(', ')}.` : '';
+    return new TiendanubeError(
+      status,
+      `Tiendanube rechazó los datos del producto.${detail}`,
+    );
+  }
+  return new TiendanubeError(status);
+}
+
+/**
+ * Cliente de la API de Tiendanube (§29.6). Las escrituras solo las usa la
+ * publicación producto por producto.
+ */
 @Injectable()
 export class TiendanubeClient {
   constructor(private readonly config: AppConfigService) {}
@@ -102,6 +166,58 @@ export class TiendanubeClient {
       'categories',
       'La tienda tiene demasiadas categorías para copiarlas de una vez.',
     );
+  }
+
+  async getProduct(id: number): Promise<TiendanubeProduct> {
+    return this.entity(await this.request('GET', `/products/${id}`));
+  }
+
+  async createProduct(body: TiendanubeNewProduct): Promise<TiendanubeProduct> {
+    return this.entity(await this.request('POST', '/products', body));
+  }
+
+  async updateProduct(id: number, body: TiendanubeProductInput): Promise<void> {
+    await this.request('PUT', `/products/${id}`, body);
+  }
+
+  /** Una sola variante: el PUT de /variants (plural) borraría las demás. */
+  async updateVariant(
+    productId: number,
+    variantId: number,
+    body: TiendanubeVariantInput,
+  ): Promise<void> {
+    const path = `/products/${productId}/variants/${variantId}`;
+    await this.request('PUT', path, body);
+  }
+
+  async addImage(
+    productId: number,
+    src: string,
+  ): Promise<TiendanubeImage & { id: number }> {
+    const path = `/products/${productId}/images`;
+    return this.entity(await this.request('POST', path, { src }));
+  }
+
+  async moveImage(
+    productId: number,
+    imageId: number,
+    position: number,
+  ): Promise<void> {
+    const path = `/products/${productId}/images/${imageId}`;
+    await this.request('PUT', path, { position });
+  }
+
+  async deleteImage(productId: number, imageId: number): Promise<void> {
+    await this.request('DELETE', `/products/${productId}/images/${imageId}`);
+  }
+
+  /** Respuesta de una escritura o lectura de un solo recurso, con su id. */
+  private entity<T>(result: { response: Response; data: unknown }): T {
+    const { response, data } = result;
+    if (!isObject(data) || typeof (data as { id?: unknown }).id !== 'number') {
+      throw new TiendanubeError(response.status);
+    }
+    return data as T;
   }
 
   private async listAll<T>(resource: string, tooMany: string): Promise<T[]> {
@@ -135,8 +251,14 @@ export class TiendanubeClient {
     throw new Error(tooMany);
   }
 
-  private async get(
+  private get(path: string): Promise<{ response: Response; data: unknown }> {
+    return this.request('GET', path);
+  }
+
+  private async request(
+    method: Method,
     path: string,
+    body?: unknown,
     retry = true,
   ): Promise<{ response: Response; data: unknown }> {
     let response: Response;
@@ -144,25 +266,33 @@ export class TiendanubeClient {
       response = await fetch(
         `${API_URL}/${this.config.tiendanubeStoreId}${path}`,
         {
-          method: 'GET',
+          method,
           headers: {
             Authorization: `Bearer ${this.config.tiendanubeAccessToken ?? ''}`,
             'User-Agent': this.config.tiendanubeUserAgent,
+            ...(body === undefined
+              ? {}
+              : { 'Content-Type': 'application/json' }),
           },
+          body: body === undefined ? undefined : JSON.stringify(body),
           // El token no sale de este host.
           redirect: 'error',
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          signal: AbortSignal.timeout(
+            method === 'GET' ? TIMEOUT_MS : WRITE_TIMEOUT_MS,
+          ),
         },
       );
     } catch {
-      // El error original puede incluir los headers: no se propaga.
+      // El error original puede incluir los headers: no se propaga. Una
+      // escritura no se reintenta: pudo haber llegado.
       throw new TiendanubeError(null);
     }
+    // Con 429 la tienda no hizo nada: se puede repetir, también una escritura.
     if (response.status === 429 && retry) {
       await new Promise((resolve) => setTimeout(resolve, retryDelay(response)));
-      return this.get(path, false);
+      return this.request(method, path, body, false);
     }
-    if (!response.ok) throw new TiendanubeError(response.status);
+    if (!response.ok) throw await failure(response, method, path);
     const data: unknown = await response.json().catch(() => null);
     return { response, data };
   }

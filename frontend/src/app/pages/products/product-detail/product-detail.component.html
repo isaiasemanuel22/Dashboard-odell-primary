@@ -83,6 +83,9 @@
     </div>
 
     <div class="m-body pd-m__body m-has-dock">
+      @if (tiendanube.error()) {
+        <app-tiendanube-error-notice (retry)="tiendanube.load(true)" />
+      }
       <section class="m-card" aria-label="Resumen del producto">
         <div class="m-ln pd-m__pills">
           <span class="m-pill m-pill--b">{{
@@ -95,6 +98,11 @@
           }
           @if (product.costPending) {
             <app-cost-pending-tag />
+          }
+          @if (tiendanube.publishedOf(product.id) !== null) {
+            <app-tiendanube-tag
+              [published]="tiendanube.publishedOf(product.id) === true"
+            />
           }
         </div>
         <b class="pd-m__name">{{ product.name }}</b>
@@ -279,6 +287,19 @@
       >
         {{ duplicating ? "Duplicando…" : "Duplicar" }}
       </button>
+      @for (
+        item of tiendanube.actionsFor(product.id, adminAccess());
+        track item.action
+      ) {
+        <button
+          type="button"
+          class="m-sheet-action"
+          [disabled]="!!tiendanube.busy()"
+          (click)="closeMobileActions(); runTiendanube(item.action)"
+        >
+          {{ tiendanubeLabel(item) }}
+        </button>
+      }
       @if (adminAccess()) {
         <button
           type="button"
@@ -290,7 +311,9 @@
       }
     </db-mobile-sheet>
 
-    @if (cartNotice) {
+    @if (tiendanube.busy()?.label; as progress) {
+      <p class="pd-m__notice" role="status">{{ progress }}</p>
+    } @else if (cartNotice) {
       <p class="pd-m__notice" role="status">{{ cartNotice }}</p>
     }
   </div>
@@ -298,6 +321,9 @@
   <div class="desktop-only">
     @if (cartNotice) {
       <p class="detail-notice" role="status">{{ cartNotice }}</p>
+    }
+    @if (tiendanube.error()) {
+      <app-tiendanube-error-notice (retry)="tiendanube.load(true)" />
     }
     <header class="page-header detail-header">
       <div>
@@ -312,6 +338,11 @@
             [published]="product.published"
             internalLabel="Producto interno"
           />
+          @if (tiendanube.publishedOf(product.id) !== null) {
+            <app-tiendanube-tag
+              [published]="tiendanube.publishedOf(product.id) === true"
+            />
+          }
         </div>
         <p>Actualizado: {{ product.updatedAt | dateShort }}</p>
       </div>
@@ -553,6 +584,18 @@
           [disabled]="duplicating"
           (clicked)="openDuplicate()"
         />
+        @for (
+          item of tiendanube.actionsFor(product.id, adminAccess());
+          track item.action
+        ) {
+          <db-button
+            [label]="tiendanubeLabel(item)"
+            variant="secondary"
+            format="solid"
+            [disabled]="!!tiendanube.busy()"
+            (clicked)="runTiendanube(item.action)"
+          />
+        }
         @if (adminAccess()) {
           <db-button
             label="Eliminar"

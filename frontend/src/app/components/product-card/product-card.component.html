@@ -34,12 +34,19 @@
       <p class="product-card__draft">No publicado</p>
     }
 
-    @if (product.costPending) {
-      <div class="product-card__flags"><app-cost-pending-tag /></div>
-    }
-
-    @if (hasFixedPrice || piecesSum != null) {
+    @if (
+      product.costPending ||
+      tiendanubePublished !== null ||
+      hasFixedPrice ||
+      piecesSum != null
+    ) {
       <div class="product-card__flags">
+        @if (product.costPending) {
+          <app-cost-pending-tag />
+        }
+        @if (tiendanubePublished !== null) {
+          <app-tiendanube-tag [published]="tiendanubePublished" />
+        }
         @if (hasFixedPrice) {
           <span class="fixed-price-lock">
             <svg
@@ -168,6 +175,15 @@
       <button type="button" [disabled]="duplicating" (click)="duplicate.emit(product); menuOpen = false">
         {{ duplicating ? 'Duplicando…' : 'Duplicar' }}
       </button>
+      @for (item of tiendanubeActions; track item.action) {
+        <button
+          type="button"
+          [disabled]="!!tiendanubeBusy"
+          (click)="tiendanubeAction.emit(item.action); menuOpen = false"
+        >
+          {{ tiendanubeLabel(item) }}
+        </button>
+      }
       @if (showDelete) {
         <button type="button" class="is-danger" (click)="delete.emit(product); menuOpen = false">
           Eliminar

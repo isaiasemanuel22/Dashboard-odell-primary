@@ -21,6 +21,9 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2026-12-31: `feat/tiendanube-publicar` terminada, sin publicar (con cambio de esquema: columna `images` en `tiendanube_product_links`): etiqueta y botones
+  Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada en la tienda real el 2026-12-31 con un producto de prueba (391336417, oculto): falta que Isaías lo borre en Tiendanube.
+  Al publicar, aplicar la columna con `npm run db:push:heroku`; la base local ya la tiene.
 - 2026-12-31: publicado en la v87 `feat/editor-en-producto` (con cambio de esquema, ya aplicado): crear/editar producto en pantalla propia con el editor de fotos adentro, galería compartida de fondos y herramientas nuevas (§32); el `.gcode` se lee y no se guarda, se aceptan Corel y resina (§30.2). Probado en producción con un producto de prueba, ya borrado.
 - 2026-12-31: publicado en la v88 (misma rama, sin cambio de esquema): el editor abre fotos ya guardadas y fondos propios, leídos por el backend. Probado en producción con sesión. Falta el celular real.
 - 2026-12-31: corregido y **sin publicar** en la misma rama (`39da927`, sin cambio de esquema): «Volver a leer» un .3mf guardado en un producto (misma falla de CORS) y ya no lo adjunta dos veces. Espera el OK de Isaías; después, probar el botón en producción.

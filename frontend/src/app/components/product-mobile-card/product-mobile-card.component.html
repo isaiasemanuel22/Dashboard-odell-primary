@@ -24,6 +24,9 @@
     @if (product().costPending) {
       <app-cost-pending-tag />
     }
+    @if (tiendanubePublished() !== null) {
+      <app-tiendanube-tag [published]="tiendanubePublished() === true" />
+    }
 
     <div class="pmc__prices">
       <div class="pmc__price">

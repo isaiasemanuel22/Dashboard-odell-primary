@@ -66,7 +66,10 @@
     }
 
     @if (cartNotice) {
-      <p class="products-m__notice">{{ cartNotice }}</p>
+      <p class="products-m__notice" role="status">{{ cartNotice }}</p>
+    }
+    @if (tiendanube.error()) {
+      <app-tiendanube-error-notice (retry)="tiendanube.load(true)" />
     }
 
     @if (loading) {
@@ -100,6 +103,7 @@
           [profitMargins]="profitMargins"
           [wholesaleDiscount]="wholesaleDiscount"
           [belowMargin]="isBelowMargin(product)"
+          [tiendanubePublished]="tiendanube.publishedOf(product.id)"
         />
       }
     }
@@ -312,7 +316,13 @@
   }
 
   @if (cartNotice) {
-    <p class="products-cart-notice">{{ cartNotice }}</p>
+    <p class="products-cart-notice" role="status">{{ cartNotice }}</p>
+  }
+  @if (tiendanube.busy()?.label; as progress) {
+    <p class="products-cart-notice" role="status">{{ progress }}</p>
+  }
+  @if (tiendanube.error()) {
+    <app-tiendanube-error-notice (retry)="tiendanube.load(true)" />
   }
 
   @if (loading) {
@@ -359,6 +369,12 @@
             [showDelete]="adminAccess()"
             (delete)="deleteProduct($event)"
             (addToCart)="addProductToCart($event)"
+            [tiendanubePublished]="tiendanube.publishedOf(product.id)"
+            [tiendanubeActions]="
+              tiendanube.actionsFor(product.id, adminAccess())
+            "
+            [tiendanubeBusy]="tiendanube.busy()"
+            (tiendanubeAction)="runTiendanube(product, $event)"
           />
         }
       </div>

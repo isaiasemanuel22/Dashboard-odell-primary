@@ -21,6 +21,24 @@ Decisiones: de Isaías, corregirlo.
 Probado: 940 tests de backend, 688 de frontend y builds, corridos por el agente; lectura de dos .3mf reales del depósito (1 KB y 23 MB), solo lectura. El botón no se probó en la app.
 Pendiente: publicar y probar el botón en producción.
 
+## 2026-12-31 · Publicar en Tiendanube probado en la tienda real
+Rama: `feat/tiendanube-publicar` · Commits: `aecb85e`. Sin publicar.
+Hecho: con OK de Isaías se creó en la tienda, desde la PC, un producto de prueba (391336417, «PRUEBA Odell - actualizado»; en la base local, prod-67), se actualizó y quedó oculto. El token puede escribir. Salieron y se corrigieron dos diferencias: la promoción se quita con texto vacío (null no hace nada) y «sin límite» va por `inventory_levels` (un `stock` vacío queda en 0). Nombre, descripción, fotos, precio, promoción y stock quedaron bien, y no se vuelven a subir las fotos. Los otros 54 productos de la tienda, idénticos antes y después. 948 tests de backend OK.
+Decisiones: ninguna nueva.
+Pendiente: que Isaías borre el producto de prueba en Tiendanube antes de usar «Actualizar» en Integraciones (si no, lo trae a Odell). No se probó en la tienda real: un alta con «sin límite», más de 9 fotos ni categorías.
+
+## 2026-12-31 · Tiendanube: con stock 0 se elige 0 o sin límite
+Rama: `feat/tiendanube-publicar` · Commits: `66589a8`. Sin publicar.
+Hecho: al crear o actualizar en Tiendanube un producto con stock 0 en Odell, la confirmación pide elegir «Stock 0» o «Sin límite»; arranca en lo que ya tiene la tienda y el servidor no escribe sin elección. 948 tests de backend, 572 de frontend y builds OK; mirado en escritorio y celular con la tienda simulada.
+Decisiones: de Isaías: preguntar cada vez.
+Pendiente: probar con un producto real, también que la tienda acepte el stock vacío como «sin límite».
+
+## 2026-12-31 · Publicar, despublicar y actualizar productos en Tiendanube
+Rama: `feat/tiendanube-publicar` · Commits: `e97fefb` (servidor), `64e5707` (pantalla). Sin publicar. Cambia el esquema: columna `images` en `tiendanube_product_links`.
+Hecho: etiqueta «Tiendanube» / «Tiendanube · oculto» en tarjeta y detalle, y las tres acciones, solo admin, con confirmación y vista previa de lo que cambia (§29.6). La columna nueva recuerda qué fotos ya subió Odell, porque la tienda les cambia la URL. 945 tests de backend, 569 de frontend y builds OK; recorrido en escritorio y celular contra una tienda simulada, con la base en memoria.
+Decisiones: de Isaías: «Actualizar» manda todo el producto (nombre, descripción, fotos, precio y stock). Supuestas: descripción o fotos vacías en Odell no borran las de la tienda; «Actualizar» no toca categorías; una categoría sin vínculo no se crea.
+Pendiente: probar con un producto real (permiso de escritura del token, quitar la promoción, fotos). Sin confirmar: stock 0 en Odell deja sin venta un producto que en la tienda no tiene límite.
+
 ## 2026-12-31 · Fotos guardadas en el editor, publicado (v88)
 Rama: `feat/editor-en-producto` · Commits: `367022b`, `50ead2c`, `62e645d` · Sin cambio de esquema
 Hecho: publicado el arreglo que lee las fotos guardadas por el backend y el de la lista de adjuntos.

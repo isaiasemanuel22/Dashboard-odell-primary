@@ -40,11 +40,18 @@ import {
   wholesalePriceFromList,
 } from '../../shared/utils/wholesale-example.util';
 import { CostPendingTagComponent } from '../cost-pending-tag/cost-pending-tag.component';
+import { TiendanubeTagComponent } from '../tiendanube-tag/tiendanube-tag.component';
 
 @Component({
   selector: 'app-product-mobile-card',
   standalone: true,
-  imports: [RouterLink, CurrencyArsPipe, MediaUrlPipe, CostPendingTagComponent],
+  imports: [
+    RouterLink,
+    CurrencyArsPipe,
+    MediaUrlPipe,
+    CostPendingTagComponent,
+    TiendanubeTagComponent,
+  ],
   templateUrl: './product-mobile-card.component.html',
   styleUrl: './product-mobile-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +71,8 @@ export class ProductMobileCardComponent {
   readonly wholesaleDiscount = input<WholesaleDiscountSettings | null>(null);
   /** Sin uso en la tarjeta (muestra margen total); lo sigue pasando el listado. */
   readonly belowMargin = input<boolean | null>(null);
+  /** Visible u oculto en Tiendanube; null si no está en la tienda. */
+  readonly tiendanubePublished = input<boolean | null>(null);
 
   protected readonly detailLink = computed(() => [
     '/productos',
@@ -179,6 +188,10 @@ export class ProductMobileCardComponent {
     ];
     if (margin) parts.push(`margen total ${margin}`);
     if (product.costPending) parts.push('falta completar costo');
+    const inStore = this.tiendanubePublished();
+    if (inStore !== null) {
+      parts.push(inStore ? 'en Tiendanube' : 'oculto en Tiendanube');
+    }
     return parts.join(', ');
   });
 
