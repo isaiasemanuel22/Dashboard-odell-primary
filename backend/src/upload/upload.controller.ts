@@ -16,7 +16,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { FILE_STORAGE } from './file-storage.interface';
-import type { FileStorage } from './file-storage.interface';
+import type { FileStorage, StoredObjectInfo } from './file-storage.interface';
 import { storedObjectPath } from './stored-object-path.util';
 import { ensureUploadsDir } from './upload.paths';
 import {
@@ -30,19 +30,70 @@ import {
 const SERVED_IMAGE_TYPES = /^image\/(jpeg|png|gif|webp)$/;
 const MAX_SERVED_BYTES = 25 * 1024 * 1024;
 
+interface StoredReadRules {
+  isAllowedPath: (path: string) => boolean;
+  isAllowedType?: (contentType: string) => boolean;
+  invalid: string;
+  wrongType?: string;
+  missing: string;
+  tooBig: string;
+}
+
 @Controller('upload')
 export class UploadController {
   constructor(@Inject(FILE_STORAGE) private readonly storage: FileStorage) {}
 
   /**
    * Una imagen ya subida, para que el editor de fotos lea sus píxeles (el
-   * depósito no responde con CORS). La URL recibida nunca se pide: solo sirve
-   * para ubicar el objeto en el depósito propio.
+   * depósito no responde con CORS).
    */
   @Get('image')
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, max-age=3600')
   async readImage(@Query('url') url?: string): Promise<StreamableFile> {
+    const { data, info } = await this.readStored(url, {
+      isAllowedPath: isAllowedImageExtension,
+      isAllowedType: (type) => SERVED_IMAGE_TYPES.test(type),
+      invalid: 'No es una imagen guardada en Odell',
+      wrongType: 'El archivo no es una imagen',
+      missing: 'La imagen ya no está',
+      tooBig: 'La imagen es demasiado grande',
+    });
+    return new StreamableFile(data, {
+      type: info.contentType,
+      length: info.size,
+    });
+  }
+
+  /**
+   * Un .3mf ya guardado, para «Volver a leer». Sale siempre como descarga
+   * binaria, sin importar el tipo con el que se guardó.
+   */
+  @Get('model')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cache-Control', 'private, max-age=3600')
+  async readModel(@Query('url') url?: string): Promise<StreamableFile> {
+    const { data, info } = await this.readStored(url, {
+      isAllowedPath: (path) => /\.3mf$/i.test(path),
+      invalid: 'La URL no es de un .3mf guardado',
+      missing: 'El archivo ya no está',
+      tooBig: 'El archivo es demasiado grande',
+    });
+    return new StreamableFile(data, {
+      type: 'application/octet-stream',
+      disposition: 'attachment',
+      length: info.size,
+    });
+  }
+
+  /**
+   * Lee un objeto del depósito propio. La URL recibida nunca se pide: solo
+   * sirve para ubicar el objeto.
+   */
+  private async readStored(
+    url: string | undefined,
+    rules: StoredReadRules,
+  ): Promise<{ data: Buffer; info: StoredObjectInfo }> {
     const bucket = this.storage.getBucketName();
     if (!bucket) {
       throw new ServiceUnavailableException(
@@ -50,21 +101,18 @@ export class UploadController {
       );
     }
     const path = storedObjectPath(url, bucket);
-    if (!path || !isAllowedImageExtension(path)) {
-      throw new BadRequestException('No es una imagen guardada en Odell');
+    if (!path || !rules.isAllowedPath(path)) {
+      throw new BadRequestException(rules.invalid);
     }
     const info = await this.storage.getStoredObjectInfo(path);
-    if (!info) throw new NotFoundException('La imagen ya no está');
-    if (!SERVED_IMAGE_TYPES.test(info.contentType)) {
-      throw new BadRequestException('El archivo no es una imagen');
+    if (!info) throw new NotFoundException(rules.missing);
+    if (rules.isAllowedType && !rules.isAllowedType(info.contentType)) {
+      throw new BadRequestException(rules.wrongType);
     }
     if (!(info.size <= MAX_SERVED_BYTES)) {
-      throw new BadRequestException('La imagen es demasiado grande');
+      throw new BadRequestException(rules.tooBig);
     }
-    return new StreamableFile(await this.storage.readStoredObject(path), {
-      type: info.contentType,
-      length: info.size,
-    });
+    return { data: await this.storage.readStoredObject(path), info };
   }
 
   @Post()

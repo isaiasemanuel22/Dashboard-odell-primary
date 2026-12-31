@@ -13,7 +13,7 @@ describe('Formulario de producto: el .gcode solo se lee (§30.1)', () => {
   let form: ProductFormComponent;
   let attached: jasmine.Spy;
 
-  const read = (name: string) => {
+  const read = (name: string, alreadyStored = false) => {
     form.on3mfApplied({
       file: new File(['x'], name),
       result: { sliced: true, printHours: 1 },
@@ -21,6 +21,7 @@ describe('Formulario de producto: el .gcode solo se lee (§30.1)', () => {
       printTimeHours: 1,
       purgeGrams: null,
       colorChanges: null,
+      alreadyStored,
     } as unknown as ProductForm3mfApplyPayload);
     fixture.detectChanges();
   };
@@ -62,7 +63,7 @@ describe('Formulario de producto: el .gcode solo se lee (§30.1)', () => {
         { id: '1', name: 'viejo.gcode.3mf', url: 'u', mimeType: 'model/3mf', size: 1 },
       ],
     });
-    read('viejo.gcode.3mf');
+    read('viejo.gcode.3mf', true);
     expect(attached).not.toHaveBeenCalled();
     expect(form.footer3mfHint).toContain('queda adjunto');
   });

@@ -134,3 +134,106 @@ describe('GET /upload/image', () => {
     }
   });
 });
+
+describe('GET /upload/model', () => {
+  const data = Buffer.from('PK modelo');
+  const storage = {
+    getBucketName: jest.fn<string | null, []>(),
+    getStoredObjectInfo: jest.fn(),
+    readStoredObject: jest.fn(),
+  };
+  const controller = new UploadController(storage as never);
+  const model = url('products/attachments/pieza.gcode.3mf');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    storage.getBucketName.mockReturnValue(BUCKET);
+    storage.getStoredObjectInfo.mockResolvedValue({
+      contentType: 'model/3mf',
+      size: data.length,
+    });
+    storage.readStoredObject.mockResolvedValue(data);
+  });
+
+  it('devuelve el .3mf leído del depósito propio', async () => {
+    const file = await controller.readModel(model);
+
+    expect(storage.readStoredObject).toHaveBeenCalledWith(
+      'products/attachments/pieza.gcode.3mf',
+    );
+    expect(file.getHeaders().type).toBe('application/octet-stream');
+  });
+
+  it.each([
+    ['un .cdr', url('products/attachments/diseno.cdr')],
+    ['de otro bucket', url('products/attachments/pieza.3mf', 'ajeno')],
+  ])('rechaza una URL %s sin tocar el depósito', async (_name, value) => {
+    await expect(controller.readModel(value)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(storage.getStoredObjectInfo).not.toHaveBeenCalled();
+  });
+
+  it('404 si no existe', async () => {
+    storage.getStoredObjectInfo.mockResolvedValue(null);
+
+    await expect(controller.readModel(model)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('rechaza más de 25 MB sin descargarlo', async () => {
+    storage.getStoredObjectInfo.mockResolvedValue({
+      contentType: 'model/3mf',
+      size: 25 * 1024 * 1024 + 1,
+    });
+
+    await expect(controller.readModel(model)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(storage.readStoredObject).not.toHaveBeenCalled();
+  });
+
+  it('503 sin Storage', async () => {
+    storage.getBucketName.mockReturnValue(null);
+
+    await expect(controller.readModel(model)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('por HTTP sale como descarga binaria aunque se haya guardado como html', async () => {
+    storage.getStoredObjectInfo.mockResolvedValue({
+      contentType: 'text/html',
+      size: data.length,
+    });
+    const allow: CanActivate = { canActivate: () => true };
+    const module = await Test.createTestingModule({
+      controllers: [UploadController],
+      providers: [
+        { provide: FILE_STORAGE, useValue: storage },
+        { provide: APP_GUARD, useValue: allow },
+      ],
+    }).compile();
+    const app = module.createNestApplication<NestExpressApplication>();
+    await app.listen(0);
+    try {
+      const response = await fetch(
+        `${await app.getUrl()}/upload/model?url=${encodeURIComponent(model)}`,
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe(
+        'application/octet-stream',
+      );
+      expect(response.headers.get('content-disposition')).toBe('attachment');
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('cache-control')).toBe(
+        'private, max-age=3600',
+      );
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(data);
+    } finally {
+      await app.close();
+    }
+  });
+});

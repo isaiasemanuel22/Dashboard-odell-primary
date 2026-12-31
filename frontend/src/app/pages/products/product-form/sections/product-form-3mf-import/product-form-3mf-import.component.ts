@@ -12,7 +12,9 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../../../../environments/environment';
 import {
   ColorConfig,
   FdmFilamentLine,
@@ -49,7 +51,12 @@ export interface ProductForm3mfApplyPayload {
   printTimeHours: number | null;
   purgeGrams: number | null;
   colorChanges: number | null;
+  /** El archivo vino de «Volver a leer»: ya está guardado en el producto. */
+  alreadyStored: boolean;
 }
+
+export const REREAD_ERROR =
+  'No se pudo leer el archivo guardado. Probá de nuevo o elegilo con «Cambiar archivo».';
 
 /** Piezas creadas con «Generar todas las placas», listas para armar el combo. */
 export interface ProductForm3mfPiecesPayload {
@@ -68,6 +75,7 @@ export interface ProductForm3mfPiecesPayload {
 })
 export class ProductForm3mfImportComponent implements OnChanges {
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly http = inject(HttpClient);
   private readonly dialogs = inject(FormDialogService);
   private readonly settingsFacade = inject(SettingsFacade);
   private readonly platesService = inject(Product3mfPlatesService);
@@ -96,8 +104,6 @@ export class ProductForm3mfImportComponent implements OnChanges {
   /** Una sola línea: «Leído: …» o «Guardado: …». */
   cardSummary: string | null = null;
   fromBambu = false;
-  /** Tras CORS u otro fallo de descarga, se oculta «Volver a leer». */
-  rereadAvailable = false;
   noteKind: 'ok' | 'warn' | null = null;
   noteText = '';
   reading = false;
@@ -110,6 +116,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
   progressText = '';
 
   private currentFile: File | null = null;
+  private currentStored = false;
   private seededFromAttachment = false;
   private sessionRead = false;
 
@@ -128,13 +135,9 @@ export class ProductForm3mfImportComponent implements OnChanges {
     return !!this.fileName;
   }
 
-  /** Solo con adjunto persistido y si la descarga CORS sigue disponible. */
+  /** Solo con un adjunto ya guardado y antes de leer otro archivo. */
   get showRereadButton(): boolean {
-    return (
-      this.rereadAvailable &&
-      !!this.existingAttachment?.url &&
-      !this.sessionRead
-    );
+    return !!this.existingAttachment?.url && !this.sessionRead;
   }
 
   onBrowse(): void {
@@ -172,36 +175,39 @@ export class ProductForm3mfImportComponent implements OnChanges {
     this.onBrowse();
   }
 
+  /** Baja por nuestra API el .3mf guardado (el depósito no responde con CORS). */
   async onReread(): Promise<void> {
     const attachment = this.existingAttachment;
-    if (!attachment?.url || !this.rereadAvailable) return;
+    if (!attachment?.url || this.reading) return;
 
     this.reading = true;
     this.error = '';
     this.cdr.markForCheck();
 
+    let file: File;
     try {
-      const res = await fetch(attachment.url, { mode: 'cors' });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const blob = await res.blob();
-      const file = new File([blob], attachment.name || 'modelo.3mf', {
-        type: blob.type || 'model/3mf',
+      const blob = await firstValueFrom(
+        this.http.get(`${environment.apiUrl}/upload/model`, {
+          params: new HttpParams().set('url', attachment.url),
+          responseType: 'blob',
+        }),
+      );
+      file = new File([blob], attachment.name || 'modelo.3mf', {
+        type: 'model/3mf',
       });
-      this.reading = false;
-      await this.handleFile(file);
     } catch {
-      this.rereadAvailable = false;
+      this.error = REREAD_ERROR;
+      return;
+    } finally {
       this.reading = false;
       this.cdr.markForCheck();
     }
+    await this.handleFile(file, true);
   }
 
   private syncExistingAttachmentCard(): void {
     const attachment = this.existingAttachment;
     if (!attachment) {
-      this.rereadAvailable = false;
       if (this.seededFromAttachment && !this.sessionRead) {
         this.fileName = null;
         this.cardSummary = null;
@@ -221,13 +227,15 @@ export class ProductForm3mfImportComponent implements OnChanges {
         this.savedColorCount,
       );
       this.seededFromAttachment = true;
-      this.rereadAvailable = true;
     }
 
     this.cdr.markForCheck();
   }
 
-  private async handleFile(file: File): Promise<void> {
+  private async handleFile(
+    file: File,
+    alreadyStored = false,
+  ): Promise<void> {
     if (!/\.3mf$/i.test(file.name)) {
       this.error = BAMBU_3MF_READ_ERROR;
       this.cdr.markForCheck();
@@ -259,6 +267,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
       const plates = await parseBambu3mfPlatesFile(file);
       this.sessionRead = true;
       this.currentFile = file;
+      this.currentStored = alreadyStored;
       this.fileName = file.name;
       this.fromBambu = plates.slicer === 'bambu';
 
@@ -465,6 +474,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
       printTimeHours: result.printHours,
       purgeGrams: normalizePurgeGrams(result.purgeGrams),
       colorChanges: result.colorChanges,
+      alreadyStored: this.currentStored,
     });
   }
 

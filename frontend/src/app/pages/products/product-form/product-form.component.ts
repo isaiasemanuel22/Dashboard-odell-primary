@@ -128,6 +128,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   };
   /** .3mf leído en esta sesión (aún no necesariamente persistido). */
   private session3mfFile: File | null = null;
+  private session3mfStored = false;
   /** Último .3mf ya agregado a adjuntos (elegir otra placa del mismo archivo no lo duplica). */
   private attached3mfFile: File | null = null;
   private applying3mf = false;
@@ -735,9 +736,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
     const notStored =
       !!read &&
       isGcodeFileName(read.name) &&
-      !attachments.some(
-        (item) => item.name === read.name && item.size === read.size,
-      );
+      !(this.session3mfStored && this.existing3mfAttachment);
     if (notStored) return GCODE_READ_ONLY_HINT;
     const attached =
       !!read || attachments.some((item) => /\.3mf$/i.test(item.name || ''));
@@ -775,9 +774,11 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       purge: payload.purgeGrams != null && payload.purgeGrams > 0,
     };
     this.session3mfFile = payload.file;
+    this.session3mfStored = payload.alreadyStored;
     this.applying3mf = false;
 
     if (
+      !payload.alreadyStored &&
       !isGcodeFileName(payload.file.name) &&
       this.attached3mfFile !== payload.file
     ) {
