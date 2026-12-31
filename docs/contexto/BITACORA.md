@@ -14,12 +14,25 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2026-12-31 · Reemplazar y quitar el .3mf de un producto (sin publicar)
+Rama: `feat/editor-en-producto` · Commits: `0017025`, `f721c1f` · Sin cambio de esquema
+Hecho: «Cambiar archivo» reemplaza el .3mf de la tarjeta (antes lo sumaba y quedaban los dos); si la subida falla queda el viejo. La tarjeta tiene «Quitar» y muestra lo que de verdad está adjunto. La papelera anda durante una subida, y quitar un archivo cuenta como cambio sin guardar (antes se perdía al salir y el viejo «volvía»). «Guardar cambios» espera la subida en curso. Los errores del servidor al subir fotos o archivos ahora se ven: llegaban en una lista y la app fallaba callada.
+Decisiones: pedido de Isaías. Supuesto: un .gcode elegido en la tarjeta no reemplaza al .3mf guardado (§30.2).
+Probado: 734 tests de frontend, 980 de backend y builds. En la app local con datos de ejemplo y subida simulada: reemplazar, borrar otro viejo durante la subida, guardar, quitar y aviso al salir, también a 375 px. El mensaje de error corregido, solo con test.
+Pendiente: publicar y probar con el depósito real. En pedidos y presupuestos, guardar mientras sube un adjunto todavía lo deja afuera.
+
 ## 2026-12-31 · «Volver a leer» un .3mf guardado (sin publicar)
 Rama: `feat/editor-en-producto` · Commits: `39da927` · Sin cambio de esquema
 Hecho: el .3mf guardado se lee por el backend (`GET /api/upload/model`, con sesión, solo .3mf del depósito propio). Si falla, avisa y el botón sigue (antes desaparecía sin decir nada). Releer ya no vuelve a adjuntar el mismo archivo, tampoco al elegir placa.
 Decisiones: de Isaías, corregirlo.
 Probado: 940 tests de backend, 688 de frontend y builds, corridos por el agente; lectura de dos .3mf reales del depósito (1 KB y 23 MB), solo lectura. El botón no se probó en la app.
 Pendiente: publicar y probar el botón en producción.
+
+## 2026-12-31 · Productos con purga de más, corregidos en producción
+Rama: `feat/gcode-otras-marcas` · Solo datos, sin código
+Hecho: desde el formulario, purga en 0 y precio calculado en 4 productos (precio anterior → nuevo): prod-89 Pesebre multicolor $ 126.717 → $ 54.005; prod-63 Pino caramelera $ 21.309 (era precio fijo) → $ 11.398; prod-91 Lavero Panderia Avalos $ 1.224 → $ 891; prod-87 Llavero patita $ 1.126 → $ 1.011. Releídos en el listado.
+Decisiones: de Isaías, corregir costo y precio de los 4. Sin tocar: prod-19 (1,5 g) y prod-21 (0,7 g), que pueden tener la purga cargada a mano.
+Pendiente: las líneas a medida cargadas con un .3mf multicolor de Bambu entre el 2026-12-27 y el 2026-12-31 tienen la purga mezclada en los gramos y no se pueden detectar.
 
 ## 2026-12-31 · Purga de Bambu corregida y lector .gcode publicado (v90)
 Rama: `feat/gcode-otras-marcas` → main · Commits: `7e4f0bf`, `7b0f720` · Heroku v90, solo frontend, sin cambio de esquema

@@ -21,13 +21,14 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2026-12-31: publicado en la v90 `feat/gcode-otras-marcas` (solo frontend): lee el `.gcode` suelto de Snapmaker, Creality y otras, y la purga de Bambu ya no se suma dos veces (§30.3). Falta: un `.gcode` real de Creality, mirarlo en producción con sesión y revisar los productos multicolor ya cargados, que tienen la purga estimada guardada.
+- 2026-12-31: publicado en la v90 `feat/gcode-otras-marcas` (solo frontend): lee el `.gcode` suelto de Snapmaker, Creality y otras, y la purga de Bambu ya no se suma dos veces (§30.3). Falta: un `.gcode` real de Creality y cargar un archivo en producción con sesión. Los 4 productos con purga de más se corrigieron el 2026-12-31.
 - 2026-12-31: publicado en la v89 `feat/tiendanube-publicar` (con cambio de esquema, ya aplicado: columna `images` en `tiendanube_product_links`): etiqueta y botones
   Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada en la tienda real el 2026-12-31 con un producto de prueba (391336417, oculto): falta que Isaías lo borre en Tiendanube.
   En producción se miró con sesión la etiqueta (33 productos) y la vista previa, sin escribir. A la base local de la PC Windows le falta la tabla `photo_backgrounds` (`npm run db:push`).
 - 2026-12-31: publicado en la v87 `feat/editor-en-producto` (con cambio de esquema, ya aplicado): crear/editar producto en pantalla propia con el editor de fotos adentro, galería compartida de fondos y herramientas nuevas (§32); el `.gcode` se lee y no se guarda, se aceptan Corel y resina (§30.2). Probado en producción con un producto de prueba, ya borrado.
 - 2026-12-31: publicado en la v88 (misma rama, sin cambio de esquema): el editor abre fotos ya guardadas y fondos propios, leídos por el backend. Probado en producción con sesión. Falta el celular real.
 - 2026-12-31: corregido y **sin publicar** en la misma rama (`39da927`, sin cambio de esquema): «Volver a leer» un .3mf guardado en un producto (misma falla de CORS) y ya no lo adjunta dos veces. Espera el OK de Isaías; después, probar el botón en producción.
+- 2026-12-31: **sin publicar** en la misma rama (`0017025`, `f721c1f`, sin cambio de esquema): «Cambiar archivo» reemplaza el .3mf, «Quitar» en la tarjeta, papelera durante una subida y errores de subida visibles. Va junto con «Volver a leer».
 - 2026-12-29: publicado en la v83 `feat/margen-en-desglose` (solo frontend): sale «Total del desglose»; cada barra muestra «Costo» y «Con margen».
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
@@ -119,6 +120,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `GEMINI_API_KEY`): la carga Isaías; sin eso no se generan imágenes.
 
 ## Por definir (preguntar a Isaías antes de tocar)
+- Al quitar o reemplazar un archivo o foto y guardar el producto, ¿se borra también del depósito si nada más lo usa? Hoy queda guardado; solo se borra al eliminar el producto (§2.4).
 - Si cambia el talle de una línea con unidades ya hechas, ¿pasan a stock terminado y se produce el nuevo? Hoy las hechas cuentan para el talle nuevo (§31).
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.
