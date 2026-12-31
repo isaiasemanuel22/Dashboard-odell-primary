@@ -97,6 +97,12 @@ Confirmado por Isaías el 2026-12-29:
 - Primero se confirma que el producto quedó eliminado. Ante cualquier duda, el
   archivo se conserva.
 
+Confirmado por Isaías el 2026-12-31:
+
+- Al guardar un producto, las fotos y archivos que se quitaron o reemplazaron se
+  borran también, con la misma condición: solo si nada más los usa. Hasta que no
+  se guarda, no se borra nada.
+
 
 ---
 

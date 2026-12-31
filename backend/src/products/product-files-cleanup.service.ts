@@ -11,9 +11,18 @@ import { FILE_STORAGE } from '../upload/file-storage.interface';
 import type { FileStorage } from '../upload/file-storage.interface';
 import { storedObjectPath } from '../upload/stored-object-path.util';
 
+/** Las fotos y adjuntos de un producto. */
+export function productFileUrls(product: Product): string[] {
+  return [
+    ...(product.images ?? []),
+    ...(product.attachments ?? []).map((attachment) => attachment.url),
+  ];
+}
+
 /**
- * Borra de Storage los archivos de un producto o un fondo eliminado que nada más
- * use. Ante cualquier duda no borra: un archivo huérfano no rompe nada.
+ * Borra de Storage los archivos que nada más use: los de un producto o un fondo
+ * eliminado, y los que se quitaron o reemplazaron al guardar un producto (§2.4).
+ * Ante cualquier duda no borra: un archivo huérfano no rompe nada.
  */
 @Injectable()
 export class ProductFilesCleanupService {
@@ -28,15 +37,14 @@ export class ProductFilesCleanupService {
 
   /** Corre en segundo plano y nunca lanza. */
   schedule(removed: Product): void {
-    const urls = [
-      ...(removed.images ?? []),
-      ...(removed.attachments ?? []).map((attachment) => attachment.url),
-    ];
-    this.scheduleUrls(removed.id, urls, ['products', 'tiendanubeLinks']);
+    this.scheduleUrls(removed.id, productFileUrls(removed), [
+      'products',
+      'tiendanubeLinks',
+    ]);
   }
 
   /**
-   * Borra los archivos de algo ya quitado de `collections`, si nada más los usa.
+   * Borra archivos ya quitados en `collections`, si nada más los usa.
    * Corre en segundo plano y nunca lanza.
    */
   scheduleUrls(
@@ -62,7 +70,7 @@ export class ProductFilesCleanupService {
     const saved = await this.persistence.persistAndConfirm(collections);
     if (!saved) {
       this.logger.warn(
-        `No se borran los archivos de ${id}: la eliminación no quedó guardada`,
+        `No se borran los archivos de ${id}: el cambio no quedó guardado`,
       );
       return;
     }

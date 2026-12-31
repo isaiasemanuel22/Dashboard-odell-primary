@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { OrderStatus } from '../common/enums';
+import { OrderStatus, ProductType } from '../common/enums';
 import { Product } from '../common/interfaces';
 import { ProductRepository } from '../store/repositories/product.repository';
 import { StoreService } from '../store/store.service';
@@ -250,5 +250,158 @@ describe('Borrado de archivos al eliminar un producto', () => {
     await flush();
 
     expect(storage.deleteStoredObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('Borrado de archivos al guardar un producto (§2.4)', () => {
+  const STL = 'products/attachments/3-pieza.stl';
+  const PHOTO_2 = 'products/4-otra.jpg';
+  const MODEL_2 = 'products/attachments/5-nueva.3mf';
+  const att = (id: string, path: string) => ({
+    id,
+    name: id,
+    url: urlOf(path),
+    mimeType: 'model/3mf',
+    size: 1,
+  });
+  let store: StoreService;
+  let service: ProductsService;
+  let deleteStoredObject: jest.Mock;
+  let persistAndConfirm: jest.Mock;
+  let config: { isProduction: boolean };
+
+  beforeEach(() => {
+    store = new StoreService();
+    store.generalSettings = { colors: [] } as never;
+    store.categories = [
+      { id: 'cat-1', name: 'Cat', productTypes: [ProductType.FDM] } as never,
+    ];
+    store.products = [
+      product({
+        type: ProductType.FDM,
+        price: 1000,
+        cost: 500,
+        size: '10 cm',
+        categoryIds: ['cat-1'],
+        images: [urlOf(PHOTO), urlOf(PHOTO_2)],
+        attachments: [att('a.3mf', MODEL), att('b.stl', STL)],
+      }),
+    ];
+    deleteStoredObject = jest.fn().mockResolvedValue(undefined);
+    persistAndConfirm = jest.fn().mockResolvedValue(true);
+    config = { isProduction: true };
+    const cleanup = new ProductFilesCleanupService(
+      store,
+      {
+        persistAndConfirm,
+        isCollectionAvailable: () => true,
+        getStatus: () => ({ dbEnabled: true }),
+      } as never,
+      config as never,
+      { getBucketName: () => BUCKET, deleteStoredObject } as never,
+    );
+    service = new ProductsService(
+      store,
+      new ProductRepository(store),
+      {
+        resolvePricing: () => ({ price: 1000, cost: 500, profit: 500 }),
+        toPricingInput: (input: unknown) => input,
+        productToPricingInput: () => ({}),
+      } as never,
+      { syncAfterProductSave: jest.fn() } as never,
+      { recordChange: jest.fn() } as never,
+      { getMarginForProductType: () => 40 } as never,
+      cleanup,
+    );
+  });
+
+  const deletedPaths = () =>
+    deleteStoredObject.mock.calls.map(([path]) => path as string);
+
+  it('borra solo la foto y el adjunto quitados, después de confirmar', async () => {
+    service.update('prod-1', {
+      images: [urlOf(PHOTO)],
+      attachments: [att('a.3mf', MODEL)],
+    });
+    await flush();
+
+    expect(deletedPaths()).toEqual([PHOTO_2, STL]);
+    expect(persistAndConfirm).toHaveBeenCalledWith(['products']);
+    expect(persistAndConfirm.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteStoredObject.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('borra el archivo reemplazado', async () => {
+    service.update('prod-1', {
+      attachments: [att('c.3mf', MODEL_2), att('b.stl', STL)],
+    });
+    await flush();
+
+    expect(deletedPaths()).toEqual([MODEL]);
+  });
+
+  it('editar otro campo no borra ni confirma nada', async () => {
+    service.update('prod-1', { description: 'otra' });
+    await flush();
+
+    expect(persistAndConfirm).not.toHaveBeenCalled();
+    expect(deleteStoredObject).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'otro producto',
+      () => store.products.push(product({ id: 'prod-2', images: [] })),
+    ],
+    [
+      'un pedido',
+      () => {
+        store.orders = [
+          { items: [], attachments: [{ url: urlOf(MODEL) }] } as never,
+        ];
+      },
+    ],
+  ])('no borra lo que usa %s', async (_label, use) => {
+    use();
+
+    service.update('prod-1', { attachments: [att('b.stl', STL)] });
+    await flush();
+
+    expect(deletedPaths()).toEqual([]);
+  });
+
+  it('no borra si el guardado no se confirma', async () => {
+    persistAndConfirm.mockResolvedValue(false);
+
+    service.update('prod-1', { attachments: [] });
+    await flush();
+
+    expect(deleteStoredObject).not.toHaveBeenCalled();
+  });
+
+  it('no borra fuera de producción', async () => {
+    config.isProduction = false;
+
+    service.update('prod-1', { attachments: [] });
+    await flush();
+
+    expect(deleteStoredObject).not.toHaveBeenCalled();
+  });
+
+  it('no borra lo que vuelve al producto antes de la limpieza', async () => {
+    let confirm: (saved: boolean) => void = () => {};
+    persistAndConfirm.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => (confirm = resolve)),
+    );
+
+    service.update('prod-1', { attachments: [att('b.stl', STL)] });
+    service.update('prod-1', {
+      attachments: [att('a.3mf', MODEL), att('b.stl', STL)],
+    });
+    confirm(true);
+    await flush();
+
+    expect(deleteStoredObject).not.toHaveBeenCalled();
   });
 });

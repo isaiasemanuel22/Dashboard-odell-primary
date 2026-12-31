@@ -28,7 +28,10 @@ import {
 } from '../common/interfaces';
 import { withCostPending } from './cost-pending.util';
 import { ProductPricingService } from './product-pricing.service';
-import { ProductFilesCleanupService } from './product-files-cleanup.service';
+import {
+  ProductFilesCleanupService,
+  productFileUrls,
+} from './product-files-cleanup.service';
 import {
   normalizeProductDiscount,
   productSalePrice,
@@ -491,6 +494,8 @@ export class ProductsService {
 
   update(id: string, data: UpdateProductDto): Product {
     const existing = this.findOne(id);
+    // Antes de guardar: lo que deje de estar se borra del depósito (§2.4).
+    const previousFiles = productFileUrls(existing);
     // El aviso de cambio de precio en pedidos usa el precio de venta (con descuento).
     const previousPrice = productSalePrice(existing);
     const mergedType = data.type ?? existing.type;
@@ -861,6 +866,11 @@ export class ProductsService {
     linkProductBrands(this.store, saved);
     this.products.save(saved);
     this.pricingSync.syncAfterProductSave(id, previousPrice);
+    const keptFiles = new Set(productFileUrls(saved));
+    const droppedFiles = previousFiles.filter((url) => !keptFiles.has(url));
+    if (droppedFiles.length) {
+      this.filesCleanup.scheduleUrls(id, droppedFiles, ['products']);
+    }
     return this.findOne(id);
   }
 
