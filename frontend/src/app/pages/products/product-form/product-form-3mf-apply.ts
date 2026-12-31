@@ -26,6 +26,20 @@ export interface Apply3mfToProductFormInput {
 }
 
 /**
+ * Un archivo sin gramos (sin laminar) no pisa los que ya están cargados: se
+ * conservan filamentos, purga y cambios de color.
+ */
+export function keepsLoadedGrams(
+  fileLines: FdmFilamentLine[],
+  loadedLines: FdmFilamentLine[],
+): boolean {
+  return (
+    totalFdmFilamentGrams(fileLines) <= 0 &&
+    totalFdmFilamentGrams(loadedLines) > 0
+  );
+}
+
+/**
  * Escribe el resultado del parser .3mf en el mismo FormGroup que edita el
  * usuario (única fuente de verdad para pricing y controles de producción).
  */
@@ -33,6 +47,12 @@ export function apply3mfResultToProductForm(
   form: ProductFormGroup,
   input: Apply3mfToProductFormInput,
 ): void {
+  if (keepsLoadedGrams(input.filaments, form.controls.filamentLines.value)) {
+    if (input.printTimeHours != null) {
+      form.patchValue({ printTimeHours: Number(input.printTimeHours) || 0 });
+    }
+    return;
+  }
   const filaments = input.filaments.length
     ? input.filaments
     : form.controls.filamentLines.value;

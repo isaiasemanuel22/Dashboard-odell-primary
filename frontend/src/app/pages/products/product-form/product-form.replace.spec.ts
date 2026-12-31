@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { strToU8, zipSync } from 'fflate';
 import { of } from 'rxjs';
 import {
+  FilamentType,
   Product,
   ProductAttachment,
   ProductType,
@@ -14,7 +15,10 @@ import {
 import { FormDialogService } from '../../../modals/form-dialog.service';
 import { storeProviders } from '../../../store';
 import { ProductFormComponent } from './product-form.component';
-import { ProductForm3mfImportComponent } from './sections/product-form-3mf-import/product-form-3mf-import.component';
+import {
+  KEPT_DATA_NOTICE,
+  ProductForm3mfImportComponent,
+} from './sections/product-form-3mf-import/product-form-3mf-import.component';
 
 const stored = (name: string): ProductAttachment => ({
   id: name,
@@ -34,6 +38,20 @@ function model(name: string, plates = 1): File {
   ).join('');
   const zip = zipSync({
     'Metadata/slice_info.config': strToU8(`<config>${xml}</config>`),
+  });
+  return new File([zip.slice().buffer as ArrayBuffer], name);
+}
+
+/** Un .3mf sin laminar: solo los colores del proyecto. */
+function unsliced(name: string): File {
+  const zip = zipSync({
+    'Metadata/project_settings.config': strToU8(
+      JSON.stringify({
+        filament_type: ['PLA'],
+        filament_colour: ['#111111'],
+      }),
+    ),
+    'Metadata/model_settings.config': strToU8('<config/>'),
   });
   return new File([zip.slice().buffer as ArrayBuffer], name);
 }
@@ -198,11 +216,89 @@ describe('Formulario de producto: reemplazar y quitar el .3mf', () => {
     importer().onFileInput({
       target: { files: [model('nuevo.3mf')] },
     } as unknown as Event);
+    for (let i = 0; i < 100 && !confirm.calls.count(); i++) await tick();
     await settle();
 
+    expect(confirm).toHaveBeenCalledTimes(1);
     expect(uploads.length).toBe(0);
     expect(names()).toEqual(['viejo.3mf']);
     expect(card()).toContain('viejo.3mf');
+  });
+
+  const loadData = () => {
+    const controls = form.facade.form.controls;
+    form.facade.form.patchValue({
+      filamentLines: [
+        {
+          id: 'l1',
+          filamentType: FilamentType.PLA,
+          grams: 30,
+          colorId: 'c-black',
+        },
+      ],
+      grams: 30,
+      printTimeHours: 2,
+      purgeGrams: 4,
+    });
+    fixture.detectChanges();
+    return () => [
+      controls.grams.value,
+      controls.printTimeHours.value,
+      controls.purgeGrams.value,
+    ];
+  };
+
+  it('sin laminar: no pregunta, conserva los datos, lo avisa y lo sube', async () => {
+    setup(['viejo.3mf']);
+    const data = loadData();
+
+    await choose(unsliced('crudo.3mf'));
+    uploads[0].done();
+    await settle();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(data()).toEqual([30, 2, 4]);
+    expect(card()).toContain(KEPT_DATA_NOTICE);
+    expect(card()).toContain('seguís con');
+    expect(names()).toEqual(['crudo.3mf']);
+    expect(importer().reading).toBeFalse();
+  });
+
+  it('sin laminar en un producto vacío carga los colores', async () => {
+    setup([]);
+    await choose(unsliced('crudo.3mf'));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(form.facade.form.controls.filamentLines.value.length).toBe(1);
+    expect(card()).not.toContain(KEPT_DATA_NOTICE);
+  });
+
+  it('laminado con datos cargados pregunta y reemplaza', async () => {
+    setup(['viejo.3mf']);
+    const data = loadData();
+
+    await choose(model('nuevo.3mf'));
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(data().slice(0, 2)).toEqual([10, 1]);
+  });
+
+  it('varias placas laminadas: pregunta una vez y cancelar no muestra placas', async () => {
+    setup(['viejo.3mf']);
+    const data = loadData();
+    confirm.and.returnValue(of(false));
+
+    importer().onFileInput({
+      target: { files: [model('nuevo.3mf', 2)] },
+    } as unknown as Event);
+    for (let i = 0; i < 100 && !confirm.calls.count(); i++) await tick();
+    await settle();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(importer().platesResult).toBeNull();
+    expect(importer().reading).toBeFalse();
+    expect(uploads.length).toBe(0);
+    expect(data()).toEqual([30, 2, 4]);
   });
 
   it('A, B y después C: queda solo C, también si B seguía subiendo', async () => {

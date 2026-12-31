@@ -9,7 +9,7 @@ import { provideRouter } from '@angular/router';
 import { strToU8, zipSync } from 'fflate';
 import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { ProductType } from '../../../core/models';
+import { FilamentType, ProductType } from '../../../core/models';
 import { FormDialogService } from '../../../modals/form-dialog.service';
 import { storeProviders } from '../../../store';
 import { ProductFormComponent } from './product-form.component';
@@ -120,6 +120,38 @@ describe('Formulario de producto: «Volver a leer» un .3mf guardado', () => {
     expect(applied).toHaveBeenCalledOnceWith(
       jasmine.objectContaining({ alreadyStored: true }),
     );
+    expect(attached).not.toHaveBeenCalled();
+  });
+
+  it('releer uno sin laminar conserva gramos, horas y purga, sin preguntar', async () => {
+    const controls = form.facade.form.controls;
+    form.facade.form.patchValue({
+      filamentLines: [
+        { id: 'l1', filamentType: FilamentType.PLA, grams: 30, colorId: 'c' },
+      ],
+      grams: 30,
+      printTimeHours: 2,
+      purgeGrams: 4,
+    });
+    fixture.detectChanges();
+    const done = importer.onReread();
+    request().flush(
+      new Blob([
+        zipSync({
+          'Metadata/project_settings.config': strToU8(
+            JSON.stringify({ filament_colour: ['#111111'] }),
+          ),
+          'Metadata/model_settings.config': strToU8('<config/>'),
+        }).slice().buffer as ArrayBuffer,
+      ]),
+    );
+    await done;
+    fixture.detectChanges();
+
+    expect(TestBed.inject(FormDialogService).openConfirm).not.toHaveBeenCalled();
+    expect(controls.grams.value).toBe(30);
+    expect(controls.printTimeHours.value).toBe(2);
+    expect(controls.purgeGrams.value).toBe(4);
     expect(attached).not.toHaveBeenCalled();
   });
 

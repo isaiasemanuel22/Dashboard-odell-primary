@@ -42,6 +42,40 @@ describe('apply3mfResultToProductForm', () => {
     expect(form.controls.filamentType.value).toBe(FilamentType.PLA);
   });
 
+  it('un archivo sin gramos no pisa lo cargado; sin nada cargado, sí', () => {
+    const form = stateManager.buildFormGroup(stateManager.createInitialState());
+    const line = (grams: number, colorId: string) => ({
+      id: createFdmFilamentLineId(),
+      filamentType: FilamentType.PLA,
+      grams,
+      colorId,
+      source: '3mf' as const,
+    });
+    const unsliced = {
+      filaments: [line(0, 'c-red')],
+      printTimeHours: null,
+      purgeGrams: null,
+      colorChanges: null,
+    };
+
+    apply3mfResultToProductForm(form, unsliced);
+    expect(form.controls.filamentLines.value[0]?.colorId).toBe('c-red');
+
+    apply3mfResultToProductForm(form, {
+      filaments: [line(30, 'c-black')],
+      printTimeHours: 2,
+      purgeGrams: 4,
+      colorChanges: 3,
+    });
+    apply3mfResultToProductForm(form, unsliced);
+
+    expect(form.controls.filamentLines.value[0]?.colorId).toBe('c-black');
+    expect(form.controls.grams.value).toBe(30);
+    expect(form.controls.printTimeHours.value).toBe(2);
+    expect(form.controls.purgeGrams.value).toBe(4);
+    expect(form.controls.colorChanges.value).toBe(3);
+  });
+
   it('respeta ediciones posteriores del usuario sobre el mismo form', () => {
     const form = stateManager.buildFormGroup(stateManager.createInitialState());
 

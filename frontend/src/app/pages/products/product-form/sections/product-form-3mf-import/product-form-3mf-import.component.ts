@@ -26,6 +26,7 @@ import { SettingsFacade } from '../../../../../store/settings/settings.facade';
 import {
   hasValidFdmFilamentInput,
   normalizePurgeGrams,
+  totalFdmFilamentGrams,
 } from '../../../../../shared/utils/fdm.helpers';
 import {
   BAMBU_3MF_READ_ERROR,
@@ -36,7 +37,10 @@ import {
 } from '../../../../../shared/utils/bambu-3mf.parser';
 import { parsePrintFile } from '../../../../../shared/utils/print-file.parser';
 import { extractApiErrorMessage } from '../../../../../shared/utils/api-error';
-import { bambuFilamentsToFdmLines } from '../../product-form-3mf-apply';
+import {
+  bambuFilamentsToFdmLines,
+  keepsLoadedGrams,
+} from '../../product-form-3mf-apply';
 import {
   Plate3mfGenerateResult,
   Product3mfPlatesService,
@@ -54,6 +58,9 @@ export interface ProductForm3mfApplyPayload {
   /** El archivo vino de «Volver a leer»: ya está guardado en el producto. */
   alreadyStored: boolean;
 }
+
+export const KEPT_DATA_NOTICE =
+  'El archivo no está laminado: dejamos los gramos y las horas que ya tenías.';
 
 export const REREAD_ERROR =
   'No se pudo leer el archivo guardado. Probá de nuevo o elegilo con «Cambiar archivo».';
@@ -270,11 +277,29 @@ export class ProductForm3mfImportComponent implements OnChanges {
       return;
     }
 
-    const needsConfirm =
+    this.reading = true;
+    this.error = '';
+    this.cdr.markForCheck();
+
+    let plates: Bambu3mfPlatesResult;
+    try {
+      plates = await parsePrintFile(file);
+    } catch (err: unknown) {
+      this.showReadError(err);
+      return;
+    } finally {
+      this.reading = false;
+      this.cdr.markForCheck();
+    }
+
+    // Solo se pregunta si el archivo trae algo que pueda pisar lo cargado.
+    const bringsData = plates.plates.some(
+      (p) => (p.totalGrams ?? 0) > 0 || (p.printHours ?? 0) > 0,
+    );
+    const hasData =
       hasValidFdmFilamentInput(this.existingFilaments) ||
       Number(this.existingPrintHours) > 0;
-
-    if (needsConfirm) {
+    if (bringsData && hasData) {
       const ok = await firstValueFrom(
         this.dialogs.openConfirm({
           title: 'Reemplazar datos de impresión',
@@ -287,12 +312,7 @@ export class ProductForm3mfImportComponent implements OnChanges {
       if (!ok) return;
     }
 
-    this.reading = true;
-    this.error = '';
-    this.cdr.markForCheck();
-
     try {
-      const plates = await parsePrintFile(file);
       this.sessionRead = true;
       this.currentFile = file;
       this.currentStored = alreadyStored;
@@ -313,24 +333,27 @@ export class ProductForm3mfImportComponent implements OnChanges {
         this.applyPlate(file, plates, plates.plates[0]!);
       }
     } catch (err: unknown) {
-      this.fileName = this.existingAttachment?.name ?? null;
-      this.cardSummary = null;
-      this.fromBambu = false;
-      this.sessionRead = false;
-      this.platesResult = null;
-      this.selectedPlate = null;
-      this.currentFile = null;
-      this.noteKind = null;
-      this.noteText = '';
-      this.error =
-        err instanceof Error && err.message
-          ? err.message
-          : BAMBU_3MF_READ_ERROR;
-      this.syncExistingAttachmentCard();
+      this.showReadError(err);
     } finally {
-      this.reading = false;
       this.cdr.markForCheck();
     }
+  }
+
+  private showReadError(err: unknown): void {
+    this.fileName = this.existingAttachment?.name ?? null;
+    this.cardSummary = null;
+    this.fromBambu = false;
+    this.sessionRead = false;
+    this.platesResult = null;
+    this.selectedPlate = null;
+    this.currentFile = null;
+    this.noteKind = null;
+    this.noteText = '';
+    this.error =
+      err instanceof Error && err.message
+        ? err.message
+        : BAMBU_3MF_READ_ERROR;
+    this.syncExistingAttachmentCard();
   }
 
   /** Elegir una placa de la lista: se aplica al producto como un import común. */
@@ -483,8 +506,13 @@ export class ProductForm3mfImportComponent implements OnChanges {
       this.settingsFacade.peekGeneralSettings()?.colors ?? [];
     const filaments = bambuFilamentsToFdmLines(result.filaments, catalog);
 
-    this.cardSummary = this.buildSummary(result);
-    if (result.warnings.length) {
+    const kept =
+      !result.sliced && keepsLoadedGrams(filaments, this.existingFilaments);
+    this.cardSummary = kept ? this.buildKeptSummary() : this.buildSummary(result);
+    if (kept) {
+      this.noteKind = 'warn';
+      this.noteText = KEPT_DATA_NOTICE;
+    } else if (result.warnings.length) {
       this.noteKind = 'warn';
       this.noteText = result.warnings.join(' ');
     } else if (result.sliced) {
@@ -507,6 +535,19 @@ export class ProductForm3mfImportComponent implements OnChanges {
       colorChanges: result.colorChanges,
       alreadyStored: this.currentStored,
     });
+  }
+
+  /** Sin laminar: la tarjeta muestra lo que sigue cargado. */
+  private buildKeptSummary(): string {
+    const colors = this.existingFilaments.filter(
+      (row) => (Number(row.grams) || 0) > 0,
+    ).length;
+    const loaded = buildSavedSummary(
+      this.existingPrintHours,
+      totalFdmFilamentGrams(this.existingFilaments),
+      colors,
+    );
+    return `Sin laminar · seguís con ${loaded?.replace('Guardado: ', '')}`;
   }
 
   private buildSummary(result: Bambu3mfParseResult): string {

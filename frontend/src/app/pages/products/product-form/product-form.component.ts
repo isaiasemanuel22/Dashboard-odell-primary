@@ -63,6 +63,7 @@ import {
 } from './sections/product-form-3mf-import/product-form-3mf-import.component';
 import {
   apply3mfResultToProductForm,
+  keepsLoadedGrams,
   buildComboPresetFromPieces,
 } from './product-form-3mf-apply';
 import {
@@ -850,6 +851,10 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
 
   on3mfApplied(payload: ProductForm3mfApplyPayload): void {
     this.applying3mf = true;
+    const kept = keepsLoadedGrams(
+      payload.filaments,
+      this.facade.form.controls.filamentLines.value,
+    );
     apply3mfResultToProductForm(this.facade.form, {
       filaments: payload.filaments,
       printTimeHours: payload.printTimeHours,
@@ -857,11 +862,17 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       colorChanges: payload.colorChanges,
     });
 
-    this.sourcedFrom3mf = {
-      filaments: payload.result.sliced,
-      printHours: payload.result.printHours != null,
-      purge: payload.purgeGrams != null && payload.purgeGrams > 0,
-    };
+    const hasHours = payload.result.printHours != null;
+    this.sourcedFrom3mf = kept
+      ? {
+          ...this.sourcedFrom3mf,
+          printHours: hasHours || this.sourcedFrom3mf.printHours,
+        }
+      : {
+          filaments: payload.result.sliced,
+          printHours: hasHours,
+          purge: payload.purgeGrams != null && payload.purgeGrams > 0,
+        };
     this.session3mfFile = payload.file;
     this.session3mfStored = payload.alreadyStored;
     this.applying3mf = false;
