@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v96: insumo para todos los talles o solo uno
+Rama: `feat/insumo-todos-los-talles` → `main` en `3cbcebd` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku, unida a las fotos en grande que otra sesión publicó justo antes.
+Probado: con todo junto, 1009 tests de backend, 762 de frontend y builds. En producción con sesión, sin guardar: «Remera Liviana Deadpool» (prod-145) muestra «Remera spum · todos los talles» elegido y «solo S» a «solo XXL».
+Pendiente: cargar el stock de las Remera spum (todas en 0). prod-145 ofrece Negro y el insumo no lo tiene: la pantalla lo avisa. Mirar mostrador, ferias y celular.
+
 ## 2027-01-01 · Insumo para todos los talles o solo uno, con costo por talle (sin publicar)
 Rama: `feat/insumo-todos-los-talles` (sale de `main`) · Commits: `2305e21` (backend) y el siguiente (pantallas) · Sin cambio de esquema
 Hecho: reportado por Isaías con captura: al elegir el insumo solo se podía elegir un talle puntual. Ahora ofrece «todos los talles» o «solo XXL» (§31). Cada talle calcula su costo y su precio con su propio insumo en producto, pedido, presupuesto, mostrador, ferias y comparación con Tiendanube; el formulario y la ficha los muestran en una tabla cuando difieren.
