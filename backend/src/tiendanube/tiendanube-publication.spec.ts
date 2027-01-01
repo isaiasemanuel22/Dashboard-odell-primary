@@ -8,8 +8,9 @@ import {
 } from '@nestjs/common';
 import { ADMIN_ONLY_KEY } from '../auth/admin-only.decorator';
 import { ProductType } from '../common/enums';
-import type { Product } from '../common/interfaces';
+import type { Product, SupplyPricingEntry } from '../common/interfaces';
 import { AppConfigService } from '../config/app-config.service';
+import { ProductPricingService } from '../products/product-pricing.service';
 import {
   TiendanubeCategoryLinkRepository,
   TiendanubeLinkRepository,
@@ -112,7 +113,10 @@ function fakeStore(initial: TiendanubeProduct[]) {
       const created = {
         ...(body as object),
         id: ++nextId,
-        variants: [{ id: ++nextId, ...(body.variants as object[])[0] }],
+        variants: (body.variants as object[]).map((variant) => ({
+          id: ++nextId,
+          ...variant,
+        })),
         images: (body.images as { src: string }[]).map((image, index) => ({
           id: ++nextId,
           src: CDN(image.src),
@@ -124,16 +128,31 @@ function fakeStore(initial: TiendanubeProduct[]) {
     }
     if (!product) return reply({}, 404);
     if (child === 'variants') {
-      // Como la tienda real: null no cambia nada y un stock vacío es 0.
-      const variant = product.variants![0];
-      const { inventory_levels: levels, ...fields } = body;
-      for (const [key, value] of Object.entries(fields)) {
-        if (value === null) continue;
-        Object.assign(variant, {
-          [key]: value !== '' ? value : key === 'stock' ? 0 : null,
-        });
+      if (call.method === 'POST') {
+        const added = { id: ++nextId, ...body };
+        product.variants!.push(added);
+        return reply(added, 201);
       }
-      if (levels) variant.stock = null;
+      // Como la tienda real: null no cambia nada y un stock vacío es 0.
+      const change = (id: unknown, changes: Record<string, unknown>) => {
+        const variant = product.variants!.find(
+          (item) => String(item.id) === String(id),
+        )!;
+        const { inventory_levels: levels, ...fields } = changes;
+        for (const [key, value] of Object.entries(fields)) {
+          if (value === null) continue;
+          Object.assign(variant, {
+            [key]: value !== '' ? value : key === 'stock' ? 0 : null,
+          });
+        }
+        if (levels) variant.stock = null;
+      };
+      if (call.method === 'PATCH') {
+        const list = call.body as unknown as Record<string, unknown>[];
+        for (const item of list) change(item.id, item);
+        return reply(product.variants);
+      }
+      change(childId, body);
     } else if (child === 'images') {
       const images = [...product.images!].sort(
         (a, b) => a.position! - b.position!,
@@ -176,6 +195,7 @@ function setup(
     products?: Product[];
     remote?: TiendanubeProduct[];
     env?: Record<string, unknown>;
+    supplyPricing?: SupplyPricingEntry[];
   } = {},
 ) {
   const env: Record<string, unknown> = {
@@ -207,6 +227,9 @@ function setup(
     new TiendanubeLinkRepository(store),
     new TiendanubeCategoryLinkRepository(store),
     persistence as unknown as StorePersistenceService,
+    {
+      productSupplyPricing: () => options.supplyPricing ?? [],
+    } as unknown as ProductPricingService,
   );
   const tienda = fakeStore(options.remote ?? []);
   return { service, store, persistence, ...tienda };
@@ -512,49 +535,6 @@ describe('Publicar en Tiendanube (§29.6)', () => {
       expect([...missing.writes(), ...hidden.writes()]).toHaveLength(0);
     });
 
-    it.each([
-      ['precios por opción', { variantPrices: [{ options: [], price: 1 }] }],
-      [
-        'color',
-        {
-          characteristics: [
-            {
-              characteristicId: 'color',
-              optionIds: [],
-              separatesStock: true,
-            },
-          ],
-        },
-      ],
-      [
-        'talle que se elige al vender',
-        {
-          characteristics: [
-            { characteristicId: 'talle', optionIds: [], separatesStock: true },
-          ],
-        },
-      ],
-    ])('talles (%s): no crea ni actualiza', async (_name, extra) => {
-      for (const list of [[], [remote()]]) {
-        const { service, store, writes } = setup({
-          products: [own(extra)],
-          remote: list,
-        });
-        store.characteristics.push({
-          id: 'talle',
-          name: 'Talle',
-          chosenOnSale: true,
-        } as never);
-        await expect(service.preview('prod-1')).resolves.toMatchObject({
-          blockedReason: expect.stringMatching(/talles o variantes/) as string,
-          changes: [],
-        });
-        const action = list.length ? 'update' : 'publish';
-        await expect(service[action]('prod-1')).rejects.toThrow(/talles/);
-        expect(writes()).toHaveLength(0);
-      }
-    });
-
     it('producto inexistente y producto que no está en la tienda', async () => {
       const { service } = setup();
       await expect(service.preview('nada')).rejects.toBeInstanceOf(
@@ -803,6 +783,291 @@ describe('Publicar en Tiendanube (§29.6)', () => {
       state.fail = (c) => (c.path.includes('variants') ? 'ignore' : undefined);
       await expect(message(service.update('prod-1'))).resolves.toMatch(
         /^Tiendanube no aplicó: precio promocional\..*parte aplicada/,
+      );
+    });
+  });
+
+  describe('talles y colores (§31)', () => {
+    const talle = {
+      id: 'talle',
+      name: 'Talle',
+      options: [
+        { id: 'm', label: 'M' },
+        { id: 'xl', label: 'XL' },
+      ],
+      forProducts: true,
+      chosenOnSale: true,
+    };
+    const size = (optionId: string) => [
+      { characteristicId: 'talle', optionId },
+    ];
+    const shirt = (extra: Record<string, unknown> = {}) =>
+      own({
+        name: 'Remera',
+        stock: 2,
+        characteristics: [
+          {
+            characteristicId: 'talle',
+            optionIds: ['m', 'xl'],
+            separatesStock: true,
+          },
+        ],
+        variantStock: [{ options: size('m'), quantity: 2 }],
+        ...extra,
+      });
+    const stored = (
+      id: number,
+      value: string,
+      price: string,
+      stock: number | null,
+    ) => ({
+      id,
+      price,
+      promotional_price: null,
+      stock,
+      values: [{ es: value }],
+    });
+    const remoteShirt = (extra: Partial<TiendanubeProduct> = {}) =>
+      remote({
+        name: { es: 'Remera' },
+        attributes: [{ es: 'Talle' }],
+        variants: [
+          stored(70, 'm', '1000.00', 2),
+          stored(71, 'XL', '1000.00', 5),
+        ],
+        ...extra,
+      });
+    const start = (options: Parameters<typeof setup>[0] = {}) => {
+      const result = setup({ products: [shirt()], ...options });
+      result.store.characteristics.push(talle as never);
+      return result;
+    };
+    const dearXl = [{ options: size('xl'), cost: 100, price: 300 }];
+
+    it('crea con un precio y un stock por talle; «sin límite» va después', async () => {
+      const { service, state, writes } = start({ supplyPricing: dearXl });
+      await expect(service.preview('prod-1')).resolves.toMatchObject({
+        blockedReason: null,
+        stockChoice: { current: null, options: ['XL'] },
+      });
+      await expect(service.publish('prod-1')).rejects.toThrow(/Elegí/);
+      expect(writes()).toHaveLength(0);
+
+      await service.publish('prod-1', true);
+      expect(writes()[0].body).toMatchObject({
+        attributes: [{ es: 'Talle' }],
+        variants: [
+          { values: [{ es: 'M' }], price: '1000.00', stock: 2 },
+          { values: [{ es: 'XL' }], price: '1300.00', stock: 0 },
+        ],
+      });
+      const [m, xl] = state.products[0].variants!;
+      expect([m.stock, xl.stock]).toEqual([2, null]);
+      expect(writes()[1]).toMatchObject({
+        method: 'PATCH',
+        body: [{ id: xl.id, inventory_levels: [{ stock: '' }] }],
+      });
+      expect(writes()).toHaveLength(2);
+    });
+
+    it('actualiza solo lo que cambió y reconoce el talle aunque se escriba distinto', async () => {
+      const { service, state, writes } = start({
+        remote: [remoteShirt()],
+        supplyPricing: dearXl,
+      });
+      await expect(service.preview('prod-1')).resolves.toMatchObject({
+        changes: [{ label: 'Precio (XL)', from: '$1.000', to: '$1.300' }],
+        stockChoice: { current: '5', options: ['XL'] },
+      });
+      await service.update('prod-1', false);
+      expect(writes()).toEqual([
+        {
+          method: 'PATCH',
+          path: '/products/7/variants',
+          body: [{ id: 71, price: '1300.00', stock: 0 }],
+        },
+      ]);
+      expect(state.products[0].variants![0].price).toBe('1000.00');
+    });
+
+    it('agrega el talle que falta y deja en 0 el que sobra, sin borrarlo', async () => {
+      const { service, state, writes } = start({
+        products: [
+          shirt({
+            stock: 5,
+            variantStock: [
+              { options: size('m'), quantity: 2 },
+              { options: size('xl'), quantity: 3 },
+            ],
+          }),
+        ],
+        remote: [
+          remoteShirt({
+            variants: [
+              stored(70, 'M', '1000.00', 2),
+              stored(72, 'XXL', '1000.00', null),
+            ],
+          }),
+        ],
+      });
+      const preview = await service.preview('prod-1');
+      expect(preview.changes.map(({ label, to }) => [label, to])).toEqual([
+        ['Se agrega (XL)', '$1.000 · stock 3'],
+        ['Ya no se vende (XXL)', 'stock 0'],
+      ]);
+      expect(preview.warnings.join()).toMatch(/XXL.*no se borra/);
+      await service.update('prod-1');
+      expect(writes().map((call) => call.method)).toEqual(['POST', 'PATCH']);
+      expect(
+        state.products[0].variants!.map((v) => [v.values![0].es, v.stock]),
+      ).toEqual([
+        ['M', 2],
+        ['XXL', 0],
+        ['XL', 3],
+      ]);
+      await expect(service.preview('prod-1')).resolves.toMatchObject({
+        changes: [],
+      });
+    });
+
+    it('conserva la oferta de la tienda si el precio final es el mismo', async () => {
+      const offer = (id: number, value: string, stock: number) => ({
+        ...stored(id, value, '1200.00', stock),
+        promotional_price: '1000.00',
+      });
+      const inStore = remoteShirt({
+        variants: [offer(70, 'M', 1), offer(71, 'XL', 0)],
+      });
+      const same = start({ remote: [inStore] });
+      await same.service.update('prod-1', false);
+      expect(same.writes()).toEqual([
+        {
+          method: 'PATCH',
+          path: '/products/7/variants',
+          body: [{ id: 70, stock: 2 }],
+        },
+      ]);
+
+      // Si el final cambia, manda el de Odell y la oferta se va.
+      const raised = start({
+        products: [shirt({ price: 1100 })],
+        remote: [inStore],
+      });
+      await raised.service.update('prod-1', false);
+      expect(raised.state.products[0].variants![1]).toMatchObject({
+        price: '1100.00',
+        promotional_price: null,
+      });
+    });
+
+    it('junta los talles que cambian igual', async () => {
+      const { service } = start({
+        products: [shirt({ price: 1500 })],
+        remote: [remoteShirt()],
+      });
+      const { changes } = await service.preview('prod-1');
+      expect(changes).toEqual([
+        { field: 'price', label: 'Precio', from: '$1.000', to: '$1.500' },
+      ]);
+    });
+
+    it('una característica con una sola opción no se manda', async () => {
+      const { service, writes } = start({
+        products: [
+          shirt({
+            characteristics: [
+              {
+                characteristicId: 'talle',
+                optionIds: ['xl'],
+                separatesStock: true,
+              },
+            ],
+            variantStock: [{ options: size('xl'), quantity: 2 }],
+          }),
+        ],
+        supplyPricing: dearXl,
+      });
+      await service.publish('prod-1');
+      expect(writes()[0].body).not.toHaveProperty('attributes');
+      expect(writes()[0].body!.variants).toEqual([
+        { price: '1300.00', stock: 2 },
+      ]);
+    });
+
+    it('avisa si el stock no está separado por talle', async () => {
+      const { service } = start({
+        products: [
+          shirt({
+            characteristics: [
+              {
+                characteristicId: 'talle',
+                optionIds: ['m', 'xl'],
+                separatesStock: false,
+              },
+            ],
+            variantStock: undefined,
+          }),
+        ],
+      });
+      const { warnings, stockChoice } = await service.preview('prod-1');
+      expect(warnings.join()).toMatch(/no está separado por Talle/);
+      expect(stockChoice).toBeNull();
+    });
+
+    it.each([
+      [
+        'la tienda no tiene talles',
+        remoteShirt({ attributes: [], variants: [stored(70, '', '1', 1)] }),
+        shirt(),
+        /sin talles ni colores/,
+      ],
+      [
+        'la tienda elige algo que Odell no tiene',
+        remoteShirt({ attributes: [{ es: 'Corte' }] }),
+        shirt(),
+        /«Corte»/,
+      ],
+      [
+        'Odell no tiene características',
+        remoteShirt(),
+        own({ name: 'Remera' }),
+        /en Odell no están/,
+      ],
+      [
+        'hay talles repetidos en la tienda',
+        remoteShirt({
+          variants: [stored(70, 'M', '1', 1), stored(71, 'm', '1', 1)],
+        }),
+        shirt(),
+        /repetidas/,
+      ],
+      [
+        'un talle queda sin precio',
+        remoteShirt(),
+        shirt({ price: 0 }),
+        /mayor a \$0/,
+      ],
+    ])('no escribe si %s', async (_name, inStore, product, text) => {
+      const { service, writes } = start({
+        products: [product],
+        remote: [inStore],
+      });
+      await expect(service.preview('prod-1')).resolves.toMatchObject({
+        blockedReason: expect.stringMatching(text) as string,
+        changes: [],
+      });
+      await expect(service.update('prod-1', false)).rejects.toThrow(text);
+      expect(writes()).toHaveLength(0);
+    });
+
+    it('avisa el talle que la tienda no aplicó', async () => {
+      const { service, state } = start({
+        remote: [remoteShirt()],
+        supplyPricing: dearXl,
+      });
+      state.fail = (call) => (call.method === 'PATCH' ? 'ignore' : undefined);
+      await expect(service.update('prod-1', false)).rejects.toThrow(
+        /no aplicó: XL/,
       );
     });
   });

@@ -1,19 +1,19 @@
 /** Qué se manda a la tienda al publicar o actualizar un producto (§29.6). */
 import type {
-  Characteristic,
+  OptionRef,
   Product,
   TiendanubeUploadedImage,
 } from '../common/interfaces';
 import { normalizeName } from '../common/utils/normalize-name.util';
-import {
-  hasProductDiscount,
-  productSalePrice,
-} from '../common/utils/product-discount.util';
 import { isPersistableProductImageUrl } from '../products/product-image.util';
-import { COLOR_CHARACTERISTIC_ID } from '../products/product-variants.util';
 import { localizedText, matchStoreProducts } from './price-comparison.util';
 import type { StoreLink } from './price-comparison.util';
 import { htmlToText } from './store-product.util';
+import {
+  selectionPrices,
+  type VariantAmounts,
+  type VariantListing,
+} from './store-variant-listing.util';
 import type {
   TiendanubeImage,
   TiendanubeProduct,
@@ -28,8 +28,6 @@ const EXCERPT_MAX = 80;
 
 export const NO_PRICE_MESSAGE =
   'Poné un precio mayor a $0 antes de publicarlo en Tiendanube.';
-export const VARIANTS_MESSAGE =
-  'Tiene talles o variantes: todavía no se puede crear ni actualizar en Tiendanube desde Odell.';
 export const NO_VARIANT_MESSAGE =
   'En Tiendanube este producto no tiene dónde cargar precio ni stock. Revisalo en la tienda.';
 export const AMBIGUOUS_MESSAGE =
@@ -50,10 +48,19 @@ export interface Listing {
   /** null = sin límite. */
   stock: number | null;
   images: string[];
+  /** Con talles o colores: el precio y el stock van en cada variante. */
+  variants?: VariantListing;
 }
 
 export type ChangeField =
-  'name' | 'description' | 'price' | 'promotionalPrice' | 'stock' | 'images';
+  | 'name'
+  | 'description'
+  | 'price'
+  | 'promotionalPrice'
+  | 'stock'
+  | 'images'
+  | 'newVariant'
+  | 'oldVariant';
 
 export interface PublicationChange {
   field: ChangeField;
@@ -69,15 +76,20 @@ const LABELS: Record<ChangeField, string> = {
   promotionalPrice: 'Precio promocional',
   stock: 'Stock',
   images: 'Fotos',
+  newVariant: 'Se agrega',
+  oldVariant: 'Ya no se vende',
 };
 
-export function toListing(product: Product, available: number): Listing {
-  const sale = Math.round(productSalePrice(product));
+/** `selection`: las opciones únicas del producto, si tiene (§31). */
+export function toListing(
+  product: Product,
+  available: number,
+  selection: OptionRef[] = [],
+): Listing {
   return {
     name: product.name.trim(),
     description: (product.description ?? '').replace(/\r\n?/g, '\n').trim(),
-    price: Math.max(0, Math.round(Number(product.price) || 0)),
-    promotionalPrice: hasProductDiscount(product) && sale > 0 ? sale : null,
+    ...selectionPrices(product, selection),
     stock: Math.max(0, Math.trunc(Number(available) || 0)),
     images: [
       ...new Set(
@@ -87,25 +99,6 @@ export function toListing(product: Product, available: number): Listing {
       ),
     ],
   };
-}
-
-/** Talles o variantes: en Odell (lo que se elige al vender) o en la tienda. */
-export function hasVariants(
-  product: Product,
-  characteristics: Characteristic[],
-  store?: TiendanubeProduct,
-): boolean {
-  return (
-    (store?.variants?.length ?? 0) > 1 ||
-    !!product.variantPrices?.length ||
-    !!product.characteristics?.some(
-      ({ characteristicId }) =>
-        characteristicId === COLOR_CHARACTERISTIC_ID ||
-        characteristics.some(
-          (item) => item.id === characteristicId && item.chosenOnSale,
-        ),
-    )
-  );
 }
 
 export function priceText(price: number): string {
@@ -213,10 +206,159 @@ function photos(count: number): string {
   return count === 1 ? '1 foto' : `${count} fotos`;
 }
 
-/** Lo que cambiaría «Actualizar» en un producto de una sola variante. */
+export interface VariantChange {
+  field: 'price' | 'promotionalPrice' | 'stock';
+  from: string;
+  to: string;
+}
+
+/**
+ * La tienda ya cobra lo mismo con una oferta propia y Odell no tiene descuento:
+ * se conserva el precio tachado.
+ */
+function keepsStoreOffer(
+  listing: VariantAmounts,
+  variant: TiendanubeVariant,
+): boolean {
+  const price = parseAmount(variant.price);
+  const promotion = storePromotion(variant);
+  return (
+    listing.promotionalPrice === null &&
+    price !== null &&
+    promotion !== null &&
+    promotion < price &&
+    sameAmount(promotion, listing.price)
+  );
+}
+
+/** En qué difiere una variante de la tienda de lo que va desde Odell. */
+export function variantChanges(
+  listing: VariantAmounts,
+  variant: TiendanubeVariant,
+): VariantChange[] {
+  const changes: VariantChange[] = [];
+  const keepsOffer = keepsStoreOffer(listing, variant);
+  const price = parseAmount(variant.price);
+  if (!keepsOffer && !sameAmount(price, listing.price)) {
+    changes.push({
+      field: 'price',
+      from: money(price, 'Sin precio'),
+      to: money(listing.price, 'Sin precio'),
+    });
+  }
+  const promotion = storePromotion(variant);
+  if (!keepsOffer && !sameAmount(promotion, listing.promotionalPrice)) {
+    changes.push({
+      field: 'promotionalPrice',
+      from: money(promotion, 'Sin promoción'),
+      to: money(listing.promotionalPrice, 'Sin promoción'),
+    });
+  }
+  const stock = storeStock(variant);
+  if (stock !== listing.stock) {
+    changes.push({
+      field: 'stock',
+      from: stockText(stock),
+      to: stockText(listing.stock),
+    });
+  }
+  return changes;
+}
+
+/** El cuerpo que aplica esos cambios, y nada más. */
+export function variantInput(
+  listing: VariantAmounts,
+  fields: Iterable<ChangeField>,
+): TiendanubeVariantInput {
+  const input: TiendanubeVariantInput = {};
+  for (const field of fields) {
+    if (field === 'price') input.price = priceText(listing.price);
+    if (field === 'promotionalPrice') {
+      input.promotional_price =
+        listing.promotionalPrice === null
+          ? ''
+          : priceText(listing.promotionalPrice);
+    }
+    if (field === 'stock') Object.assign(input, stockInput(listing.stock));
+  }
+  return input;
+}
+
+/**
+ * Los cambios de todas las variantes: las que cambian igual van en un renglón
+ * («Precio (L, XL)») y, si son todas, sin nombrarlas. `skipStock`: las que
+ * todavía esperan que se elija el stock.
+ */
+function listedVariantChanges(
+  { variants, leftovers }: VariantListing,
+  skipStock: boolean,
+): PublicationChange[] {
+  const groups = new Map<
+    string,
+    { change: Omit<PublicationChange, 'label'>; labels: string[] }
+  >();
+  const add = (change: Omit<PublicationChange, 'label'>, label: string) => {
+    const key = [change.field, change.from, change.to].join('|');
+    const group = groups.get(key) ?? { change, labels: [] };
+    group.labels.push(label);
+    groups.set(key, group);
+  };
+  for (const item of variants) {
+    const choosing = skipStock && item.stock === 0;
+    if (!item.store) {
+      const price = money(item.promotionalPrice ?? item.price, 'Sin precio');
+      const stock = choosing ? '' : ` · stock ${stockText(item.stock)}`;
+      add(
+        {
+          field: 'newVariant',
+          from: 'No está',
+          to: `${price}${stock.toLowerCase()}`,
+        },
+        item.label,
+      );
+      continue;
+    }
+    for (const change of variantChanges(item, item.store)) {
+      if (!(choosing && change.field === 'stock')) add(change, item.label);
+    }
+  }
+  for (const { label, store } of leftovers) {
+    const stock = storeStock(store);
+    if (stock === 0) continue;
+    add(
+      {
+        field: 'oldVariant',
+        from: `stock ${stockText(stock).toLowerCase()}`,
+        to: 'stock 0',
+      },
+      label,
+    );
+  }
+  const order: ChangeField[] = [
+    'price',
+    'promotionalPrice',
+    'stock',
+    'newVariant',
+    'oldVariant',
+  ];
+  return [...groups.values()]
+    .sort(
+      (a, b) => order.indexOf(a.change.field) - order.indexOf(b.change.field),
+    )
+    .map(({ change, labels }) => ({
+      ...change,
+      label:
+        labels.length === variants.length && change.field !== 'oldVariant'
+          ? LABELS[change.field]
+          : `${LABELS[change.field]} (${labels.join(', ')})`,
+    }));
+}
+
+/** Lo que cambiaría «Actualizar». */
 export function listingChanges(
   listing: Listing,
   store: TiendanubeProduct,
+  skipStock = false,
 ): PublicationChange[] {
   const changes: PublicationChange[] = [];
   const add = (field: ChangeField, from: string, to: string) =>
@@ -231,26 +373,14 @@ export function listingChanges(
   }
 
   const variant = store.variants?.[0];
-  if (variant) {
-    const price = parseAmount(variant.price);
-    if (!sameAmount(price, listing.price)) {
-      add(
-        'price',
-        money(price, 'Sin precio'),
-        money(listing.price, 'Sin precio'),
-      );
-    }
-    const promotion = storePromotion(variant);
-    if (!sameAmount(promotion, listing.promotionalPrice)) {
-      add(
-        'promotionalPrice',
-        money(promotion, 'Sin promoción'),
-        money(listing.promotionalPrice, 'Sin promoción'),
-      );
-    }
-    const stock = storeStock(variant);
-    if (stock !== listing.stock) {
-      add('stock', stockText(stock), stockText(listing.stock));
+  if (listing.variants) {
+    changes.push(...listedVariantChanges(listing.variants, skipStock));
+  } else if (variant) {
+    for (const { field, from, to } of variantChanges(listing, variant)) {
+      // El stock que hay que elegir no se cuenta como cambio.
+      if (!(skipStock && field === 'stock' && listing.stock === 0)) {
+        add(field, from, to);
+      }
     }
   }
 

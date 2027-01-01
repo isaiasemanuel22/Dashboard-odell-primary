@@ -97,8 +97,11 @@ export interface TiendanubeProductPreview {
   blockedReason: string | null;
   warnings: string[];
   changes: { field: string; label: string; from: string; to: string }[];
-  /** Stock 0 en Odell: hay que elegir. `current`: lo que tiene hoy la tienda. */
-  stockChoice: { current: string | null } | null;
+  /**
+   * Stock 0 en Odell: hay que elegir. `current`: lo que tiene hoy la tienda.
+   * `options`: los talles o colores en 0, si no es todo el producto.
+   */
+  stockChoice: { current: string | null; options?: string[] } | null;
 }
 
 /**

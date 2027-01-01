@@ -253,7 +253,9 @@ export class TiendanubePublicationService {
         ? `Esto va a cambiar en “${product.name}” en Tiendanube:`
         : `Lo demás de “${product.name}” ya está al día en Tiendanube.`,
       lines,
-      stackedLines: lines.some((line) => line.value.length > 32),
+      stackedLines: lines.some(
+        ({ label, value }) => Math.max(label.length, value.length) > 32,
+      ),
       notes: preview.warnings,
       choice: stock.choice,
       confirmLabel: 'Actualizar',
@@ -274,14 +276,17 @@ export class TiendanubePublicationService {
     unlimited: () => boolean | undefined;
   } {
     if (!preview.stockChoice) return { unlimited: () => undefined };
-    const { current } = preview.stockChoice;
+    const { current, options } = preview.stockChoice;
     // Arranca en lo que ya tiene la tienda; si no coincide, hay que elegir.
     let selected =
       current === '0' ? 'zero' : current === 'Sin límite' ? 'unlimited' : null;
     return {
       choice: {
         label:
-          'En Odell tiene stock 0. ¿Qué stock va a Tiendanube?' +
+          (options
+            ? `En Odell tienen stock 0: ${options.join(', ')}.`
+            : 'En Odell tiene stock 0.') +
+          ' ¿Qué stock va a Tiendanube?' +
           (current === null ? '' : ` Hoy tiene: ${current.toLowerCase()}.`),
         options: [
           {

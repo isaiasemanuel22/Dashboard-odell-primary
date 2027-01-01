@@ -20,6 +20,25 @@ Hecho: pedido por Isaías con captura. El selector de insumos y de packaging usa
 Probado: 766 tests de frontend y build. App local en escritorio y 375 px, sin guardar: abrir, submenú y elegir «solo XL».
 Pendiente: publicar; celular real. Filamento, resina y los demás desplegables siguen como estaban.
 
+## 2027-01-01 · Publicada la v98: remeras con talles en Tiendanube
+Rama: `feat/tiendanube-publicar-talles` → `main` en `af63b60` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku. Suma la excepción de las ofertas: si el precio final coincide, se conserva el tachado (§29.6).
+Probado: 1019 tests de backend, 764 de frontend y builds. En la tienda real, con el producto oculto 391481596: cambió solo el stock y la oferta quedó. En producción con sesión, sin confirmar: prod-139 no muestra cambios de precio; prod-145 sí, porque en Odell vale $15.000 y en la tienda $18.000 y $20.000. Ventana mirada en escritorio y 375 px.
+Pendiente: Isaías revisa el precio y las fotos de prod-145 antes de actualizarla, y borra el producto de prueba en Tiendanube.
+
+## 2027-01-01 · Crear y actualizar remeras con talles en Tiendanube (sin publicar)
+Rama: `feat/tiendanube-publicar-talles` (sale de `main`) · Sin cambio de esquema
+Hecho: «Publicar» crea en la tienda productos con talles y colores, y «Actualizar» manda precio, promoción y stock de cada combinación (§29.6). Agrega las que faltan, deja en stock 0 las que sobran y comprueba qué quedó. La ventana junta los talles que cambian igual.
+Decisiones: Isaías aprobó el plan y probar en la tienda real con un producto oculto: lo que sobra no se borra, y solo viajan las terminadas.
+Probado: 1018 tests de backend, 764 de frontend y builds. En la tienda real, producto oculto 391481596: alta, sin límite, precio, promoción, talle nuevo y talle quitado; los otros 57 no cambiaron. Vista previa de las 9 remeras con los datos locales, sin escribir: ninguna bloqueada. Ventana mirada en escritorio y 375 px con datos de ejemplo.
+Pendiente: publicar. Isaías borra en Tiendanube el producto de prueba. Ofertas (decidido por Isaías el 2027-01-01): si la tienda está en oferta y el precio final coincide con el de Odell, el tachado se conserva.
+
+## 2027-01-01 · Publicada la v97: aclaración del margen de error del insumo
+Rama: `feat/aclarar-error-insumo` → `main` en `9ef758b` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v96 que ya había publicado otra sesión.
+Probado: con todo junto, 763 tests de frontend y build; 1009 de backend. En producción con sesión, sin guardar: prod-145 muestra «Incluye $ 1.050 de margen de error» bajo «Remera spum · L».
+Pendiente: nada de este cambio.
+
 ## 2027-01-01 · «Incluye $ X de margen de error» en la tabla de precios (sin publicar)
 Rama: `feat/aclarar-error-insumo` (sale de `feat/insumo-todos-los-talles`) · Solo frontend
 Hecho: Isaías no entendía por qué una remera de $3.500 figuraba a $4.550. El cálculo está bien (30 % de error, §16.3); faltaba decirlo. Cada insumo lo aclara debajo de su costo, en el formulario y en la ficha del producto. No cambia ningún número.
