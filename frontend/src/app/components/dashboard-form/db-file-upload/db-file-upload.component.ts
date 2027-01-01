@@ -19,6 +19,8 @@ import { DbFormFieldComponent } from '../db-form-field/db-form-field.component';
 import { DbFormErrorComponent } from '../db-form-error/db-form-error.component';
 import { DbButtonComponent } from '../../db-button/db-button.component';
 import { MediaUrlPipe } from '../../../shared/pipes/labels.pipe';
+import { resolveMediaUrl } from '../../../shared/utils/media-url.util';
+import { PhotoViewerService } from '../../photo-viewer/photo-viewer.service';
 import { FileUploadSession } from '../file-upload/file-upload.session';
 import {
   DbFileUploadCard,
@@ -87,6 +89,7 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly viewer = inject(PhotoViewerService);
 
   private onChange: (value: string[]) => void = () => {};
   private onTouched: () => void = () => {};
@@ -128,6 +131,14 @@ export class DbFileUploadComponent implements ControlValueAccessor, OnDestroy {
 
   indexOfKey(key: string): number {
     return this.cards.findIndex((card) => card.key === key);
+  }
+
+  /** Ver no cambia nada: se puede aunque esté deshabilitado o subiendo. */
+  view(index: number): void {
+    const urls = this.cards.map((card) =>
+      card.kind === 'saved' ? (resolveMediaUrl(card.preview) ?? '') : card.preview,
+    );
+    void this.viewer.open(urls, index, this.thumbAlt || 'Foto');
   }
 
   edit(card: DbFileUploadCard): void {

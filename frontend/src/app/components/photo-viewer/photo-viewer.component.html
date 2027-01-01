@@ -1,0 +1,28 @@
+<button type="button" class="pv__btn pv__close" aria-label="Cerrar" (click)="close()">
+  <span aria-hidden="true">✕</span>
+</button>
+
+<div class="pv__stage">
+  @for (url of [data.urls[index]]; track url) {
+    @if (failed.has(index)) {
+      <p class="pv__error" role="alert">No se pudo cargar la foto.</p>
+    } @else {
+      <img
+        class="pv__img"
+        [src]="url"
+        [alt]="data.name + ' — foto ' + (index + 1)"
+        (error)="failed.add(index)"
+      />
+    }
+  }
+</div>
+
+@if (multiple) {
+  <button type="button" class="pv__btn pv__prev" aria-label="Foto anterior" (click)="step(-1)">
+    <span aria-hidden="true">‹</span>
+  </button>
+  <button type="button" class="pv__btn pv__next" aria-label="Foto siguiente" (click)="step(1)">
+    <span aria-hidden="true">›</span>
+  </button>
+  <p class="pv__counter" aria-live="polite">{{ index + 1 }} / {{ data.urls.length }}</p>
+}

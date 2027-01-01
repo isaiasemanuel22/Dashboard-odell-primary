@@ -74,14 +74,15 @@
 }
 
 .db-file-upload__card-img {
+  display: block;
+  width: 100%;
   height: 104px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   border-radius: 6px;
   background: $color-surface-muted;
-
-  &--editable {
-    cursor: pointer;
-  }
+  cursor: zoom-in;
 
   img {
     display: block;
@@ -217,6 +218,7 @@
   }
 }
 
+.db-file-upload__card-img:focus-visible,
 .db-file-upload__card-remove:focus-visible,
 .db-file-upload__card-edit:focus-visible,
 .db-file-upload__card-add:focus-within {

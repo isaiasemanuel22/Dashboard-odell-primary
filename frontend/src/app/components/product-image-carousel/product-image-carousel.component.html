@@ -30,6 +30,15 @@
         }
       </div>
 
+      @if (canZoom) {
+        <button
+          type="button"
+          class="carousel-zoom"
+          [attr.aria-label]="'Ver la foto ' + (currentIndex + 1) + ' en grande'"
+          (click)="zoom()"
+        ></button>
+      }
+
       @if (link) {
         <a
           [routerLink]="link"

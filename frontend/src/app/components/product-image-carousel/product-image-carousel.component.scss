@@ -111,6 +111,23 @@
   z-index: 2;
 }
 
+/* Encima de la foto y debajo de flechas y contador. */
+.carousel-zoom {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 2px solid $color-primary;
+    outline-offset: -4px;
+  }
+}
+
 .carousel-empty {
   height: 100%;
   min-height: 160px;
