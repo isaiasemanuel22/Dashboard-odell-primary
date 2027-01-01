@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v93: tabla de costos en «Precio»
+Rama: `feat/editor-en-producto` · Commit: `781dde1` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku.
+Probado: la app responde y los estilos nuevos están en los archivos publicados. Sin mirar en pantalla en producción: la extensión de Chrome estaba desconectada.
+Pendiente: mirarlo en producción con sesión y en un celular real.
+
 ## 2026-12-31 · Tabla de costos cortada en «Precio» (sin publicar)
 Rama: `feat/editor-en-producto` · Commit: `789b61b` · Solo estilos
 Hecho: reportado por Isaías con captura. La tabla se acomodaba según el ancho de la ventana y no el de su columna; ahora mira su propio ancho y, si no entra, apila cada ítem como en el celular. También se encimaban «$/kg» y «Con margen» en «Purga del AMS».
