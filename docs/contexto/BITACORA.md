@@ -19,7 +19,13 @@ Rama: `feat/tiendanube-publicar-talles` (sale de `main`) · Sin cambio de esquem
 Hecho: «Publicar» crea en la tienda productos con talles y colores, y «Actualizar» manda precio, promoción y stock de cada combinación (§29.6). Agrega las que faltan, deja en stock 0 las que sobran y comprueba qué quedó. La ventana junta los talles que cambian igual.
 Decisiones: Isaías aprobó el plan y probar en la tienda real con un producto oculto: lo que sobra no se borra, y solo viajan las terminadas.
 Probado: 1018 tests de backend, 764 de frontend y builds. En la tienda real, producto oculto 391481596: alta, sin límite, precio, promoción, talle nuevo y talle quitado; los otros 57 no cambiaron. Vista previa de las 9 remeras con los datos locales, sin escribir: ninguna bloqueada. Ventana mirada en escritorio y 375 px con datos de ejemplo.
-Pendiente: publicar. Isaías borra en Tiendanube el producto de prueba. Por decidir: las remeras están en oferta en la tienda (lista $23.000, promo $20.000) y Odell solo guarda el precio final, así que «Actualizar» quita el tachado.
+Pendiente: publicar. Isaías borra en Tiendanube el producto de prueba. Ofertas (decidido por Isaías el 2027-01-01): si la tienda está en oferta y el precio final coincide con el de Odell, el tachado se conserva.
+
+## 2027-01-01 · Publicada la v97: aclaración del margen de error del insumo
+Rama: `feat/aclarar-error-insumo` → `main` en `9ef758b` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v96 que ya había publicado otra sesión.
+Probado: con todo junto, 763 tests de frontend y build; 1009 de backend. En producción con sesión, sin guardar: prod-145 muestra «Incluye $ 1.050 de margen de error» bajo «Remera spum · L».
+Pendiente: nada de este cambio.
 
 ## 2027-01-01 · «Incluye $ X de margen de error» en la tabla de precios (sin publicar)
 Rama: `feat/aclarar-error-insumo` (sale de `feat/insumo-todos-los-talles`) · Solo frontend
