@@ -930,6 +930,36 @@ describe('Publicar en Tiendanube (§29.6)', () => {
       });
     });
 
+    it('conserva la oferta de la tienda si el precio final es el mismo', async () => {
+      const offer = (id: number, value: string, stock: number) => ({
+        ...stored(id, value, '1200.00', stock),
+        promotional_price: '1000.00',
+      });
+      const inStore = remoteShirt({
+        variants: [offer(70, 'M', 1), offer(71, 'XL', 0)],
+      });
+      const same = start({ remote: [inStore] });
+      await same.service.update('prod-1', false);
+      expect(same.writes()).toEqual([
+        {
+          method: 'PATCH',
+          path: '/products/7/variants',
+          body: [{ id: 70, stock: 2 }],
+        },
+      ]);
+
+      // Si el final cambia, manda el de Odell y la oferta se va.
+      const raised = start({
+        products: [shirt({ price: 1100 })],
+        remote: [inStore],
+      });
+      await raised.service.update('prod-1', false);
+      expect(raised.state.products[0].variants![1]).toMatchObject({
+        price: '1100.00',
+        promotional_price: null,
+      });
+    });
+
     it('junta los talles que cambian igual', async () => {
       const { service } = start({
         products: [shirt({ price: 1500 })],

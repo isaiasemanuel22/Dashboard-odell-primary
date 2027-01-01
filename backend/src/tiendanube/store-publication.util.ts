@@ -212,14 +212,34 @@ export interface VariantChange {
   to: string;
 }
 
+/**
+ * La tienda ya cobra lo mismo con una oferta propia y Odell no tiene descuento:
+ * se conserva el precio tachado.
+ */
+function keepsStoreOffer(
+  listing: VariantAmounts,
+  variant: TiendanubeVariant,
+): boolean {
+  const price = parseAmount(variant.price);
+  const promotion = storePromotion(variant);
+  return (
+    listing.promotionalPrice === null &&
+    price !== null &&
+    promotion !== null &&
+    promotion < price &&
+    sameAmount(promotion, listing.price)
+  );
+}
+
 /** En qué difiere una variante de la tienda de lo que va desde Odell. */
 export function variantChanges(
   listing: VariantAmounts,
   variant: TiendanubeVariant,
 ): VariantChange[] {
   const changes: VariantChange[] = [];
+  const keepsOffer = keepsStoreOffer(listing, variant);
   const price = parseAmount(variant.price);
-  if (!sameAmount(price, listing.price)) {
+  if (!keepsOffer && !sameAmount(price, listing.price)) {
     changes.push({
       field: 'price',
       from: money(price, 'Sin precio'),
@@ -227,7 +247,7 @@ export function variantChanges(
     });
   }
   const promotion = storePromotion(variant);
-  if (!sameAmount(promotion, listing.promotionalPrice)) {
+  if (!keepsOffer && !sameAmount(promotion, listing.promotionalPrice)) {
     changes.push({
       field: 'promotionalPrice',
       from: money(promotion, 'Sin promoción'),

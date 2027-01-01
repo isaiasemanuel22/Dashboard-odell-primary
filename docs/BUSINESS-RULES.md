@@ -2675,7 +2675,9 @@ Decidido por Isaías el 2026-12-28.
   - «Actualizar» manda **todo el producto**: nombre, descripción, fotos, precio y
     stock pisan los de la tienda. Antes muestra qué cambia.
   - El descuento del producto (§16.1.2) va como precio promocional; sin descuento
-    se quita la promoción de la tienda.
+    se quita la promoción de la tienda. **Excepción** (Isaías, 2027-01-01): si la
+    tienda está en oferta y el precio final ya es el de Odell, el precio tachado
+    se conserva.
   - Si en Odell tiene stock 0, al crearlo o actualizarlo se pregunta cada vez si
     en la tienda queda en 0 (no se puede comprar) o sin límite (venta a pedido).
   - No se publica ni se actualiza un producto con precio $0.
