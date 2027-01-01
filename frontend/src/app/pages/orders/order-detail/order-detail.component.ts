@@ -10,10 +10,10 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
-import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PhotoViewerService } from '../../../components/photo-viewer/photo-viewer.service';
 import {
   Order,
   OrderItem,
@@ -152,7 +152,6 @@ type MobileAccordionKey =
   standalone: true,
   imports: [
     StatusMenuComponent,
-    CdkTrapFocus,
     LossSaleNoticeComponent,
     DocumentAttachmentsViewComponent,
     WhatsAppNotifyComponent,
@@ -204,6 +203,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private readonly breakpoint = inject(BreakpointService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly photoViewer = inject(PhotoViewerService);
   private readonly catalog = inject(CatalogFacade);
   private products: Product[] = [];
   private readonly currencyArs = inject(CurrencyArsPipe);
@@ -316,7 +316,6 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   private customers: Customer[] = [];
 
   statusLoading = false;
-  previewImageUrl: string | null = null;
 
   mobileActionsOpen = false;
   mobileAlertsExpanded = false;
@@ -891,6 +890,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.photoViewer.close();
     this.mobilePaymentSheetOpen = false;
     this.mobileDeliverySheetOpen = false;
     this.mobileActionsOpen = false;
@@ -1272,14 +1272,11 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     if (!(target instanceof HTMLImageElement)) return;
     if (!target.closest('.order-description')) return;
 
-    this.previewImageUrl = target.currentSrc || target.src;
-    this.cdr.markForCheck();
-  }
-
-  closeImagePreview(): void {
-    if (!this.previewImageUrl) return;
-    this.previewImageUrl = null;
-    this.cdr.markForCheck();
+    void this.photoViewer.open(
+      [target.currentSrc || target.src],
+      0,
+      'la descripción',
+    );
   }
 
   @HostListener('document:keydown.escape')
@@ -1294,9 +1291,7 @@ export class OrderDetailComponent implements OnInit, OnDestroy {
     }
     if (this.mobileActionsOpen) {
       this.closeMobileActions();
-      return;
     }
-    this.closeImagePreview();
   }
 
   private openPaymentSheet(amount?: number): void {

@@ -1,0 +1,104 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.92);
+  touch-action: none;
+  animation: pv-in 0.18s ease;
+}
+
+.pv__stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pv__img {
+  max-width: 95vw;
+  max-height: 90vh;
+  max-height: 90dvh;
+  object-fit: contain;
+}
+
+.pv__error {
+  margin: 0;
+  color: #fff;
+}
+
+.pv__btn {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(15, 23, 42, 0.9);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+.pv__close {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+}
+
+.pv__prev,
+.pv__next {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pv__prev {
+  left: calc(8px + env(safe-area-inset-left, 0px));
+}
+
+.pv__next {
+  right: calc(8px + env(safe-area-inset-right, 0px));
+}
+
+.pv__counter {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes pv-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    animation: none;
+  }
+}

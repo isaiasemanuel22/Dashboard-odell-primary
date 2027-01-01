@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { PhotoViewerService } from '../../photo-viewer/photo-viewer.service';
 import { DbFileUploadComponent } from './db-file-upload.component';
 
 const png = (name: string) => new File([name], `${name}.png`, { type: 'image/png' });
@@ -59,6 +60,49 @@ describe('db-file-upload: foto editada', () => {
     expect(component.staged.map((item) => item.file.name)).toEqual(['editada.png', 'copia.png', 'dos.png']);
     expect(component.editedPending).toBeTrue();
     expect(emitted.length).toBe(0);
+    component.clearStaged(false);
+  });
+});
+
+describe('db-file-upload: tarjetas', () => {
+  it('la imagen abre el visor con todas en orden y «Editar» abre el editor', () => {
+    const open = spyOn(TestBed.inject(PhotoViewerService), 'open');
+    const fixture = TestBed.createComponent(DbFileUploadComponent);
+    const component = fixture.componentInstance;
+    component.uploadFn = async (file) => `https://x/${file.name}`;
+    fixture.componentRef.setInput('variant', 'cards');
+    fixture.componentRef.setInput('editable', true);
+    fixture.componentRef.setInput('thumbAlt', 'Taza');
+    component.writeValue(['https://x/a.png']);
+    component.addFiles([png('b')]);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const edited: string[] = [];
+    component.editRequested.subscribe((target) => edited.push(target.key));
+    const images = () =>
+      host.querySelectorAll<HTMLButtonElement>('.db-file-upload__card-img');
+    expect(images()[1].getAttribute('aria-label')).toBe(
+      'Ver la foto 2 en grande',
+    );
+
+    images()[1].click();
+    expect(open).toHaveBeenCalledOnceWith(
+      ['https://x/a.png', component.staged[0].previewUrl],
+      1,
+      'Taza',
+    );
+    expect(edited).toEqual([]);
+
+    host
+      .querySelector<HTMLButtonElement>('.db-file-upload__card-edit')!
+      .click();
+    expect(edited).toEqual(['https://x/a.png']);
+    expect(open).toHaveBeenCalledTimes(1);
+
+    component.setDisabledState(true);
+    fixture.detectChanges();
+    images()[0].click();
+    expect(open).toHaveBeenCalledTimes(2);
     component.clearStaged(false);
   });
 });

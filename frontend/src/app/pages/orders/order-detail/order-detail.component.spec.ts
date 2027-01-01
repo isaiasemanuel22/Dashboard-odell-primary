@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideStore } from '@ngrx/store';
 import { Order, OrderItem, OrderStatus, ServiceType } from '../../../core/models';
+import { PhotoViewerService } from '../../../components/photo-viewer/photo-viewer.service';
 import { OrderDetailComponent } from './order-detail.component';
 
 describe('OrderDetailComponent: costo, % y total por línea (§16.6)', () => {
@@ -32,6 +33,23 @@ describe('OrderDetailComponent: costo, % y total por línea (§16.6)', () => {
 
   const order = (status: OrderStatus, items: OrderItem[]): Order =>
     ({ id: 'o1', status, items, total: 0 }) as unknown as Order;
+
+  it('la imagen de la descripción abre el visor y salir lo cierra', () => {
+    const viewer = TestBed.inject(PhotoViewerService);
+    const open = spyOn(viewer, 'open');
+    const close = spyOn(viewer, 'close');
+    const description = document.createElement('div');
+    description.className = 'order-description';
+    const image = document.createElement('img');
+    image.src = 'data:,foto';
+    description.appendChild(image);
+
+    component.onDescriptionClick({ target: image } as unknown as MouseEvent);
+    expect(open).toHaveBeenCalledOnceWith(['data:,foto'], 0, 'la descripción');
+
+    component.ngOnDestroy();
+    expect(close).toHaveBeenCalled();
+  });
 
   it('la tabla tiene Costo, % y Total en lugar de Margen total', () => {
     const keys = component.lineColumns.map((c) => c.key);

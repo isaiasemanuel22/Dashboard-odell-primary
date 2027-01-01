@@ -21,6 +21,12 @@ Decisiones: Isaías eligió aclararlo en vez de separar el error en una fila pro
 Probado: 751 tests de frontend y build. App local con una remera: formulario y ficha en escritorio, y ficha en 375 px.
 Pendiente: publicar junto con `feat/insumo-todos-los-talles`. En Windows, `odell-dev-4300` no arranca por las comillas de `launch.json`: levantar backend y frontend por separado.
 
+## 2027-01-01 · Publicada la v96: insumo para todos los talles o solo uno
+Rama: `feat/insumo-todos-los-talles` → `main` en `3cbcebd` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku, unida a las fotos en grande que otra sesión publicó justo antes.
+Probado: con todo junto, 1009 tests de backend, 762 de frontend y builds. En producción con sesión, sin guardar: «Remera Liviana Deadpool» (prod-145) muestra «Remera spum · todos los talles» elegido y «solo S» a «solo XXL».
+Pendiente: cargar el stock de las Remera spum (todas en 0). prod-145 ofrece Negro y el insumo no lo tiene: la pantalla lo avisa. Mirar mostrador, ferias y celular.
+
 ## 2027-01-01 · Insumo para todos los talles o solo uno, con costo por talle (sin publicar)
 Rama: `feat/insumo-todos-los-talles` (sale de `main`) · Commits: `2305e21` (backend) y el siguiente (pantallas) · Sin cambio de esquema
 Hecho: reportado por Isaías con captura: al elegir el insumo solo se podía elegir un talle puntual. Ahora ofrece «todos los talles» o «solo XXL» (§31). Cada talle calcula su costo y su precio con su propio insumo en producto, pedido, presupuesto, mostrador, ferias y comparación con Tiendanube; el formulario y la ficha los muestran en una tabla cuando difieren.
@@ -40,6 +46,24 @@ Hecho: «Actualizar» trae los productos con variantes como uno solo con caracte
 Decisiones: Isaías aprobó el plan. Supuestos en §29.6: no se trae si faltan combinaciones, un color no está cargado o una variante no tiene precio. Implementado por Claude: `cursor-agent` no está en la PC Windows.
 Probado: 1005 tests de backend, 739 de frontend y builds. En local con la tienda real (solo lectura): entraron las 9 remeras, los precios coinciden en todas las combinaciones y repetir no duplica. Ficha, formulario y comparación mirados en escritorio.
 Pendiente: publicar y tocar «Actualizar» en producción; elegir la remera lisa y completar el costo de cada una; escribir precio y stock por talle en la tienda. Sin probar: una venta con estas remeras y el celular.
+
+## 2027-01-01 · Ver las fotos en grande (sin publicar)
+Rama: `feat/editor-en-producto` · Commit: `854dfc1` · Solo frontend
+Hecho: visor único (`components/photo-viewer`) al tocar una foto en la ficha, al crear o editar un producto y en la descripción del pedido, donde reemplaza al que había. Flechas, teclado, deslizar, aviso si no carga; «Atrás» lo cierra sin salir de la pantalla.
+Decisiones: pedido de Isaías. Supuesto: en crear/editar, tocar la foto ya no abre el editor (queda «Editar»); el listado no cambia.
+Probado: 752 tests de frontend y build; app local en computadora y 375 px.
+Pendiente: publicar; celular real. Los adjuntos y las fotos de los chats siguen abriéndose en otra pestaña.
+
+## 2027-01-01 · Tabla de costos comprobada en producción
+Rama: `feat/editor-en-producto` · Solo docs
+Hecho: Isaías miró la tabla de costos de la v93 en la app publicada y está bien.
+Pendiente: nada de este arreglo.
+
+## 2027-01-01 · Publicada la v93: tabla de costos en «Precio»
+Rama: `feat/editor-en-producto` · Commit: `781dde1` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku.
+Probado: la app responde y los estilos nuevos están en los archivos publicados. Sin mirar en pantalla en producción: la extensión de Chrome estaba desconectada.
+Pendiente: mirarlo en producción con sesión y en un celular real.
 
 ## 2026-12-31 · Tabla de costos cortada en «Precio» (sin publicar)
 Rama: `feat/editor-en-producto` · Commit: `789b61b` · Solo estilos

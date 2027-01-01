@@ -3,10 +3,16 @@
     <div class="db-file-upload__cards">
       @for (card of cards; track card.key; let i = $index) {
         <div class="db-file-upload__card" [class.on]="card.key === editingKey">
-          <!-- Tocar la imagen edita; para teclado y lectores está el botón «Editar». -->
-          <div class="db-file-upload__card-img" [class.db-file-upload__card-img--editable]="editable" (click)="edit(card)">
+          <!-- Tocar la imagen la muestra en grande; editar es solo con «Editar». -->
+          <button
+            type="button"
+            class="db-file-upload__card-img"
+            data-discard-safe
+            [attr.aria-label]="'Ver la foto ' + (i + 1) + ' en grande'"
+            (click)="view(i)"
+          >
             <img [src]="card.kind === 'saved' ? (card.preview | mediaUrl) : card.preview" [alt]="thumbAlt || (card.kind === 'saved' ? 'Imagen subida' : 'Vista previa')" />
-          </div>
+          </button>
           @if (editable && i === 0) {
             <span class="db-file-upload__card-tag">Portada</span>
           }
