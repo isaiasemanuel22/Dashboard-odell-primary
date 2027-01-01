@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v103: borrador automático del producto
+Rama: `feat/borrador-producto` → `main` en `bf229bf` · Solo frontend, sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku.
+Probado: en producción con sesión, sin guardar: se carga un nombre, se recarga, se ofrece y se recupera; «Cancelar» y descartar lo borra.
+Pendiente: celular real.
+
 ## 2027-01-01 · Borrador automático del producto (sin publicar)
 Rama: `feat/borrador-producto` (sale de `main`, v102) · Solo frontend, sin cambio de esquema
 Hecho: recargar o cerrar ya no pierde un producto a medio cargar: al volver se ofrece recuperarlo (§33). `FormDraftService` (genérico, `localStorage`) guarda; `ProductEditorComponent` lo ofrece y arma el formulario de nuevo con los datos.
