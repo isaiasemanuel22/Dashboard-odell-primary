@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Ver las fotos en grande (sin publicar)
+Rama: `feat/editor-en-producto` · Commit: `854dfc1` · Solo frontend
+Hecho: visor único (`components/photo-viewer`) al tocar una foto en la ficha, al crear o editar un producto y en la descripción del pedido, donde reemplaza al que había. Flechas, teclado, deslizar, aviso si no carga; «Atrás» lo cierra sin salir de la pantalla.
+Decisiones: pedido de Isaías. Supuesto: en crear/editar, tocar la foto ya no abre el editor (queda «Editar»); el listado no cambia.
+Probado: 752 tests de frontend y build; app local en computadora y 375 px.
+Pendiente: publicar; celular real. Los adjuntos y las fotos de los chats siguen abriéndose en otra pestaña.
+
 ## 2027-01-01 · Tabla de costos comprobada en producción
 Rama: `feat/editor-en-producto` · Solo docs
 Hecho: Isaías miró la tabla de costos de la v93 en la app publicada y está bien.

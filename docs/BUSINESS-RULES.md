@@ -2822,4 +2822,7 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
     estampado. «Agrandar»: más grande y apenas más nítida; no recupera detalle.
 - Crear y editar un producto es una pantalla propia, no una ventana (pedido de
   Isaías el 2026-12-30); el editor se abre ahí mismo, debajo de las fotos.
+- Tocar una foto la muestra en grande (pedido de Isaías el 2027-01-01), en la ficha
+  del producto, al crearlo o editarlo y en la descripción del pedido. El editor se
+  abre solo con «Editar». En el listado, tocar la foto sigue entrando al producto.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.
