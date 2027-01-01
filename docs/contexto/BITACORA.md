@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Borrador automático del producto (sin publicar)
+Rama: `feat/borrador-producto` (sale de `main`, v102) · Solo frontend, sin cambio de esquema
+Hecho: recargar o cerrar ya no pierde un producto a medio cargar: al volver se ofrece recuperarlo (§33). `FormDraftService` (genérico, `localStorage`) guarda; `ProductEditorComponent` lo ofrece y arma el formulario de nuevo con los datos.
+Decisiones: de Isaías: el plan con aviso para recuperar, sin fotos pendientes y sin publicar.
+Probado: 791 tests de frontend y build. App local: recarga con precio fijo, dos ventanas, pestaña cerrada, producto con stock cambiado en otro lado (queda el stock nuevo), Cancelar y guardar borran el borrador, y 375 px.
+Pendiente: publicar; celular real. Fotos sin subir, Pedidos y Presupuestos quedan para después.
+
 ## 2027-01-01 · Publicada la v102: sincronización que no se pierde y «todos los talles» en la ficha
 Rama: `fix/sincronizacion-formulario` → `main` en `9ebac55`, unida a `fix/ficha-insumo-talles` · Sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku. Dos sesiones publicaron a la vez: la v101 salió sin el arreglo de la ficha (v100), porque el push a GitHub fue rechazado y el comando siguió con Heroku. La v102 tiene los dos.

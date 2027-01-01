@@ -2873,3 +2873,25 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
   del producto, al crearlo o editarlo y en la descripción del pedido. El editor se
   abre solo con «Editar». En el listado, tocar la foto sigue entrando al producto.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.
+
+---
+
+## 33. Borrador automático de un producto
+
+Confirmado por Isaías el 2027-01-01:
+
+- El formulario de producto guarda solo, cada segundo, lo que se va cargando. Si
+  se recarga, se cierra la ventana o se corta la luz, al volver ofrece
+  **Recuperar** o **Descartar**; nunca lo carga sin preguntar.
+- Queda **solo en ese dispositivo** y solo para quien lo cargó. Se borra a los 7
+  días, al guardar el producto o al confirmar «Descartar cambios».
+- Cada producto que se edita tiene su borrador. Con varias ventanas de «Nuevo
+  producto» hay uno por ventana, y no se ofrece el que otra tiene abierto.
+- Se guarda **solo lo que se cambió**: al recuperar, el resto sale del producto de
+  hoy (por ejemplo, el stock que se vendió mientras tanto). Si el producto cambió
+  después del borrador, se avisa.
+- El precio fijo, los talles, las piezas y los insumos vuelven como estaban; el
+  costo se recalcula con los insumos de hoy. Un insumo que ya no existe queda
+  vacío y se avisa cuál era.
+- Las **fotos sin subir no entran** en el borrador; si había, se avisa.
+- Por ahora, solo en Producto.

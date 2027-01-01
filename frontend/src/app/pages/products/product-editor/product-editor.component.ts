@@ -4,29 +4,52 @@ import {
   Component,
   DestroyRef,
   EventEmitter,
+  HostListener,
   Input,
+  NgZone,
+  OnDestroy,
   OnInit,
   Output,
   ViewChild,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Store } from '@ngrx/store';
+import { catchError, filter, firstValueFrom, map, of, take, timeout } from 'rxjs';
 import {
   CreateProductPayload,
   Product,
+  Supply,
   UpdateProductPayload,
 } from '../../../core/models';
 import { BreakpointService } from '../../../core/services/breakpoint.service';
+import {
+  FormDraft,
+  FormDraftService,
+} from '../../../core/services/form-draft.service';
 import { ProductsService } from '../../../core/services/products.service';
+import { DraftBannerComponent } from '../../../components/draft-banner/draft-banner.component';
 import { MobileFormShellComponent } from '../../../components/mobile-form-shell/mobile-form-shell.component';
 import { confirmMobileFormDiscard } from '../../../components/mobile-form-shell/confirm-mobile-form-discard';
 import type { MobileDockAction } from '../../../components/mobile-dock/mobile-dock.component';
 import { FormDialogService } from '../../../modals/form-dialog.service';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error';
+import { selectSuppliesState } from '../../../store/supplies/supplies.selectors';
+import { suppliesAdapter } from '../../../store/supplies/supplies.reducer';
+import {
+  dropMissingSupplies,
+  type ProductDraft,
+} from '../product-form/product-form-draft';
 import { ProductFormComponent } from '../product-form/product-form.component';
 import type { ProductFormPreset } from '../product-form/product-form.view-model';
 import { ProductFormMissingSummaryComponent } from '../product-form/product-form-missing-summary.component';
 import { ProductFormPricingFacade } from '../product-form/store/product-form-pricing/product-form-pricing.facade';
+
+const DRAFT_FORM = 'product';
+const NEW_PRODUCT = 'nuevo';
+const DRAFT_INTERVAL_MS = 1_000;
+/** Al recargar, la página anterior puede tardar en soltar su borrador. */
+const OFFERS_RETRY_MS = 1_500;
 
 /**
  * Alta y edición de un producto: formulario, barra mobile y guardado. Lo usan la
@@ -36,6 +59,7 @@ import { ProductFormPricingFacade } from '../product-form/store/product-form-pri
   selector: 'app-product-editor',
   standalone: true,
   imports: [
+    DraftBannerComponent,
     MobileFormShellComponent,
     ProductFormComponent,
     ProductFormMissingSummaryComponent,
@@ -51,17 +75,32 @@ import { ProductFormPricingFacade } from '../product-form/store/product-form-pri
         (close)="closed.emit()"
         (dockAction)="onMobileDockAction($event)"
       >
-        <app-product-form
-          [product]="product"
-          [preset]="preset"
-          [loading]="loading"
-          [error]="error"
-          [layout]="layout"
-          [hideFooter]="true"
-          (save)="save($event)"
-          (comboRequested)="comboRequested.emit($event)"
-          (cancel)="cancel()"
-        />
+        @if (offer; as draft) {
+          <app-draft-banner
+            [title]="offerTitle(draft)"
+            [notes]="offerNotes(draft)"
+            [busy]="recovering"
+            (recover)="recoverDraft(draft)"
+            (discard)="discardDraft(draft)"
+          />
+        }
+        @if (draftNotice) {
+          <p class="product-form-dialog__draft-notice" role="status">{{ draftNotice }}</p>
+        }
+        @for (key of [formVersion]; track key) {
+          <app-product-form
+            [product]="product"
+            [preset]="draft ? null : preset"
+            [draft]="draft"
+            [loading]="loading"
+            [error]="error"
+            [layout]="layout"
+            [hideFooter]="true"
+            (save)="save($event)"
+            (comboRequested)="comboRequested.emit($event)"
+            (cancel)="cancel()"
+          />
+        }
         @let priceHint = dockPriceHint;
         @if (missingItems.length) {
           <div dockHint data-discard-safe>
@@ -96,16 +135,31 @@ import { ProductFormPricingFacade } from '../product-form/store/product-form-pri
         }
       </db-mobile-form-shell>
     } @else {
-      <app-product-form
-        [layout]="layout"
-        [product]="product"
-        [preset]="preset"
-        [loading]="loading"
-        [error]="error"
-        (save)="save($event)"
-        (comboRequested)="comboRequested.emit($event)"
-        (cancel)="cancel()"
-      />
+      @if (offer; as draft) {
+        <app-draft-banner
+          [title]="offerTitle(draft)"
+          [notes]="offerNotes(draft)"
+          [busy]="recovering"
+          (recover)="recoverDraft(draft)"
+          (discard)="discardDraft(draft)"
+        />
+      }
+      @if (draftNotice) {
+        <p class="product-form-dialog__draft-notice" role="status">{{ draftNotice }}</p>
+      }
+      @for (key of [formVersion]; track key) {
+        <app-product-form
+          [layout]="layout"
+          [product]="product"
+          [preset]="draft ? null : preset"
+          [draft]="draft"
+          [loading]="loading"
+          [error]="error"
+          (save)="save($event)"
+          (comboRequested)="comboRequested.emit($event)"
+          (cancel)="cancel()"
+        />
+      }
     }
   `,
   styles: [
@@ -123,6 +177,11 @@ import { ProductFormPricingFacade } from '../product-form/store/product-form-pri
         font-size: 12px;
         color: #5b7083;
       }
+      .product-form-dialog__draft-notice {
+        margin: 16px 16px 0;
+        font-size: 14px;
+        color: #8a4b00;
+      }
       .product-form-dialog__margin--gain {
         color: #059669;
         font-weight: 700;
@@ -135,13 +194,17 @@ import { ProductFormPricingFacade } from '../product-form/store/product-form-pri
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProductEditorComponent implements OnInit {
+export class ProductEditorComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly formDialogs = inject(FormDialogService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breakpoint = inject(BreakpointService);
   private readonly pricingStore = inject(ProductFormPricingFacade);
+  private readonly drafts = inject(FormDraftService);
+  private readonly store = inject(Store);
+  private readonly zone = inject(NgZone);
+  private readonly suppliesState = this.store.selectSignal(selectSuppliesState);
 
   @Input() product: Product | null = null;
   /** Valores iniciales al crear (combo armado desde un .3mf con varias placas). */
@@ -176,6 +239,20 @@ export class ProductEditorComponent implements OnInit {
   loading = false;
   error = '';
   private confirmingDiscard = false;
+
+  /** Borrador que se ofrece recuperar (§33). */
+  offer: FormDraft<ProductDraft> | null = null;
+  private offers: FormDraft<ProductDraft>[] = [];
+  /** El que se recuperó; arma el formulario de nuevo con esos datos. */
+  draft: ProductDraft | null = null;
+  formVersion = 0;
+  draftNotice = '';
+  recovering = false;
+  private draftId = this.drafts.newId();
+  private draftTimer: ReturnType<typeof setInterval> | null = null;
+  private releaseDraft: (() => void) | null = null;
+  private lastDraft = '';
+  private offersRetry: ReturnType<typeof setTimeout> | null = null;
 
   get dialogTitle(): string {
     return this.product ? 'Editar producto' : 'Nuevo producto';
@@ -246,6 +323,167 @@ export class ProductEditorComponent implements OnInit {
     this.pricingStore.vm$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.cdr.markForCheck());
+    this.startDraftTimer();
+    if (!this.preset) void this.loadOffers();
+  }
+
+  /**
+   * Salir por la app es haber guardado o confirmado «Descartar cambios». Recargar,
+   * cerrar o un corte no pasan por acá: ahí el borrador queda.
+   */
+  ngOnDestroy(): void {
+    if (this.offersRetry !== null) clearTimeout(this.offersRetry);
+    this.endDraft();
+  }
+
+  @HostListener('window:pagehide')
+  @HostListener('document:visibilitychange')
+  onPageHidden(): void {
+    this.saveDraft();
+  }
+
+  offerTitle(draft: FormDraft<ProductDraft>): string {
+    const what = this.product ? 'cambios sin guardar en' : 'un producto sin terminar:';
+    return `Tenés ${what} «${draft.title}», ${draftTime(draft.savedAt)}`;
+  }
+
+  offerNotes(draft: FormDraft<ProductDraft>): string[] {
+    const notes: string[] = [];
+    if (
+      this.product &&
+      draft.data.productUpdatedAt !== this.product.updatedAt
+    ) {
+      notes.push(
+        'El producto cambió después. Al recuperar se cambia solo lo que habías tocado: revisalo antes de guardar.',
+      );
+    }
+    if (draft.data.pendingPhotos) {
+      notes.push('Las fotos que no se habían subido hay que elegirlas de nuevo.');
+    }
+    return notes;
+  }
+
+  async recoverDraft(offer: FormDraft<ProductDraft>): Promise<void> {
+    if (this.recovering) return;
+    this.recovering = true;
+    try {
+      if (this.hasUnsavedChanges() && !(await this.confirmReplace())) return;
+      const supplies = await this.loadedSupplies();
+      const { draft, missing } = supplies
+        ? dropMissingSupplies(offer.data, supplies)
+        : { draft: offer.data, missing: [] };
+      this.endDraft();
+      this.draftId = offer.id;
+      this.releaseDraft = this.drafts.hold(offer.id);
+      this.draft = draft;
+      this.formVersion++;
+      this.offers = [];
+      this.offer = null;
+      this.draftNotice = missing.length
+        ? `Ya no existe en Insumos: ${missing.join(', ')}. Elegí otro en su lugar.`
+        : '';
+      this.startDraftTimer();
+    } finally {
+      this.recovering = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  discardDraft(offer: FormDraft<ProductDraft>): void {
+    this.drafts.remove(offer.id);
+    this.offers = this.offers.filter((item) => item.id !== offer.id);
+    this.offer = this.offers[0] ?? null;
+  }
+
+  private async loadOffers(retry = true): Promise<void> {
+    const offers = await this.drafts.list<ProductDraft>(
+      DRAFT_FORM,
+      this.draftTarget,
+    );
+    // Mientras buscaba se cerró o se recuperó uno: ya no corresponde ofrecer.
+    if (this.draftTimer === null || this.draft) return;
+    this.offers = offers.filter((item) => item.id !== this.draftId);
+    this.offer = this.offers[0] ?? null;
+    if (!this.offer && retry) {
+      this.zone.runOutsideAngular(() => {
+        this.offersRetry = setTimeout(
+          () => this.zone.run(() => void this.loadOffers(false)),
+          OFFERS_RETRY_MS,
+        );
+      });
+    }
+    this.cdr.markForCheck();
+  }
+
+  private confirmReplace(): Promise<boolean> {
+    return firstValueFrom(
+      this.formDialogs.openConfirm({
+        title: 'Recuperar borrador',
+        message:
+          'Lo que cargaste ahora se reemplaza por lo del borrador. ¿Recuperarlo igual?',
+        confirmLabel: 'Recuperar',
+        cancelLabel: 'Seguir con lo de ahora',
+      }),
+      { defaultValue: false },
+    );
+  }
+
+  /** Insumos de hoy, o null si no cargan: ahí no se puede saber cuáles faltan. */
+  private loadedSupplies(): Promise<Supply[] | null> {
+    return firstValueFrom(
+      this.store.select(selectSuppliesState).pipe(
+        filter((state) => state.loaded),
+        take(1),
+        map((state) => suppliesAdapter.getSelectors().selectAll(state.items)),
+        timeout(5_000),
+        catchError(() => of(null)),
+      ),
+    );
+  }
+
+  private get draftTarget(): string {
+    return this.product?.id ?? NEW_PRODUCT;
+  }
+
+  private startDraftTimer(): void {
+    // Por tiempo y no por eventos: hay campos que cambian sin avisar. Fuera de
+    // Angular, para no redibujar la pantalla cada segundo.
+    this.zone.runOutsideAngular(() => {
+      this.draftTimer = setInterval(() => this.saveDraft(), DRAFT_INTERVAL_MS);
+    });
+  }
+
+  private saveDraft(): void {
+    if (this.draftTimer === null || !this.form) return;
+    const supplies = suppliesAdapter
+      .getSelectors()
+      .selectAll(this.suppliesState().items);
+    const data = this.form.draftData(supplies);
+    const text = data ? JSON.stringify(data) : '';
+    if (text === this.lastDraft) return;
+    this.lastDraft = text;
+    if (!data) {
+      this.drafts.remove(this.draftId);
+      return;
+    }
+    this.releaseDraft ??= this.drafts.hold(this.draftId);
+    this.drafts.save({
+      id: this.draftId,
+      form: DRAFT_FORM,
+      target: this.draftTarget,
+      title: this.form.currentProductName.trim() || 'sin nombre',
+      data,
+    });
+  }
+
+  /** Deja de guardar y borra el borrador de esta ventana. */
+  private endDraft(): void {
+    if (this.draftTimer !== null) clearInterval(this.draftTimer);
+    this.draftTimer = null;
+    this.drafts.remove(this.draftId);
+    this.releaseDraft?.();
+    this.releaseDraft = null;
+    this.lastDraft = '';
   }
 
   hasUnsavedChanges(): boolean {
@@ -265,6 +503,7 @@ export class ProductEditorComponent implements OnInit {
     request.subscribe({
       next: (saved) => {
         this.loading = false;
+        this.endDraft();
         this.saved.emit(saved);
       },
       error: (err) => {
@@ -297,4 +536,19 @@ export class ProductEditorComponent implements OnInit {
       if (confirmed) this.closed.emit();
     });
   }
+}
+
+/** «hoy 18:40», «ayer 9:05» o «31/12 18:40». */
+function draftTime(savedAt: string, now = new Date()): string {
+  const date = new Date(savedAt);
+  const time = date.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === now.toDateString()) return `hoy ${time}`;
+  if (date.toDateString() === yesterday.toDateString()) return `ayer ${time}`;
+  return `${date.getDate()}/${date.getMonth() + 1} ${time}`;
 }

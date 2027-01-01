@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import type { ProductDraftPrice } from './product-form-draft';
 import { Subject, Subscription } from 'rxjs';
 import {
   CostBreakdown,
@@ -159,6 +160,24 @@ export class ProductFormPricingService {
     if (suggested > 0) {
       this.adoptStoredManualPrice();
     }
+  }
+
+  get draftPrice(): ProductDraftPrice {
+    return {
+      fixed: this.fixedModeValue,
+      manual: this.manualUnitPrice,
+      calculated: this.useCalculatedPrice,
+    };
+  }
+
+  /** Modo de precio de un borrador; va después de `resetFromState`. */
+  restoreDraftPrice(price: ProductDraftPrice): void {
+    this.fixedModeValue = price.fixed;
+    this.useCalculatedPrice = price.calculated;
+    const process =
+      Number(this.context?.form.controls.suggestedPrice.value) || 0;
+    // Con proceso guardado, el precio ya salió de ahí (adoptStoredManualPrice).
+    if (process <= 0) this.manualUnitPrice = price.manual;
   }
 
   /**

@@ -36,6 +36,10 @@ export class ProductFormMediaSectionComponent {
   @ViewChild(ProductFormAttachmentsUploadComponent)
   private attachments?: ProductFormAttachmentsUploadComponent;
 
+  get hasPendingPhotos(): boolean {
+    return !!this.photos?.hasPendingUploads || this.hasUnsavedPhotoEdit;
+  }
+
   get hasEditedPhotos(): boolean {
     return !!this.photos?.hasEditedPhotos;
   }

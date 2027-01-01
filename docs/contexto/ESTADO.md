@@ -21,7 +21,8 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
-- 2027-01-01: publicado en la v102 `fix/sincronizacion-formulario` (backend y frontend, sin cambio de esquema): la conexión en vivo se recupera sola y el formulario de producto tiene «Actualizar datos» (§25.5.6, §25.11). Mirado en producción sin guardar. Falta celular real, borrador automático y el botón en Pedidos y Presupuestos.
+- 2027-01-01: **sin publicar** `feat/borrador-producto` (solo frontend): borrador automático del producto, con aviso para recuperar (§33). Espera el OK de Isaías.
+- 2027-01-01: publicado en la v102 `fix/sincronizacion-formulario` (backend y frontend, sin cambio de esquema): la conexión en vivo se recupera sola y el formulario de producto tiene «Actualizar datos» (§25.5.6, §25.11). Mirado en producción sin guardar. Falta celular real y el botón en Pedidos y Presupuestos.
 - 2027-01-01: publicado en la v102 `fix/ficha-insumo-talles` (solo frontend): la ficha y la tabla de precios dicen «todos los talles» cuando el insumo es para todos (§31).
 - 2027-01-01: publicado en la v99 `feat/menu-insumos` (solo frontend): el selector de insumos y packaging usa el menú de categorías, con los talles al costado (§31). Falta celular real.
 - 2027-01-01: publicado en la v98 `feat/tiendanube-publicar-talles` (sin cambio de esquema): crear y actualizar en Tiendanube productos con talles y colores (§29.6). Falta que Isaías borre en la tienda el producto de prueba oculto 391481596. Si la tienda está en oferta y el precio final coincide, el tachado se conserva.

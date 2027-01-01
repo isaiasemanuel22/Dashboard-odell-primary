@@ -61,6 +61,7 @@ import type {
   DbFileUploadFn,
 } from '@dashboard-form';
 import { ProductFormPricingService } from './product-form-pricing.service';
+import { applyProductDraft, type ProductDraft } from './product-form-draft';
 import { ProductFormBasicFieldsValue } from './sections/product-form-basic-fields.component';
 import { ProductFormComponentsValue } from './sections/product-form-components-section.component';
 import {
@@ -117,6 +118,8 @@ export class ProductFormFacade {
 
   private catalogSubscription: Subscription | null = null;
   private lastPricingType: ProductType | null = null;
+  /** El borrador trae sus piezas: no volver a poner las del producto. */
+  private draftComponents = false;
   readonly basicFieldsSync$ = new Subject<void>();
   readonly categoryIdsSync$ = new Subject<void>();
   readonly componentsSync$ = new Subject<void>();
@@ -150,6 +153,19 @@ export class ProductFormFacade {
     }
 
     this.pricingStore.setProductType(formType(this.form));
+  }
+
+  /** Carga un borrador sobre el producto de hoy (o uno nuevo). Va después de `init`. */
+  applyDraft(draft: ProductDraft): void {
+    this.draftComponents = !!draft.changes.components;
+    const start = this.product
+      ? this.stateManager.loadFromProduct(this.product, this.catalogProducts)
+      : this.stateManager.createInitialState();
+    this.applyState(applyProductDraft(start, draft));
+    if (draft.price) this.pricing.restoreDraftPrice(draft.price);
+    if (draft.changes.type) this.pricingStore.setCatalogPrice(null);
+    this.pricingStore.setProductType(formType(this.form));
+    this.pricing.scheduleCostCalculation();
   }
 
   setProduct(product: Product | null): void {
@@ -699,7 +715,11 @@ export class ProductFormFacade {
           );
           const currentComponents = this.form.controls.components.value;
           // No pisar piezas que el usuario ya agregó mientras cargaba el catálogo.
-          if (currentComponents.length === 0 && normalized.length > 0) {
+          if (
+            !this.draftComponents &&
+            currentComponents.length === 0 &&
+            normalized.length > 0
+          ) {
             this.form.patchValue(
               { components: normalized, includesPieces: true },
               { emitEvent: false },

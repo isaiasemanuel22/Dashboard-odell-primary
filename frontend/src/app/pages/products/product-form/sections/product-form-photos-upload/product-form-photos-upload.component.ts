@@ -53,6 +53,11 @@ export class ProductFormPhotosUploadComponent {
   private switching = false;
 
   /** Una foto pendiente editada no está en el formulario: igual es un cambio. */
+  /** Fotos elegidas que se suben recién al guardar. */
+  get hasPendingUploads(): boolean {
+    return !!this.upload?.hasPendingUploads;
+  }
+
   get hasEditedPhotos(): boolean {
     return !!this.upload?.editedPending && this.upload.hasPendingUploads;
   }

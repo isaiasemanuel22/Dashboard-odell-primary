@@ -24,6 +24,7 @@ import {
   Product,
   ProductAttachment,
   ProductType,
+  Supply,
   UpdateProductPayload,
 } from '../../../core/models';
 import {
@@ -72,6 +73,14 @@ import {
 } from '../../../shared/utils/gcode-file.util';
 import { ProductFormRefreshComponent } from './sections/product-form-refresh/product-form-refresh.component';
 import { ProductFormPreset } from './product-form.view-model';
+import {
+  draftSupplyNames,
+  productDraftBase,
+  productDraftChanges,
+  type ProductDraft,
+  type ProductDraftBase,
+  type ProductDraftPrice,
+} from './product-form-draft';
 
 const FIELDS = 'app-product-form-production-fields';
 
@@ -155,6 +164,8 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() layout: 'dialog' | 'page' = 'dialog';
   /** Valores iniciales al crear (combo armado desde un .3mf con varias placas). */
   @Input() preset: ProductFormPreset | null = null;
+  /** Borrador a recuperar; se aplica una sola vez, al abrir. */
+  @Input() draft: ProductDraft | null = null;
   @Input() loading = false;
   @Input() error = '';
   /** En mobile el pie vive en `db-mobile-form-shell` / dock. */
@@ -205,6 +216,37 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
 
   private baseline = '';
   private variantBaseline = '';
+  private draftBase: ProductDraftBase | null = null;
+  private draftBasePrice = '';
+
+  /** Lo cargado hasta ahora, o null si no hay nada que se pueda perder. */
+  draftData(supplies: readonly Supply[]): ProductDraft | null {
+    if (!this.draftBase || !this.hasUnsavedChanges()) return null;
+    const changes = productDraftChanges(this.facade.form, this.draftBase);
+    const price: ProductDraftPrice = this.pricingService.draftPrice;
+    const priceChanged = this.priceModeKey() !== this.draftBasePrice;
+    if (!Object.keys(changes).length && !priceChanged) return null;
+    return {
+      changes,
+      ...(priceChanged || 'suggestedPrice' in changes ? { price } : {}),
+      productUpdatedAt: this.product?.updatedAt,
+      supplyNames: draftSupplyNames(changes, supplies),
+      pendingPhotos: !!this.mediaSection?.hasPendingPhotos,
+    };
+  }
+
+  private priceModeKey(): string {
+    const { fixed, calculated } = this.pricingService.draftPrice;
+    return `${fixed}|${calculated}`;
+  }
+
+  /** Punto de comparación: lo cargado antes de que el usuario toque nada. */
+  private resetBaselines(): void {
+    this.baseline = this.snapshot();
+    this.variantBaseline = this.variantSnapshot();
+    this.draftBase = productDraftBase(this.facade.form);
+    this.draftBasePrice = this.priceModeKey();
+  }
 
   private variantSnapshot(): string {
     const { characteristics, variantStock, variantPrices } =
@@ -239,7 +281,18 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private captureBaseline(): void {
-    if (!this.userEdited) this.baseline = this.snapshot();
+    if (this.userEdited) return;
+    this.baseline = this.snapshot();
+    const { characteristics, variantStock, variantPrices } =
+      this.draftBase ?? productDraftBase(this.facade.form);
+    // Igual que `variantBaseline`: las características no se vuelven a tomar.
+    this.draftBase = {
+      ...productDraftBase(this.facade.form),
+      characteristics,
+      variantStock,
+      variantPrices,
+    };
+    this.draftBasePrice = this.priceModeKey();
   }
 
   @HostListener('input')
@@ -458,6 +511,12 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit(): void {
     this.facade.init(this.product);
+    if (this.draft) {
+      // Se compara contra el producto de hoy: lo recuperado sigue sin guardar.
+      this.resetBaselines();
+      this.userEdited = true;
+      this.facade.applyDraft(this.draft);
+    }
     if (!this.product) {
       this.openCostBlocks(['Impresión', 'Mano de obra', 'Insumos']);
     }
@@ -525,8 +584,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
         this.captureBaseline();
         this.cdr.markForCheck();
       });
-    this.baseline = this.snapshot();
-    this.variantBaseline = this.variantSnapshot();
+    if (!this.draft) this.resetBaselines();
     this.facade.characteristicsSync$
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.cdr.markForCheck());
@@ -560,8 +618,7 @@ export class ProductFormComponent implements OnInit, OnChanges, OnDestroy {
       const edited = this.userEdited;
       this.facade.setProduct(this.product);
       this.userEdited = edited;
-      this.baseline = this.snapshot();
-      this.variantBaseline = this.variantSnapshot();
+      this.resetBaselines();
       this.syncBasicFields();
       this.syncCategoryIds();
       this.syncComponentsValue();
