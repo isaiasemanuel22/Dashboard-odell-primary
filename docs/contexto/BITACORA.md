@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v97: aclaración del margen de error del insumo
+Rama: `feat/aclarar-error-insumo` → `main` en `9ef758b` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v96 que ya había publicado otra sesión.
+Probado: con todo junto, 763 tests de frontend y build; 1009 de backend. En producción con sesión, sin guardar: prod-145 muestra «Incluye $ 1.050 de margen de error» bajo «Remera spum · L».
+Pendiente: nada de este cambio.
+
 ## 2027-01-01 · «Incluye $ X de margen de error» en la tabla de precios (sin publicar)
 Rama: `feat/aclarar-error-insumo` (sale de `feat/insumo-todos-los-talles`) · Solo frontend
 Hecho: Isaías no entendía por qué una remera de $3.500 figuraba a $4.550. El cálculo está bien (30 % de error, §16.3); faltaba decirlo. Cada insumo lo aclara debajo de su costo, en el formulario y en la ficha del producto. No cambia ningún número.
