@@ -4,9 +4,11 @@ import {
   Input,
   OnChanges,
   SimpleChanges,
+  inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { resolveMediaUrls } from '../../shared/utils/media-url.util';
+import { PhotoViewerService } from '../photo-viewer/photo-viewer.service';
 
 export type ProductImageCarouselVariant = 'card' | 'detail' | 'mobile';
 type SlideDirection = 'next' | 'prev';
@@ -25,6 +27,8 @@ export class ProductImageCarouselComponent implements OnChanges {
   @Input() variant: ProductImageCarouselVariant = 'card';
   /** En cards: al hacer clic en la foto navega al detalle (no en flechas/dots). */
   @Input() link?: string | string[];
+
+  private readonly viewer = inject(PhotoViewerService);
 
   currentIndex = 0;
   slideDirection: SlideDirection = 'next';
@@ -50,6 +54,15 @@ export class ProductImageCarouselComponent implements OnChanges {
 
   get counterLabel(): string {
     return `${this.currentIndex + 1} / ${this.resolvedImages.length}`;
+  }
+
+  /** La tarjeta no amplía: tocarla entra al producto. */
+  get canZoom(): boolean {
+    return this.variant !== 'card' && !this.link;
+  }
+
+  zoom(): void {
+    void this.viewer.open(this.resolvedImages, this.currentIndex, this.alt);
   }
 
   prev(event: Event): void {

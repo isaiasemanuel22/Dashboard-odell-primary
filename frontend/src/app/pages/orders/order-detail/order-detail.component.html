@@ -937,30 +937,4 @@
     </div>
   </div>
 
-  @if (previewImageUrl) {
-    <div
-      class="image-lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Vista ampliada de imagen"
-      cdkTrapFocus
-      [cdkTrapFocusAutoCapture]="true"
-      (click)="closeImagePreview()"
-    >
-      <button
-        type="button"
-        class="image-lightbox__close"
-        aria-label="Cerrar"
-        (click)="closeImagePreview(); $event.stopPropagation()"
-      >
-        ×
-      </button>
-      <img
-        class="image-lightbox__img"
-        [src]="previewImageUrl"
-        alt="Vista ampliada"
-        (click)="$event.stopPropagation()"
-      />
-    </div>
-  }
 }

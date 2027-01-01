@@ -10,6 +10,7 @@ import { FormDialogService } from '../../../modals/form-dialog.service';
 import { createCanvas } from '../../../photo-editor/photo-files.util';
 import { InlinePhotoEditorComponent } from '../../../photo-editor/inline-photo-editor.component';
 import { DbFileUploadComponent } from '../../../components/dashboard-form/db-file-upload/db-file-upload.component';
+import { PhotoViewerService } from '../../../components/photo-viewer/photo-viewer.service';
 import { ProductFormComponent } from './product-form.component';
 import {
   ProductFormPhotosUploadComponent,
@@ -125,11 +126,22 @@ describe('Formulario de producto: editor de fotos en línea (§32)', () => {
     expect(form.hasUnsavedChanges()).toBeFalse();
   });
 
-  it('tocar la imagen abre el editor y al cerrar el foco vuelve a «Editar»', async () => {
+  it('tocar la imagen la muestra en grande, sin abrir el editor', () => {
+    const open = spyOn(TestBed.inject(PhotoViewerService), 'open');
+
+    all<HTMLButtonElement>('.db-file-upload__card-img')[1].click();
+    fixture.detectChanges();
+
+    expect(open).toHaveBeenCalledOnceWith(urls, 1, 'Taza');
+    expect(editor()).toBeUndefined();
+    expect(form.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('«Editar» abre el editor y al cerrar el foco vuelve a ese botón', async () => {
     // En angosto el bloque de fotos arranca plegado.
     form.accMedia = true;
     document.body.appendChild(host());
-    all('.db-file-upload__card-img')[0].click();
+    editButtons()[0].click();
     await opened();
     expect(host().textContent).toContain('Editando la foto 1 (portada)');
 
