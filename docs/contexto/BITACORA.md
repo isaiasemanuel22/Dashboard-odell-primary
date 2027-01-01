@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v102: sincronización que no se pierde y «todos los talles» en la ficha
+Rama: `fix/sincronizacion-formulario` → `main` en `9ebac55`, unida a `fix/ficha-insumo-talles` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku. Dos sesiones publicaron a la vez: la v101 salió sin el arreglo de la ficha (v100), porque el push a GitHub fue rechazado y el comando siguió con Heroku. La v102 tiene los dos.
+Probado: 777 tests de frontend y build con todo unido. En producción con sesión, sin guardar: «Actualizar datos» actualiza y conserva el nombre escrito, la conexión sigue viva 96 s sin reabrirse, y prod-145 dice «Remera spum · todos los talles».
+Pendiente: celular real. Al publicar, frenar si falla el push a origin y no seguir con Heroku.
+
 ## 2027-01-01 · Sincronización que no se pierde y «Actualizar datos» (sin publicar)
 Rama: `fix/sincronizacion-formulario` (sale de `main`, v99) · Backend y frontend, sin cambio de esquema
 Hecho: Isaías cargó un insumo en una ventana, no apareció en el producto que armaba en otra y perdió lo cargado. La conexión en vivo podía morir sin que la app lo notara: ahora, sin señal por 60 s o al volver la red, se abre otra. Si el servidor se reinició y perdió avisos, lo informa y las pantallas recargan sin vaciarse. La carga de insumos reintenta dos veces. El formulario de producto recibe cambios de Ajustes, categorías y productos, recalcula si cambia un insumo y tiene el botón «Actualizar datos» (§25.5.6, §25.11).
