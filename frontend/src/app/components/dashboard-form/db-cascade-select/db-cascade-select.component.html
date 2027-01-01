@@ -2,13 +2,16 @@
   #button
   type="button"
   class="db-cascade__trigger"
+  [class.db-cascade__trigger--bordered]="bordered"
+  [class.db-cascade__trigger--empty]="bordered && !selected"
+  [attr.title]="selected ? triggerLabel : null"
   [disabled]="disabled"
-  [attr.aria-label]="ariaLabel || null"
+  [attr.aria-label]="triggerAriaLabel"
   [cdkMenuTriggerFor]="rootMenu"
   (cdkMenuOpened)="onOpened(button)"
   (cdkMenuClosed)="onClosed()"
 >
-  {{ placeholder }}
+  {{ triggerLabel }}
 </button>
 
 <ng-template #rootMenu>
@@ -29,27 +32,29 @@
               type="button"
               dbCascadeStayItem
               class="db-cascade__item db-cascade__item--muted"
+              [class.db-cascade__item--selected]="holdsSelected(option)"
               [attr.data-value]="option.value"
               (cdkMenuItemTriggered)="toggle(option)"
             >
-              {{ option.label }}
+              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ option: option }" />
             </button>
           } @else {
             <button
               type="button"
               cdkMenuItem
               class="db-cascade__item"
+              [class.db-cascade__item--selected]="holdsSelected(option)"
               [attr.data-value]="option.value"
               (cdkMenuItemTriggered)="pick(option)"
             >
-              {{ option.label }}
+              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ option: option }" />
             </button>
           }
           <button
             type="button"
             dbCascadeStayItem
             class="db-cascade__toggle"
-            [attr.aria-label]="'Subcategorías de ' + option.label"
+            [attr.aria-label]="childrenLabel + ' de ' + option.label"
             [attr.aria-expanded]="expanded.has(option.value)"
             (cdkMenuItemTriggered)="toggle(option)"
           >
@@ -62,11 +67,12 @@
               type="button"
               cdkMenuItem
               class="db-cascade__item db-cascade__item--child"
+              [class.db-cascade__item--selected]="child.value === value"
               [attr.data-value]="child.value"
               [cdkMenuItemDisabled]="!!child.disabled"
               (cdkMenuItemTriggered)="pick(child)"
             >
-              {{ child.label }}
+              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ option: child }" />
             </button>
           }
         }
@@ -77,12 +83,13 @@
           cdkMenuItem
           class="db-cascade__item db-cascade__item--parent"
           [class.db-cascade__item--muted]="option.disabled"
+          [class.db-cascade__item--selected]="holdsSelected(option)"
           [attr.data-value]="option.value"
           [cdkMenuTriggerFor]="submenu"
           [cdkMenuTriggerData]="{ option: option }"
           (click)="onParentClick(option, sub)"
         >
-          <span>{{ option.label }}</span>
+          <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ option: option }" />
           <span class="db-cascade__arrow" aria-hidden="true">›</span>
         </button>
       } @else {
@@ -90,11 +97,12 @@
           type="button"
           cdkMenuItem
           class="db-cascade__item"
+          [class.db-cascade__item--selected]="holdsSelected(option)"
           [attr.data-value]="option.value"
           [cdkMenuItemDisabled]="!!option.disabled"
           (cdkMenuItemTriggered)="pick(option)"
         >
-          {{ option.label }}
+          <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ option: option }" />
         </button>
       }
     }
@@ -108,12 +116,20 @@
         type="button"
         cdkMenuItem
         class="db-cascade__item"
+        [class.db-cascade__item--selected]="child.value === value"
         [attr.data-value]="child.value"
         [cdkMenuItemDisabled]="!!child.disabled"
         (cdkMenuItemTriggered)="pick(child)"
       >
-        {{ child.label }}
+        <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ option: child }" />
       </button>
     }
   </div>
+</ng-template>
+
+<ng-template #content let-option="option">
+  <span>{{ option.label }}</span>
+  @if (option.detail) {
+    <span class="db-cascade__detail">{{ option.detail }}</span>
+  }
 </ng-template>

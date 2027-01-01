@@ -26,6 +26,18 @@
   background-size: 16px 16px;
   background-position: right calc(0.75rem + 5px) center;
 
+  &--bordered {
+    min-height: 2.25rem;
+    border: 1px solid $color-border-input;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    background-color: $color-surface;
+  }
+
+  &--empty {
+    color: $color-text-muted;
+  }
+
   &:focus-visible {
     outline: 2px solid $color-primary-dark;
     outline-offset: -2px;
@@ -106,11 +118,23 @@
     color: $color-text-muted;
   }
 
+  &--selected {
+    font-weight: 600;
+  }
+
   &:disabled,
   &[aria-disabled='true'] {
     color: $color-text-muted;
     cursor: not-allowed;
   }
+}
+
+.db-cascade__detail {
+  flex: none;
+  margin-left: auto;
+  color: $color-text-label;
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
 .db-cascade__arrow {

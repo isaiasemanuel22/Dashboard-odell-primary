@@ -183,6 +183,25 @@ describe('DbCascadeSelectComponent', () => {
     ref.close();
   });
 
+  it('en un formulario guarda lo elegido y lo muestra', () => {
+    const saved: string[] = [];
+    const { componentInstance: select } = fixture;
+    select.registerOnChange((value) => saved.push(value));
+    select.writeValue('a1');
+    fixture.detectChanges();
+    expect(trigger().textContent).toContain('A1');
+
+    click(trigger());
+    expect(item('a')!.classList).toContain('db-cascade__item--selected');
+    click(item('c')!);
+    expect(saved).toEqual(['c']);
+    expect(trigger().textContent).toContain('C');
+
+    select.setDisabledState(true);
+    fixture.detectChanges();
+    expect(trigger().disabled).toBeTrue();
+  });
+
   it('en celular la flechita despliega las hijas debajo', () => {
     isMobile.set(true);
     click(trigger());

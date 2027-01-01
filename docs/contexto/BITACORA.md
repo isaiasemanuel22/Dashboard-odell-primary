@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Listado de insumos con el menú de categorías (sin publicar)
+Rama: `feat/menu-insumos` (sale de `main`) · Solo frontend, sin cambio de esquema
+Hecho: pedido por Isaías con captura. El selector de insumos y de packaging usa el mismo menú que las categorías: «Remera spum · todos los talles» abre al costado «Solo S», «Solo M»…, en el orden de Ajustes y con el stock a la derecha; en celular se despliegan debajo. `db-cascade-select` ahora también sirve como campo de formulario.
+Probado: 766 tests de frontend y build. App local en escritorio y 375 px, sin guardar: abrir, submenú y elegir «solo XL».
+Pendiente: publicar; celular real. Filamento, resina y los demás desplegables siguen como estaban.
+
 ## 2027-01-01 · «Incluye $ X de margen de error» en la tabla de precios (sin publicar)
 Rama: `feat/aclarar-error-insumo` (sale de `feat/insumo-todos-los-talles`) · Solo frontend
 Hecho: Isaías no entendía por qué una remera de $3.500 figuraba a $4.550. El cálculo está bien (30 % de error, §16.3); faltaba decirlo. Cada insumo lo aclara debajo de su costo, en el formulario y en la ficha del producto. No cambia ningún número.

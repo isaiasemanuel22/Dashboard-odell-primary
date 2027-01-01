@@ -25,12 +25,13 @@ import { DbButtonComponent } from '../../db-button/db-button.component';
 import { DbIconTrashComponent } from '../../db-icon-trash/db-icon-trash.component';
 import { CurrencyArsPipe } from '../../../shared/pipes/labels.pipe';
 import {
+  DbCascadeSelectComponent,
   DbColorSelectComponent,
   DbInputComponent,
   DbSelectComponent,
   DbTextareaComponent,
 } from '@dashboard-form';
-import type { DbSelectOption } from '@dashboard-form';
+import type { DbCascadeOption, DbSelectOption } from '@dashboard-form';
 import { FilamentType, INDISTINTO_COLOR_ID, SupplyCategory } from '../../../core/models';
 import { normalizeColorId } from '../../../shared/utils/color.helpers';
 import {
@@ -55,6 +56,7 @@ export type {
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    DbCascadeSelectComponent,
     DbButtonComponent,
     DbIconTrashComponent,
     DbColorSelectComponent,
@@ -250,6 +252,15 @@ export class DynamicListComponent<T extends object>
     return field.optionsFn
       ? field.optionsFn(item, this.rawItems())
       : (field.options ?? []);
+  }
+
+  cascadeOptions(
+    field: DynamicSelectFieldConfig<T>,
+    index: number,
+  ): DbCascadeOption[] {
+    const group = this.itemsArray.at(index);
+    const item = group ? this.rawItem(group) : ({} as T);
+    return field.cascadeFn?.(item, this.rawItems()) ?? [];
   }
 
   colorFilter(

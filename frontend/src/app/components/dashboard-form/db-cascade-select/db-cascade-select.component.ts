@@ -5,17 +5,20 @@ import {
   MENU_STACK,
   MenuStack,
 } from '@angular/cdk/menu';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
   OnDestroy,
   Output,
   ViewChild,
+  forwardRef,
   inject,
 } from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { BreakpointService } from '../../../core/services/breakpoint.service';
 import { DbCascadeMenuAimDirective } from './db-cascade-menu-aim.directive';
 import { DbCascadeStayItemDirective } from './db-cascade-stay-item.directive';
@@ -25,8 +28,8 @@ import { DbCascadeOption } from './db-cascade-select.types';
 const MAX_MIN_WIDTH_PX = 352;
 
 /**
- * Selector para «agregar» con menú en cascada: no guarda valor, avisa lo
- * elegido por `picked`. Con mouse el submenú abre al costado; en celular las
+ * Selector con menú en cascada. Para «agregar» no guarda valor y avisa lo
+ * elegido por `picked`; dentro de un formulario muestra y guarda lo elegido. Con mouse el submenú abre al costado; en celular las
  * hijas se despliegan debajo de la principal.
  */
 @Component({
@@ -38,12 +41,21 @@ const MAX_MIN_WIDTH_PX = 352;
     CdkMenuTrigger,
     DbCascadeMenuAimDirective,
     DbCascadeStayItemDirective,
+    NgTemplateOutlet,
   ],
   templateUrl: './db-cascade-select.component.html',
   styleUrl: './db-cascade-select.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => DbCascadeSelectComponent),
+      multi: true,
+    },
+  ],
 })
-export class DbCascadeSelectComponent implements OnDestroy {
+export class DbCascadeSelectComponent implements ControlValueAccessor, OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly breakpoint = inject(BreakpointService);
   private readonly document = inject(DOCUMENT);
 
@@ -51,6 +63,10 @@ export class DbCascadeSelectComponent implements OnDestroy {
   @Input() placeholder = '';
   @Input() disabled = false;
   @Input() ariaLabel = '';
+  /** Con borde, como un campo más del formulario. */
+  @Input() bordered = false;
+  /** Cómo se llaman las hijas, para el botón que las despliega en celular. */
+  @Input() childrenLabel = 'Subcategorías';
   @Output() readonly picked = new EventEmitter<string>();
 
   @ViewChild(CdkMenuTrigger, { static: true })
@@ -62,6 +78,61 @@ export class DbCascadeSelectComponent implements OnDestroy {
   inline = false;
   triggerWidth = 0;
   readonly expanded = new Set<string>();
+  value = '';
+  private bound = false;
+  private onChange: (value: string) => void = () => {};
+  private onTouched: () => void = () => {};
+
+  /** La opción elegida; null si no hay o ya no está en la lista. */
+  get selected(): DbCascadeOption | null {
+    if (!this.value) return null;
+    for (const option of this.options) {
+      if (option.value === this.value) return option;
+      const child = option.children?.find((c) => c.value === this.value);
+      if (child) return child;
+    }
+    return null;
+  }
+
+  get triggerLabel(): string {
+    const { selected } = this;
+    return selected?.selectedLabel ?? selected?.label ?? this.placeholder;
+  }
+
+  /** Con lo elegido, para que el lector de pantalla no lea solo el campo. */
+  get triggerAriaLabel(): string | null {
+    if (!this.ariaLabel) return null;
+    return this.selected
+      ? `${this.ariaLabel}: ${this.triggerLabel}`
+      : this.ariaLabel;
+  }
+
+  holdsSelected(option: DbCascadeOption): boolean {
+    return (
+      !!this.value &&
+      (option.value === this.value ||
+        !!option.children?.some((child) => child.value === this.value))
+    );
+  }
+
+  writeValue(value: string | null): void {
+    this.value = value ?? '';
+    this.cdr.markForCheck();
+  }
+
+  registerOnChange(fn: (value: string) => void): void {
+    this.bound = true;
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(isDisabled: boolean): void {
+    this.disabled = isDisabled;
+    this.cdr.markForCheck();
+  }
 
   ngOnDestroy(): void {
     this.unlisten();
@@ -76,13 +147,26 @@ export class DbCascadeSelectComponent implements OnDestroy {
       : Math.min(trigger.offsetWidth, MAX_MIN_WIDTH_PX);
     this.expanded.clear();
     this.listen();
+    if (this.value) setTimeout(() => this.showSelected());
   }
 
   onClosed(): void {
     this.unlisten();
+    this.onTouched();
+  }
+
+  /** En una lista larga, abre a la altura de lo ya elegido. */
+  private showSelected(): void {
+    this.rootTrigger['overlayRef']?.overlayElement
+      .querySelector('.db-cascade__item--selected')
+      ?.scrollIntoView({ block: 'center' });
   }
 
   pick(option: DbCascadeOption): void {
+    if (this.bound) {
+      this.value = option.value;
+      this.onChange(option.value);
+    }
     this.picked.emit(option.value);
   }
 

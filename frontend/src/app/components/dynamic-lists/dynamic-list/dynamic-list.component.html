@@ -88,6 +88,17 @@
                       }
                     }
                     @case ('select') {
+                      @if (field.cascadeFn) {
+                        <db-cascade-select
+                          [bordered]="true"
+                          [formControlName]="field.name"
+                          [attr.data-control]="field.name"
+                          [placeholder]="field.placeholder ?? ''"
+                          [ariaLabel]="field.label"
+                          [childrenLabel]="field.childrenLabel ?? 'Opciones'"
+                          [options]="cascadeOptions(field, i)"
+                        />
+                      } @else {
                       <db-select
                         [formControlName]="field.name"
                         [attr.data-control]="field.name"
@@ -95,6 +106,7 @@
                         [options]="selectOptions(field, i)"
                         [required]="field.required ?? false"
                       />
+                      }
                     }
                     @case ('color-select') {
                       <db-color-select

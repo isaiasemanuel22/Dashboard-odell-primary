@@ -1,3 +1,4 @@
+import type { DbCascadeOption } from '@dashboard-form';
 import type { DbSelectOption } from '@dashboard-form/db-select/db-select.types';
 
 export interface DynamicInputFieldConfig<T> {
@@ -26,6 +27,10 @@ export interface DynamicSelectFieldConfig<T> {
   fullWidth?: boolean;
   options?: DbSelectOption[];
   optionsFn?: (item: T, items: T[]) => DbSelectOption[];
+  /** En tabla: menú en cascada en lugar del desplegable común. */
+  cascadeFn?: (item: T, items: T[]) => DbCascadeOption[];
+  /** Cómo se llaman las opciones del submenú. */
+  childrenLabel?: string;
   hidden?: boolean;
   changeFn?: (item: T, items: T[]) => void;
 }

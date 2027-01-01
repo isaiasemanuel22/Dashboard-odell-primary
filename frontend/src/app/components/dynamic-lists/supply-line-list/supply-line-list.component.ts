@@ -22,7 +22,7 @@ import {
   SupplyLineMode,
   suppliesForMode,
 } from '../../../shared/utils/supply-line-value.util';
-import type { DbSelectOption } from '@dashboard-form';
+import type { DbCascadeOption } from '@dashboard-form';
 import { Subject, takeUntil } from 'rxjs';
 import {
   DynamicListComponent,
@@ -125,7 +125,8 @@ export class SupplyLineListComponent
           placeholder: packaging
             ? 'Seleccionar packaging...'
             : 'Seleccionar insumo...',
-          optionsFn: (item, items) => this.getSupplyOptionsFor(item, items),
+          childrenLabel: 'Talles y opciones',
+          cascadeFn: (item, items) => this.getSupplyOptionsFor(item, items),
           changeFn: (item) => {
             item.colorId = INDISTINTO_COLOR_ID;
             // Otro insumo: el % de ganancia del anterior no vale (§16.6).
@@ -218,78 +219,135 @@ export class SupplyLineListComponent
     this.onTouched();
   }
 
+  /**
+   * «Remera spum · todos los talles» con cada «solo XXL» al costado, y después
+   * los insumos sueltos. No repite lo que ya usan otras líneas.
+   */
   private getSupplyOptionsFor(
     line: EstampadoSupplyLine,
     allLines: EstampadoSupplyLine[],
-  ): DbSelectOption[] {
-    const others = allLines.filter(
-      (item) => item.id !== line.id && item.supplyId,
-    );
-    const usedSupplyIds = new Set(
-      others.map((item) => parseSupplyChoice(item.supplyId).supplyId),
-    );
-    const families = this.familyOptions(line, others);
+  ): DbCascadeOption[] {
+    const others = allLines
+      .filter((item) => item.id !== line.id && item.supplyId)
+      .map((item) => parseSupplyChoice(item.supplyId));
+    const usedIds = new Set(others.map((item) => item.supplyId));
+    const { families } = this;
 
-    const single = sortAndDisambiguateOptions(
-      this.suppliesCatalog
-        .filter((supply) => !usedSupplyIds.has(supply.id))
-        .map((supply) => {
-          const general =
-            this.families && supplyFamilyLabel(supply, this.families);
-          const only = supply.characteristicsLabel?.trim();
-          const name =
-            general && only
-              ? `${supply.name} · solo ${only}`
-              : supplyDisplayName(supply);
-          return {
-            value: supplyChoice({ supplyId: supply.id, fixed: !!general }),
-            label: `${name} · ${formatSupplyQuantity(supply.quantity, supply.unit)} en stock`,
-          };
-        }),
-      (o) => shortId(parseSupplyChoice(o.value).supplyId),
-    );
-    return [...families, ...single];
+    const groups = new Map<string, Supply[]>();
+    const single: Supply[] = [];
+    for (const supply of this.suppliesCatalog) {
+      if (families && supplyFamilyLabel(supply, families)) {
+        const key = supplyGroupKey(supply, families);
+        groups.set(key, [...(groups.get(key) ?? []), supply]);
+      } else if (!usedIds.has(supply.id)) {
+        single.push(supply);
+      }
+    }
+
+    const current = parseSupplyChoice(line.supplyId ?? '').supplyId;
+    const grouped = [...groups].flatMap(([key, items]): DbCascadeOption[] => {
+      const children = this.sorted(
+        items
+          .filter((supply) => !usedIds.has(supply.id))
+          .map((supply) => {
+            const only = supply.characteristicsLabel?.trim();
+            return this.option(
+              supplyChoice({ supplyId: supply.id, fixed: true }),
+              only ? `Solo ${only}` : supplyDisplayName(supply),
+              supply.quantity,
+              supply.unit,
+              only ? `${supply.name} · solo ${only}` : undefined,
+            );
+          }),
+      ).sort((a, b) => this.optionOrder(a.value) - this.optionOrder(b.value));
+      // El ya elegido sigue siendo el de la receta: no cambia su costo base.
+      const supply = items.find((item) => item.id === current) ?? items[0];
+      const taken = others.some(
+        (other) =>
+          !other.fixed && items.some((item) => item.id === other.supplyId),
+      );
+      if (taken && !children.length) return [];
+      const stock = items.reduce(
+        (sum, item) => sum + Math.max(0, Number(item.quantity) || 0),
+        0,
+      );
+      return [
+        {
+          ...this.option(
+            taken ? `familia:${key}` : supply.id,
+            supplyFamilyLabel(supply, families!)!,
+            stock,
+            supply.unit,
+          ),
+          ...(taken ? { disabled: true } : {}),
+          children,
+        },
+      ];
+    });
+
+    return [
+      ...this.sorted(grouped),
+      ...this.sorted(
+        single.map((supply) =>
+          this.option(
+            supply.id,
+            supplyDisplayName(supply),
+            supply.quantity,
+            supply.unit,
+          ),
+        ),
+      ),
+    ];
   }
 
-  /** «Remera spum · todos los talles», una por familia, con el stock sumado. */
-  private familyOptions(
-    line: EstampadoSupplyLine,
-    others: EstampadoSupplyLine[],
-  ): DbSelectOption[] {
-    const families = this.families;
-    if (!families) return [];
-    const keyOf = (supplyId: string) => {
-      const supply = this.suppliesCatalog.find((item) => item.id === supplyId);
-      return supply ? supplyGroupKey(supply, families) : null;
+  /** S, M, L… en el orden de Ajustes, no alfabético. */
+  private optionOrder(choice: string): number {
+    const { supplyId } = parseSupplyChoice(choice);
+    const own = this.suppliesCatalog.find((item) => item.id === supplyId);
+    return (this.families?.characteristics ?? []).reduce((order, item) => {
+      const optionId = own?.characteristics?.find(
+        (value) => value.characteristicId === item.id,
+      )?.optionId;
+      const index = item.options.findIndex((option) => option.id === optionId);
+      return order * (item.options.length + 1) + index + 1;
+    }, 0);
+  }
+
+  private option(
+    value: string,
+    label: string,
+    quantity: number,
+    unit: Supply['unit'],
+    fullName = label,
+  ): DbCascadeOption {
+    const detail = formatSupplyQuantity(quantity, unit);
+    return {
+      value,
+      label,
+      detail,
+      selectedLabel: `${fullName} · ${detail} en stock`,
     };
-    const used = new Set(
-      others
-        .map((item) => parseSupplyChoice(item.supplyId))
-        .filter((item) => !item.fixed)
-        .map((item) => keyOf(item.supplyId)),
-    );
-    const groups = new Map<string, Supply[]>();
-    for (const supply of this.suppliesCatalog) {
-      const key = supplyGroupKey(supply, families);
-      if (used.has(key) || !supplyFamilyLabel(supply, families)) continue;
-      groups.set(key, [...(groups.get(key) ?? []), supply]);
-    }
-    const current = parseSupplyChoice(line.supplyId ?? '').supplyId;
+  }
+
+  /** Alfabético; los que se leen igual se distinguen con el final del ID. */
+  private sorted(options: DbCascadeOption[]): DbCascadeOption[] {
     return sortAndDisambiguateOptions(
-      [...groups.values()].map((items) => {
-        // El ya elegido sigue siendo el de la receta: no cambia su costo base.
-        const supply = items.find((item) => item.id === current) ?? items[0];
-        const stock = items.reduce(
-          (sum, item) => sum + Math.max(0, Number(item.quantity) || 0),
-          0,
-        );
-        return {
-          value: supply.id,
-          label: `${supplyFamilyLabel(supply, families)} · ${formatSupplyQuantity(stock, supply.unit)} en stock sumando todo`,
-        };
-      }),
-      (o) => shortId(o.value),
-    );
+      options.map((option) => ({
+        value: option.value,
+        label: `${option.label} · ${option.detail}`,
+        option,
+      })),
+      ({ value }) => shortId(parseSupplyChoice(value).supplyId),
+    ).map(({ label, option }) => {
+      const suffix = label.slice(`${option.label} · ${option.detail}`.length);
+      return suffix
+        ? {
+            ...option,
+            label: option.label + suffix,
+            selectedLabel: (option.selectedLabel ?? '') + suffix,
+          }
+        : option;
+    });
   }
 
   /** Si los talles de «todos» no cuestan lo mismo. */

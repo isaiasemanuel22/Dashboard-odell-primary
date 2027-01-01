@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import type { DbCascadeOption } from '@dashboard-form';
 import { EstampadoSupplyLine, Supply } from '../../../core/models';
 import { SuppliesService } from '../../../core/services/settings.service';
 import { SupplyLineListComponent } from './supply-line-list.component';
@@ -25,8 +26,8 @@ describe('SupplyLineListComponent: «todos los talles» (§31)', () => {
         id: 'talle',
         name: 'Talle',
         options: [
-          { id: 'm', label: 'M' },
           { id: 'xxl', label: 'XXL' },
+          { id: 'm', label: 'M' },
         ],
         forProducts: true,
         chosenOnSale: true,
@@ -63,24 +64,44 @@ describe('SupplyLineListComponent: «todos los talles» (§31)', () => {
     list.families = withFamilies ? families : null;
     fixture.detectChanges();
     const field = list.supplyConfig.fields[0] as unknown as {
-      optionsFn: (
+      cascadeFn: (
         item: EstampadoSupplyLine,
         items: EstampadoSupplyLine[],
-      ) => { value: string; label: string }[];
+      ) => DbCascadeOption[];
     };
-    return { list, options: (item: EstampadoSupplyLine) => field.optionsFn(item, [item]) };
+    return { fixture, list, field, options: (item: EstampadoSupplyLine) => field.cascadeFn(item, [item]) };
   }
 
-  it('ofrece primero la familia con el stock sumado y después cada talle', () => {
+  it('ofrece la familia con el stock sumado y cada talle en su submenú', () => {
     const options = setup().options(line('xxl'));
     expect(options[0].value).toBe('xxl');
-    expect(options[0].label).toContain('Remera spum · todos los talles · 12');
-    expect(options.slice(1).map((item) => item.value)).toEqual([
-      'm|solo',
-      'xxl|solo',
-      'tinta',
+    expect(options.map((item) => item.value)).toEqual(['xxl', 'tinta']);
+    expect(options[0].label).toBe('Remera spum · todos los talles');
+    expect(options[0].detail).toContain('12');
+    const sizes = options[0].children!;
+    expect(sizes.map((item) => [item.value, item.label])).toEqual([
+      ['xxl|solo', 'Solo XXL'],
+      ['m|solo', 'Solo M'],
     ]);
-    expect(options[2].label).toContain('Remera spum · solo XXL · 7');
+    expect(sizes[0].selectedLabel).toContain('Remera spum · solo XXL · 7');
+  });
+
+  it('si otra línea usa todos los talles, la familia solo abre el submenú', () => {
+    const { field } = setup();
+    const own = { ...line(''), id: 'l2' };
+    const [family] = field.cascadeFn(own, [line('m'), own]);
+    expect(family.disabled).toBeTrue();
+    expect(family.children!.map((item) => item.value)).toEqual(['xxl|solo']);
+  });
+
+  it('muestra el insumo elegido en el campo', () => {
+    const { fixture, list } = setup();
+    list.writeValue([line('xxl', true)]);
+    fixture.detectChanges();
+    const trigger: HTMLElement = fixture.nativeElement.querySelector(
+      '.db-cascade__trigger',
+    );
+    expect(trigger.textContent).toContain('Remera spum · solo XXL · 7');
   });
 
   it('fuera de un producto con características lista cada insumo', () => {
