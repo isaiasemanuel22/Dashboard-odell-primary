@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Traer de Tiendanube las remeras con talles y colores (sin publicar)
+Rama: `feat/tiendanube-talles` (sale de `main`) · Commits: `90b9520`, `306bba5` · Sin cambio de esquema
+Hecho: «Actualizar» trae los productos con variantes como uno solo con características, precio por combinación y stock. Suma a Ajustes las opciones que falten y la vista previa las muestra. «Comparar precios» compara cada talle y color. De paso, «Otros precios» no nombraba el talle al abrir el formulario.
+Decisiones: Isaías aprobó el plan. Supuestos en §29.6: no se trae si faltan combinaciones, un color no está cargado o una variante no tiene precio. Implementado por Claude: `cursor-agent` no está en la PC Windows.
+Probado: 1005 tests de backend, 739 de frontend y builds. En local con la tienda real (solo lectura): entraron las 9 remeras, los precios coinciden en todas las combinaciones y repetir no duplica. Ficha, formulario y comparación mirados en escritorio.
+Pendiente: publicar y tocar «Actualizar» en producción; elegir la remera lisa y completar el costo de cada una; escribir precio y stock por talle en la tienda. Sin probar: una venta con estas remeras y el celular.
+
 ## 2026-12-31 · Tabla de costos cortada en «Precio» (sin publicar)
 Rama: `feat/editor-en-producto` · Commit: `789b61b` · Solo estilos
 Hecho: reportado por Isaías con captura. La tabla se acomodaba según el ancho de la ventana y no el de su columna; ahora mira su propio ancho y, si no entra, apila cada ítem como en el celular. También se encimaban «$/kg» y «Con margen» en «Purga del AMS».

@@ -1,4 +1,4 @@
-# Estado de Odell — al 2026-12-31
+# Estado de Odell — al 2027-01-01
 
 Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/contexto/BITACORA.md`.
 
@@ -21,6 +21,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2027-01-01: **sin publicar** `feat/tiendanube-talles` (sale de `main`, sin cambio de esquema): «Actualizar» trae las 9 remeras con talles y colores (§29.6). Probado en local con la tienda real. Espera el OK de Isaías. Después: escribir precio y stock por talle en la tienda.
 - 2026-12-31: publicado en la v90 `feat/gcode-otras-marcas` (solo frontend): lee el `.gcode` suelto de Snapmaker, Creality y otras, y la purga de Bambu ya no se suma dos veces (§30.3). Falta: un `.gcode` real de Creality y cargar un archivo en producción con sesión. Los 4 productos con purga de más se corrigieron el 2026-12-31.
 - 2026-12-31: publicado en la v89 `feat/tiendanube-publicar` (con cambio de esquema, ya aplicado: columna `images` en `tiendanube_product_links`): etiqueta y botones
   Publicar / Despublicar / Actualizar en Tiendanube (§29.6). Probada en la tienda real el 2026-12-31 con un producto de prueba (391336417, oculto): falta que Isaías lo borre en Tiendanube.
@@ -34,7 +35,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 - 2026-12-28: publicado en la v80 `feat/categorias` (con cambio de esquema): subcategorías, administrador de categorías y copia de las de Tiendanube
   en «Actualizar» (§29.6). «Actualizar» usado en producción el 2026-12-28: 38 productos nuevos, falta su costo; categorías ordenadas ese día (22 principales, 11 subcategorías). Segunda parte: Odell actualiza la tienda.
 - 2026-12-28: publicado en la v79 `feat/tiendanube-importar` (con cambio de esquema: tabla `tiendanube_product_links`):
-  botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Usado en producción el 2026-12-28. Sigue la etapa 2: talles (9 remeras esperan).
+  botón «Actualizar» que trae a Odell los productos de la tienda que faltan (§29.6). Usado en producción el 2026-12-28.
 - 2026-12-28: publicado en la v76 `feat/tiendanube`: conexión con Tiendanube y comparación de precios, solo lectura (§29.6).
   Conectada en producción (2026-12-28): solo 3 productos se emparejan por nombre (1 distinto), 71 solo en Odell y 51 solo en la tienda.
   Quiere gestionar productos, pedidos, clientes, campañas y facturación.
