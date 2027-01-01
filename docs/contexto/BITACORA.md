@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v94: remeras de Tiendanube con talles y colores
+Rama: `feat/tiendanube-talles` → `main` en `f75d40d` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku. La tabla de costos (`789b61b`) ya estaba en Heroku desde antes de este deploy.
+Probado en producción con sesión, sin escribir: la vista previa muestra las 9 remeras con sus talles y colores, y que se va a crear «Talle» (S a XXL) en Ajustes, que allá no existe.
+Pendiente: que Isaías toque «Actualizar» y complete el costo de cada remera; una venta con estas remeras y el celular.
+
 ## 2027-01-01 · Traer de Tiendanube las remeras con talles y colores (sin publicar)
 Rama: `feat/tiendanube-talles` (sale de `main`) · Commits: `90b9520`, `306bba5` · Sin cambio de esquema
 Hecho: «Actualizar» trae los productos con variantes como uno solo con características, precio por combinación y stock. Suma a Ajustes las opciones que falten y la vista previa las muestra. «Comparar precios» compara cada talle y color. De paso, «Otros precios» no nombraba el talle al abrir el formulario.
