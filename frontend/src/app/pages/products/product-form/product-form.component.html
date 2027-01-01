@@ -1,5 +1,6 @@
 <db-form>
   <form [formGroup]="facade.form" (ngSubmit)="onSubmit()" autocomplete="off">
+    <app-product-form-refresh [inset]="layout === 'page' && !isMobile()" />
     <div class="product-create" [class.product-create--page]="layout === 'page'">
       @if (isMobile()) {
         <div class="pf-m-type">

@@ -14,6 +14,7 @@ export class RealtimeController {
   poll(@Query('since') since?: string) {
     return {
       events: this.realtime.getEventsSince(since),
+      missed: this.realtime.missedEventsSince(since),
       serverTime: new Date().toISOString(),
     };
   }

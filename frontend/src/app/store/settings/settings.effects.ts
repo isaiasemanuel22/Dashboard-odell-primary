@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { catchError, exhaustMap, filter, map, of, withLatestFrom } from 'rxjs';
+import { catchError, filter, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { GeneralSettings } from '../../core/models';
 import {
@@ -34,7 +34,8 @@ export class SettingsEffects {
       ofType(SettingsActions.load),
       withLatestFrom(this.store.select(selectSettingsLoaded)),
       filter(([action, loaded]) => Boolean(action.refresh) || !loaded),
-      exhaustMap(() =>
+      // switchMap: un cambio avisado durante otra carga no se pierde.
+      switchMap(() =>
         this.http
           .get<GeneralSettings>(`${environment.apiUrl}/settings/general`)
           .pipe(

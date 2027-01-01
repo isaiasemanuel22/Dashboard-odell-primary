@@ -20,7 +20,7 @@ export class RealtimeCatalogSyncService {
 
   handleEvent(event: RealtimeEvent): void {
     if (event.scope === 'all') {
-      this.invalidateAll();
+      this.refreshAll();
       return;
     }
 
@@ -49,11 +49,9 @@ export class RealtimeCatalogSyncService {
     this.invalidateForScope(event.scope);
   }
 
-  private invalidateAll(): void {
-    this.catalogFacade.invalidate();
-    this.settingsFacade.invalidate();
-    this.impresosFacade.invalidate();
-    this.suppliesFacade.invalidate();
+  /** Recarga sin vaciar antes: puede haber un formulario abierto con esos datos. */
+  private refreshAll(): void {
+    this.catalogFacade.loadAllProducts(true);
     this.characteristics.refreshIfLoaded();
     this.photoBackgrounds.refreshIfLoaded();
     this.storeBootstrap.bootstrap(true);

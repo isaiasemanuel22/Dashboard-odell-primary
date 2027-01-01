@@ -1,13 +1,34 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { catchError, filter, map, of, switchMap, withLatestFrom } from 'rxjs';
+import {
+  catchError,
+  filter,
+  map,
+  of,
+  retry,
+  switchMap,
+  throwError,
+  timer,
+  withLatestFrom,
+} from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Supply } from '../../core/models';
 import { PrintJobsService } from '../../core/services/print-jobs.service';
 import { SuppliesActions } from './supplies.actions';
 import { selectSuppliesLoaded } from './supplies.selectors';
+
+/** Reintentos ante un corte de red o un error del servidor. */
+const LOAD_RETRIES = 2;
+const LOAD_RETRY_DELAY_MS = 1_500;
+
+function isTransient(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    (error.status === 0 || error.status >= 500)
+  );
+}
 
 @Injectable()
 export class SuppliesEffects {
@@ -52,6 +73,13 @@ export class SuppliesEffects {
       filter(([action, loaded]) => Boolean(action.refresh) || !loaded),
       switchMap(() =>
         this.http.get<Supply[]>(`${environment.apiUrl}/supplies`).pipe(
+          retry({
+            count: LOAD_RETRIES,
+            delay: (error: unknown, attempt) =>
+              isTransient(error)
+                ? timer(LOAD_RETRY_DELAY_MS * attempt)
+                : throwError(() => error),
+          }),
           map((supplies) => SuppliesActions.loadSuccess({ supplies })),
           catchError((error: unknown) =>
             of(

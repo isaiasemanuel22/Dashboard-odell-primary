@@ -52,6 +52,26 @@ describe('RealtimeController stream', () => {
     expect(received[1].data).toEqual(expect.objectContaining({ type: 'ping' }));
   });
 
+  it('poll avisa si el servidor arrancó después de la última consulta', () => {
+    const before = new Date(Date.now() - 1_000).toISOString();
+    const now = new Date().toISOString();
+    expect(controller.poll(before).missed).toBe(true);
+    expect(controller.poll(now).missed).toBe(false);
+    expect(controller.poll().missed).toBe(false);
+  });
+
+  it('poll avisa si se descartaron eventos posteriores a la última consulta', () => {
+    const since = new Date().toISOString();
+    for (let i = 0; i < 250; i++) {
+      jest.advanceTimersByTime(1);
+      service.notify('orders');
+    }
+    expect(controller.poll(since).missed).toBe(false);
+    jest.advanceTimersByTime(1);
+    service.notify('orders');
+    expect(controller.poll(since).missed).toBe(true);
+  });
+
   it('deja de emitir al cerrar la conexión', () => {
     subscription.unsubscribe();
     service.notify('orders');

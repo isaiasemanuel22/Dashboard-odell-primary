@@ -2081,6 +2081,13 @@ Comportamiento implementado:
   la misma suscripción persistente; ven cambios de stock y precio cuando el
   store se refresca.
 
+- **«Actualizar datos»** (pedido por Isaías, 2027-01-01): el formulario de
+  producto tiene un botón que vuelve a traer insumos, colores, talles,
+  categorías y productos sin tocar lo ya cargado. Si falla, avisa y conserva
+  todo.
+- **Reintento:** si la carga de insumos falla por red o servidor, se reintenta
+  dos veces antes de avisar.
+
 El refresh siempre trae el **listado completo** de insumos (sin filtros en
 API) para no vaciar el store con subconjuntos parciales.
 
@@ -2307,6 +2314,11 @@ el cálculo de overhead energético y de máquina por tipo de producto.
     (dashboard, insumos, pedidos, etc.).
   - Si la conexión se corta, la app se reconecta sola y recupera lo que se
     perdió con la consulta `GET /api/events/poll`, que queda de respaldo.
+  - Si pasan 60 s sin señal del servidor, la conexión se da por muerta y se
+    abre otra. Si el servidor se reinició y perdió avisos, las pantallas
+    abiertas recargan sus datos.
+  - El formulario de producto también recibe los cambios de Ajustes, categorías
+    y productos hechos en otra ventana, sin perder lo cargado.
 
 Al registrar una **compra de insumos** desde Billetera, el backend emite
 eventos de realtime con scopes `dashboard`, `supplies` y `print-jobs`, de

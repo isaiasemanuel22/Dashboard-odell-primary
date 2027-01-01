@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Sincronización que no se pierde y «Actualizar datos» (sin publicar)
+Rama: `fix/sincronizacion-formulario` (sale de `main`, v99) · Backend y frontend, sin cambio de esquema
+Hecho: Isaías cargó un insumo en una ventana, no apareció en el producto que armaba en otra y perdió lo cargado. La conexión en vivo podía morir sin que la app lo notara: ahora, sin señal por 60 s o al volver la red, se abre otra. Si el servidor se reinició y perdió avisos, lo informa y las pantallas recargan sin vaciarse. La carga de insumos reintenta dos veces. El formulario de producto recibe cambios de Ajustes, categorías y productos, recalcula si cambia un insumo y tiene el botón «Actualizar datos» (§25.5.6, §25.11).
+Decisiones: de Isaías: conexión, recarga y botón, sin publicar.
+Probado: 1021 tests de backend, 774 de frontend y builds. App local en memoria: el insumo creado desde afuera aparece solo; tras reiniciar el servidor con la conexión colgada, la ventana se puso al día sola; con la sincronización apagada, el botón lo trae. En los tres casos el nombre cargado quedó.
+Pendiente: publicar; probar en producción y celular real. No se reprodujo el caso exacto de Isaías. Sin borrador automático: cerrar o recargar la ventana todavía pierde lo cargado. El botón está solo en Producto, no en Pedidos ni Presupuestos.
+
 ## 2027-01-01 · Publicada la v99: listado de insumos con el menú de categorías
 Rama: `feat/menu-insumos` → `main` en `9515094` · Solo frontend, sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v98.

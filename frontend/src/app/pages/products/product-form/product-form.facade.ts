@@ -1,5 +1,12 @@
-import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, merge, Subject, Subscription, takeUntil } from 'rxjs';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import {
+  firstValueFrom,
+  merge,
+  skip,
+  Subject,
+  Subscription,
+  takeUntil,
+} from 'rxjs';
 import {
   Characteristic,
   CreateProductPayload,
@@ -23,6 +30,8 @@ import {
   dropFromStock,
 } from './sections/product-form-characteristics/product-form-characteristics.util';
 import { COLOR_CHARACTERISTIC_ID } from '../../../shared/utils/product-variants.util';
+import { RealtimeService } from '../../../core/services/realtime.service';
+import { ImpresosFacade } from '../../../store/impresos/impresos.facade';
 import { MediaUploadService } from '../../../core/services/media-upload.service';
 import { ImpresosService } from '../../../core/services/impresos.service';
 import { ProductPayloadBuilderService } from './services/product-payload-builder.service';
@@ -83,6 +92,9 @@ export class ProductFormFacade {
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly pricingStore = inject(ProductFormPricingFacade);
   private readonly characteristicsService = inject(CharacteristicsService);
+  private readonly impresosFacade = inject(ImpresosFacade);
+  private readonly realtime = inject(RealtimeService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly destroy$ = new Subject<void>();
 
   readonly productTypeOptions = productTypeOptions();
@@ -131,6 +143,7 @@ export class ProductFormFacade {
 
     this.loadImpresos();
     this.loadCharacteristics();
+    this.watchExternalChanges();
 
     if (product) {
       this.resetForm();
@@ -537,6 +550,34 @@ export class ProductFormFacade {
     });
   }
 
+  /**
+   * Cambios hechos en otra ventana (§25.11). Solo recarga las listas: lo que se
+   * está cargando no se toca. Los insumos los refresca el layout.
+   */
+  private watchExternalChanges(): void {
+    this.realtime.bindReload(this.destroyRef, 'settings', () => {
+      this.settingsFacade.load(true);
+      this.impresosFacade.load(true);
+      this.characteristicsService.refreshIfLoaded();
+    });
+    this.realtime.bindReload(this.destroyRef, 'products', () => {
+      this.catalogFacade.load(true);
+      this.catalogFacade.loadAllProducts(true);
+    });
+
+    // skip(1): el valor actual ya lo usa la carga inicial.
+    merge(
+      this.suppliesFacade.supplies().pipe(skip(1)),
+      this.settingsFacade.generalSettings$.pipe(skip(1)),
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (this.canAutoCalculateCost || this.usesPieceAssembly) {
+          this.pricing.scheduleCostCalculation();
+        }
+      });
+  }
+
   private loadCharacteristics(): void {
     this.characteristicsService
       .watch()
@@ -632,12 +673,15 @@ export class ProductFormFacade {
   }
 
   private loadImpresos(): void {
-    this.impresosService.getImpresos().subscribe((items) => {
-      this.impresos = items;
-      if (this.isEstampado) {
-        this.pricing.scheduleCostCalculation();
-      }
-    });
+    this.impresosService
+      .getImpresos()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((items) => {
+        this.impresos = items;
+        if (this.isEstampado) {
+          this.pricing.scheduleCostCalculation();
+        }
+      });
   }
 
   private loadCatalog(): void {

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { Supply, SupplyCategory } from '../../core/models';
 import { SuppliesActions } from './supplies.actions';
 import {
+  selectSuppliesError,
   selectSuppliesFiltered,
   selectSuppliesLoading,
 } from './supplies.selectors';
@@ -12,6 +13,7 @@ import {
 export class SuppliesFacade {
   private readonly store = inject(Store);
   readonly loading$ = this.store.select(selectSuppliesLoading);
+  readonly error$ = this.store.select(selectSuppliesError);
 
   load(refresh = false, category?: SupplyCategory): void {
     this.store.dispatch(

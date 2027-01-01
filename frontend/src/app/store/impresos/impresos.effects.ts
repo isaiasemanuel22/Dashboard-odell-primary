@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { catchError, exhaustMap, filter, map, of, withLatestFrom } from 'rxjs';
+import { catchError, filter, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ImpresoWithCost } from '../../core/models';
 import { ImpresosActions } from './impresos.actions';
@@ -19,7 +19,8 @@ export class ImpresosEffects {
       ofType(ImpresosActions.load),
       withLatestFrom(this.store.select(selectImpresosLoaded)),
       filter(([action, loaded]) => Boolean(action.refresh) || !loaded),
-      exhaustMap(() =>
+      // switchMap: un cambio avisado durante otra carga no se pierde.
+      switchMap(() =>
         this.http
           .get<ImpresoWithCost[]>(`${environment.apiUrl}/impresos`)
           .pipe(

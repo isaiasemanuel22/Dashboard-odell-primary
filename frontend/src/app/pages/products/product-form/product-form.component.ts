@@ -70,6 +70,7 @@ import {
   GCODE_READ_ONLY_HINT,
   isGcodeFileName,
 } from '../../../shared/utils/gcode-file.util';
+import { ProductFormRefreshComponent } from './sections/product-form-refresh/product-form-refresh.component';
 import { ProductFormPreset } from './product-form.view-model';
 
 const FIELDS = 'app-product-form-production-fields';
@@ -94,6 +95,7 @@ type AccordionKey = 'datos' | 'piezas' | 'produccion' | 'media' | 'precio';
     ProductForm3mfImportComponent,
     ProductFormMissingSummaryComponent,
     ProductFormCharacteristicsComponent,
+    ProductFormRefreshComponent,
   ],
   providers: [ProductFormFacade, ProductFormPricingService],
   templateUrl: './product-form.component.html',

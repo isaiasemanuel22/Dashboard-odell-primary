@@ -18,6 +18,8 @@ const MAX_BUFFERED_EVENTS = 250;
 @Injectable()
 export class RealtimeService {
   private readonly recentEvents: RealtimeEvent[] = [];
+  /** Desde cuándo se guardan todos los eventos; antes de eso pudo perderse alguno. */
+  private bufferSinceMs = Date.now();
   private readonly eventSubject = new Subject<RealtimeEvent>();
 
   /** Eventos nuevos, para el stream SSE. */
@@ -56,13 +58,23 @@ export class RealtimeService {
     return this.recentEvents.filter((event) => Date.parse(event.at) > sinceMs);
   }
 
+  /**
+   * El servidor se reinició o descartó eventos viejos después de `since`: lo que
+   * devuelve `getEventsSince` puede estar incompleto y hay que recargar todo.
+   */
+  missedEventsSince(since?: string): boolean {
+    const sinceMs = Date.parse(since ?? '');
+    return !Number.isNaN(sinceMs) && sinceMs < this.bufferSinceMs;
+  }
+
   private pushEvent(event: RealtimeEvent): void {
     this.recentEvents.push(event);
     if (this.recentEvents.length > MAX_BUFFERED_EVENTS) {
-      this.recentEvents.splice(
+      const dropped = this.recentEvents.splice(
         0,
         this.recentEvents.length - MAX_BUFFERED_EVENTS,
       );
+      this.bufferSinceMs = Date.parse(dropped[dropped.length - 1].at);
     }
     this.eventSubject.next(event);
   }

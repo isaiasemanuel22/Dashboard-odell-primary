@@ -170,6 +170,95 @@ describe('RealtimeService stream', () => {
     recovery.flush({ events: [], serverTime: '2026-11-21T10:00:06.000Z' });
   });
 
+  it('si dejan de llegar los pings abre otra conexión y recupera', async () => {
+    jasmine.clock().mockDate(new Date('2026-11-21T10:00:00.000Z'));
+    const dead = sseStream();
+    const next = sseStream();
+    fetchSpy.and.returnValues(
+      Promise.resolve(dead.response),
+      Promise.resolve(next.response),
+    );
+    const received: RealtimeEvent[] = [];
+    service.events$.subscribe((event) => received.push(event));
+
+    service.connect();
+    await flush();
+    http.expectOne((r) => r.url === pollUrl).flush({
+      events: [],
+      serverTime: '2026-11-21T10:00:00.000Z',
+    });
+    await flush();
+
+    // Un ping a los 45 s: a los 90 s la conexión todavía se considera viva.
+    jasmine.clock().tick(45_000);
+    dead.send('data: {"type":"ping","at":"2026-11-21T10:00:45.000Z"}\n\n');
+    await flush();
+    jasmine.clock().tick(45_000);
+    await flush();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    jasmine.clock().tick(30_000);
+    await flush();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    http.expectOne((r) => r.url === pollUrl).flush({
+      events: [{ scope: 'supplies', at: '2026-11-21T10:01:10.000Z' }],
+      serverTime: '2026-11-21T10:02:00.000Z',
+    });
+    await flush();
+    expect(received.map((event) => event.scope)).toEqual(['supplies']);
+  });
+
+  it('al volver la red abre otra conexión enseguida', async () => {
+    fetchSpy.and.callFake(() => Promise.resolve(sseStream().response));
+    service.connect();
+    await flush();
+    http.expectOne((r) => r.url === pollUrl).flush({
+      events: [],
+      serverTime: '2026-11-21T10:00:00.000Z',
+    });
+    await flush();
+
+    window.dispatchEvent(new Event('online'));
+    await flush();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    http.expectOne((r) => r.url === pollUrl).flush({
+      events: [],
+      serverTime: '2026-11-21T10:00:01.000Z',
+    });
+  });
+
+  it('si el servidor perdió eventos avisa que hay que recargar todo, salvo al entrar', async () => {
+    const first = sseStream();
+    fetchSpy.and.returnValues(
+      Promise.resolve(first.response),
+      Promise.resolve(sseStream().response),
+    );
+    const received: RealtimeEvent[] = [];
+    service.events$.subscribe((event) => received.push(event));
+
+    service.connect();
+    await flush();
+    http.expectOne((r) => r.url === pollUrl).flush({
+      events: [],
+      missed: true,
+      serverTime: '2026-11-21T10:00:00.000Z',
+    });
+    await flush();
+    expect(received).toEqual([]);
+
+    first.close();
+    await flush();
+    jasmine.clock().tick(1_000);
+    await flush();
+    http.expectOne((r) => r.url === pollUrl).flush({
+      events: [],
+      missed: true,
+      serverTime: '2026-11-21T10:05:00.000Z',
+    });
+    await flush();
+    expect(received.map((event) => event.scope)).toEqual(['all']);
+  });
+
   it('sin stream sigue polleando cada 15 s', async () => {
     fetchSpy.and.rejectWith(new TypeError('sin red'));
 

@@ -17,6 +17,11 @@ export const selectSuppliesLoading = createSelector(
   (state) => state.loading,
 );
 
+export const selectSuppliesError = createSelector(
+  selectSuppliesState,
+  (state) => state.error,
+);
+
 export const selectSupplies = createSelector(selectSuppliesState, (state) =>
   selectAllSupplies(state.items),
 );

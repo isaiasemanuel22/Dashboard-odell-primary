@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { catchError, exhaustMap, filter, map, mergeMap, of, withLatestFrom } from 'rxjs';
+import { catchError, exhaustMap, filter, map, mergeMap, of, switchMap, withLatestFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Product, ReferenceData } from '../../core/models';
 import { CatalogActions } from './catalog.actions';
@@ -19,7 +19,8 @@ export class CatalogEffects {
       ofType(CatalogActions.load),
       withLatestFrom(this.store.select(selectCatalogLoaded)),
       filter(([action, loaded]) => Boolean(action.refresh) || !loaded),
-      exhaustMap(() =>
+      // switchMap: un cambio avisado durante otra carga no se pierde.
+      switchMap(() =>
         this.http
           .get<ReferenceData>(`${environment.apiUrl}/reference-data`)
           .pipe(

@@ -22,9 +22,13 @@ export interface SmartReloadOptions {
 interface RealtimePollResponse {
   events: RealtimeEvent[];
   serverTime: string;
+  /** El servidor perdió eventos desde la última consulta: recargar todo. */
+  missed?: boolean;
 }
 
 const POLL_INTERVAL_MS = 15_000;
+/** El servidor manda un ping cada 25 s: dos perdidos = conexión muerta. */
+const STREAM_STALE_MS = 60_000;
 /** Esperas entre reintentos del stream SSE; la última se repite. */
 const STREAM_RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 15_000];
 
@@ -59,17 +63,24 @@ export class RealtimeService {
   private streamAbort: AbortController | null = null;
   private streamOpen = false;
   private streamAttempt = 0;
+  /** Última señal del stream (o cuándo se empezó a abrir). */
+  private lastStreamAt = 0;
   private polling = false;
   private lastPollAt = new Date(0).toISOString();
+  private polledOnce = false;
   private readonly onVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
       if (!this.streamAbort) {
         this.clearStreamRetry();
         void this.openStream();
+      } else {
+        this.restartStaleStream();
       }
       void this.poll();
     }
   };
+  /** Volvió la red: la conexión anterior puede haber quedado muerta. */
+  private readonly onOnline = () => this.restartStream();
 
   readonly events$ = this.eventSubject.asObservable();
 
@@ -100,12 +111,14 @@ export class RealtimeService {
 
     // Con el stream abierto los eventos llegan solos: no se pollea.
     this.pollTimer = setInterval(() => {
+      this.restartStaleStream();
       if (!this.streamOpen && document.visibilityState === 'visible') {
         void this.poll();
       }
     }, POLL_INTERVAL_MS);
 
     document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('online', this.onOnline);
     void this.openStream();
   }
 
@@ -121,6 +134,7 @@ export class RealtimeService {
       this.pollTimer = null;
     }
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    window.removeEventListener('online', this.onOnline);
   }
 
   watchEvents(
@@ -181,15 +195,39 @@ export class RealtimeService {
       );
 
       this.lastPollAt = response.serverTime;
-      for (const event of response.events) {
-        this.eventSubject.next(event);
+      if (response.missed && this.polledOnce) {
+        this.eventSubject.next({ scope: 'all', at: response.serverTime });
+      } else {
+        for (const event of response.events) {
+          this.eventSubject.next(event);
+        }
       }
+      this.polledOnce = true;
       this.clearReconnect();
     } catch {
       this.scheduleReconnect();
     } finally {
       this.polling = false;
     }
+  }
+
+  /**
+   * Una conexión cortada sin aviso (suspensión, cambio de red) sigue figurando
+   * abierta. Si dejaron de llegar los pings, se abre otra.
+   */
+  private restartStaleStream(): void {
+    if (this.streamAbort && Date.now() - this.lastStreamAt > STREAM_STALE_MS) {
+      this.restartStream();
+    }
+  }
+
+  private restartStream(): void {
+    this.clearStreamRetry();
+    const previous = this.streamAbort;
+    this.streamAbort = null;
+    this.streamOpen = false;
+    previous?.abort();
+    void this.openStream();
   }
 
   /**
@@ -200,6 +238,7 @@ export class RealtimeService {
     if (this.streamAbort || !this.isSyncEnabled()) return;
     const abort = new AbortController();
     this.streamAbort = abort;
+    this.lastStreamAt = Date.now();
     let opened = false;
 
     try {
@@ -209,13 +248,13 @@ export class RealtimeService {
         cache: 'no-store',
         signal: abort.signal,
       });
-      if (!response.ok || !response.body) return;
+      if (this.streamAbort !== abort || !response.ok || !response.body) return;
 
       opened = true;
       this.streamOpen = true;
       this.streamAttempt = 0;
       void this.poll();
-      await this.readStream(response.body);
+      await this.readStream(response.body, abort);
     } catch {
       // Sin red o cortado: se reintenta abajo.
     } finally {
@@ -229,12 +268,16 @@ export class RealtimeService {
     }
   }
 
-  private async readStream(body: ReadableStream<Uint8Array>): Promise<void> {
+  private async readStream(
+    body: ReadableStream<Uint8Array>,
+    abort: AbortController,
+  ): Promise<void> {
     const reader = body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) return;
+      if (done || this.streamAbort !== abort) return;
+      this.lastStreamAt = Date.now();
       const parsed = parseSseChunk(buffer + value);
       buffer = parsed.rest;
       for (const data of parsed.data) {
