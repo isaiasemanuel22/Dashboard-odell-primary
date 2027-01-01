@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v99: listado de insumos con el menú de categorías
+Rama: `feat/menu-insumos` → `main` en `9515094` · Solo frontend, sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v98.
+Probado: con todo junto, 1019 tests de backend, 767 de frontend y builds. En producción con sesión, sin guardar: en prod-145 se abre el menú, los talles salen al costado y se elige uno.
+Pendiente: celular real.
+
 ## 2027-01-01 · Listado de insumos con el menú de categorías (sin publicar)
 Rama: `feat/menu-insumos` (sale de `main`) · Solo frontend, sin cambio de esquema
 Hecho: pedido por Isaías con captura. El selector de insumos y de packaging usa el mismo menú que las categorías: «Remera spum · todos los talles» abre al costado «Solo S», «Solo M»…, en el orden de Ajustes y con el stock a la derecha; en celular se despliegan debajo. `db-cascade-select` ahora también sirve como campo de formulario.
