@@ -37,6 +37,8 @@ export interface TiendanubeProduct {
   id: number;
   name?: TiendanubeText;
   published?: boolean;
+  /** Nombre de cada valor de `variants[].values`, en el mismo orden. */
+  attributes?: TiendanubeText[];
   variants?: TiendanubeVariant[];
   description?: TiendanubeText;
   images?: TiendanubeImage[];

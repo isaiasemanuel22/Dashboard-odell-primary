@@ -72,6 +72,23 @@ const PATH_RULES: PathRule[] = [
     },
   },
   {
+    // Traer puede sumar talles y colores a Ajustes.
+    matches: (path) => path.includes('/tiendanube/products/import'),
+    meta: {
+      collections: [
+        'settings',
+        'characteristics',
+        'categories',
+        'products',
+        'brands',
+        'tiendanubeLinks',
+        'tiendanubeCategoryLinks',
+      ],
+      scopes: ['products', 'settings'],
+      entity: 'product',
+    },
+  },
+  {
     matches: (path) => path.includes('/tiendanube/products'),
     meta: {
       collections: [

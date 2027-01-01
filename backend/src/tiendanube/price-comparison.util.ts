@@ -1,11 +1,13 @@
 import { Product } from '../common/interfaces';
 import { normalizeName } from '../common/utils/normalize-name.util';
 import { productSalePrice } from '../common/utils/product-discount.util';
-import type {
-  TiendanubeProduct,
-  TiendanubeText,
-  TiendanubeVariant,
-} from './tiendanube.client';
+import {
+  salePriceForSelection,
+  type VariantContext,
+} from '../products/product-variants.util';
+import { localizedText, variantPrice } from './store-values.util';
+import { storeVariantSelections } from './store-variants.util';
+import type { TiendanubeProduct } from './tiendanube.client';
 
 export type PriceComparisonStatus =
   | 'equal'
@@ -43,7 +45,14 @@ export interface PriceComparison {
 
 export type ComparableProduct = Pick<
   Product,
-  'id' | 'name' | 'price' | 'discountPercent' | 'discountAmount' | 'published'
+  | 'id'
+  | 'name'
+  | 'price'
+  | 'discountPercent'
+  | 'discountAmount'
+  | 'published'
+  | 'characteristics'
+  | 'variantPrices'
 >;
 
 const STATUS_ORDER: PriceComparisonStatus[] = [
@@ -57,26 +66,7 @@ const STATUS_ORDER: PriceComparisonStatus[] = [
 
 export const normalizeProductName = normalizeName;
 
-export function localizedText(
-  text: TiendanubeText | undefined,
-  language = 'es',
-): string | null {
-  if (!text) return null;
-  return text[language] || text.es || Object.values(text).find(Boolean) || null;
-}
-
-function parsePrice(value: string | null | undefined): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  const price = Number(value);
-  return Number.isFinite(price) ? price : null;
-}
-
-/** Precio vigente de la variante: el promocional si es > 0, si no el de lista. */
-export function variantPrice(variant: TiendanubeVariant): number | null {
-  const promotional = parsePrice(variant.promotional_price);
-  if (promotional !== null && promotional > 0) return promotional;
-  return parsePrice(variant.price);
-}
+export { localizedText, variantPrice };
 
 function storePrices(product: TiendanubeProduct): number[] {
   return (product.variants ?? []).flatMap((variant) => {
@@ -102,9 +92,40 @@ function emptyRow(
   };
 }
 
+/**
+ * Con talles o colores (§31), cada variante contra su precio en Odell: queda la
+ * de mayor diferencia. null si no se pueden emparejar.
+ */
+function farthestVariant(
+  odell: ComparableProduct,
+  store: TiendanubeProduct,
+  context?: VariantContext,
+): { odellPrice: number; storePrice: number } | null {
+  if (!context || !odell.characteristics?.length) return null;
+  const selections = storeVariantSelections(store, context);
+  if (!selections) return null;
+  const pairs = (store.variants ?? []).flatMap((variant, index) => {
+    const storePrice = variantPrice(variant);
+    return storePrice === null
+      ? []
+      : [
+          {
+            odellPrice: salePriceForSelection(odell, selections[index]),
+            storePrice,
+          },
+        ];
+  });
+  const gap = (pair: (typeof pairs)[number]) =>
+    Math.abs(pair.storePrice - pair.odellPrice);
+  return pairs.length
+    ? pairs.reduce((best, pair) => (gap(pair) > gap(best) ? pair : best))
+    : null;
+}
+
 function compareMatch(
   odell: ComparableProduct,
   store: TiendanubeProduct,
+  context?: VariantContext,
 ): PriceComparisonRow {
   const row: PriceComparisonRow = {
     ...emptyRow('no_price', odell.name),
@@ -117,16 +138,20 @@ function compareMatch(
   if (prices.length === 0) return row;
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  const odellPrice = productSalePrice(odell);
+  const variant = farthestVariant(odell, store, context);
+  const odellPrice = variant?.odellPrice ?? productSalePrice(odell);
   const farthest =
-    Math.abs(max - odellPrice) >= Math.abs(min - odellPrice) ? max : min;
+    variant?.storePrice ??
+    (Math.abs(max - odellPrice) >= Math.abs(min - odellPrice) ? max : min);
   // Redondeo a centavos para no arrastrar error de coma flotante.
   const difference = Math.round((farthest - odellPrice) * 100) / 100;
   return {
     ...row,
     status: Math.abs(difference) < 0.01 ? 'equal' : 'different',
-    storePriceMin: min,
-    storePriceMax: max,
+    odellPrice,
+    // Si difiere una variante, se muestra esa.
+    storePriceMin: variant && difference ? farthest : min,
+    storePriceMax: variant && difference ? farthest : max,
     difference,
   };
 }
@@ -227,6 +252,7 @@ export function comparePrices(
   storeProducts: TiendanubeProduct[],
   language = 'es',
   links: StoreLink[] = [],
+  context?: VariantContext,
 ): PriceComparison {
   const rows: PriceComparisonRow[] = [];
   const used = new Set<string>();
@@ -240,7 +266,7 @@ export function comparePrices(
   )) {
     if (match.kind === 'linked' || match.kind === 'toLink') {
       used.add(match.product.id);
-      rows.push(compareMatch(match.product, match.store));
+      rows.push(compareMatch(match.product, match.store, context));
     } else if (match.kind === 'ambiguous') {
       for (const product of match.candidates) used.add(product.id);
       if (ambiguousKeys.has(match.key)) continue;

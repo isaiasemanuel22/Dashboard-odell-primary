@@ -108,6 +108,7 @@ export class TiendanubeController {
         storeProducts,
         'es',
         this.links.findAll(),
+        this.importer.variantContext(),
       ),
     };
   }

@@ -2644,6 +2644,15 @@ Decidido por Isaías el 2026-12-28.
   completar costo» (excepción a §3).
 - Los cuadros y las remeras son del área Estampado.
 - Un producto puede tener **talles**, cada uno con su precio y su stock.
+- **Traer talles y colores** (aprobado por Isaías el 2027-01-01): un producto de la
+  tienda con variantes entra como un solo producto con características (§31). Usa
+  el Talle y los colores de Ajustes y suma las opciones que falten. El precio
+  general es el que más se repite; los demás van en «Otros precios». El stock entra
+  por combinación; «sin límite» entra en 0. La remera lisa que usa se elige al
+  completar el costo.
+  - **Supuestos de implementación, a confirmar por Isaías:** no se trae, y se avisa
+    por qué, si en la tienda falta alguna combinación de talle y color, si el color
+    no está en Ajustes ni en la lista inicial, o si una variante no tiene precio.
 - Son el mismo producto y se vinculan, no se duplican (Odell = tienda): Dragon
   articulado = Articulado Dragon; Tetriz Balancin Eco = Balance Tetris; Cubo
   Infinito = Fidget Infinito.
