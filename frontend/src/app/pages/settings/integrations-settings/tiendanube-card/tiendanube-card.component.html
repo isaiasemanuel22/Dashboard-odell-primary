@@ -51,8 +51,6 @@
           }
           @if (allInDashboard) {
             <b>Todos los productos de la tienda están en el dashboard</b>
-          } @else if (onlyWaitingSizes) {
-            <b>Los demás productos de la tienda ya están en el dashboard</b>
           }
         </div>
 
@@ -61,7 +59,12 @@
             <summary>Ver cuáles faltan</summary>
             <ul>
               @for (item of missing.missing; track item.storeProductId) {
-                <li>{{ item.name }}</li>
+                <li>
+                  {{ item.name }}
+                  @if (item.detail) {
+                    <div class="int-hint">{{ item.detail }}</div>
+                  }
+                </li>
               }
             </ul>
           </details>
@@ -96,18 +99,15 @@
             </ul>
           </details>
         }
-        @if (missing.waitingSizes.length) {
+        @if (missing.optionsToAdd?.length) {
           <details>
-            <summary>{{ products(missing.waitingSizes.length, 'espera los talles', 'esperan los talles') }}</summary>
+            <summary>Ver talles y colores que se suman a Ajustes</summary>
             <ul>
-              @for (item of missing.waitingSizes; track item.storeProductId) {
-                <li>{{ item.name }}</li>
+              @for (name of missing.optionsToAdd; track $index) {
+                <li>{{ name }}</li>
               }
             </ul>
           </details>
-          <p class="int-hint">
-            Todavía no se pueden traer porque el dashboard no maneja talles.
-          </p>
         }
         @if (missing.notImportable.length) {
           <details>
@@ -171,6 +171,16 @@
             </p>
           }
         </div>
+        @if (result.optionsAdded?.length) {
+          <details>
+            <summary>Sumados a Ajustes</summary>
+            <ul>
+              @for (name of result.optionsAdded; track $index) {
+                <li>{{ name }}</li>
+              }
+            </ul>
+          </details>
+        }
         @if (result.categoriesCreated?.length) {
           <details>
             <summary>Categorías copiadas</summary>

@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { Category, Product } from '../common/interfaces';
+import type { VariantContext } from '../products/product-variants.util';
 import { ProductsService } from '../products/products.service';
 import {
   TiendanubeCategoryLinkRepository,
@@ -19,12 +20,14 @@ import type { StoreMatch } from './price-comparison.util';
 import { copyStoreCategories, needsCategories } from './store-categories.util';
 import type { CategoryUser } from './store-categories.util';
 import { storeProductType, toImportedProduct } from './store-product.util';
+import { hasStoreVariants, StoreVariantReader } from './store-variants.util';
+import type { ImportedVariants } from './store-variants.util';
 import type {
   TiendanubeCategory,
   TiendanubeProduct,
 } from './tiendanube.client';
 
-type SkipReason = 'sizes' | 'ambiguous' | 'deleted' | 'error';
+type SkipReason = 'variants' | 'ambiguous' | 'deleted' | 'error';
 
 export interface StoreCatalog {
   products: TiendanubeProduct[];
@@ -32,12 +35,14 @@ export interface StoreCatalog {
 }
 
 export interface MissingProducts {
-  missing: { storeProductId: number; name: string }[];
+  /** `detail`: talles y colores, si tiene. */
+  missing: { storeProductId: number; name: string; detail?: string }[];
   toLink: { storeProductId: number; productId: string; name: string }[];
-  waitingSizes: { storeProductId: number; name: string }[];
   notImportable: { storeProductId: number; name: string; message: string }[];
   categoriesToCopy: string[];
   toCategorize: { productId: string; name: string }[];
+  /** Talles y colores que se suman a Ajustes. */
+  optionsToAdd: string[];
 }
 
 export interface ImportResult {
@@ -52,10 +57,10 @@ export interface ImportResult {
   }[];
   categoriesCreated: string[];
   categorized: { productId: string; name: string }[];
+  optionsAdded: string[];
 }
 
 const SKIP_MESSAGES = {
-  sizes: 'Tiene varios talles o variantes: espera los talles.',
   ambiguous:
     'Hay más de un producto con ese nombre. Cambiá el nombre para que no se repita.',
   deleted: 'Ya se había traído y lo borraste en Odell: no se vuelve a crear.',
@@ -71,7 +76,12 @@ const NOT_SAVED_MESSAGE =
 type Plan = Array<
   | { action: 'none'; match: StoreMatch<Product>; product: Product }
   | { action: 'link'; match: StoreMatch<Product>; product: Product }
-  | { action: 'create'; match: StoreMatch<Product> }
+  | {
+      action: 'create';
+      match: StoreMatch<Product>;
+      variants?: ImportedVariants;
+      detail?: string;
+    }
   | {
       action: 'skip';
       match: StoreMatch<Product>;
@@ -118,13 +128,18 @@ export class TiendanubeImportService {
     const result: MissingProducts = {
       missing: [],
       toLink: [],
-      waitingSizes: [],
       notImportable: [],
       categoriesToCopy: [],
       toCategorize: [],
+      optionsToAdd: [],
     };
-    const plan = this.plan(catalog.products);
     // Sobre copias: la vista previa no cambia nada.
+    const reader = this.variantReader(
+      structuredClone(this.variantContext()),
+      new Date().toISOString(),
+    );
+    const plan = this.plan(catalog.products, reader);
+    result.optionsToAdd = reader.addedNames();
     const copy = this.copyCategories(
       catalog,
       plan,
@@ -150,11 +165,13 @@ export class TiendanubeImportService {
         storeProductId: step.match.store.id,
         name: step.match.name,
       };
-      if (step.action === 'create') result.missing.push(item);
-      else if (step.action === 'link') {
+      if (step.action === 'create') {
+        result.missing.push(
+          step.detail ? { ...item, detail: step.detail } : item,
+        );
+      } else if (step.action === 'link') {
         result.toLink.push({ ...item, productId: step.product.id });
-      } else if (step.reason === 'sizes') result.waitingSizes.push(item);
-      else if (step.reason !== 'deleted') {
+      } else if (step.reason !== 'deleted') {
         result.notImportable.push({ ...item, message: step.message });
       }
     }
@@ -164,6 +181,7 @@ export class TiendanubeImportService {
   assertReady(): void {
     const collections = [
       'categories',
+      'characteristics',
       'tiendanubeLinks',
       'tiendanubeCategoryLinks',
     ] as const;
@@ -191,8 +209,10 @@ export class TiendanubeImportService {
       skipped: [],
       categoriesCreated: [],
       categorized: [],
+      optionsAdded: [],
     };
-    const plan = this.plan(catalog.products);
+    const reader = this.variantReader(this.variantContext(), now);
+    const plan = this.plan(catalog.products, reader);
     const copy = this.copyCategories(
       catalog,
       plan,
@@ -243,7 +263,11 @@ export class TiendanubeImportService {
       } else {
         try {
           const product = this.products.createImported(
-            toImportedProduct(store, copy.categoryIdsFor(user(step))),
+            toImportedProduct(
+              store,
+              copy.categoryIdsFor(user(step)),
+              step.variants,
+            ),
           );
           this.links.save({ ...link, productId: product.id, imported: true });
           result.created.push({ productId: product.id, name: product.name });
@@ -261,8 +285,12 @@ export class TiendanubeImportService {
     }
 
     result.categoriesCreated = copy.createdNames();
+    result.optionsAdded = reader.addedNames();
 
     const saved = await this.persistence.persistAndConfirm([
+      ...(result.optionsAdded.length
+        ? (['settings', 'characteristics'] as const)
+        : []),
       'categories',
       'products',
       'brands',
@@ -292,7 +320,31 @@ export class TiendanubeImportService {
     });
   }
 
-  private plan(storeProducts: TiendanubeProduct[]): Plan {
+  /** Talles y colores de Ajustes: las listas originales, no copias. */
+  variantContext(): VariantContext {
+    this.store.generalSettings.colors ??= [];
+    return {
+      characteristics: this.store.characteristics,
+      colors: this.store.generalSettings.colors,
+    };
+  }
+
+  private variantReader(
+    context: VariantContext,
+    now: string,
+  ): StoreVariantReader {
+    return new StoreVariantReader(
+      context,
+      (prefix, items) => this.store.nextId(prefix, items),
+      now,
+    );
+  }
+
+  /** Lo que falte en Ajustes se suma al contexto de `reader`. */
+  private plan(
+    storeProducts: TiendanubeProduct[],
+    reader: StoreVariantReader,
+  ): Plan {
     const matches = matchStoreProducts<Product>(
       this.store.products,
       storeProducts.filter(
@@ -327,14 +379,22 @@ export class TiendanubeImportService {
         case 'deleted':
           return skip('deleted', SKIP_MESSAGES.deleted);
         default:
-          if ((match.store.variants?.length ?? 0) > 1) {
-            return skip('sizes', SKIP_MESSAGES.sizes);
-          }
           if (!Object.values(match.store.name ?? {}).some((t) => t?.trim())) {
             return skip('error', SKIP_MESSAGES.noName);
           }
           if ((taken.get(looseName(match.name)) ?? 0) > 1) {
             return skip('ambiguous', SKIP_MESSAGES.ambiguous);
+          }
+          if (hasStoreVariants(match.store)) {
+            const read = reader.read(match.store);
+            return read.ok
+              ? {
+                  action: 'create',
+                  match,
+                  variants: read.variants,
+                  detail: read.detail,
+                }
+              : skip('variants', read.message);
           }
           return { action: 'create', match };
       }

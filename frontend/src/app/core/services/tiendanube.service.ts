@@ -52,15 +52,17 @@ export interface TiendanubeStoreProduct {
 }
 
 export interface TiendanubeMissingProducts {
-  missing: TiendanubeStoreProduct[];
+  /** `detail`: talles y colores, si tiene. */
+  missing: (TiendanubeStoreProduct & { detail?: string })[];
   /** Ya están en Odell y falta vincularlos. */
   toLink: (TiendanubeStoreProduct & { productId: string })[];
-  waitingSizes: TiendanubeStoreProduct[];
   notImportable: (TiendanubeStoreProduct & { message: string })[];
   /** Nombres de las categorías de la tienda que se van a copiar. */
   categoriesToCopy?: string[];
   /** Productos de Odell que van a recibir categoría. */
   toCategorize?: { productId: string; name: string }[];
+  /** Talles y colores que se suman a Ajustes. */
+  optionsToAdd?: string[];
 }
 
 export interface TiendanubeImportResult {
@@ -68,11 +70,12 @@ export interface TiendanubeImportResult {
   created: { productId: string; name: string }[];
   linked: { productId: string; name: string }[];
   skipped: (TiendanubeStoreProduct & {
-    reason: 'sizes' | 'ambiguous' | 'deleted' | 'error';
+    reason: 'variants' | 'ambiguous' | 'deleted' | 'error';
     message: string;
   })[];
   categoriesCreated?: string[];
   categorized?: { productId: string; name: string }[];
+  optionsAdded?: string[];
 }
 
 export interface TiendanubePublication {

@@ -47,7 +47,6 @@ describe('TiendanubeCardComponent', () => {
   const nothingMissing = {
     missing: [],
     toLink: [],
-    waitingSizes: [],
     notImportable: [],
   };
 
@@ -168,14 +167,12 @@ describe('TiendanubeCardComponent', () => {
     expect(text()).not.toContain('Taza');
   });
 
-  it('cuenta los faltantes, en espera y no importables', () => {
+  it('cuenta los faltantes y no importables', () => {
     flushStatus(connected, {
       missing: items(3),
-      waitingSizes: items(2),
       notImportable: [{ storeProductId: 9, name: 'Raro', message: 'Sin nombre' }],
     });
     expect(text()).toContain('3 productos de la tienda no están en el dashboard');
-    expect(text()).toContain('2 productos esperan los talles');
     expect(text()).toContain('1 producto no se puede traer');
     expect(text()).toContain('Raro: Sin nombre');
     expect(button('Actualizar')).toBeDefined();
@@ -192,17 +189,24 @@ describe('TiendanubeCardComponent', () => {
     expect(button('Actualizar')).toBeUndefined();
   });
 
-  it('con talles en espera no dice que están todos', () => {
-    flushStatus(connected, { waitingSizes: items(1) });
-    expect(text()).not.toContain('Todos los productos');
-    expect(text()).toContain('1 producto espera los talles');
-  });
-
-  it('si solo quedan los de talles, el resto está al día', () => {
-    flushStatus(connected, { waitingSizes: items(2) });
-    expect(text()).toContain('Los demás productos de la tienda ya están en el dashboard');
-    expect(text()).toContain('el dashboard no maneja talles');
-    expect(button('Actualizar')).toBeUndefined();
+  it('muestra los talles que trae y pide confirmar los que suma a Ajustes', () => {
+    openConfirm.and.returnValue(of(false));
+    flushStatus(connected, {
+      missing: [
+        {
+          storeProductId: 1,
+          name: 'Remera Messi',
+          detail: 'Talle: S, XL · Color: Blanco, Negro',
+        },
+      ],
+      optionsToAdd: ['Talle: S', 'Talle: XL'],
+    });
+    expect(text()).toContain('Remera Messi Talle: S, XL · Color: Blanco, Negro');
+    expect(text()).toContain('Ver talles y colores que se suman a Ajustes');
+    button('Actualizar').click();
+    expect(openConfirm.calls.mostRecent().args[0].message).toContain(
+      'Se va a sumar en Ajustes: Talle: S, Talle: XL.',
+    );
   });
 
   it('con faltantes y por vincular nombra ambos', () => {
@@ -212,7 +216,6 @@ describe('TiendanubeCardComponent', () => {
     });
     expect(text()).toContain('2 productos de la tienda no están en el dashboard');
     expect(text()).toContain('1 producto ya está en el dashboard y falta vincularlo');
-    expect(text()).not.toContain('Los demás productos');
     button('Actualizar').click();
     expect(openConfirm.calls.mostRecent().args[0].message).toContain(
       'vincular 1 producto que ya está en el dashboard',
@@ -326,7 +329,6 @@ describe('TiendanubeCardComponent: categorías', () => {
       http.expectOne(`${base}/products/missing`).flush({
         missing: [],
         toLink: [],
-        waitingSizes: [],
         notImportable: [],
         ...patch,
       });

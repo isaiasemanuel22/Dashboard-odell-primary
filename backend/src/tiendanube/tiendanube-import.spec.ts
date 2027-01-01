@@ -263,7 +263,7 @@ describe('Importar de Tiendanube (§29.6)', () => {
     expect(summary).toMatchObject({ matched: 1, onlyInStore: 0 });
   });
 
-  it('saltea variantes, ambiguos y sin nombre', async () => {
+  it('saltea variantes que no se entienden, ambiguos y sin nombre', async () => {
     const { run, preview: previewOf, store } = setup([own('prod-1', 'Año')]);
     const list = [
       item(1, 'Talles', {
@@ -279,21 +279,74 @@ describe('Importar de Tiendanube (§29.6)', () => {
     ];
     const preview = previewOf(list);
     expect(preview.missing).toEqual([]);
-    expect(preview.waitingSizes).toEqual([
-      { storeProductId: 1, name: 'Talles' },
-    ]);
     expect(preview.notImportable.map((n) => n.storeProductId)).toEqual([
-      2, 3, 4, 5,
+      1, 2, 3, 4, 5,
     ]);
     const result = await run(list);
     expect(result.skipped.map((s) => s.reason)).toEqual([
-      'sizes',
+      'variants',
       'ambiguous',
       'ambiguous',
       'ambiguous',
       'error',
     ]);
     expect(store.products).toHaveLength(1);
+  });
+
+  it('trae los talles y colores como un solo producto', async () => {
+    const { run, preview, service, store, persistence } = setup();
+    const list = [
+      item(1, 'Remera Messi', {
+        attributes: [{ es: 'Talle' }, { es: 'Color' }],
+        variants: ['S', 'XL'].flatMap((size, i) =>
+          ['Blanco', 'Negro'].map((color, j) => ({
+            id: i * 2 + j + 1,
+            price: size === 'XL' ? '25000' : '23000',
+            promotional_price: size === 'XL' ? '23000' : '20000',
+            stock: null,
+            values: [{ es: size }, { es: color }],
+          })),
+        ),
+      }),
+    ];
+    const before = preview(list);
+    expect(before.missing).toEqual([
+      {
+        storeProductId: 1,
+        name: 'Remera Messi',
+        detail: 'Talle: S, XL · Color: Blanco, Negro',
+      },
+    ]);
+    expect(before.optionsToAdd).toEqual(['Talle: S', 'Talle: XL']);
+    expect(store.characteristics).toEqual([]);
+
+    const result = await run(list);
+    expect(result.optionsAdded).toEqual(before.optionsToAdd);
+    expect(persistence.persistAndConfirm).toHaveBeenCalledWith(
+      expect.arrayContaining(['settings', 'characteristics', 'products']),
+    );
+    const [size] = store.characteristics;
+    expect(service.findOne(result.created[0].productId)).toMatchObject({
+      type: ProductType.ESTAMPADO,
+      price: 20000,
+      stock: 0,
+      published: true,
+      costPending: true,
+      characteristics: [
+        { characteristicId: size.id, separatesStock: true },
+        { characteristicId: 'color', separatesStock: true },
+      ],
+      variantPrices: [
+        {
+          price: 23000,
+          options: [
+            { characteristicId: size.id, optionIds: [size.options[1].id] },
+          ],
+        },
+      ],
+    });
+    expect((await run(list)).created).toEqual([]);
+    expect(preview(list).missing).toEqual([]);
   });
 
   it('lo borrado no vuelve, ni su vínculo pasa a un id reusado', async () => {
@@ -309,10 +362,10 @@ describe('Importar de Tiendanube (§29.6)', () => {
     expect(preview(list)).toEqual({
       missing: [],
       toLink: [],
-      waitingSizes: [],
       notImportable: [],
       categoriesToCopy: [],
       toCategorize: [],
+      optionsToAdd: [],
     });
     expect((await run(list)).skipped).toEqual([
       expect.objectContaining({ reason: 'deleted' }),

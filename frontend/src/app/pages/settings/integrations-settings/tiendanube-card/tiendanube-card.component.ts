@@ -121,18 +121,6 @@ export class TiendanubeCardComponent implements OnInit {
       !!m &&
       !m.missing.length &&
       !m.toLink.length &&
-      !m.waitingSizes.length &&
-      !m.notImportable.length
-    );
-  }
-
-  /** Lo único pendiente son los que esperan los talles. */
-  get onlyWaitingSizes(): boolean {
-    const m = this.missing;
-    return (
-      !!m?.waitingSizes.length &&
-      !m.missing.length &&
-      !m.toLink.length &&
       !m.notImportable.length
     );
   }
@@ -316,6 +304,10 @@ export class TiendanubeCardComponent implements OnInit {
           ? 'Se va a vincular 1 producto que ya está en el dashboard.'
           : `Se van a vincular ${link} productos que ya están en el dashboard.`,
       );
+    }
+    const options = missing.optionsToAdd ?? [];
+    if (options.length) {
+      parts.push(`Se va a sumar en Ajustes: ${options.join(', ')}.`);
     }
     const categories = missing.categoriesToCopy?.length ?? 0;
     if (categories) {

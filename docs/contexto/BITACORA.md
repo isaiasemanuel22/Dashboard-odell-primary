@@ -14,6 +14,19 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v94: remeras de Tiendanube con talles y colores
+Rama: `feat/tiendanube-talles` → `main` en `f75d40d` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku. La tabla de costos (`789b61b`) ya estaba en Heroku desde antes de este deploy.
+Probado en producción con sesión, sin escribir: la vista previa muestra las 9 remeras con sus talles y colores, y que se va a crear «Talle» (S a XXL) en Ajustes, que allá no existe.
+Pendiente: que Isaías toque «Actualizar» y complete el costo de cada remera; una venta con estas remeras y el celular.
+
+## 2027-01-01 · Traer de Tiendanube las remeras con talles y colores (sin publicar)
+Rama: `feat/tiendanube-talles` (sale de `main`) · Commits: `90b9520`, `306bba5` · Sin cambio de esquema
+Hecho: «Actualizar» trae los productos con variantes como uno solo con características, precio por combinación y stock. Suma a Ajustes las opciones que falten y la vista previa las muestra. «Comparar precios» compara cada talle y color. De paso, «Otros precios» no nombraba el talle al abrir el formulario.
+Decisiones: Isaías aprobó el plan. Supuestos en §29.6: no se trae si faltan combinaciones, un color no está cargado o una variante no tiene precio. Implementado por Claude: `cursor-agent` no está en la PC Windows.
+Probado: 1005 tests de backend, 739 de frontend y builds. En local con la tienda real (solo lectura): entraron las 9 remeras, los precios coinciden en todas las combinaciones y repetir no duplica. Ficha, formulario y comparación mirados en escritorio.
+Pendiente: publicar y tocar «Actualizar» en producción; elegir la remera lisa y completar el costo de cada una; escribir precio y stock por talle en la tienda. Sin probar: una venta con estas remeras y el celular.
+
 ## 2027-01-01 · Ver las fotos en grande (sin publicar)
 Rama: `feat/editor-en-producto` · Commit: `854dfc1` · Solo frontend
 Hecho: visor único (`components/photo-viewer`) al tocar una foto en la ficha, al crear o editar un producto y en la descripción del pedido, donde reemplaza al que había. Flechas, teclado, deslizar, aviso si no carga; «Atrás» lo cierra sin salir de la pantalla.

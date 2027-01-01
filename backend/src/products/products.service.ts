@@ -25,6 +25,9 @@ import {
   ProductPricingResult,
   ProductPricingFields,
   UpdateProductDto,
+  ProductCharacteristic,
+  VariantPrice,
+  VariantStockCell,
 } from '../common/interfaces';
 import { withCostPending } from './cost-pending.util';
 import { ProductPricingService } from './product-pricing.service';
@@ -118,6 +121,10 @@ export interface ImportedProductData {
   published: boolean;
   type: ProductType.FDM | ProductType.ESTAMPADO;
   categoryIds: string[];
+  /** Talles y colores (§29.6), con opciones que ya están en Ajustes. */
+  characteristics?: ProductCharacteristic[];
+  variantPrices?: VariantPrice[];
+  variantStock?: VariantStockCell[];
 }
 
 export interface BulkPricePreviewItem {
@@ -290,6 +297,18 @@ export class ProductsService {
    */
   createImported(data: ImportedProductData): Product {
     this.assertUniqueName(data.name);
+    const variants = data.characteristics?.length
+      ? normalizeProductVariants(
+          {
+            composite: false,
+            characteristics: data.characteristics,
+            variantPrices: data.variantPrices,
+            variantStock: data.variantStock,
+            plainStock: data.stock,
+          },
+          variantContext(this.store),
+        )
+      : { stock: data.stock };
     const base = {
       id: this.store.nextId('prod', this.store.products),
       name: data.name,
@@ -312,7 +331,7 @@ export class ProductsService {
       assemblyTimeHours: 0,
       packagingSupplies: [],
       sumPiecesPackaging: false,
-      stock: data.stock,
+      ...variants,
     };
     const product: Product =
       data.type === ProductType.ESTAMPADO

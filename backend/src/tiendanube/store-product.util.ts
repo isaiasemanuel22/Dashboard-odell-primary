@@ -7,6 +7,7 @@ import {
   storeProductName,
   variantPrice,
 } from './price-comparison.util';
+import type { ImportedVariants } from './store-variants.util';
 import type { TiendanubeProduct } from './tiendanube.client';
 
 const NAME_MAX = 255;
@@ -98,11 +99,13 @@ export function storeProductType(
 export function toImportedProduct(
   product: TiendanubeProduct,
   categoryIds: string[] = [],
+  variants?: ImportedVariants,
   language = 'es',
 ): ImportedProductData {
   const name = storeProductName(product, language);
   const variant = product.variants?.[0];
-  const price = Math.max(0, (variant && variantPrice(variant)) || 0);
+  const price =
+    variants?.price ?? Math.max(0, (variant && variantPrice(variant)) || 0);
   const stock = Number(variant?.stock ?? 0);
   const description = htmlToText(
     localizedText(product.description, language) ?? '',
@@ -123,5 +126,8 @@ export function toImportedProduct(
     published: product.published !== false && price > 0,
     type: storeProductType(product, language),
     categoryIds,
+    characteristics: variants?.characteristics,
+    variantPrices: variants?.variantPrices,
+    variantStock: variants?.variantStock,
   };
 }

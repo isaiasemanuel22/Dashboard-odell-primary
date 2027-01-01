@@ -20,6 +20,7 @@ import {
   PriceRowsResult,
 } from '../../../../shared/utils/product-price-rows.util';
 import {
+  Characteristic,
   GeneralSettings,
   ProductType,
   Supply,
@@ -88,6 +89,8 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
 
   @Input({ required: true }) facade!: ProductFormFacade;
   @Input({ required: true }) form!: ProductFormGroup;
+  /** Como input: llega después y OnPush tiene que enterarse. */
+  @Input() characteristicCatalog: Characteristic[] = [];
 
   readonly vm$ = this.pricingStore.vm$;
 
