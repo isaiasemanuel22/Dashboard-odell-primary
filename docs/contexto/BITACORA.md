@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Publicada la v98: remeras con talles en Tiendanube
+Rama: `feat/tiendanube-publicar-talles` → `main` en `af63b60` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku. Suma la excepción de las ofertas: si el precio final coincide, se conserva el tachado (§29.6).
+Probado: 1019 tests de backend, 764 de frontend y builds. En la tienda real, con el producto oculto 391481596: cambió solo el stock y la oferta quedó. En producción con sesión, sin confirmar: prod-139 no muestra cambios de precio; prod-145 sí, porque en Odell vale $15.000 y en la tienda $18.000 y $20.000. Ventana mirada en escritorio y 375 px.
+Pendiente: Isaías revisa el precio y las fotos de prod-145 antes de actualizarla, y borra el producto de prueba en Tiendanube.
+
 ## 2027-01-01 · Crear y actualizar remeras con talles en Tiendanube (sin publicar)
 Rama: `feat/tiendanube-publicar-talles` (sale de `main`) · Sin cambio de esquema
 Hecho: «Publicar» crea en la tienda productos con talles y colores, y «Actualizar» manda precio, promoción y stock de cada combinación (§29.6). Agrega las que faltan, deja en stock 0 las que sobran y comprueba qué quedó. La ventana junta los talles que cambian igual.
