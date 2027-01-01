@@ -50,7 +50,7 @@ import { applyStockChange } from '../supplies/apply-stock-change.util';
 import { supplyQuantityToGrams } from '../supplies/supply-units.util';
 import { supplyDisplayName } from '../supplies/supply-display-name.util';
 import { lineDisplayName } from '../products/product-variants.util';
-import { resolveRecipeSupply } from './variant-supply.util';
+import { resolveSupplyLine } from './variant-supply.util';
 import {
   effectiveTaskPriority,
   defaultTaskMachine,
@@ -1070,7 +1070,7 @@ export class OrderTasksService implements OnModuleInit {
         ? this.store.getSupplyById(line.supplyId)
         : undefined;
       if (!recipe) return { supplyId: line.supplyId, quantity };
-      const resolved = resolveRecipeSupply(recipe, selection, {
+      const resolved = resolveSupplyLine(line, recipe, selection, {
         supplies: this.store.supplies,
         characteristics: this.store.characteristics,
         colors: this.store.generalSettings.colors ?? [],

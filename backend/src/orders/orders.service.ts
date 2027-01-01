@@ -84,7 +84,6 @@ import {
   moveStock,
   physicalStockFor,
   resolveSelection,
-  salePriceForSelection,
   selectionKey,
 } from '../products/product-variants.util';
 import {
@@ -141,7 +140,7 @@ export class OrdersService {
       priceNotices: listOrderPriceNotices(order, (productId, item) => {
         const product = this.products.findById(productId);
         return product
-          ? salePriceForSelection(product, item.characteristics)
+          ? this.costCalculator.productSalePrice(product, item.characteristics)
           : undefined;
       }),
     };
@@ -163,7 +162,10 @@ export class OrdersService {
       const product = this.products.findById(item.productId);
       const listPrice = item.listUnitPrice ?? item.unitPrice;
       if (!product) return;
-      const salePrice = salePriceForSelection(product, item.characteristics);
+      const salePrice = this.costCalculator.productSalePrice(
+        product,
+        item.characteristics,
+      );
       if (salePrice === listPrice) return;
       changes.push({
         index,
@@ -216,7 +218,10 @@ export class OrdersService {
       const product = this.products.findById(item.productId);
       const listPrice = orderLineListPrice(item);
       if (!product) return;
-      const salePrice = salePriceForSelection(product, item.characteristics);
+      const salePrice = this.costCalculator.productSalePrice(
+        product,
+        item.characteristics,
+      );
       if (salePrice === listPrice) return;
       const kept = rememberKeptLinePrice(
         order,

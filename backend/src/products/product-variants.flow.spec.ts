@@ -9,8 +9,10 @@ import {
   TaskType,
 } from '../common/enums';
 import {
+  EstampadoSupplyLine,
   OrderItem,
   Product,
+  ProductEstampado,
   SelectedCharacteristic,
   Supply,
 } from '../common/interfaces';
@@ -320,6 +322,73 @@ describe('Producto con características: pedido, venta e insumos', () => {
     job.status = PrintJobStatus.TERMINADO;
     tasks.consumeStockOnce(job);
     expect([stockOf('sup-m'), stockOf('sup-xl')]).toEqual([10, 8]);
+  });
+
+  describe('insumo «todos los talles» o «solo» uno', () => {
+    const recipe = () => (store.products[0] as ProductEstampado).supplies;
+
+    beforeEach(() => {
+      store.products[0].variantPrices = undefined;
+      store.getSupplyById('sup-xl')!.unitPrice = 400;
+    });
+
+    it('cada talle toma el costo y el precio de su insumo', () => {
+      // Insumo a valor × 2: 300 más de costo son 600 más de precio (§16.3).
+      expect(products.findOne('prod-1').supplyPricing).toEqual([
+        { options: talle('xl'), cost: 300, price: 600 },
+      ]);
+      const order = create([line('m'), line('xl')]);
+      expect(order.items.map((item) => item.unitPrice)).toEqual([20000, 20600]);
+      const cost = (size: string) =>
+        sales.resolveItemUnitCost({
+          productId: 'prod-1',
+          productName: 'Remera Messi',
+          characteristics: chosen(size),
+          quantity: 1,
+          unitPrice: 0,
+        } as never);
+      expect([cost('m'), cost('xl')]).toEqual([100, 400]);
+      expect(orders.getOverview(order.id).priceNotices).toEqual([]);
+    });
+
+    it('con precio fijo cambia solo el costo y «Otros precios» manda', () => {
+      store.products[0].suggestedPrice = 20000;
+      expect(products.findOne('prod-1').supplyPricing).toEqual([
+        { options: talle('xl'), cost: 300, price: 0 },
+      ]);
+      store.products[0].suggestedPrice = null;
+      store.products[0].variantPrices = shirt().variantPrices;
+      expect(create([line('xl')]).items[0].unitPrice).toBe(23000);
+    });
+
+    it('si falta el insumo de un talle usa el costo del de la receta', () => {
+      store.supplies.splice(
+        store.supplies.findIndex((item) => item.id === 'sup-xl'),
+        1,
+      );
+      expect(products.findOne('prod-1').supplyPricing).toEqual([]);
+    });
+
+    it('«solo» un talle descuenta siempre ese y no cambia el precio', () => {
+      products.update('prod-1', {
+        supplies: [{ ...recipe()[0], fixed: true }],
+      });
+      expect(recipe()[0].fixed).toBe(true);
+      expect(products.findOne('prod-1').supplyPricing).toEqual([]);
+      store.products[0].variantStock = [];
+      store.products[0].stock = 0;
+      const order = create([
+        line('xl', {
+          estampadoSupplies: [
+            { id: 'l1', supplyId: 'sup-m', quantity: 1, fixed: true },
+          ],
+        }),
+      ]);
+      const job = productionJob(order.id);
+      job.status = PrintJobStatus.TERMINADO;
+      tasks.consumeStockOnce(job);
+      expect([stockOf('sup-m'), stockOf('sup-xl')]).toEqual([9, 10]);
+    });
   });
 
   it('sin el insumo del talle queda como faltante y no descuenta otro', () => {

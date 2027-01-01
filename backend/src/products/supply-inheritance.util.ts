@@ -73,9 +73,10 @@ export function inheritNewOptions(
       return [];
     }
     const families = new Set(
-      ((product as ProductEstampado).supplies ?? []).map((line) =>
-        familyOf.get(line.supplyId),
-      ),
+      // «Solo XXL» no sigue a la familia.
+      ((product as ProductEstampado).supplies ?? [])
+        .filter((line) => !line.fixed)
+        .map((line) => familyOf.get(line.supplyId)),
     );
     let changed = false;
     const characteristics = product.characteristics.map((entry) => {

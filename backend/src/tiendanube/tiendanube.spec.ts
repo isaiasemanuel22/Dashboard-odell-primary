@@ -37,6 +37,7 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     { findAll: () => [] } as never,
     { variantContext: () => ({ characteristics: [], colors: [] }) } as never,
     {} as never,
+    { productSupplyPricing: () => [] } as never,
   );
   return { config, client, controller };
 }

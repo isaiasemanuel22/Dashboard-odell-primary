@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ProductType } from '../common/enums';
 import {
+  OptionRef,
   Product,
   Product3D,
   ProductPricingInput,
   ProductPricingResult,
+  SupplyPricingEntry,
 } from '../common/interfaces';
 import { CreateProductDto } from '../common/dto';
 import { CostCalculatorService } from '../settings/cost-calculator.service';
@@ -29,6 +31,15 @@ export class ProductPricingService {
     item: Parameters<CostCalculatorService['resolveOrderItemUnitCost']>[0],
   ): number {
     return this.costCalculator.resolveOrderItemUnitCost(item);
+  }
+
+  /** Precio de venta de lo elegido, con el insumo de ese talle (§31). */
+  productSalePrice(product: Product, selection?: OptionRef[]): number {
+    return this.costCalculator.productSalePrice(product, selection);
+  }
+
+  productSupplyPricing(product: Product): SupplyPricingEntry[] {
+    return this.costCalculator.productSupplyPricing(product);
   }
 
   resolvePricing(input: ProductPricingInput): ProductPricingResult {

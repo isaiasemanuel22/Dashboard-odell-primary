@@ -53,6 +53,7 @@ export type ComparableProduct = Pick<
   | 'published'
   | 'characteristics'
   | 'variantPrices'
+  | 'supplyPricing'
 >;
 
 const STATUS_ORDER: PriceComparisonStatus[] = [

@@ -213,6 +213,7 @@ export class ProductsService {
         profit: product.price - result.cost,
         processCost: result.processCost,
         nonProcessPrice: result.nonProcessPrice,
+        supplyPricing: this.pricing.productSupplyPricing(product),
       };
     } catch {
       return product;
@@ -735,6 +736,7 @@ export class ProductsService {
       variantStock: variants.variantStock,
       variantPrices: variants.variantPrices,
       variantAvailability: undefined,
+      supplyPricing: undefined,
       discountPercent: discount.discountPercent,
       discountAmount: discount.discountAmount,
       name: data.name?.trim() ?? existing.name,

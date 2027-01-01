@@ -65,8 +65,12 @@ import {
   supplyPriceItems,
 } from '../products/price-items.util';
 import { productToPricingInput } from '../products/product-pricing-input.util';
-import { salePriceForSelection } from '../products/product-variants.util';
-import { OptionRef } from '../common/interfaces';
+import {
+  salePriceForSelection,
+  supplyPricingFor,
+} from '../products/product-variants.util';
+import { supplyPricing } from '../products/supply-pricing.util';
+import { OptionRef, SupplyPricingEntry } from '../common/interfaces';
 import { processMarginPercent } from '../products/product-margin.util';
 import {
   calcFilamentCost,
@@ -724,18 +728,51 @@ export class CostCalculatorService {
     return this.costFromPriceAndMargin(unitPrice, margin);
   }
 
+  /** Diferencia de costo y precio de cada talle por su propio insumo (§31). */
+  productSupplyPricing(product: Product): SupplyPricingEntry[] {
+    const settings = this.store.generalSettings;
+    return supplyPricing(
+      {
+        characteristics: product.characteristics,
+        supplies: this.productSupplies(product),
+        fixedPrice: Number(product.suggestedPrice) > 0,
+      },
+      {
+        supplies: this.store.supplies,
+        characteristics: this.store.characteristics,
+        colors: settings.colors ?? [],
+        errorMarginPercent: settings.errorMarginPercent,
+      },
+    );
+  }
+
+  /** Precio de venta de lo elegido: lista del talle − descuento del producto. */
+  productSalePrice(product: Product, selection?: OptionRef[]): number {
+    return salePriceForSelection(
+      { ...product, supplyPricing: this.productSupplyPricing(product) },
+      selection,
+    );
+  }
+
   resolveCatalogUnitPrice(productId: string, selection?: OptionRef[]): number {
     const product = this.store.getProductById(productId);
     if (!product) {
       throw new BadRequestException(`Producto ${productId} no encontrado`);
     }
     // Precio de venta: lista − descuento propio del producto (§16.1.2).
-    return salePriceForSelection(product, selection);
+    return this.productSalePrice(product, selection);
   }
 
-  resolveCatalogUnitCost(productId: string): number {
+  resolveCatalogUnitCost(productId: string, selection?: OptionRef[]): number {
     try {
-      return this.resolveProductUnitCost(productId, new Set(), true);
+      const cost = this.resolveProductUnitCost(productId, new Set(), true);
+      const product = this.store.getProductById(productId);
+      if (!product || !selection?.length) return cost;
+      const own = supplyPricingFor(
+        this.productSupplyPricing(product),
+        selection,
+      );
+      return Math.max(0, cost + own.cost);
     } catch {
       return 0;
     }
@@ -757,6 +794,7 @@ export class CostCalculatorService {
 
   resolveOrderItemUnitCost(item: {
     productId?: string;
+    characteristics?: OptionRef[];
     unitPrice: number;
     unitCost?: number;
     serviceType?: ServiceType;
@@ -802,7 +840,7 @@ export class CostCalculatorService {
       return this.resolveFdmQuoteUnitCost(item);
     }
     if (item.productId) {
-      return this.resolveCatalogUnitCost(item.productId);
+      return this.resolveCatalogUnitCost(item.productId, item.characteristics);
     }
     const serviceType = item.serviceType ?? ServiceType.DISENO_GRAFICO;
     let cost = this.resolveDesignUnitCost(

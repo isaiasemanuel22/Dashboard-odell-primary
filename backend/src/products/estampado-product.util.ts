@@ -139,6 +139,7 @@ export function normalizeEstampadoSupplies(
       label: line.label?.trim() || undefined,
       colorId: normalizeProductColorId(line.colorId) ?? INDISTINTO_COLOR_ID,
       ...marginPercentField(line.marginPercent),
+      ...(line.fixed === true ? { fixed: true } : {}),
     }))
     .filter((line) => line.supplyId && line.quantity > 0);
 }

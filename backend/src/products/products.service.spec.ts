@@ -57,6 +57,7 @@ describe('ProductsService', () => {
         nonProcessPrice: 0,
       })),
       toPricingInput: jest.fn((input: unknown) => input),
+      productSupplyPricing: jest.fn(() => []),
       productToPricingInput: jest.fn((product: Product) => ({
         type: product.type,
         price: product.price,
@@ -323,6 +324,7 @@ describe('ProductsService', () => {
         }),
       ),
       toPricingInput: jest.fn((input: unknown) => input),
+      productSupplyPricing: jest.fn(() => []),
       productToPricingInput: jest.fn((product: Product) => ({
         type: product.type,
         price: product.price,
@@ -409,6 +411,7 @@ describe('ProductsService', () => {
         processCost: 0,
         nonProcessPrice: 0,
       })),
+      productSupplyPricing: jest.fn(() => []),
       productToPricingInput: jest.fn((product: Product) => ({
         id: product.id,
         type: product.type,

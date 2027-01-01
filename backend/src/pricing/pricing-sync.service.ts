@@ -12,10 +12,7 @@ import {
   Quote,
   QuoteItem,
 } from '../common/interfaces';
-import {
-  lineDisplayName,
-  salePriceForSelection,
-} from '../products/product-variants.util';
+import { lineDisplayName } from '../products/product-variants.util';
 import {
   calculateTotalWithDiscount,
   normalizeDiscountFields,
@@ -251,7 +248,7 @@ export class PricingSyncService {
     };
   }
 
-  /** Con precio por opción, la línea sigue el precio de lo que eligió (§31). */
+  /** La línea sigue el precio de lo que eligió (§31). */
   private newLinePrice(
     item: OrderItem | QuoteItem,
     priceChanges: Map<string, ProductPriceChange>,
@@ -259,8 +256,8 @@ export class PricingSyncService {
     const change = priceChanges.get(item.productId ?? '');
     if (!change) return undefined;
     const product = this.store.getProductById(item.productId as string);
-    return product?.variantPrices?.length
-      ? salePriceForSelection(product, item.characteristics)
+    return product && item.characteristics?.length
+      ? this.pricing.productSalePrice(product, item.characteristics)
       : change.newPrice;
   }
 

@@ -9,6 +9,7 @@ import {
   OptionRef,
   ProductCharacteristic,
   SelectedCharacteristic,
+  SupplyPricingEntry,
   VariantPrice,
   VariantStockCell,
   ProductStockOverview,
@@ -34,6 +35,8 @@ export interface VariantPriced {
   discountPercent?: number | null;
   discountAmount?: number | null;
   variantPrices?: VariantPrice[];
+  /** Lo que cambia el insumo de cada talle (lo agrega el calculador). */
+  supplyPricing?: SupplyPricingEntry[];
 }
 
 export interface VariantReservation {
@@ -68,7 +71,7 @@ export function lineDisplayName(item: {
 }
 
 /** El color siempre se elige; el resto según Ajustes. */
-function isChosenOnSale(id: string, context: VariantContext): boolean {
+export function isChosenOnSale(id: string, context: VariantContext): boolean {
   return (
     id === COLOR_CHARACTERISTIC_ID ||
     context.characteristics.some((item) => item.id === id && item.chosenOnSale)
@@ -265,7 +268,27 @@ export function moveStock(
   product.stock = cells.reduce((sum, cell) => sum + cell.quantity, 0);
 }
 
-/** Precio de lista para lo elegido: gana la excepción más específica. */
+/** Lo que cambian costo y precio por el insumo de lo elegido (§31). */
+export function supplyPricingFor(
+  entries: SupplyPricingEntry[] | undefined,
+  selection?: OptionRef[],
+): { cost: number; price: number } {
+  const entry = entries?.find(({ options }) =>
+    options.every((option) =>
+      selection?.some(
+        (ref) =>
+          ref.characteristicId === option.characteristicId &&
+          ref.optionId === option.optionId,
+      ),
+    ),
+  );
+  return { cost: entry?.cost ?? 0, price: entry?.price ?? 0 };
+}
+
+/**
+ * Precio de lista para lo elegido: gana la excepción más específica; sin
+ * excepción, el general más la diferencia del insumo de ese talle.
+ */
 export function priceForSelection(
   product: VariantPriced,
   selection?: OptionRef[],
@@ -283,7 +306,10 @@ export function priceForSelection(
       best = entry;
     }
   }
-  return best ? best.price : product.price;
+  if (best) return best.price;
+  if (!(product.price > 0)) return product.price;
+  const { price } = supplyPricingFor(product.supplyPricing, selection);
+  return Math.max(0, product.price + price);
 }
 
 /** Precio de venta de lo elegido: con el descuento propio del producto. */

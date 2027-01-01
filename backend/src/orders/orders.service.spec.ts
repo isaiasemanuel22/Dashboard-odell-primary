@@ -96,6 +96,7 @@ describe('OrdersService.getOverview', () => {
         resolveOrderUnitPrice: (_s: unknown, _p: unknown, price: number) =>
           price,
         resolveOrderItemUnitCost: () => 0,
+        productSalePrice: (product: { price: number }) => product.price,
         resolveOrderItemLineCost: (item: { quantity: number }) =>
           0 * item.quantity,
       } as unknown as CostCalculatorService,
@@ -1242,6 +1243,7 @@ describe('OrdersService.update conserva el cumplimiento', () => {
         resolveOrderUnitPrice: (_s: unknown, _p: unknown, price: number) =>
           price,
         resolveOrderItemUnitCost: () => 0,
+        productSalePrice: (product: { price: number }) => product.price,
         resolveOrderItemLineCost: (item: { quantity: number }) =>
           0 * item.quantity,
       } as unknown as CostCalculatorService,
@@ -1346,6 +1348,7 @@ describe('OrdersService.update asocia las tareas a su línea', () => {
         resolveOrderUnitPrice: (_s: unknown, _p: unknown, price: number) =>
           price,
         resolveOrderItemUnitCost: () => 0,
+        productSalePrice: (product: { price: number }) => product.price,
         resolveOrderItemLineCost: (item: { quantity: number }) =>
           0 * item.quantity,
       } as unknown as CostCalculatorService,

@@ -1,5 +1,10 @@
 /** Qué insumo se descuenta según lo elegido en la línea (§31). */
-import { Characteristic, ColorConfig, Supply } from '../common/interfaces';
+import {
+  Characteristic,
+  ColorConfig,
+  EstampadoSupplyLine,
+  Supply,
+} from '../common/interfaces';
 import { normalizeName } from '../common/utils/normalize-name.util';
 import { COLOR_CHARACTERISTIC_ID } from '../products/product-variants.util';
 import { supplyDisplayName } from '../supplies/supply-display-name.util';
@@ -23,6 +28,18 @@ function characteristicsKey(supply: Pick<Supply, 'characteristics'>): string {
     .map((item) => `${item.characteristicId}:${item.optionId}`)
     .sort()
     .join('|');
+}
+
+/** El insumo de una línea de la receta; «solo XXL» es siempre el elegido. */
+export function resolveSupplyLine(
+  line: Pick<EstampadoSupplyLine, 'fixed'>,
+  recipe: Supply,
+  selection: Parameters<typeof resolveRecipeSupply>[1],
+  catalog: Parameters<typeof resolveRecipeSupply>[2],
+): RecipeSupply {
+  return line.fixed
+    ? { supply: recipe }
+    : resolveRecipeSupply(recipe, selection, catalog);
 }
 
 export function resolveRecipeSupply(

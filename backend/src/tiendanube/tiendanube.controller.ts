@@ -15,6 +15,7 @@ import {
   TiendanubeLinkRepository,
 } from '../store/repositories';
 import { StockChoiceDto } from './dto/stock-choice.dto';
+import { ProductPricingService } from '../products/product-pricing.service';
 import { comparePrices, localizedText } from './price-comparison.util';
 import type { PriceComparison } from './price-comparison.util';
 import { TiendanubeImportService } from './tiendanube-import.service';
@@ -60,6 +61,7 @@ export class TiendanubeController {
     private readonly links: TiendanubeLinkRepository,
     private readonly importer: TiendanubeImportService,
     private readonly publication: TiendanubePublicationService,
+    private readonly pricing: ProductPricingService,
   ) {}
 
   @Get('status')
@@ -104,7 +106,10 @@ export class TiendanubeController {
     return {
       comparedAt: new Date().toISOString(),
       ...comparePrices(
-        this.products.findAll(),
+        this.products.findAll().map((product) => ({
+          ...product,
+          supplyPricing: this.pricing.productSupplyPricing(product),
+        })),
         storeProducts,
         'es',
         this.links.findAll(),
