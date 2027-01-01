@@ -1,4 +1,9 @@
-import { ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+  PayloadTooLargeException,
+} from '@nestjs/common';
 import { HttpExceptionFilter } from './http-exception.filter';
 
 describe('HttpExceptionFilter', () => {
@@ -67,6 +72,19 @@ describe('HttpExceptionFilter', () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         statusCode: 413,
+      }),
+    );
+  });
+
+  it('avisa en español si el archivo subido pasa el límite', () => {
+    const { host, res } = createHost('/api/upload');
+
+    filter.catch(new PayloadTooLargeException('File too large'), host);
+
+    expect(res.status).toHaveBeenCalledWith(HttpStatus.PAYLOAD_TOO_LARGE);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: ['El archivo es demasiado grande. Probá con uno más liviano.'],
       }),
     );
   });

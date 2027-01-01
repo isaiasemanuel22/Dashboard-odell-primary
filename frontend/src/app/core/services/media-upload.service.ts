@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, defer, map, switchMap } from 'rxjs';
 import { ProductsService } from './products.service';
 import { UploadedAttachmentMeta } from '../../components/dashboard-form/db-attachment-upload/db-attachment-upload.types';
 
@@ -9,11 +9,21 @@ export type AttachmentUploadFolder = 'orders' | 'quotes' | 'chats';
 export class MediaUploadService {
   private readonly productsService = inject(ProductsService);
 
-  /** Sube vía POST /api/upload; el backend guarda en Firebase Storage. */
+  /**
+   * Sube vía POST /api/upload; el backend guarda en Firebase Storage. Las fotos
+   * que pasan el límite se achican antes.
+   */
   uploadProductImage(file: File): Observable<string> {
-    return this.productsService
-      .uploadImage(file)
-      .pipe(map((result) => result.url));
+    return defer(async () => {
+      // Aparte: así el editor de fotos no entra en la carga inicial.
+      const { uploadablePhoto } = await import(
+        '../../photo-editor/photo-files.util'
+      );
+      return uploadablePhoto(file);
+    }).pipe(
+      switchMap((photo) => this.productsService.uploadImage(photo)),
+      map((result) => result.url),
+    );
   }
 
   uploadProductAttachment(file: File): Observable<UploadedAttachmentMeta> {

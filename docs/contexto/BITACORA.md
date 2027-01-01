@@ -14,6 +14,14 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Fotos de más de 5 MB se achican solas (sin publicar)
+Rama: `fix/fotos-pesadas` (sale de `main`, v103) · Sin cambio de esquema
+Hecho: «File too large» frenaba toda la tanda de fotos. `MediaUploadService.uploadProductImage` achica la que pasa el límite (§32) y el servidor avisa en español.
+Encontrado (E154): las remeras traídas de Tiendanube tienen blanco y negro; al sacar un color en Odell, «Actualizar» lo deja en stock 0 y no lo borra (§29.6).
+Decisiones: de Isaías: achicarlas solas en vez de subir el límite.
+Probado: 1022 tests de backend, 795 de frontend (en partes: juntos se colgó Chrome) y build del frontend. Falta probar una subida real.
+Pendiente: publicar; decidir si el color que sobra se borra de la tienda.
+
 ## 2027-01-01 · Publicada la v103: borrador automático del producto
 Rama: `feat/borrador-producto` → `main` en `bf229bf` · Solo frontend, sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku.

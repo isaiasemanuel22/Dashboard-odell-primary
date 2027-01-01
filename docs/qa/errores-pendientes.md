@@ -160,6 +160,7 @@ Vista: desktop, mobile o ambas; «(prod)» si se vio en producción. Si no dice 
 | E150 | 2026-12-27 | ambos | Ferias › vender | [Lectura de código, sin reproducir] La venta de feria recorta la comisión al total sin avisar, igual que E149 (`fair-sell.component.ts`) | Avisar y no dejar cobrar | 🔴 pendiente |
 | E151 | 2026-12-27 | mobile | Presupuestos › nuevo › Guardar borrador | [QA local] Sin cliente ni descripción el formulario dice «Podés guardarlo como borrador», pero el servidor lo rechaza y el motivo no queda a la vista | No ofrecer guardar, o mostrar el motivo a la vista | 🔴 pendiente |
 | E152 | 2026-12-27 | ambos | Pedidos y Presupuestos › línea de catálogo | [Producción] El mismo producto muestra costos distintos: Pedidos recibe las horas redondeadas a un decimal (`/products`, `withResolvedProductionMetrics`) y Presupuestos no (`/reference-data`). Ej.: 0,45 h → 0,5 h, costo $ 494 y $ 482; el precio no cambia | El mismo costo en las dos pantallas (definir si se redondea) | 🟢 corregido en `feat/tiempo-exacto` (2026-12-27, horas exactas; sin publicar) |
+| E154 | 2027-01-01 | desktop (prod) | Productos › Tiendanube | Una remera que en Odell se vende solo en blanco figuraba «negro y blanco» en Tiendanube; Isaías lo corrigió a mano. Causa probable, por código: «Actualizar» no borra las opciones que sobran, las deja en stock 0 (§29.6). Además la ficha dice «Indistinto» bajo el insumo aunque el producto sea Blanco | POR DEFINIR: si se borran de la tienda | 🔴 |
 
 ## Por definir (reporte QA 2026-11-13)
 

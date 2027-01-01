@@ -22,6 +22,11 @@ function isEntityTooLarge(exception: unknown): boolean {
   );
 }
 
+/** Multer avisa en inglés que el archivo pasó el límite de la ruta. */
+const FILE_TOO_LARGE = 'File too large';
+const FILE_TOO_LARGE_MESSAGE =
+  'El archivo es demasiado grande. Probá con uno más liviano.';
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('Exceptions');
@@ -40,7 +45,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
-      exceptionResponse = exception.getResponse();
+      exceptionResponse =
+        exception.message === FILE_TOO_LARGE
+          ? FILE_TOO_LARGE_MESSAGE
+          : exception.getResponse();
     } else if (isEntityTooLarge(exception)) {
       status = HttpStatus.PAYLOAD_TOO_LARGE;
       exceptionResponse =

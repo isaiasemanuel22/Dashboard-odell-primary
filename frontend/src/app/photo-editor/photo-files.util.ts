@@ -72,6 +72,28 @@ export async function backgroundFile(
   }
 }
 
+/**
+ * La foto lista para subir: si pesa más de `maxBytes` se achica. Un GIF no se
+ * toca (perdería la animación) y, si no se puede abrir, decide el servidor.
+ */
+export async function uploadablePhoto(
+  file: File,
+  maxBytes = MAX_UPLOAD_BYTES,
+): Promise<File> {
+  const gif = file.type === 'image/gif' || /\.gif$/i.test(file.name);
+  if (file.size <= maxBytes || gif) return file;
+  let image: ImageBitmap | undefined;
+  try {
+    image = await openPhotoFile(file);
+    const name = file.name.replace(/\.[a-z0-9]{2,5}$/i, '') || 'foto';
+    return await backgroundFile(name, image, maxBytes);
+  } catch {
+    return file;
+  } finally {
+    image?.close();
+  }
+}
+
 /** Recorta el borde transparente (para el logo). */
 export function trimTransparent(source: ImageBitmap): HTMLCanvasElement {
   const canvas = createCanvas(source);

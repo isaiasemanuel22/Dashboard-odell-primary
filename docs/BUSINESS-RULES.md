@@ -2872,6 +2872,9 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Editor de fotos».
 - Tocar una foto la muestra en grande (pedido de Isaías el 2027-01-01), en la ficha
   del producto, al crearlo o editarlo y en la descripción del pedido. El editor se
   abre solo con «Editar». En el listado, tocar la foto sigue entrando al producto.
+- Una foto de más de 5 MB se achica sola al subirla (Isaías, 2027-01-01), hasta
+  2560 px de lado mayor, en productos y en la descripción del pedido. Conserva la
+  transparencia; sin ella pasa a JPG. Un GIF no se achica: perdería la animación.
 - Editar una foto escribiendo un pedido queda para una segunda etapa.
 
 ---

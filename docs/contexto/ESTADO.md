@@ -21,6 +21,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2027-01-01: **sin publicar** `fix/fotos-pesadas` (sin cambio de esquema): las fotos de más de 5 MB se achican al subir y el aviso sale en español (§32). Espera el OK de Isaías; falta una subida real.
 - 2027-01-01: publicado en la v103 `feat/borrador-producto` (solo frontend): borrador automático del producto, con aviso para recuperar (§33). Mirado en producción sin guardar. Falta celular real; fotos sin subir, Pedidos y Presupuestos quedan para después.
 - 2027-01-01: publicado en la v102 `fix/sincronizacion-formulario` (backend y frontend, sin cambio de esquema): la conexión en vivo se recupera sola y el formulario de producto tiene «Actualizar datos» (§25.5.6, §25.11). Mirado en producción sin guardar. Falta celular real y el botón en Pedidos y Presupuestos.
 - 2027-01-01: publicado en la v102 `fix/ficha-insumo-talles` (solo frontend): la ficha y la tabla de precios dicen «todos los talles» cuando el insumo es para todos (§31).
@@ -130,6 +131,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `GEMINI_API_KEY`): la carga Isaías; sin eso no se generan imágenes.
 
 ## Por definir (preguntar a Isaías antes de tocar)
+- Si en Odell se saca un color o talle, ¿«Actualizar» lo borra de Tiendanube? Hoy queda en stock 0 (§29.6, E154).
 - Si cambia el talle de una línea con unidades ya hechas, ¿pasan a stock terminado y se produce el nuevo? Hoy las hechas cuentan para el talle nuevo (§31).
 - ¿Un presupuesto borrador sin líneas puede pasar a Rechazado/Cancelado? Hoy sí.
 - ¿Se puede vender por encima del stock? Hoy el stepper se limita al stock.
