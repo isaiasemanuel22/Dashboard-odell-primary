@@ -14,6 +14,11 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Tabla de costos comprobada en producción
+Rama: `feat/editor-en-producto` · Solo docs
+Hecho: Isaías miró la tabla de costos de la v93 en la app publicada y está bien.
+Pendiente: nada de este arreglo.
+
 ## 2027-01-01 · Publicada la v93: tabla de costos en «Precio»
 Rama: `feat/editor-en-producto` · Commit: `781dde1` · Sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku.
