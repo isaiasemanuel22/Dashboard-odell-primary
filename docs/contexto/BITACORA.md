@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · La ficha dice «todos los talles» (sin publicar)
+Rama: `fix/ficha-insumo-talles` (sale de `main`) · Solo frontend, sin cambio de esquema
+Hecho: la ficha del producto y la tabla de precios (ficha y formulario) decían «Remera spum · L» aunque el insumo fuera para todos los talles. Era solo el texto: nombraban el insumo guardado como referencia. Ahora usan el mismo nombre que el formulario (`supplyLineName`, §31); con «solo» uno siguen diciendo el talle.
+Probado: 770 tests de frontend y build. Falta mirarlo en pantalla con sesión.
+Pendiente: publicar.
+
 ## 2027-01-01 · Publicada la v99: listado de insumos con el menú de categorías
 Rama: `feat/menu-insumos` → `main` en `9515094` · Solo frontend, sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v98.

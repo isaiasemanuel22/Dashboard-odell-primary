@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import {
+  Characteristic,
   ColorConfig,
   GeneralSettings,
   ImpresoWithCost,
@@ -36,7 +37,7 @@ import { formatSupplyQuantity } from '../../../../shared/utils/supply-unit.util'
 import { getMachineProfilesForProductType } from '../../../../shared/utils/machine-profile.util';
 import { SuppliesFacade } from '../../../../store/supplies/supplies.facade';
 import { selectSupplies } from '../../../../store/supplies/supplies.selectors';
-import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
+import { supplyLineName } from '../../../../shared/utils/supply-choice.util';
 
 interface PrintRow {
   name: string;
@@ -71,6 +72,7 @@ export class ProductDetailEstampadoComponent implements OnInit {
   @Input({ required: true }) product!: ProductEstampado;
   @Input() colorCatalog: ColorConfig[] = [];
   @Input() generalSettings: GeneralSettings | null = null;
+  @Input() characteristics: Characteristic[] = [];
 
   private readonly impresosService = inject(ImpresosService);
   private readonly suppliesFacade = inject(SuppliesFacade);
@@ -148,7 +150,11 @@ export class ProductDetailEstampadoComponent implements OnInit {
   }
 
   get supplyRows(): SupplyRow[] {
-    return this.rowsFor(this.product.supplies, 'Insumo');
+    return this.rowsFor(
+      this.product.supplies,
+      'Insumo',
+      this.characteristics,
+    );
   }
 
   /** Packaging del producto (§27), listado igual que los insumos. */
@@ -159,12 +165,15 @@ export class ProductDetailEstampadoComponent implements OnInit {
   private rowsFor(
     lines: ProductEstampado['supplies'] | undefined,
     fallbackName: string,
+    characteristics?: Characteristic[],
   ): SupplyRow[] {
     const supplies = this.suppliesSignal();
     return normalizeEstampadoSupplies(lines).map((line) => {
       const supply = supplies.find((item) => item.id === line.supplyId);
       return {
-        name: supply ? supplyDisplayName(supply) : fallbackName,
+        name: supply
+          ? supplyLineName(line, supply, characteristics)
+          : fallbackName,
         quantity: line.quantity,
         unit: supply?.unit ?? '',
         quantityLabel: supply

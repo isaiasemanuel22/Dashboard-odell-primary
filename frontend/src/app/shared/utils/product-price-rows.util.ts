@@ -66,7 +66,10 @@ export interface PriceRowsInput {
   /** Valor del packaging de las piezas (combo con «Sumar el packaging»). */
   packagingExtraValue?: number;
   unitPriceOf: (supplyId: string) => number;
-  supplyName: (supplyId: string) => string;
+  supplyName: (
+    line: EstampadoSupplyLine,
+    kind: 'supply' | 'packaging',
+  ) => string;
   errorMarginPercent: number;
   pieces?: PriceRowPiece[];
   /** Impresión / proceso: costo sin mano de obra ni insumos ni packaging. */
@@ -135,7 +138,7 @@ function lineRows(
       key: `${kind}-${item.id}`,
       kind,
       refId: item.id,
-      name: line ? input.supplyName(line.supplyId) : 'Insumo',
+      name: line ? input.supplyName(line, kind) : 'Insumo',
       detail: null,
       cost: item.cost,
       percent: item.percent,
