@@ -1,0 +1,33 @@
+@use '../../shared/styles/variables' as *;
+
+.vpr {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: $font-body;
+
+  caption {
+    padding-bottom: 0.35rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0;
+    border-top: 1px solid $color-border;
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th:first-child {
+    padding-right: 0.5rem;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  td + td {
+    font-weight: 700;
+  }
+}

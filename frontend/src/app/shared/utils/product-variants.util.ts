@@ -20,7 +20,10 @@ export interface SaleCharacteristic {
 }
 
 type VariantProduct = Pick<Product, 'characteristics'>;
-type PricedProduct = Pick<Product, 'price' | 'variantPrices'>;
+type PricedProduct = Pick<
+  Product,
+  'price' | 'variantPrices' | 'supplyPricing'
+>;
 
 export function hasVariants(product: VariantProduct | null | undefined): boolean {
   return (product?.characteristics?.length ?? 0) > 0;
@@ -69,10 +72,36 @@ export function saleCharacteristics(
   return result.filter((item) => item.options.length > 0);
 }
 
+/** Lo que cambian costo y precio por el insumo de lo elegido (§31). */
+function supplyPricingFor(
+  product: Pick<Product, 'supplyPricing'>,
+  selection: readonly OptionRef[],
+): { cost: number; price: number } {
+  const entry = product.supplyPricing?.find(({ options }) =>
+    options.every((option) =>
+      selection.some(
+        (ref) =>
+          ref.characteristicId === option.characteristicId &&
+          ref.optionId === option.optionId,
+      ),
+    ),
+  );
+  return { cost: entry?.cost ?? 0, price: entry?.price ?? 0 };
+}
+
+/** Costo unitario de lo elegido: cada talle usa su propio insumo (§31). */
+export function variantUnitCost(
+  product: Pick<Product, 'cost' | 'supplyPricing'>,
+  selection: readonly OptionRef[] | undefined,
+): number {
+  const cost = Number(product.cost) || 0;
+  return Math.max(0, cost + supplyPricingFor(product, selection ?? []).cost);
+}
+
 /**
  * Precio de LISTA de lo elegido (el descuento del producto se aplica aparte).
  * De las excepciones que coinciden gana la de más entradas y, si empatan, la
- * primera.
+ * primera. Sin excepción, el general más la diferencia del insumo del talle.
  */
 export function variantPrice(
   product: PricedProduct,
@@ -93,7 +122,12 @@ export function variantPrice(
       best = { size: exception.options.length, price: exception.price };
     }
   }
-  return best?.price ?? product.price;
+  if (best) return best.price;
+  if (!(Number(product.price) > 0)) return product.price;
+  return Math.max(
+    0,
+    product.price + supplyPricingFor(product, selection).price,
+  );
 }
 
 /** Precio de venta de lo elegido: lista de la opción − descuento del producto. */
@@ -155,13 +189,21 @@ export function variantMinPrice(product: PricedProduct): number {
   return Math.min(
     Number(product.price) || 0,
     ...(product.variantPrices ?? []).map((item) => item.price),
+    ...(product.supplyPricing ?? []).map((item) =>
+      variantPrice(product, item.options),
+    ),
   );
 }
 
 /** Hay precios distintos: se muestra «Desde $ X». */
 export function hasPriceRange(product: PricedProduct): boolean {
-  return (product.variantPrices ?? []).some(
-    (item) => item.price !== product.price,
+  return (
+    (product.variantPrices ?? []).some(
+      (item) => item.price !== product.price,
+    ) ||
+    (product.supplyPricing ?? []).some(
+      (item) => variantPrice(product, item.options) !== product.price,
+    )
   );
 }
 

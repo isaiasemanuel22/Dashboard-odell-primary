@@ -49,6 +49,18 @@ function characteristicsKey(
     .join('|');
 }
 
+/** El insumo de una línea de la receta; «solo XXL» es siempre el elegido. */
+export function resolveSupplyLine(
+  line: Pick<EstampadoSupplyLine, 'fixed'>,
+  recipe: Supply,
+  selection: readonly OptionRef[] | undefined,
+  catalog: SupplyCatalog,
+): RecipeSupply {
+  return line.fixed
+    ? { supply: recipe }
+    : resolveRecipeSupply(recipe, selection, catalog);
+}
+
 /** Qué insumo se descuenta (espejo de `resolveRecipeSupply` del backend). */
 export function resolveRecipeSupply(
   recipe: Supply,
@@ -152,7 +164,8 @@ export function supplyNotices(
       const recipe = catalog.supplies.find((s) => s.id === entry.supplyId);
       const need = (Number(entry.quantity) || 0) * line.toProduce;
       if (!recipe || need <= 0) continue;
-      const { supply, missingName } = resolveRecipeSupply(
+      const { supply, missingName } = resolveSupplyLine(
+        entry,
         recipe,
         line.selection,
         catalog,

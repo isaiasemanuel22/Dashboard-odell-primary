@@ -151,7 +151,9 @@ import {
   saleCharacteristics,
   selectionLabel,
   variantSalePrice,
+  variantUnitCost,
 } from '../../../../shared/utils/product-variants.util';
+import { suppliesForSelection } from '../../../../shared/utils/variant-supply-pricing.util';
 import { VariantPickerComponent } from '../../../../components/variant-picker/variant-picker.component';
 import { LineVariantStatus } from '../order-form-variants.util';
 
@@ -450,14 +452,49 @@ export class OrderFormLineComponent implements OnInit {
   onSelectionChange(selection: LineCharacteristic[]): void {
     this.line.characteristics = selection;
     this.line.characteristicsOptional = undefined;
+    this.applyVariantSupplies();
+    this.applyVariantCost();
     this.applyVariantPrice();
     this.emitChanged();
+  }
+
+  /** Con «todos los talles», la receta de la línea usa el insumo del elegido. */
+  private applyVariantSupplies(): void {
+    const product = this.product;
+    const lines = this.line.estampadoSupplies;
+    if (!product || !lines?.length || !this.line.characteristics?.length) return;
+    const recipe = 'supplies' in product ? (product.supplies ?? []) : [];
+    this.line.estampadoSupplies = suppliesForSelection(
+      lines.map((line) => {
+        const own = recipe.find((item) => item.id === line.id);
+        return own ? { ...line, supplyId: own.supplyId, fixed: own.fixed } : line;
+      }),
+      this.line.characteristics,
+      {
+        supplies: this.supplies,
+        characteristics: this.characteristicCatalog,
+        colors: this.colors,
+      },
+    );
+  }
+
+  /** Costo del talle elegido más lo que la línea cambió de packaging. */
+  private applyVariantCost(): void {
+    const product = this.product;
+    if (!product?.supplyPricing?.length || !(Number(product.cost) > 0)) return;
+    this.line.unitCost = Math.max(
+      0,
+      variantUnitCost(product, this.line.characteristics) +
+        this.packagingValueOf(this.line.packagingSupplies) -
+        this.packagingValueOf(this.productPackagingLines(product)),
+    );
   }
 
   /** Precio de lo elegido, salvo precio puesto a mano (§31). */
   private applyVariantPrice(): void {
     const product = this.product;
-    if (!product?.variantPrices?.length || this.line.unitPriceManual) return;
+    if (!product || this.line.unitPriceManual) return;
+    if (!product.variantPrices?.length && !product.supplyPricing?.length) return;
     if (!(Number(product.price) > 0)) return;
     let price = variantSalePrice(product, this.line.characteristics);
     // El precio fijo es final; si no, se mantiene el ajuste de packaging.
@@ -1007,6 +1044,7 @@ export class OrderFormLineComponent implements OnInit {
 
     applyProductSpecsToFdmLine(this.line, product, this.products);
     applyProductSpecsToEstampadoLine(this.line, product);
+    this.applyVariantSupplies();
     if (isImpresion3DLine(this.line.serviceType)) {
       this.syncFdmLine({ preservePrice: false });
       this.applyCatalogListPrice(product);
@@ -1474,7 +1512,7 @@ export class OrderFormLineComponent implements OnInit {
       this.line.unitPriceManual = undefined;
     }
     if (Number(product.cost) > 0) {
-      this.line.unitCost = product.cost;
+      this.line.unitCost = variantUnitCost(product, this.line.characteristics);
     }
     // El precio del producto trae su packaging: se ajusta por lo que la línea cambió.
     this.shiftCatalogPackaging(this.productPackagingLines(product));
@@ -1786,7 +1824,7 @@ export class OrderFormLineComponent implements OnInit {
     const keepPrice = options?.preservePrice || !!this.line.unitPriceManual;
     if (!keepCost) {
       if (product && Number(product.cost) > 0) {
-        this.line.unitCost = product.cost;
+        this.line.unitCost = variantUnitCost(product, this.line.characteristics);
       } else if (!keepPrice) {
         this.line.unitCost = 0;
       }
@@ -1831,7 +1869,7 @@ export class OrderFormLineComponent implements OnInit {
     if (!keepCost) {
       const product = this.product ?? undefined;
       if (product && Number(product.cost) > 0) {
-        this.line.unitCost = product.cost;
+        this.line.unitCost = variantUnitCost(product, this.line.characteristics);
       } else if (!keepPrice) {
         this.line.unitCost = 0;
       }

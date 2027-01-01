@@ -110,6 +110,11 @@ export class ProductFormProductionFieldsComponent implements OnInit, OnChanges {
 
   private refreshSupplyNotes(): void {
     if (!this.form) return;
+    this.matchNotes.families.set(
+      this.showProductionFields && this.characteristicCatalog.length
+        ? { characteristics: this.characteristicCatalog, color: !this.is3D }
+        : null,
+    );
     this.matchNotes.lines.set(
       supplyMatchNotes(
         this.form.controls.characteristics.value,
@@ -121,7 +126,13 @@ export class ProductFormProductionFieldsComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['characteristicCatalog']) this.refreshSupplyNotes();
+    if (
+      changes['characteristicCatalog'] ||
+      changes['productType'] ||
+      changes['includesPieces']
+    ) {
+      this.refreshSupplyNotes();
+    }
     if (changes['productType'] && !changes['productType'].firstChange) {
       this.hydrateLineFromForm();
       this.cdr.markForCheck();

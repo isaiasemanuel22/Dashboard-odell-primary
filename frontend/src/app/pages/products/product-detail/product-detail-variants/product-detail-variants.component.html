@@ -18,6 +18,11 @@
   }
 </dl>
 
+@let rows = priceRows;
+@if (rows.length) {
+  <app-variant-price-rows [rows]="rows" />
+}
+
 @if (stock; as data) {
   @let table = data.table;
   @let toMake = data.toMake;

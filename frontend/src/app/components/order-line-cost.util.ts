@@ -30,6 +30,7 @@ import {
   productUsesPieceAssembly,
   resolveProductUnitCost,
 } from '../shared/utils/product.helpers';
+import { variantUnitCost } from '../shared/utils/product-variants.util';
 import { supplyErrorFromValue } from '../shared/utils/supply-line-value.util';
 import {
   resolveOrderQuoteCureMinutes,
@@ -265,12 +266,15 @@ export function orderLineProductUnitCost(
   context: OrderLineCostContext,
 ): number {
   const product = products.find((item) => item.id === line.productId);
-  return resolveProductUnitCost(product, products, new Set(), {
+  const cost = resolveProductUnitCost(product, products, new Set(), {
     laborCostPerHour: context.settings?.laborCostPerHour,
     supplyUnitPrice: (id) =>
       Number(context.supplies.find((item) => item.id === id)?.unitPrice) || 0,
     errorMarginPercent: context.settings?.errorMarginPercent,
   });
+  return product && cost > 0
+    ? variantUnitCost({ ...product, cost }, line.characteristics)
+    : cost;
 }
 
 /** Costo unitario de la línea: el guardado, el del desglose o el del producto. */

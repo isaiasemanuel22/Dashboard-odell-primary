@@ -52,6 +52,7 @@ import {
 import {
   InheritedCharacteristic,
   applyInheritance,
+  followFixedSupplies,
   inheritedCharacteristics,
   missingInheritance,
   recipeSupplyIds,
@@ -263,6 +264,7 @@ export class ProductFormCharacteristicsComponent implements OnInit, OnChanges {
         : entry,
     );
     if (JSON.stringify(next) !== JSON.stringify(current)) this.commit(next);
+    this.followFixed(added, removed, before, after);
 
     const dropped = this.value.characteristics
       .map((entry) => entry.characteristicId)
@@ -288,6 +290,30 @@ export class ProductFormCharacteristicsComponent implements OnInit, OnChanges {
               : entry,
           ),
         ),
+    );
+  }
+
+  private followFixed(
+    added: string[],
+    removed: string[],
+    before: Map<string, InheritedCharacteristic>,
+    after: Map<string, InheritedCharacteristic>,
+  ): void {
+    const current = this.value.characteristics;
+    const next = followFixedSupplies(current, added, removed, before, after);
+    if (JSON.stringify(next) === JSON.stringify(current)) return;
+    const stock = this.value.variantStock;
+    const units = (characteristics: ProductCharacteristic[]) =>
+      stockTotal(
+        effectiveStock(stock, separatingEntries(characteristics, this.catalog)),
+      );
+    const lost = units(current) - units(next);
+    this.confirmLoss(
+      next,
+      'Ofrecer solo lo que da el insumo',
+      lost > 0
+        ? `El stock de las opciones que se quitan (${lost}) se pierde al guardar.`
+        : '',
     );
   }
 

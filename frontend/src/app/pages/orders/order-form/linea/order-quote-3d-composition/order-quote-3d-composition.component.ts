@@ -84,6 +84,8 @@ export class OrderQuote3dCompositionComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** Los de la línea: al cambiar por el talle elegido avisan que hay que redibujar (OnPush). */
+  @Input() supplyLines: OrderLineDraft['estampadoSupplies'];
   /** Preferida del form de producto (se propaga al bloque Impresión). */
   @Input() preferredPrinterId: string | null = null;
   /** When false, Filamento/Resina toggle is hidden (line orchestrates process). */

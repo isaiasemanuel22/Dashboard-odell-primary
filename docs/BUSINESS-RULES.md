@@ -2778,8 +2778,7 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Características».
   - **Supuestos de implementación, a confirmar por Isaías:** cada característica
     del producto indica si separa stock (de entrada, el color y la primera); el
     insumo se busca entre los del mismo nombre, categoría, marca y unidad, y lo
-    que el producto no define queda como en el insumo de la receta; el costo es el
-    del insumo de la receta; un producto con características no puede ser combo ni
+    que el producto no define queda como en el insumo de la receta; un producto con características no puede ser combo ni
     pieza; las líneas viejas sin elección se conservan.
 - Se estrena con remeras; después tazas y al final impresión 3D.
 - **Herencia del insumo (Isaías, 2026-12-29):** el producto hereda las
@@ -2794,6 +2793,18 @@ Aprobado por Isaías el 2026-12-29 sobre el dibujo «Características».
   - Si el insumo suma una opción, la suman los productos que usan todas. Los que
     usan algunas, y los anteriores a esta regla, no cambian solos: tienen «Traer
     del insumo» si les falta una característica.
+- **Insumo general o de un solo talle (Isaías, 2027-01-01):** al elegir el insumo
+  de un producto hay dos opciones.
+  - **«Todos los talles»** (va primero, con el stock sumado): se descuenta el del
+    talle vendido. Si ese talle no está cargado, avisa y no usa otra tela.
+  - **«Solo XXL»**: se descuenta siempre ese y el producto se ofrece solo en XXL.
+    Si al achicar las opciones se pierde stock cargado, pide confirmación.
+  - Los productos anteriores quedan como «todos los talles».
+  - **Cada talle calcula su propio costo** con el precio de su insumo, y de ahí su
+    precio. «Otros precios» manda sobre ese cálculo. Con «Precio fijo» el precio
+    no cambia, pero el costo de cada talle sí.
+  - Supuesto de implementación: si falta el insumo de un talle, su costo es el del
+    insumo de la receta.
 
 ## 32. Editor de fotos
 

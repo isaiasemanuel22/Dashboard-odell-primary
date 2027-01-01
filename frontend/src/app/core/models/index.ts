@@ -919,6 +919,8 @@ export interface ProductBase {
   variantStock?: VariantStockEntry[];
   variantPrices?: VariantPrice[];
   variantAvailability?: VariantAvailability[];
+  /** Lo calcula el API y no se guarda. */
+  supplyPricing?: SupplyPricingEntry[];
 }
 
 export interface ProductStockOverview {
@@ -982,6 +984,15 @@ export interface EstampadoSupplyLine {
   colorId?: string;
   /** % de ganancia guardado del ítem (insumo/packaging); sin valor, el de hoy. */
   marginPercent?: number | null;
+  /** «Solo XXL»: siempre este insumo. Ausente = el del talle vendido (§31). */
+  fixed?: boolean;
+}
+
+/** Diferencia de costo y de precio de lista por el insumo de lo elegido (§31). */
+export interface SupplyPricingEntry {
+  options: OptionRef[];
+  cost: number;
+  price: number;
 }
 
 export interface FdmFilamentLine {

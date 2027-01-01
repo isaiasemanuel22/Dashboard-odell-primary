@@ -9,6 +9,10 @@ import {
   SupplyCatalog,
   supplyFamilyKey,
 } from '../../../../../shared/utils/variant-supply.util';
+import {
+  parseSupplyChoice,
+  supplyChoice,
+} from '../../../../../shared/utils/supply-choice.util';
 import { separatesByDefault } from './product-form-characteristics.util';
 
 export interface InheritedCharacteristic {
@@ -17,10 +21,11 @@ export interface InheritedCharacteristic {
   supplyName: string;
 }
 
+/** Cada insumo de la receta, con «solo» si es uno fijo (`supplyChoice`). */
 export function recipeSupplyIds(
   lines: readonly EstampadoSupplyLine[] | null | undefined,
 ): string[] {
-  return [...new Set((lines ?? []).map((line) => line.supplyId).filter(Boolean))];
+  return [...new Set((lines ?? []).map(supplyChoice).filter(Boolean))];
 }
 
 /** Lo que da la receta, en el orden de Ajustes y con «Color» al final. */
@@ -36,13 +41,15 @@ export function inheritedCharacteristics(
     found.set(id, entry);
   };
 
-  for (const supplyId of supplyIds) {
+  for (const choice of supplyIds) {
+    const { supplyId, fixed } = parseSupplyChoice(choice);
     const recipe = catalog.supplies.find((item) => item.id === supplyId);
     if (!recipe) continue;
     const key = supplyFamilyKey(recipe);
-    const family = catalog.supplies.filter(
-      (item) => supplyFamilyKey(item) === key,
-    );
+    // «Solo XXL» da nada más que lo suyo.
+    const family = fixed
+      ? [recipe]
+      : catalog.supplies.filter((item) => supplyFamilyKey(item) === key);
     // Sin características (la tinta) no se hereda nada, tampoco el color.
     if (!family.some((item) => item.characteristics?.length)) continue;
     for (const supply of family) {
@@ -113,6 +120,34 @@ export function applyInheritance(
       : [...result, entry];
   }
   return result;
+}
+
+/**
+ * Al pasar un insumo de «todos» a «solo» (o al revés) las opciones lo siguen:
+ * con «solo» queda lo que da la receta; al volver, si estaba todo, todo.
+ */
+export function followFixedSupplies(
+  current: readonly ProductCharacteristic[],
+  added: readonly string[],
+  removed: readonly string[],
+  before: ReadonlyMap<string, InheritedCharacteristic>,
+  after: ReadonlyMap<string, InheritedCharacteristic>,
+): ProductCharacteristic[] {
+  const narrows = added.some((choice) => parseSupplyChoice(choice).fixed);
+  const widens = removed.some((choice) => parseSupplyChoice(choice).fixed);
+  if (!narrows && !widens) return [...current];
+  return current.map((entry) => {
+    const options = after.get(entry.characteristicId)?.optionIds;
+    const had = before.get(entry.characteristicId)?.optionIds;
+    if (!options || !entry.optionIds.length) return entry;
+    const hadAll = had?.every((id) => entry.optionIds.includes(id)) ?? false;
+    const kept = entry.optionIds.filter((id) => options.includes(id));
+    const optionIds =
+      (widens && hadAll) || !kept.length ? options : narrows ? kept : null;
+    return optionIds
+      ? withAllOptionsFlag({ ...entry, optionIds: [...optionIds] }, after)
+      : entry;
+  });
 }
 
 /** `allOptions`: marcadas todas las de la familia. */

@@ -30,10 +30,17 @@ import {
   separatingEntries,
 } from '../../product-form/sections/product-form-characteristics/product-form-characteristics.util';
 
+import { VariantPriceRowsComponent } from '../../../../components/variant-price-rows/variant-price-rows.component';
+import {
+  VariantPriceRow,
+  variantPriceRows,
+} from '../../../../shared/utils/variant-supply-pricing.util';
+
 /** Opciones que se venden y disponible por opción (§31). */
 @Component({
   selector: 'app-product-detail-variants',
   standalone: true,
+  imports: [VariantPriceRowsComponent],
   templateUrl: './product-detail-variants.component.html',
   styleUrl: './product-detail-variants.component.scss',
 })
@@ -90,8 +97,21 @@ export class ProductDetailVariantsComponent implements OnInit {
     return this.catalog.find((item) => item.id === id)?.name;
   }
 
+  /** Costo y precio por opción si el insumo de cada una no cuesta lo mismo. */
+  get priceRows(): VariantPriceRow[] {
+    return variantPriceRows(
+      this.product,
+      { characteristics: this.catalog, colors: this.colors },
+      (price) => productSalePrice({ ...this.product, price }),
+    );
+  }
+
   /** «Talle L: $ 9.000», con el descuento del producto. */
   get otherPrices(): string[] {
+    const rows = this.priceRows;
+    if (rows.length) {
+      return rows.map((row) => `${row.label}: ${formatCurrencyArs(row.price)}`);
+    }
     return (this.product.variantPrices ?? []).flatMap((item) => {
       const names = item.options
         .map((entry) => {

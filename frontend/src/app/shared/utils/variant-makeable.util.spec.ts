@@ -101,6 +101,11 @@ describe('makeableUnits (§31)', () => {
     );
   });
 
+  it('con «solo» un talle cuenta siempre ese insumo', () => {
+    const fixed = { ...line('xl'), fixed: true };
+    expect([...run(shirts, [fixed])!.values()]).toEqual([5, 5]);
+  });
+
   it('si la receta no varía no hay dato', () => {
     expect(run(shirts, [line('tinta')])).toBeNull();
   });

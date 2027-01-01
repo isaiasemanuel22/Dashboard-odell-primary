@@ -24,6 +24,10 @@ import {
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
 import { supplyDisplayName } from '../../shared/utils/supply-name.util';
+import {
+  SupplyFamilies,
+  supplyFamilyLabel,
+} from '../../shared/utils/supply-choice.util';
 import { SupplyMatchNotes } from './supply-match-notes';
 
 const NO_PACKAGING: NonNullable<OrderLineDraft['packagingSupplies']> = [];
@@ -47,11 +51,17 @@ export class OrderQuoteEstampadoSuppliesComponent implements OnInit {
   /** «packaging»: edita `line.packagingSupplies` (editable también en catálogo, §27.3). */
   @Input() mode: SupplyLineMode = 'supplies';
   @Input() suppliesCost = 0;
+  /** Los de la línea: al cambiar por el talle elegido avisan que hay que redibujar (OnPush). */
+  @Input() supplyLines: OrderLineDraft['estampadoSupplies'];
   private readonly matchNotes = inject(SupplyMatchNotes, { optional: true });
 
   /** Qué insumo se descuenta según lo vendido (§31). */
   get notes(): string[] {
     return this.mode === 'supplies' ? (this.matchNotes?.lines() ?? []) : [];
+  }
+
+  get families(): SupplyFamilies | null {
+    return this.isPackaging ? null : (this.matchNotes?.families() ?? null);
   }
 
   @Output() changed = new EventEmitter<void>();
@@ -106,7 +116,11 @@ export class OrderQuoteEstampadoSuppliesComponent implements OnInit {
       .map((entry) => {
         const supply = this.supplies.find((item) => item.id === entry.supplyId);
         if (!supply || !(Number(supply.unitPrice) > 0)) missingPrice = true;
-        return `${supply ? supplyDisplayName(supply) : this.isPackaging ? 'Packaging' : 'Insumo'} × ${formatOrderQuoteNumber(entry.quantity)}`;
+        const family =
+          supply && this.families && !entry.fixed
+            ? supplyFamilyLabel(supply, this.families)
+            : null;
+        return `${family ?? (supply ? supplyDisplayName(supply) : this.isPackaging ? 'Packaging' : 'Insumo')} × ${formatOrderQuoteNumber(entry.quantity)}`;
       })
       .join(' · ');
     return { text, missingPrice };

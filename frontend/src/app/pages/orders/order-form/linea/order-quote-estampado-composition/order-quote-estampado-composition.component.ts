@@ -60,6 +60,8 @@ export class OrderQuoteEstampadoCompositionComponent implements OnInit {
   @Input({ required: true }) line!: OrderLineDraft;
   @Input() product: Product | null = null;
   @Input({ required: true }) lineIndex!: number;
+  /** Los de la línea: al cambiar por el talle elegido avisan que hay que redibujar (OnPush). */
+  @Input() supplyLines: OrderLineDraft['estampadoSupplies'];
   /** % del proceso elegido en el formulario de producto (§16.6). */
   @Input() processMarginPercent: number | null = null;
   @Output() changed = new EventEmitter<void>();

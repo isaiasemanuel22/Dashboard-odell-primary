@@ -126,6 +126,11 @@
       [catalog]="characteristicCatalog"
     />
 
+    @let optionRows = variantRows(listPrice, vm.totalCost);
+    @if (optionRows.length) {
+      <app-variant-price-rows [rows]="optionRows" />
+    }
+
     <div class="discount-box">
       <span class="unit-price__label">Descuento del producto</span>
       <db-segmented-control

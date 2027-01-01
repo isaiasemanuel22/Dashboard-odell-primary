@@ -21,6 +21,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2027-01-01: `feat/insumo-todos-los-talles` lista, sin publicar (sin cambio de esquema): insumo «todos los talles» o «solo XXL» y costo por talle (§31). Al publicar, los talles cuyo insumo cuesta distinto pasan a mostrar otro precio. Falta mirar mostrador, ferias y celular.
 - 2027-01-01: publicado en la v94 `feat/tiendanube-talles` (sin cambio de esquema): «Actualizar» trae las 9 remeras con talles y colores (§29.6). Vista previa mirada en producción; falta que Isaías toque «Actualizar» y complete sus costos. Después: escribir precio y stock por talle en la tienda.
 - 2026-12-31: publicado en la v90 `feat/gcode-otras-marcas` (solo frontend): lee el `.gcode` suelto de Snapmaker, Creality y otras, y la purga de Bambu ya no se suma dos veces (§30.3). Falta: un `.gcode` real de Creality y cargar un archivo en producción con sesión. Los 4 productos con purga de más se corrigieron el 2026-12-31.
 - 2026-12-31: publicado en la v89 `feat/tiendanube-publicar` (con cambio de esquema, ya aplicado: columna `images` en `tiendanube_product_links`): etiqueta y botones

@@ -220,6 +220,7 @@ import {
   saleCharacteristics,
   selectionLabel,
   variantSalePrice,
+  variantUnitCost,
 } from '../../../shared/utils/product-variants.util';
 import { CharacteristicsService } from '../../../core/services/characteristics.service';
 import {
@@ -2335,7 +2336,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (!keepCost) {
       // Catálogo sin specs configurables en el form: usar costo del producto.
       if (product && Number(product.cost) > 0) {
-        line.unitCost = product.cost;
+        line.unitCost = variantUnitCost(product, line.characteristics);
       } else if (!keepPrice) {
         line.unitCost = 0;
       }
@@ -2381,7 +2382,7 @@ export class OrderFormComponent implements OnChanges, OnInit {
     if (!keepCost) {
       const product = this.productForLine(line);
       if (product && Number(product.cost) > 0) {
-        line.unitCost = product.cost;
+        line.unitCost = variantUnitCost(product, line.characteristics);
       } else if (!keepPrice) {
         line.unitCost = 0;
       }

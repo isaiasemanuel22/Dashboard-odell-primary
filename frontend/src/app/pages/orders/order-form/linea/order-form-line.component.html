@@ -494,6 +494,7 @@
           <app-order-quote-3d-composition
             data-field="grams"
             [line]="line"
+            [supplyLines]="line.estampadoSupplies"
             [product]="product"
             [lineIndex]="lineIndex"
             [showProcessToggle]="false"
@@ -507,6 +508,7 @@
         <app-order-quote-estampado-composition
           data-field="composition"
           [line]="line"
+          [supplyLines]="line.estampadoSupplies"
           [product]="product"
           [lineIndex]="lineIndex"
           (changed)="onEstampadoQuoteChange()"

@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Insumo para todos los talles o solo uno, con costo por talle (sin publicar)
+Rama: `feat/insumo-todos-los-talles` (sale de `main`) · Commits: `2305e21` (backend) y el siguiente (pantallas) · Sin cambio de esquema
+Hecho: reportado por Isaías con captura: al elegir el insumo solo se podía elegir un talle puntual. Ahora ofrece «todos los talles» o «solo XXL» (§31). Cada talle calcula su costo y su precio con su propio insumo en producto, pedido, presupuesto, mostrador, ferias y comparación con Tiendanube; el formulario y la ficha los muestran en una tabla cuando difieren.
+Decisiones: Isaías eligió que cada talle calcule su propio costo. Supuesto: si falta el insumo de un talle, cuenta el costo del de la receta.
+Probado: 1009 tests de backend, 750 de frontend y builds. App local con un XL $1.000 más caro: selector, tabla de precios, «solo XL» guardado y vuelto atrás, y línea de pedido en XL y M sin guardar. Salió y se corrigió ahí: la composición del pedido no se redibujaba al cambiar el talle.
+Pendiente: publicar. Si cambia solo el precio del insumo de un talle, los presupuestos borrador no se actualizan solos. Sin probar en pantalla: mostrador, ferias y celular.
+
 ## 2027-01-01 · Publicada la v94: remeras de Tiendanube con talles y colores
 Rama: `feat/tiendanube-talles` → `main` en `f75d40d` · Sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku. La tabla de costos (`789b61b`) ya estaba en Heroku desde antes de este deploy.

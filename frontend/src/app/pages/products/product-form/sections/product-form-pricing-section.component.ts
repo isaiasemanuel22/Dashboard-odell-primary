@@ -57,6 +57,12 @@ import { ProductFormPricingFacade } from '../store/product-form-pricing/product-
 import { ProductFormFacade } from '../product-form.facade';
 import { ProductFormPricingService } from '../product-form-pricing.service';
 import { supplyDisplayName } from '../../../../shared/utils/supply-name.util';
+import { VariantPriceRowsComponent } from '../../../../components/variant-price-rows/variant-price-rows.component';
+import {
+  VariantPriceRow,
+  supplyPricing,
+  variantPriceRows,
+} from '../../../../shared/utils/variant-supply-pricing.util';
 import { ProductFormVariantPricesComponent } from './product-form-variant-prices/product-form-variant-prices.component';
 
 type PriceMode = 'calculated' | 'fixed';
@@ -71,6 +77,7 @@ type PriceMode = 'calculated' | 'fixed';
     DbSegmentedControlComponent,
     PriceItemsTableComponent,
     ProductFormVariantPricesComponent,
+    VariantPriceRowsComponent,
   ],
   templateUrl: './product-form-pricing-section.component.html',
   styleUrl: './product-form-pricing-section.component.scss',
@@ -133,6 +140,37 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
         this.settings = settings;
         this.cdr.markForCheck();
       });
+  }
+
+  /** Costo y precio de cada talle si su insumo no cuesta lo mismo (§31). */
+  variantRows(listPrice: number, cost: number): VariantPriceRow[] {
+    const { characteristics, variantPrices, supplyLines, includesPieces } =
+      this.form.controls;
+    if (!characteristics?.value.length || includesPieces.value) return [];
+    const catalog = {
+      supplies: this.supplies,
+      characteristics: this.characteristicCatalog,
+      colors: this.settings?.colors ?? [],
+    };
+    return variantPriceRows(
+      {
+        characteristics: characteristics.value,
+        variantPrices: variantPrices.value,
+        price: listPrice,
+        cost,
+        supplyPricing: supplyPricing(
+          {
+            characteristics: characteristics.value,
+            supplies: supplyLines.value,
+            fixedPrice: this.priceMode === 'fixed',
+          },
+          catalog,
+          Number(this.settings?.errorMarginPercent) || 0,
+        ),
+      },
+      catalog,
+      (price) => this.salePriceFor(price),
+    );
   }
 
   /** Filas de la tabla Ítem | Costo | % | Total (§16.6). */

@@ -12,7 +12,7 @@ import {
 } from './product-variants.util';
 import {
   SupplyCatalog,
-  resolveRecipeSupply,
+  resolveSupplyLine,
   supplyFamilyKey,
 } from './variant-supply.util';
 
@@ -44,7 +44,7 @@ export function makeableUnits(
     const supply = catalog.supplies.find((item) => item.id === line.supplyId);
     const quantity = Number(line.quantity) || 0;
     return supply && quantity > 0 && varies(supply, chosen, catalog)
-      ? [{ supply, quantity }]
+      ? [{ supply, quantity, fixed: line.fixed }]
       : [];
   });
   if (!lines.length) return null;
@@ -96,13 +96,18 @@ function varies(
 
 function unitsFor(
   selection: readonly OptionRef[],
-  lines: readonly { supply: Supply; quantity: number }[],
+  lines: readonly { supply: Supply; quantity: number; fixed?: boolean }[],
   catalog: SupplyCatalog,
   used: Map<string, number>,
 ): number {
   const needs = new Map<string, { supply: Supply; perUnit: number }>();
   for (const line of lines) {
-    const { supply } = resolveRecipeSupply(line.supply, selection, catalog);
+    const { supply } = resolveSupplyLine(
+      line,
+      line.supply,
+      selection,
+      catalog,
+    );
     if (!supply) return 0;
     needs.set(supply.id, {
       supply,

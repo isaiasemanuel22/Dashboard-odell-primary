@@ -206,6 +206,32 @@ describe('Herencia del insumo en el producto (§31)', () => {
     expect(text()).not.toContain('Viene de');
   });
 
+  it('con «solo» un talle ofrece ese; al volver a todos, todos', () => {
+    setup();
+    const pick = (fixed: boolean) =>
+      form.controls.supplyLines.setValue([
+        { ...line('remera-xl'), ...(fixed ? { fixed } : {}) },
+      ]);
+    pick(true);
+    expect(entry('talle')?.optionIds).toEqual(['xl']);
+    pick(false);
+    expect(entry('talle')?.optionIds).toEqual(['s', 'xl']);
+
+    form.controls.variantStock.setValue([
+      {
+        options: [
+          { characteristicId: 'talle', optionId: 's' },
+          { characteristicId: 'color', optionId: 'negro' },
+        ],
+        quantity: 2,
+      },
+    ]);
+    confirmAnswer = false;
+    pick(true);
+    expect(confirms).toBe(1);
+    expect(entry('talle')?.optionIds).toEqual(['s', 'xl']);
+  });
+
   it('avisa la opción marcada que el insumo nuevo no tiene', () => {
     setup();
     choose('remera-xl');
