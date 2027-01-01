@@ -61,6 +61,11 @@ export interface TiendanubeVariantInput {
   inventory_levels?: { stock: '' }[];
 }
 
+export interface TiendanubeNewVariant extends TiendanubeVariantInput {
+  /** Un valor por atributo del producto, en el mismo orden. */
+  values?: TiendanubeText[];
+}
+
 export interface TiendanubeProductInput {
   name?: TiendanubeText;
   description?: TiendanubeText;
@@ -70,10 +75,12 @@ export interface TiendanubeProductInput {
 export interface TiendanubeNewProduct extends TiendanubeProductInput {
   images?: { src: string }[];
   categories?: number[];
-  variants: TiendanubeVariantInput[];
+  /** «Talle», «Color»… hasta 3. */
+  attributes?: TiendanubeText[];
+  variants: TiendanubeNewVariant[];
 }
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Falla de la tienda. El mensaje es propio: nunca lleva el token ni el cuerpo. */
 export class TiendanubeError extends Error {
@@ -190,6 +197,22 @@ export class TiendanubeClient {
   ): Promise<void> {
     const path = `/products/${productId}/variants/${variantId}`;
     await this.request('PUT', path, body);
+  }
+
+  /** Varias a la vez. Es PATCH: las que no se nombran quedan como están. */
+  async updateVariants(
+    productId: number,
+    variants: (TiendanubeVariantInput & { id: number })[],
+  ): Promise<void> {
+    await this.request('PATCH', `/products/${productId}/variants`, variants);
+  }
+
+  async addVariant(
+    productId: number,
+    body: TiendanubeNewVariant,
+  ): Promise<TiendanubeVariant> {
+    const path = `/products/${productId}/variants`;
+    return this.entity(await this.request('POST', path, body));
   }
 
   async addImage(

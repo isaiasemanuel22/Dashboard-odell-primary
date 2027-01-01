@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · Crear y actualizar remeras con talles en Tiendanube (sin publicar)
+Rama: `feat/tiendanube-publicar-talles` (sale de `main`) · Sin cambio de esquema
+Hecho: «Publicar» crea en la tienda productos con talles y colores, y «Actualizar» manda precio, promoción y stock de cada combinación (§29.6). Agrega las que faltan, deja en stock 0 las que sobran y comprueba qué quedó. La ventana junta los talles que cambian igual.
+Decisiones: Isaías aprobó el plan y probar en la tienda real con un producto oculto: lo que sobra no se borra, y solo viajan las terminadas.
+Probado: 1018 tests de backend, 764 de frontend y builds. En la tienda real, producto oculto 391481596: alta, sin límite, precio, promoción, talle nuevo y talle quitado; los otros 57 no cambiaron. Vista previa de las 9 remeras con los datos locales, sin escribir: ninguna bloqueada. Ventana mirada en escritorio y 375 px con datos de ejemplo.
+Pendiente: publicar. Isaías borra en Tiendanube el producto de prueba. Por decidir: las remeras están en oferta en la tienda (lista $23.000, promo $20.000) y Odell solo guarda el precio final, así que «Actualizar» quita el tachado.
+
 ## 2027-01-01 · «Incluye $ X de margen de error» en la tabla de precios (sin publicar)
 Rama: `feat/aclarar-error-insumo` (sale de `feat/insumo-todos-los-talles`) · Solo frontend
 Hecho: Isaías no entendía por qué una remera de $3.500 figuraba a $4.550. El cálculo está bien (30 % de error, §16.3); faltaba decirlo. Cada insumo lo aclara debajo de su costo, en el formulario y en la ficha del producto. No cambia ningún número.

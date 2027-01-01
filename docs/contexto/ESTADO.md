@@ -21,6 +21,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
   `git push origin HEAD:main` y `git push heroku HEAD:main`.
 
 ## Ramas y trabajo en curso
+- 2027-01-01: `feat/tiendanube-publicar-talles` lista, sin publicar (sin cambio de esquema): crear y actualizar en Tiendanube productos con talles y colores (§29.6). Falta que Isaías borre en la tienda el producto de prueba oculto 391481596 y decida qué pasa con las ofertas: hoy «Actualizar» quita el precio tachado de las remeras.
 - 2027-01-01: `feat/aclarar-error-insumo` lista, sin publicar (sale de `feat/insumo-todos-los-talles`, solo frontend): la tabla de precios del producto aclara «Incluye $ X de margen de error» en cada insumo (§16.3).
 - 2027-01-01: publicado en la v96 `feat/insumo-todos-los-talles` (sin cambio de esquema): insumo «todos los talles» o «solo XXL» y costo por talle (§31). Selector mirado en producción sin guardar. Falta mirar mostrador, ferias y celular.
 - 2027-01-01: publicado en la v94 `feat/tiendanube-talles` (sin cambio de esquema): «Actualizar» trae las 9 remeras con talles y colores (§29.6). Vista previa mirada en producción; falta que Isaías toque «Actualizar» y complete sus costos. Después: escribir precio y stock por talle en la tienda.

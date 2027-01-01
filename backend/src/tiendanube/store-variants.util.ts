@@ -60,7 +60,7 @@ interface Row {
   stock: number;
 }
 
-const isColorName = (name: string): boolean =>
+export const isColorName = (name: string): boolean =>
   COLOR_NAMES.includes(normalizeName(name));
 
 export const hasStoreVariants = (product: TiendanubeProduct): boolean =>
@@ -77,9 +77,9 @@ function firstSpelling(labels: string[]): Map<string, string> {
 }
 
 /** Nombre y valores de cada variante; null si alguna no se entiende. */
-function readVariants(
+export function readVariants(
   product: TiendanubeProduct,
-  language: string,
+  language = 'es',
 ): { names: string[]; values: string[][] } | null {
   const names = (product.attributes ?? []).map(
     (name) => localizedText(name, language)?.trim() ?? '',

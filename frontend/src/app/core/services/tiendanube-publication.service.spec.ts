@@ -216,6 +216,24 @@ describe('TiendanubePublicationService', () => {
     expect(api.updateStoreProduct).toHaveBeenCalledOnceWith('p1', true);
   });
 
+  it('nombra los talles con stock 0 si no son todos', async () => {
+    setup([row(true)]);
+    api.productPreview.and.returnValue(
+      of(
+        preview({
+          inStore: true,
+          published: true,
+          stockChoice: { current: '4', options: ['M', 'XL'] },
+        }),
+      ),
+    );
+    dialogs.openConfirm.and.returnValue(of(false));
+    await service.run(product, 'update');
+    expect(lastDialog().choice?.label).toBe(
+      'En Odell tienen stock 0: M, XL. ¿Qué stock va a Tiendanube? Hoy tiene: 4.',
+    );
+  });
+
   it('con stock 0 arranca en lo que ya tiene la tienda', async () => {
     setup([row(true)]);
     api.updateStoreProduct.and.returnValue(of(row(true)));

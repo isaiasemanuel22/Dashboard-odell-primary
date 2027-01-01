@@ -2678,8 +2678,21 @@ Decidido por Isaías el 2026-12-28.
     se quita la promoción de la tienda.
   - Si en Odell tiene stock 0, al crearlo o actualizarlo se pregunta cada vez si
     en la tienda queda en 0 (no se puede comprar) o sin límite (venta a pedido).
-  - No se publica ni se actualiza un producto con precio $0. Los que tienen talles
-    o variantes solo se pueden mostrar u ocultar, hasta la etapa de talles.
+  - No se publica ni se actualiza un producto con precio $0.
+  - **Talles y colores** (Isaías, 2027-01-01): se crean y se actualizan con un
+    precio, una promoción y un stock por combinación.
+    - El stock que se manda es el de las terminadas disponibles, nunca «para
+      hacer». Si alguna está en 0 se pregunta una vez, para todas las que estén en
+      0, si van en 0 o sin límite.
+    - «Actualizar» agrega las combinaciones que faltan en la tienda. Las que ya no
+      se venden en Odell quedan en stock 0 y se avisa: nunca se borran.
+    - Una característica con una sola opción no se manda al crear. Tiendanube
+      admite hasta 3 para elegir.
+    - No se actualiza, y se explica por qué, si la tienda lo tiene sin talles, o
+      si se elige algo en un lado que en el otro no está.
+    - Si en Odell el stock no está separado por esa característica, cada opción
+      lleva el total y se avisa.
+    - Queda afuera: la foto de cada color.
   - **Supuestos de implementación, a confirmar por Isaías:** si en Odell faltan
     la descripción o las fotos, no se borran las de la tienda; «Actualizar» no
     cambia las categorías; al crear, una categoría que no está en la tienda no se
