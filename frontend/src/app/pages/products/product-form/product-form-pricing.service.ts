@@ -36,6 +36,7 @@ import {
   PriceRow,
   PriceRowChild,
   PriceRowPiece,
+  PriceRowsInput,
   PriceRowsResult,
   buildPriceRows,
   hasAdjustedLine,
@@ -63,7 +64,8 @@ import {
   isFormResina,
   usesFormPieceAssembly,
 } from './product-form.view-model';
-import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
+import type { Characteristic } from '../../../core/models';
+import { supplyLineName } from '../../../shared/utils/supply-choice.util';
 
 export interface ProductFormPricingContext {
   form: ProductFormGroup;
@@ -875,7 +877,7 @@ export class ProductFormPricingService {
    * desglose), insumos, packaging y la mano de obra. La suma de totales es el
    * precio calculado de lista.
    */
-  priceItems(): PriceRowsResult {
+  priceItems(characteristics: readonly Characteristic[] = []): PriceRowsResult {
     if (!this.context) {
       return buildPriceRows({
         unitPriceOf: () => 0,
@@ -888,9 +890,15 @@ export class ProductFormPricingService {
     const errorPercent = this.errorMarginPercent();
     const labor = Math.max(0, Number(this.costBreakdown?.laborCost) || 0);
     const supplies = this.suppliesSignal();
-    const supplyName = (id: string) => {
-      const found = supplies.find((item) => item.id === id);
-      return found ? supplyDisplayName(found) : 'Insumo';
+    const supplyName: PriceRowsInput['supplyName'] = (line, kind) => {
+      const found = supplies.find((item) => item.id === line.supplyId);
+      return found
+        ? supplyLineName(
+            line,
+            found,
+            kind === 'supply' ? characteristics : undefined,
+          )
+        : 'Insumo';
     };
 
     let pieces: PriceRowPiece[] = [];

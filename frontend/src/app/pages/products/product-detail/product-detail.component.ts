@@ -46,7 +46,8 @@ import { RealtimeCatalogSyncService } from '../../../core/services/realtime-cata
 import { RealtimeService } from '../../../core/services/realtime.service';
 import { saleLineStock } from '../../../shared/utils/sale-variant-stock.util';
 import { SaleCartService } from '../../../core/services/sale-cart.service';
-import type { LineCharacteristic } from '../../../core/models';
+import type { Characteristic, LineCharacteristic } from '../../../core/models';
+import { CharacteristicsService } from '../../../core/services/characteristics.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { productStockOverview } from '../../../shared/utils/stock.helpers';
 import { ProductDetailEstampadoComponent } from './product-detail-estampado/product-detail-estampado.component';
@@ -142,7 +143,7 @@ import {
   TiendanubeErrorNoticeComponent,
   TiendanubeTagComponent,
 } from '../../../components/tiendanube-tag/tiendanube-tag.component';
-import { supplyDisplayName } from '../../../shared/utils/supply-name.util';
+import { supplyLineName } from '../../../shared/utils/supply-choice.util';
 import {
   hasPriceRange,
   hasVariants,
@@ -202,6 +203,8 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   private readonly suppliesFacade = inject(SuppliesFacade);
   private readonly impresosService = inject(ImpresosService);
   private readonly saleCart = inject(SaleCartService);
+  private readonly characteristicsService = inject(CharacteristicsService);
+  characteristicCatalog: Characteristic[] = [];
   readonly tiendanube = inject(TiendanubePublicationService);
   /** Solo admin borra productos (§22). */
   readonly adminAccess = toSignal(inject(UserAccessService).adminAccess$, {
@@ -249,6 +252,16 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.suppliesFacade.load(false);
     this.tiendanube.load();
+    this.characteristicsService
+      .watch()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => {
+        this.characteristicCatalog = items;
+        this.cdr.markForCheck();
+      });
+    this.characteristicsService
+      .refresh()
+      .subscribe({ error: () => undefined });
     this.impresosService
       .getImpresos()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -568,9 +581,15 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
       packagingLines,
       packagingExtraValue: packagingExtra,
       unitPriceOf,
-      supplyName: (id) => {
-        const found = catalog.find((item) => item.id === id);
-        return found ? supplyDisplayName(found) : 'Insumo';
+      supplyName: (line, kind) => {
+        const found = catalog.find((item) => item.id === line.supplyId);
+        return found
+          ? supplyLineName(
+              line,
+              found,
+              kind === 'supply' ? this.characteristicCatalog : undefined,
+            )
+          : 'Insumo';
       },
       errorMarginPercent: errorPercent,
       pieces,

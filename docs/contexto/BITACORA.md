@@ -21,6 +21,12 @@ Decisiones: de Isaías: conexión, recarga y botón, sin publicar.
 Probado: 1021 tests de backend, 774 de frontend y builds. App local en memoria: el insumo creado desde afuera aparece solo; tras reiniciar el servidor con la conexión colgada, la ventana se puso al día sola; con la sincronización apagada, el botón lo trae. En los tres casos el nombre cargado quedó.
 Pendiente: publicar; probar en producción y celular real. No se reprodujo el caso exacto de Isaías. Sin borrador automático: cerrar o recargar la ventana todavía pierde lo cargado. El botón está solo en Producto, no en Pedidos ni Presupuestos.
 
+## 2027-01-01 · La ficha dice «todos los talles» (sin publicar)
+Rama: `fix/ficha-insumo-talles` (sale de `main`) · Solo frontend, sin cambio de esquema
+Hecho: la ficha del producto y la tabla de precios (ficha y formulario) decían «Remera spum · L» aunque el insumo fuera para todos los talles. Era solo el texto: nombraban el insumo guardado como referencia. Ahora usan el mismo nombre que el formulario (`supplyLineName`, §31); con «solo» uno siguen diciendo el talle.
+Probado: 770 tests de frontend y build. Falta mirarlo en pantalla con sesión.
+Pendiente: publicar.
+
 ## 2027-01-01 · Publicada la v99: listado de insumos con el menú de categorías
 Rama: `feat/menu-insumos` → `main` en `9515094` · Solo frontend, sin cambio de esquema
 Hecho: con OK de Isaías, a GitHub y Heroku, unida a la v98.

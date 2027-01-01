@@ -8,7 +8,7 @@ describe('product-price-rows.util (§16.6)', () => {
   const unitPrices: Record<string, number> = { tinta: 100, caja: 400 };
   const base = {
     unitPriceOf: (id: string) => unitPrices[id] ?? 0,
-    supplyName: (id: string) => id,
+    supplyName: (line: { supplyId: string }) => line.supplyId,
     errorMarginPercent: 10,
   };
 

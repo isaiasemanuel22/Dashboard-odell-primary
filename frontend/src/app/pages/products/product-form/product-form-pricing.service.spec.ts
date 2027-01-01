@@ -1,3 +1,4 @@
+import type { Characteristic } from '../../../core/models';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -197,6 +198,45 @@ describe('§16.6: costo, % y total por ítem en el formulario', () => {
     expect(byKind('process').total).toBe(1500);
     expect(table.total).toBe(1500 + 2100 + 250);
     expect(service.hasPriceAdjustments).toBeFalse();
+  });
+
+  it('el insumo dice «todos los talles» salvo que sea «solo» uno (§31)', () => {
+    const talle = {
+      id: 'talle',
+      name: 'Talle',
+      options: [{ id: 'l', label: 'L' }],
+      forProducts: true,
+      chosenOnSale: true,
+    } as unknown as Characteristic;
+    const remera = {
+      id: 's2',
+      name: 'Remera spum',
+      characteristics: [{ characteristicId: 'talle', optionId: 'l' }],
+      characteristicsLabel: 'L',
+    };
+    supplies.push(remera);
+    unitPrices['s2'] = 300;
+    const names = (kind: string) =>
+      service
+        .priceItems([talle])
+        .rows.filter((row) => row.kind === kind)
+        .map((row) => row.name);
+    form.controls.supplyLines.setValue([
+      { id: 'l1', supplyId: 's2', quantity: 1 },
+      { id: 'l2', supplyId: 's2', quantity: 1, fixed: true },
+      { id: 'l3', supplyId: 's1', quantity: 1 },
+    ]);
+    form.controls.packagingLines.setValue([
+      { id: 'k1', supplyId: 's2', quantity: 1 },
+    ]);
+    expect(names('supply')).toEqual([
+      'Remera spum · todos los talles',
+      'Remera spum · L',
+      'Tinta',
+    ]);
+    expect(names('packaging')).toEqual(['Remera spum · L']);
+    supplies.pop();
+    delete unitPrices['s2'];
   });
 
   it('cambiar el % de un insumo guarda su % y el producto sigue en Calculado', () => {

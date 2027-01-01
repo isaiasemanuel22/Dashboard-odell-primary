@@ -175,7 +175,7 @@ export class ProductFormPricingSectionComponent implements OnInit, OnDestroy {
 
   /** Filas de la tabla Ítem | Costo | % | Total (§16.6). */
   priceTable(): PriceRowsResult {
-    return this.pricing.priceItems();
+    return this.pricing.priceItems(this.characteristicCatalog);
   }
 
   onItemPercent(row: PriceRow, percent: number | null): void {

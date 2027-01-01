@@ -22,6 +22,7 @@ Se reescribe cuando cambia algo (ver reglas en `CLAUDE.md`). Historia: `docs/con
 
 ## Ramas y trabajo en curso
 - 2027-01-01: **sin publicar** `fix/sincronizacion-formulario` (backend y frontend, sin cambio de esquema): la conexión en vivo se recupera sola y el formulario de producto tiene «Actualizar datos» (§25.5.6, §25.11). Espera el OK de Isaías.
+- 2027-01-01: `fix/ficha-insumo-talles` lista, sin publicar (solo frontend): la ficha y la tabla de precios dicen «todos los talles» cuando el insumo es para todos (§31).
 - 2027-01-01: publicado en la v99 `feat/menu-insumos` (solo frontend): el selector de insumos y packaging usa el menú de categorías, con los talles al costado (§31). Falta celular real.
 - 2027-01-01: publicado en la v98 `feat/tiendanube-publicar-talles` (sin cambio de esquema): crear y actualizar en Tiendanube productos con talles y colores (§29.6). Falta que Isaías borre en la tienda el producto de prueba oculto 391481596. Si la tienda está en oferta y el precio final coincide, el tachado se conserva.
 - 2027-01-01: publicado en la v97 `feat/aclarar-error-insumo` (solo frontend): la tabla de precios del producto aclara «Incluye $ X de margen de error» en cada insumo (§16.3).

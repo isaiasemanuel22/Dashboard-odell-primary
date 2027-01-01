@@ -23,10 +23,9 @@ import {
   formatOrderQuoteNumber,
   isOrderQuoteCatalogLocked,
 } from '../order-quote-composition.util';
-import { supplyDisplayName } from '../../shared/utils/supply-name.util';
 import {
   SupplyFamilies,
-  supplyFamilyLabel,
+  supplyLineName,
 } from '../../shared/utils/supply-choice.util';
 import { SupplyMatchNotes } from './supply-match-notes';
 
@@ -116,11 +115,12 @@ export class OrderQuoteEstampadoSuppliesComponent implements OnInit {
       .map((entry) => {
         const supply = this.supplies.find((item) => item.id === entry.supplyId);
         if (!supply || !(Number(supply.unitPrice) > 0)) missingPrice = true;
-        const family =
-          supply && this.families && !entry.fixed
-            ? supplyFamilyLabel(supply, this.families)
-            : null;
-        return `${family ?? (supply ? supplyDisplayName(supply) : this.isPackaging ? 'Packaging' : 'Insumo')} × ${formatOrderQuoteNumber(entry.quantity)}`;
+        const name = supply
+          ? supplyLineName(entry, supply, this.families?.characteristics)
+          : this.isPackaging
+            ? 'Packaging'
+            : 'Insumo';
+        return `${name} × ${formatOrderQuoteNumber(entry.quantity)}`;
       })
       .join(' · ');
     return { text, missingPrice };

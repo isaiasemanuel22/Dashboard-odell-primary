@@ -67,7 +67,7 @@ export function supplyGroupKey(supply: Supply, families: SupplyFamilies): string
 /** «Remera spum · todos los talles»; null si no tiene nada que se elija. */
 export function supplyFamilyLabel(
   supply: Supply,
-  families: SupplyFamilies,
+  families: Pick<SupplyFamilies, 'characteristics'>,
 ): string | null {
   const general = generalCharacteristics(supply, families.characteristics);
   if (!general.length) return null;
@@ -82,6 +82,19 @@ export function supplyFamilyLabel(
     name: supply.name,
     characteristicsLabel: [...own, allOf(general)].join(' · '),
   });
+}
+
+/** Cómo se nombra el insumo de una línea: «todos los talles» si no es «solo» uno. */
+export function supplyLineName(
+  line: Pick<EstampadoSupplyLine, 'fixed'>,
+  supply: Supply,
+  characteristics: readonly Characteristic[] | undefined,
+): string {
+  const family =
+    characteristics && !line.fixed
+      ? supplyFamilyLabel(supply, { characteristics })
+      : null;
+  return family ?? supplyDisplayName(supply);
 }
 
 /** «todos los talles», «todas las telas», «todos los talles y telas». */
