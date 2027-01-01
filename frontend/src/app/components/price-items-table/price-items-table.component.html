@@ -43,6 +43,13 @@
             />
           </td>
         </tr>
+        @if (row.kind === 'supply' && row.errorCost) {
+          <tr class="pit__note">
+            <td colspan="4">
+              Incluye {{ row.errorCost | currencyArs }} de margen de error
+            </td>
+          </tr>
+        }
         @for (child of row.children; track $index) {
           <tr class="pit__child">
             <td class="pit__name">{{ child.label }}</td>

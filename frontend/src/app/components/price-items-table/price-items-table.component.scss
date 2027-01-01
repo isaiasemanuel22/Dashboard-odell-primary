@@ -78,6 +78,15 @@
   padding-left: 0.9rem;
 }
 
+/* Aclaración del costo del insumo, debajo de su fila (§16.3). */
+.pit .pit__note td {
+  padding-top: 0;
+  border-top: 0;
+  text-align: left;
+  font-size: 0.75rem;
+  color: $color-text-muted;
+}
+
 tfoot td {
   font-weight: 600;
 }
@@ -189,6 +198,17 @@ tfoot tr:first-child td {
     gap: 0.75rem;
     padding: 0;
     border-top: 0;
+  }
+
+  .pit tbody tr.pit__note {
+    display: block;
+    padding: 0 0 0.35rem;
+    border-top: 0;
+  }
+
+  .pit tbody .pit__note td {
+    padding: 0;
+    text-align: left;
   }
 
   .pit tbody .pit__child + tr:not(.pit__child) {

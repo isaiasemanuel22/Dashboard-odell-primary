@@ -14,6 +14,13 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-01 · «Incluye $ X de margen de error» en la tabla de precios (sin publicar)
+Rama: `feat/aclarar-error-insumo` (sale de `feat/insumo-todos-los-talles`) · Solo frontend
+Hecho: Isaías no entendía por qué una remera de $3.500 figuraba a $4.550. El cálculo está bien (30 % de error, §16.3); faltaba decirlo. Cada insumo lo aclara debajo de su costo, en el formulario y en la ficha del producto. No cambia ningún número.
+Decisiones: Isaías eligió aclararlo en vez de separar el error en una fila propia.
+Probado: 751 tests de frontend y build. App local con una remera: formulario y ficha en escritorio, y ficha en 375 px.
+Pendiente: publicar junto con `feat/insumo-todos-los-talles`. En Windows, `odell-dev-4300` no arranca por las comillas de `launch.json`: levantar backend y frontend por separado.
+
 ## 2027-01-01 · Insumo para todos los talles o solo uno, con costo por talle (sin publicar)
 Rama: `feat/insumo-todos-los-talles` (sale de `main`) · Commits: `2305e21` (backend) y el siguiente (pantallas) · Sin cambio de esquema
 Hecho: reportado por Isaías con captura: al elegir el insumo solo se podía elegir un talle puntual. Ahora ofrece «todos los talles» o «solo XXL» (§31). Cada talle calcula su costo y su precio con su propio insumo en producto, pedido, presupuesto, mostrador, ferias y comparación con Tiendanube; el formulario y la ficha los muestran en una tabla cuando difieren.

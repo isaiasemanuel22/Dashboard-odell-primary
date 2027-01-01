@@ -41,8 +41,9 @@ export interface PriceRow {
   /** Desglose en gris debajo de la fila (solo el proceso). */
   children: PriceRowChild[];
   /**
-   * Proceso: margen de error incluido en `cost`. El % no se le aplica: se
-   * suma tal cual al total (§16.1.1, 2026-12-11).
+   * Margen de error incluido en `cost`. En el proceso el % no se le aplica: se
+   * suma tal cual al total (§16.1.1, 2026-12-11). En los insumos solo se
+   * informa debajo de la fila (§16.3).
    */
   errorCost?: number;
 }
@@ -142,6 +143,7 @@ function lineRows(
       adjusted: item.adjusted,
       editable: item.cost > 0,
       children: [],
+      errorCost: item.errorCost,
     };
   });
 }

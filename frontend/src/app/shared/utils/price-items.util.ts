@@ -27,6 +27,8 @@ export interface PriceItem {
   total: number;
   /** true si el ítem tiene un % guardado. */
   adjusted: boolean;
+  /** Insumos: margen de error incluido en `cost` (§16.3). */
+  errorCost?: number;
 }
 
 export interface PriceItemsResult {
@@ -137,12 +139,20 @@ export function supplyPriceItems(
 
   for (const { line, value } of valued) {
     const rounded = Math.round(value);
-    const cost = rounded + supplyErrorFromValue(value, errorPercent);
+    const errorCost = supplyErrorFromValue(value, errorPercent);
+    const cost = rounded + errorCost;
     if (hasAdjustment(line.marginPercent)) {
       const percent = clampMarginPercent(line.marginPercent);
       const total = totalFromPercent(cost, percent);
       adjustedTotal += total;
-      items.push({ id: line.id, cost, percent, total, adjusted: true });
+      items.push({
+        id: line.id,
+        cost,
+        percent,
+        total,
+        adjusted: true,
+        errorCost,
+      });
     } else {
       defaultValue += value;
       const total = supplyPriceFromValue(value, errorPercent);
@@ -152,6 +162,7 @@ export function supplyPriceItems(
         percent: percentFromTotal(cost, total),
         total,
         adjusted: false,
+        errorCost,
       });
     }
   }

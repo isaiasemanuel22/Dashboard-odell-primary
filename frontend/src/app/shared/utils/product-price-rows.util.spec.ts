@@ -33,6 +33,28 @@ describe('product-price-rows.util (§16.6)', () => {
     expect(result.profit).toBe(result.total - result.cost);
   });
 
+  it('el insumo informa el margen de error que incluye su costo (§16.3)', () => {
+    const lines = [{ id: 'a', supplyId: 'remera', quantity: 1 }];
+    const input = {
+      ...base,
+      unitPriceOf: () => 3500,
+      errorMarginPercent: 30,
+    };
+    const row = buildPriceRows({ ...input, supplyLines: lines }).rows[0];
+    expect(row.errorCost).toBe(1050);
+    expect(row.cost).toBe(4550);
+    expect(row.total).toBe(8050);
+
+    const adjusted = buildPriceRows({
+      ...input,
+      supplyLines: withLinePercent(lines, 'a', 100),
+    }).rows[0];
+    expect(adjusted.errorCost).toBe(1050);
+
+    const packaging = buildPriceRows({ ...input, packagingLines: lines });
+    expect(packaging.rows[0].errorCost).toBeUndefined();
+  });
+
   it('proceso §16.1.1: el % es el del área y no se aplica al margen de error', () => {
     const result = buildPriceRows({
       ...base,
