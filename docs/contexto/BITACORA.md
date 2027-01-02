@@ -14,6 +14,12 @@ Decisiones: … (de Isaías; las supuestas, marcadas así)
 Pendiente: …
 ```
 
+## 2027-01-02 · Publicada la v104: fotos de más de 5 MB se achican solas
+Rama: `fix/fotos-pesadas` → `main` en `37c2b50` · Sin cambio de esquema
+Hecho: con OK de Isaías, a GitHub y Heroku.
+Probado: la app y la API responden. En producción, la función publicada con imágenes de prueba, sin subir nada: 23,6 MB → 3,95 MB (JPG) y 11,9 MB → 4,47 MB (PNG transparente).
+Pendiente: una subida real; E154 (borrar de Tiendanube el color que sobra).
+
 ## 2027-01-01 · Fotos de más de 5 MB se achican solas (sin publicar)
 Rama: `fix/fotos-pesadas` (sale de `main`, v103) · Sin cambio de esquema
 Hecho: «File too large» frenaba toda la tanda de fotos. `MediaUploadService.uploadProductImage` achica la que pasa el límite (§32) y el servidor avisa en español.
